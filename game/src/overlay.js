@@ -18,6 +18,23 @@ function drawItemIcon(id, x, y, size) {
   else { ctx.fillStyle = itemInfo(id).color; ctx.fillRect(x + 2, y + 2, size - 4, size - 4); }
 }
 
+// Keşfedilmemiş ürün: kararmış silüet + ürün renginde soluk ipucu (önbellekli)
+const silhouettes = {};
+function drawSilhouette(id, x, y, size) {
+  if (!silhouettes[id] && ready(images.items)) {
+    const c = document.createElement("canvas"); c.width = c.height = ART;
+    const g = c.getContext("2d"), row = ITEM_ROWS.indexOf(id);
+    g.drawImage(images.items, 0, row * ART, ART, ART, 0, 0, ART, ART);
+    g.globalCompositeOperation = "source-atop";
+    g.fillStyle = "#14100c"; g.fillRect(0, 0, ART, ART);
+    g.globalAlpha = 0.3; g.fillStyle = itemInfo(id).color; g.fillRect(0, 0, ART, ART);
+    silhouettes[id] = c;
+  }
+  if (silhouettes[id]) ctx.drawImage(silhouettes[id], x, y, size, size);
+  else { ctx.fillStyle = "#222"; ctx.fillRect(x, y, size, size); }
+}
+const recipeHint = (id) => { const rec = RECIPES.find((r) => r.output === id); return rec ? Object.keys(rec.inputs).map((m) => itemInfo(m).name).join(" + ") : ""; };
+
 function drawOverlay() {
   ctx.fillStyle = "rgba(0,0,0,0.55)";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -50,7 +67,7 @@ function drawMergeTab() {
     ctx.fillStyle = "#4d3a25";
     ctx.fillRect(r.x, r.y, r.w, r.h);
     if (found) drawItemIcon(rec.output, r.x + 4, r.y + 4, 16);
-    else { ctx.fillStyle = "#222"; ctx.fillRect(r.x + 4, r.y + 4, 16, 16); ctx.fillStyle = "#888"; ctx.fillText("?", r.x + 10, r.y + 16); }
+    else drawSilhouette(rec.output, r.x + 4, r.y + 4, 16);
     ctx.fillStyle = "#fff";
     ctx.fillText(found ? `${EVOLVED[rec.output].name} (${formatNumber(EVOLVED[rec.output].sellPrice)})` : "???", r.x + 26, r.y + 15);
     let x = r.x + 6;
@@ -78,9 +95,10 @@ function drawCollectionTab() {
     ctx.fillStyle = "#4d3a25";
     ctx.fillRect(OV.x + 8, y, OV.w - 16, 36);
     if (got) drawItemIcon(id, OV.x + 14, y + 10, 16);
-    else { ctx.fillStyle = "#222"; ctx.fillRect(OV.x + 14, y + 10, 16, 16); }
+    else drawSilhouette(id, OV.x + 14, y + 10, 16);
     ctx.fillStyle = got ? "#fff" : "#888";
     ctx.fillText(got ? EVOLVED[id].name : "???", OV.x + 38, y + 15);
+    if (!got) { ctx.fillStyle = "#b8a37a"; ctx.fillText("İpucu: " + recipeHint(id), OV.x + 38, y + 28); }
     if (got) {
       ctx.fillStyle = "#ccc";
       ctx.fillText(`Satış ${formatNumber(EVOLVED[id].sellPrice)}  Birleştirilen: ${state.crafted[id]}`, OV.x + 38, y + 28);
@@ -193,6 +211,16 @@ function drawSkillTab() {
     ctx.globalAlpha = owned || avail ? 1 : 0.3;
     drawSkillIcon(sk, r.x + 1, r.y + 1, 16);
     ctx.globalAlpha = 1;
+  }
+  // gen adı ipucu: üstüne gelinen (yoksa seçili) düğümün yanında küçük etiket
+  const tipSk = SKILLS.find((sk) => hit(skillRect(sk), mouse.x, mouse.y)) || skillById(overlay.skillSel);
+  if (tipSk.branch >= 0) {
+    const tr = skillRect(tipSk), label = `${SKILL_BRANCHES[tipSk.branch].name} ${tipSk.tier}`, tw = Math.ceil(ctx.measureText(label).width) + 6;
+    const left = tr.x + tr.w / 2 < OV.x + OV.w / 2 - 20; // sol yarıdakiler sola, diğerleri sağa açılır (komşu düğümü örtmesin)
+    const tx = clamp(left ? tr.x - tw - 2 : tr.x + tr.w + 2, OV.x + 4, OV.x + OV.w - tw - 4), ty = tr.y + (tr.h - 11) / 2;
+    ctx.fillStyle = "rgba(0,0,0,0.8)"; ctx.fillRect(tx, ty, tw, 11);
+    ctx.fillStyle = SKILL_BRANCHES[tipSk.branch].color; ctx.fillRect(tx, ty, 2, 11);
+    ctx.fillStyle = "#fff"; ctx.font = "9px monospace"; ctx.fillText(label, tx + 4, ty + 9);
   }
   // bilgi çubuğu: ad, açıklama ve şartlar; sağ üstte satın alma düğmesi
   const sel = skillById(overlay.skillSel), bx = SK_BAR.x, by = SK_BAR.y, owned = state.skills[sel.id];

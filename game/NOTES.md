@@ -16,6 +16,12 @@ Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltm
 - **T3 olgun/boş tarla**: olgun tarlada koyu + altın çift çerçeve (400 ms'de bir renk değiştirir) ve köşede parıltı, boş tarlada koyu kenarlı "+" (ekilemiyorsa soluk). Kış zemininde de görünür: `design/ekran/t3-olgun-bos-tarla.png` (K1 ölçeklemesiyle 1152x816'da yazılar sığıyor).
 - **T4 yetenek ağacı**: `skills.png` (8x8, 12 simge, `gen_assets.py`) eklendi; düğüm simgesi ilk etkiye göre seçilir. Durumlar: kilitli (gri, soluk simge), alınabilir (kahverengi, gen renkli çerçeve; puan yetiyorsa altın zemin), alınmış (gen renkli kalın çerçeve ve tonlu zemin). Başlık "Çekirdek (Çekirdek)" tekrarı kalktı; seçili düğümde gen adı ve kademe yazar: `design/ekran/t4-yetenek.png`. Açık: düğümlerin yanında gen adı etiketi yok (yer yok), yalnızca bilgi çubuğunda.
 
+## Tasarımcı notları (Saat 3)
+- **T5 silüetler**: Birleştir ve Koleksiyon sekmelerinde keşfedilmemiş ürün kararmış silüet + ürün renginde soluk ipucu olarak görünür; Koleksiyon'da "İpucu: Domates + Havuç" satırı var: `design/ekran/t5-koleksiyon-siluet.png`.
+- **T6 ana panel**: "Pencere (M)" yerine 4 düğme (Birleştir, Yetenek, Yardımcı, Depo), her biri ilgili sekmeyi doğrudan açar (M tuşu hâlâ çalışır). Seçili ürün beyaz çerçeveli. Mevsim dışı ürünlerde kilit + ekilebildiği mevsim simgeleri görünür (`ui.png`'ye `lock` eklendi): `design/ekran/t6-ana-panel.png`.
+- **K8 ipucu**: alt ipucu çubuğuna "K/L kayıt" eklendi (sığmazsa yazı sıkıştırılır).
+- **T4 gen etiketi**: yetenek düğümünün üstüne gelince (seçiliyken de) yanında "Gen kademe" etiketi çıkar: `design/ekran/t4-gen-etiketi.png`.
+
 ## Öneriler
 12 adım tamamlandı; aşağıdakiler yeni özellik fikirleridir, roadmap'e eklenmedi (karar sende).
 
