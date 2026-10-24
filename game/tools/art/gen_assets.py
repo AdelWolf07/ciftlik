@@ -70,6 +70,39 @@ def young():
     return i
 
 
+def young_for(crop):
+    """2. kare (genç): ortak filiz gövdesine ürüne özel işaret eklenir; bir bakışta ayırt edilsin."""
+    i = young(); px = i.load()
+    if crop == "carrot":
+        for p in ((7, 13), (8, 13), (6, 14)):
+            px[p] = RGB["carrot"]
+        px[9, 14] = RGB["carrotDark"]
+    elif crop == "tomato":
+        for p in ((4, 8), (11, 8), (8, 4)):
+            px[p] = RGB["tomato"]
+        px[8, 5] = RGB["tomatoLight"]
+    elif crop == "potato":
+        for p in ((4, 7), (11, 8), (8, 4)):
+            px[p] = RGB["magicLight"]
+    elif crop == "strawberry":
+        for p in ((5, 7), (11, 7), (8, 4)):
+            px[p] = RGB["flower"]; px[p[0], p[1] + 1] = RGB["pinkLight"]
+    elif crop == "corn":
+        i = blank(); stem(i, 8, 3, 13); stem(i, 7, 3, 13)
+        blob(i, 4.5, 9, 3, 1.4, "leaf"); blob(i, 11.5, 7, 3, 1.4, "leaf")
+        px = i.load(); px[7, 2] = px[8, 2] = RGB["corn"]
+    elif crop == "pumpkin":
+        for x in (2, 3, 12, 13):
+            px[x, 12] = RGB["leafDark"]
+        px[1, 11] = px[14, 11] = RGB["pumpkin"]; px[1, 12] = px[14, 12] = RGB["pumpkinDark"]
+    elif crop == "apple":
+        i = blank(); px = i.load()
+        for y in range(8, 15):
+            px[7, y] = px[8, y] = RGB["potatoDark"]
+        blob(i, 8, 6, 3.5, 3, "leaf")
+    return i
+
+
 def bush(i, dy=0):
     blob(i, 5, 10 + dy, 3.5, 3, "leaf"); blob(i, 11, 10 + dy, 3.5, 3, "leaf"); blob(i, 8, 7 + dy, 4, 3.5, "leaf")
 
@@ -78,7 +111,10 @@ def carrot(stage):
     i = blank()
     if stage == 2:
         bush(i, 1)
-        px = i.load(); px[7, 12] = px[8, 12] = RGB["carrot"]
+        px = i.load()
+        for x in range(6, 10):  # toprağın üstünde turuncu omuz
+            px[x, 12] = RGB["carrot"]
+        px[6, 12] = RGB["carrotLight"]; px[9, 12] = RGB["carrotDark"]
     else:
         blob(i, 5, 5, 2.5, 3, "leaf"); blob(i, 11, 5, 2.5, 3, "leaf"); blob(i, 8, 4, 2.5, 3.5, "leaf")
         px = i.load()
@@ -97,8 +133,10 @@ def carrot(stage):
 def tomato(stage):
     i = blank(); bush(i)
     if stage == 2:
+        for cx, cy in ((5.5, 11.5), (10.5, 10.5), (8, 7.5)):  # henüz yeşil küçük domatesler
+            blob(i, cx, cy, 1.5, 1.5, "leaf")
         px = i.load()
-        for p in ((6, 11), (10, 9), (8, 12)):
+        for p in ((5, 11), (10, 10), (8, 7)):
             px[p] = RGB["leafLight"]
     else:
         for cx, cy in ((5.5, 11.5), (10.5, 10.5), (8, 7.5)):
@@ -110,7 +148,8 @@ def potato(stage):
     i = blank(); bush(i, -1 if stage == 3 else 0)
     px = i.load()
     if stage == 2:
-        px[7, 8] = px[10, 9] = RGB["flower"]
+        for p in ((7, 8), (10, 9), (5, 10)):  # mor patates çiçekleri
+            px[p] = RGB["magicLight"]; px[p[0] + 1, p[1]] = RGB["magic"]
     else:
         px[7, 5] = px[10, 6] = px[5, 7] = RGB["flower"]
         for cx, cy in ((5, 13.5), (8.5, 14), (12, 13.5)):
@@ -148,7 +187,11 @@ def pumpkin(stage):
     i = blank()
     if stage == 2:
         bush(i, 1)
-        px = i.load(); px[7, 12] = px[8, 12] = RGB["pumpkin"]
+        blob(i, 8, 12, 2.6, 1.8, "pumpkin")  # yeşil yapraklar arasında küçük turuncu kabak
+        px = i.load()
+        for x in (3, 4, 12, 13):
+            px[x, 12] = RGB["leafDark"]
+        px[2, 11] = px[13, 11] = RGB["pumpkinLight"]
     else:
         blob(i, 4, 9, 3, 2.2, "leaf"); blob(i, 12, 9, 3, 2.2, "leaf")
         blob(i, 8, 11, 6, 4, "pumpkin")
@@ -171,6 +214,7 @@ def apple(stage):
             blob(i, cx, cy, 1.6, 1.6, "tomato")
     else:
         px[5, 5] = px[10, 4] = px[8, 8] = RGB["flower"]
+        px[4, 6] = px[11, 5] = px[7, 9] = RGB["pinkLight"]
     return i
 
 
@@ -623,7 +667,7 @@ def main():
               "strawberry": strawberry, "corn": corn, "pumpkin": pumpkin, "apple": apple}
     sheet = Image.new("RGBA", (S * 4, S * len(crops)), (0, 0, 0, 0))
     for r, c in enumerate(crops):
-        frames = [sprout(), young(), makers[c](2), makers[c](3)]
+        frames = [sprout(), young_for(c), makers[c](2), makers[c](3)]
         for k, fr in enumerate(frames):
             sheet.paste(fr, (k * S, r * S))
     sheet.save(os.path.join(ASSETS, "crops.png"))
