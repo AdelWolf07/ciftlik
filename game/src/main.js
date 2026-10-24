@@ -25,12 +25,12 @@ function plotRect(i) {
 const hit = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 
 function update(dt) {
+  advance(state, dt);
   sinceSave += dt;
   if (sinceSave >= CONFIG.autosaveSeconds) { saveGame(state); sinceSave = 0; }
 }
 
 function draw() {
-  const now = Date.now();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (ready(images.tiles)) {
     for (let y = 0; y < canvas.height; y += ART)
@@ -39,13 +39,22 @@ function draw() {
   ctx.fillStyle = "#fff";
   ctx.font = "16px monospace";
   ctx.fillText("Para: " + formatNumber(state.money), 8, 20);
+  const season = currentSeason(state);
+  ctx.font = "10px monospace";
+  ctx.fillStyle = "rgba(0,0,0,0.45)";
+  ctx.fillRect(PANEL_X, 8, 118, 22);
+  ctx.fillStyle = season.color;
+  ctx.fillRect(PANEL_X + 4, 10, 8, 8);
+  ctx.fillRect(PANEL_X + 4, 24, 110 * seasonProgress(state), 3);
+  ctx.fillStyle = "#fff";
+  ctx.fillText(season.name, PANEL_X + 18, 18);
 
   state.plots.forEach((plot, i) => {
     const r = plotRect(i);
     if (ready(images.tiles)) ctx.drawImage(images.tiles, 0, 0, ART, ART, r.x, r.y, r.w, r.h);
     else { ctx.fillStyle = "#8b5a2b"; ctx.fillRect(r.x, r.y, r.w, r.h); }
     if (!plot) return;
-    const p = plotProgress(plot, now);
+    const p = plotProgress(plot);
     if (ready(images.crops)) {
       const frame = p >= 1 ? 3 : Math.min(Math.floor(p * 3), 2);
       ctx.drawImage(images.crops, frame * ART, CROP_ORDER.indexOf(plot.crop) * ART, ART, ART, r.x, r.y, r.w, r.h);
@@ -70,7 +79,10 @@ function draw() {
     if (ready(images.crops)) ctx.drawImage(images.crops, 3 * ART, k * ART, ART, ART, b.x + 2, b.y + 4, 16, 16);
     else { ctx.fillStyle = c.color; ctx.fillRect(b.x + 4, b.y + 6, 12, 12); }
     ctx.fillStyle = "#fff";
-    ctx.fillText(`${k + 1} ${c.name} (${formatNumber(c.seedCost)})`, b.x + 22, b.y + 16);
+    ctx.fillText(`${k + 1} ${c.name} ${formatNumber(c.seedCost)}`, b.x + 22, b.y + 16);
+    ctx.textAlign = "right";
+    ctx.fillText("x" + c.seasonMult[currentSeason(state).id], b.x + b.w - 4, b.y + 16);
+    ctx.textAlign = "left";
   });
 
   ctx.fillStyle = "#fff";
@@ -98,10 +110,9 @@ canvas.addEventListener("click", (e) => {
   const b = canvas.getBoundingClientRect();
   const x = (e.clientX - b.left) * canvas.width / b.width;
   const y = (e.clientY - b.top) * canvas.height / b.height;
-  const now = Date.now();
   for (let i = 0; i < state.plots.length; i++) {
     if (hit(plotRect(i), x, y)) {
-      if (!harvestPlot(state, i, now)) plantPlot(state, i, now);
+      if (!harvestPlot(state, i)) plantPlot(state, i);
       return;
     }
   }
