@@ -65,3 +65,7 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 
 ## T43 (tasarımcı): tarla içi bitki yoğunluğu
 - Tarla karesi başına 16 px'lik bitki sprite'ı 32 px'lik tarlada çoğaltılır (`drawCropField`, `CROP_FIELD`): filiz 2, genç 3, büyüyen/olgun 4 bitki, kaydırılmış sıralar. `crops.png` ve `gen_assets.py` değişmedi (aynı sprite, yalnız çizim). Büyük (>40 px) tarla boyutunda eski tek bitki çizimi korunur.
+
+## T46 (tasarımcı): kapalı arsa ve gölet
+- Satın alınmamış tarla yuvaları (`drawLots`) çimle örtülü çıtalı boş arsa; sıradaki arsada fiyat tabelası (yeşil = alınabilir), arsaya dokununca `buyPlot`; satın alınca genişleyen parıltı. `plotRect` ve çarpışma değişmedi.
+- Gölet kumlu kıyıyla çevrili, sağında balıkçı iskelesi; iskele için havuz yanındaki ağaç kaldırıldı. Gölet 16 tarlalık sınırda hiçbir yuvayla örtüşmez (yuva 16-17 yok).
