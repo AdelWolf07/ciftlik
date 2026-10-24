@@ -1,0 +1,22 @@
+{
+  "outline": "#2b1d14",
+  "soil": "#8b5a2b",
+  "soilDark": "#6b4220",
+  "soilLight": "#a8723a",
+  "grass": "#6aa84f",
+  "grassDark": "#4c8a3a",
+  "grassLight": "#86c264",
+  "leaf": "#3f9b3a",
+  "leafLight": "#7bc74d",
+  "leafDark": "#2d6e2f",
+  "carrot": "#e67e22",
+  "carrotLight": "#f5a54a",
+  "carrotDark": "#b85c12",
+  "tomato": "#e74c3c",
+  "tomatoLight": "#ff8f7d",
+  "tomatoDark": "#a8281f",
+  "potato": "#c9a66b",
+  "potatoLight": "#e3c791",
+  "potatoDark": "#8f6f3f",
+  "flower": "#f4f1de"
+}
