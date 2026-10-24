@@ -56,6 +56,7 @@ const FRUITS = {
 const GOLDEN = { minGap: 60, maxGap: 120, lifetime: 15, boostSeconds: 30, boostMult: 2 };
 
 // Balık tutma: oltayı at, rastgele bir süre sonra balık yemler, biteWindow saniye içinde çekersen tutarsın.
+// K56: nadir balıklar mevsime, havaya ve yem seviyesine bağlıdır (seasons / weather / minBait); yem seviyesi (bait) nadir balıkların ağırlığını çarpar.
 const FISHING = {
   waitMin: 2,
   waitMax: 6,
@@ -65,5 +66,25 @@ const FISHING = {
     { id: "carp", weight: 30 },
     { id: "trout", weight: 9 },
     { id: "goldfish", weight: 1 },
+    { id: "perch", weight: 14, rare: true, seasons: ["spring", "summer"] },
+    { id: "pike", weight: 9, rare: true, seasons: ["autumn", "winter"] },
+    { id: "salmon", weight: 7, rare: true, seasons: ["autumn"], minBait: 1 },
+    { id: "eel", weight: 8, rare: true, weather: "rain" },
+    { id: "koi", weight: 3, rare: true, seasons: ["summer"], minBait: 2 },
   ],
+  // Yem seviyeleri (satın alınır, kalıcıdır): mult nadir balıkların ağırlık çarpanı
+  bait: [
+    { name: "Solucan", cost: 0, mult: 1 },
+    { name: "Hamur yemi", cost: 8000, mult: 1.6 },
+    { name: "Canlı yem", cost: 120000, mult: 2.6 },
+    { name: "Altın yem", cost: 1500000, mult: 4 },
+  ],
+};
+// Nadir balıklar (K56): fiyat satış toplamıyla ölçeklenir (yumurta/balık gibi). Görselleri henüz yok: renkli kare (tasarımcı işi).
+const RARE_FISH = {
+  perch: { name: "Levrek", sellPrice: 120, color: "#7fb2a6" },
+  pike: { name: "Turna", sellPrice: 240, color: "#6b8e4e" },
+  salmon: { name: "Somon", sellPrice: 480, color: "#f08a6b" },
+  eel: { name: "Yılan balığı", sellPrice: 720, color: "#5c5c7a" },
+  koi: { name: "Koi", sellPrice: 2080, color: "#ff7043" },
 };

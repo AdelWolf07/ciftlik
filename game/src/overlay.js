@@ -23,7 +23,7 @@ const collVisible = (i) => i >= overlay.collScroll && i < overlay.collScroll + C
 function scrollOverlay(d) {
   if (overlay.tab === 2) scrollDepo(d);
   else if (overlay.tab === 0) overlay.mergeScroll = clamp(overlay.mergeScroll + d, 0, Math.max(0, mergeList().length - MERGE_ROWS));
-  else if (overlay.tab === 1) overlay.collScroll = clamp(overlay.collScroll + d, 0, Math.max(0, EVOLVED_ORDER.length - COLL_ROWS));
+  else if (overlay.tab === 1) overlay.collScroll = clamp(overlay.collScroll + d, 0, Math.max(0, COLLECTION.length - COLL_ROWS));
   else if (overlay.tab === 5) overlay.perkScroll = clamp(overlay.perkScroll + d, 0, Math.max(0, PERK_ORDER.length - PERK_ROWS));
 }
 const overlayScrolls = () => overlay.tab <= 2 || (overlay.tab === 5 && overlay.farmView === 1);
@@ -38,9 +38,9 @@ const depoVisible = (i) => i >= overlay.depoScroll && i < overlay.depoScroll + D
 function scrollDepo(d) { overlay.depoScroll = clamp(overlay.depoScroll + d, 0, Math.max(0, depoIds().length - DEPO_ROWS)); }
 const overlay = { open: false, tab: 0, depoScroll: 0, mergeScroll: 0, collScroll: 0, perkScroll: 0, mergeOnly: false, farmView: 0 }; // farmView: 0 çiftlik, 1 Altın Tohum yükseltmeleri
 
-const ITEM_ROWS = EVOLVED_ORDER.slice(0, 4).concat(Object.keys(PRODUCE), EVOLVED_ORDER.slice(4), Object.keys(FRUITS)); // items.png satır sırası: ilk 4 evrimleşmiş, yumurta/balıklar, sonra K26 tarif ürünleri (T26 görselleri sona ekler)
+const ITEM_ROWS = EVOLVED_ORDER.slice(0, 4).concat(Object.keys(PRODUCE), EVOLVED_ORDER.slice(4, 11), Object.keys(FRUITS), EVOLVED_ORDER.slice(11), Object.keys(RARE_FISH)); // items.png satır sırası: ilk 4 evrimleşmiş, yumurta/balıklar, sonra K26 tarif ürünleri (T26 görselleri sona ekler)
 const hasArt = (img, row) => row >= 0 && ready(img) && (row + 1) * ART <= img.naturalHeight;
-const depoIds = () => CROP_ORDER.concat(EVOLVED_ORDER, Object.keys(PRODUCE), Object.keys(FRUITS)).filter((id) => state.inventory[id] > 0);
+const depoIds = () => CROP_ORDER.concat(EVOLVED_ORDER, Object.keys(PRODUCE), Object.keys(FRUITS), Object.keys(RARE_FISH)).filter((id) => state.inventory[id] > 0);
 
 function drawItemIcon(id, x, y, size) {
   const row = ITEM_ROWS.indexOf(id);
@@ -142,27 +142,36 @@ function drawScrollbar(total, rows, scroll, y, h) {
   ctx.fillStyle = "#ffd54f"; ctx.fillRect(OV.x + OV.w - 6, y + (h - bh) * scroll / (total - rows), 4, bh);
 }
 
+// Koleksiyon: tarif ürünleri + nadir balıklar (K56). Balık "keşfedilmiş" = en az bir kez tutulmuş
+const COLLECTION = EVOLVED_ORDER.concat(FISHING.fish.filter((f) => f.rare).map((f) => f.id));
+const collGot = (id) => (EVOLVED[id] ? state.crafted[id] > 0 : state.caught[id] > 0);
+const SEASON_NAME_COLL = { spring: "ilkbahar", summer: "yaz", autumn: "sonbahar", winter: "kış" };
+function collHint(id) {
+  const f = FISHING.fish.find((x) => x.id === id);
+  if (!f) return recipeHint(id);
+  return [f.seasons ? f.seasons.map((x) => SEASON_NAME_COLL[x]).join("/") : "", f.weather ? "yağmurda" : "", f.minBait ? FISHING.bait[f.minBait].name : ""].filter(Boolean).join(", ");
+}
 function drawCollectionTab() {
-  const found = EVOLVED_ORDER.filter((id) => state.crafted[id] > 0).length;
+  const found = COLLECTION.filter(collGot).length;
   ctx.fillStyle = "#fff";
-  ctx.fillText(`Keşfedilen: ${found}/${EVOLVED_ORDER.length}`, OV.x + 10, OV.y + 38);
-  overlay.collScroll = clamp(overlay.collScroll, 0, Math.max(0, EVOLVED_ORDER.length - COLL_ROWS));
-  EVOLVED_ORDER.forEach((id, i) => {
+  ctx.fillText(`Keşfedilen: ${found}/${COLLECTION.length}`, OV.x + 10, OV.y + 38);
+  overlay.collScroll = clamp(overlay.collScroll, 0, Math.max(0, COLLECTION.length - COLL_ROWS));
+  COLLECTION.forEach((id, i) => {
     if (!collVisible(i)) return;
-    const y = OV.y + 46 + (i - overlay.collScroll) * COLL_PITCH, got = state.crafted[id] > 0;
+    const y = OV.y + 46 + (i - overlay.collScroll) * COLL_PITCH, got = collGot(id);
     ctx.fillStyle = "#4d3a25";
     ctx.fillRect(OV.x + 8, y, OV.w - 16, 36);
     if (got) drawItemIcon(id, OV.x + 14, y + 10, 16);
     else drawSilhouette(id, OV.x + 14, y + 10, 16);
     ctx.fillStyle = got ? "#fff" : "#888";
-    ctx.fillText(got ? EVOLVED[id].name : "???", OV.x + 38, y + 15);
-    if (!got) { ctx.fillStyle = "#b8a37a"; ctx.fillText("İpucu: " + recipeHint(id), OV.x + 38, y + 28); }
+    ctx.fillText(got ? itemInfo(id).name : "???", OV.x + 38, y + 15);
+    if (!got) { ctx.fillStyle = "#b8a37a"; ctx.fillText("İpucu: " + collHint(id), OV.x + 38, y + 28); }
     if (got) {
       ctx.fillStyle = "#ccc";
-      ctx.fillText(`Satış ${formatNumber(EVOLVED[id].sellPrice)}  Birleştirilen: ${state.crafted[id]}`, OV.x + 38, y + 28);
+      ctx.fillText(EVOLVED[id] ? `Satış ${formatNumber(EVOLVED[id].sellPrice)}  Birleştirilen: ${state.crafted[id]}` : `Satış ${formatNumber(itemInfo(id).sellPrice)}  Tutulan: ${state.caught[id]}`, OV.x + 38, y + 28);
     }
   });
-  drawScrollbar(EVOLVED_ORDER.length, COLL_ROWS, overlay.collScroll, OV.y + 46, COLL_ROWS * COLL_PITCH - 4);
+  drawScrollbar(COLLECTION.length, COLL_ROWS, overlay.collScroll, OV.y + 46, COLL_ROWS * COLL_PITCH - 4);
 }
 
 function drawDepoTab() {

@@ -35,6 +35,7 @@ const MIGRATIONS = {
   // v10 -> v11: balıkçı yardımcısı
   15: (s) => ({ ...s, version: 16, upgrades: { growth: 0, sell: 0, harvest: 0 } }),
   16: (s) => ({ ...s, version: 17, orders: [] }),
+  24: (s) => ({ ...s, version: 25, bait: 0, caught: {} }), // K56: yem seviyesi ve tutulan balık sayıları
   23: (s) => ({ ...s, version: 24, settings: { ...(s.settings || {}), music: true, volume: 7 } }), // T52: müzik ve ses seviyesi
   22: (s) => ({ ...s, version: 23, settings: { ...(s.settings || {}), bigText: false, contrast: false, colorblind: false } }), // T42: erişilebilirlik ayarları
   21: (s) => ({ ...s, version: 22, quests: [], stats: { ...(s.stats || {}), quests: 0 } }),
@@ -70,6 +71,8 @@ function newState() {
     greenhouse: 0, // sera seviyesi (0-3)
     achievements: {}, // id -> true
     stats: { eggs: 0, fish: 0, goldenFish: 0, golden: 0, orders: 0, milk: 0, fruit: 0, quests: 0 }, // başarımlar için sayaçlar
+    bait: 0, // olta yemi seviyesi (FISHING.bait); yeniden doğuşta kalır
+    caught: {}, // tutulan balık türü -> adet (koleksiyon)
     orders: [], // pazar siparişleri (data/orders.js); boşsa canlı oyunda doldurulur
     quests: [], // günlük görevler (QUESTS): { type, target, progress, seen, left } ya da { wait }; boşsa canlı oyunda doldurulur
     guide: 0, // rehber adımı (GUIDE), yalnızca ilerler
@@ -150,6 +153,9 @@ function sanitize(s) {
     }
     return { wait: num(o.wait, 0, 0, ORDERS.refillSeconds) };
   });
+  s.bait = Math.floor(num(s.bait, 0, 0, FISHING.bait.length - 1));
+  const ca = s.caught && typeof s.caught === "object" ? s.caught : {};
+  s.caught = {}; for (const f of FISHING.fish) if (Math.floor(num(ca[f.id], 0)) > 0) s.caught[f.id] = Math.floor(num(ca[f.id], 0));
   s.guide = Math.floor(num(s.guide, 0, 0, 100));
   s.barn = s.barn === true;
   s.cows = s.barn ? Math.min(Math.floor(num(s.cows, 0)), BARN.maxCows) : 0;
@@ -170,7 +176,7 @@ function sanitize(s) {
     for (const id in (map && typeof map === "object" ? map : {})) if (valid(id)) out[id] = map[id];
     return out;
   };
-  const isItem = (id) => !!(CROPS[id] || EVOLVED[id] || PRODUCE[id] || FRUITS[id]);
+  const isItem = (id) => !!(CROPS[id] || EVOLVED[id] || PRODUCE[id] || FRUITS[id] || RARE_FISH[id]);
   s.inventory = known(s.inventory, isItem);
   for (const id in s.inventory) {
     s.inventory[id] = Math.floor(num(s.inventory[id], 0));
