@@ -517,8 +517,10 @@ function t63Check() {
           fns[i](); tutorialTick(state); draw();
           const L = tutorialLayout(); if (!L) { out.layouts.push({ step: i, none: true }); continue; }
           const c = L.card, t = L.target, inside = (r) => r.x >= 0 && r.y >= 0 && r.x + r.w <= W && r.y + r.h <= H, hit2 = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-          ctx.font = "9px monospace"; const textW = Math.max(...L.lines.map((l) => ctx.measureText(l).width));
-          out.layouts.push({ step: L.step, at: state.tutorial.step, inside: inside(c) && inside(t), noCover: !hit2(c, t), lines: L.lines.length, textFits: textW <= c.w - 12 + 0.5, btnInCard: L.skip.x >= c.x && L.skip.x + L.skip.w <= c.x + c.w && L.skip.y >= c.y && L.skip.y + L.skip.h <= c.y + c.h, text: L.text });
+          ctx.font = `${L.font}px monospace`; const textW = Math.max(...L.lines.map((l) => ctx.measureText(l).width));
+          const others = [POND, ...state.plots.map((_, k) => plotRect(state, k)), ...(nextLot() ? [nextLot()] : [])], noCoverAll = !hit2(c, t) && !others.some((o) => hit2(c, o)); // T69: hedef, tarlalar, gölet ve açılacak tarla örtülmez
+          let man = true; { const m0 = state.tutorial.manual; state.tutorial.manual = true; const LM = tutorialLayout(); man = !!LM.next && !hit2(LM.card, t) && !others.some((o) => hit2(LM.card, o)) && LM.next.x >= LM.card.x && LM.next.x + LM.next.w <= LM.skip.x && LM.card.x + LM.card.w <= (LAYOUT.mode === "tall" ? 236 : 252); state.tutorial.manual = m0; }
+          out.layouts.push({ step: L.step, at: state.tutorial.step, inside: inside(c) && inside(t), noCover: noCoverAll, man, arrowOk: L.up ? t.y >= 14 : true, lines: L.lines.length, textFits: textW <= L.textW + 0.5, btnInCard: L.skip.x >= c.x && L.skip.x + L.skip.w <= c.x + c.w && L.skip.y >= c.y && L.skip.y + L.skip.h <= c.y + c.h, text: L.text });
           if (i === 3) { // etkin dokunma hedefi: Atla düğmesi
             const k = canvas.getBoundingClientRect().width / canvas.width, list = mainTargets().map((x) => x.rect), sk = L.skip, cx = sk.x + sk.w / 2, cy = sk.y + sk.h / 2; let w = 0, h = 0;
             const same = (b) => b && b.x === sk.x && b.y === sk.y && b.w === sk.w && b.h === sk.h; for (let x = 0; x < W; x += 0.25) if (same(pickButton(list, x, cy))) w += 0.25; for (let y = 0; y < H; y += 0.25) if (same(pickButton(list, cx, y))) h += 0.25;
@@ -537,7 +539,7 @@ function t63Check() {
         fresh(); state.guide = 99; out.noGuide = !tutorialShowing();
         return out;
       }, steps.map((f) => f.toString()));
-      r.layouts.forEach((l) => ok(!l.none && l.step === l.at && l.inside && l.noCover && l.lines <= 3 && l.textFits && l.btnInCard, `${name}: öğretici adım ${l.step + 1}: kart tuvale sığar, hedefi örtmez, metin sığar (${l.text})`));
+      r.layouts.forEach((l) => ok(!l.none && l.step === l.at && l.inside && l.noCover && l.man && l.lines <= 2 && l.textFits && l.btnInCard, `${name}: öğretici adım ${l.step + 1}: kart tuvale sığar, hedefi, tarlaları ve gölet'i örtmez, metin ≤ 2 satır (${l.text})`));
       ok(r.passThrough, `${name}: hedefe tıklama kart düğmesine takılmaz (vurgu tıklamayı engellemez)`);
       ok(r.skipped && r.saved, `${name}: Atla öğreticiyi bitirir ve kayıtta tutar`);
       ok(r.replay && r.nextBtn && r.nextStep === 1, `${name}: Ayarlar > Öğreticiyi tekrarla elle kipte başlar, İleri ilerletir (adım ${r.nextStep})`);
