@@ -128,4 +128,4 @@ Ayrıntı: `game/research/gorev-listesi.md` "BEŞİNCİ DENETİM".
 - 2026-10-24: K69 tamam (sim tüccarı). sim.js v8: tüccar politikası (kalış boyunca istenen ürünü satma, hızlı ekini dik, kârlı teklifleri kabul et), `TURTUCCAR` çıktısı. Tur süreleri hedefte (91/55/42/35/31/28/24/24). Tüccar payı ~%0-1 (hedef %2-8 tutmadı): bot depoyu sürekli boşalttığı ve teklifler stoksuz oyuncuya 3 dk'da yetişmeyecek miktarda çıktığı için; gerekçe ve öneri #231'de (K73).
 
 - [x] **K74 Arz-talep dengesi**: aynı üründen çok satış fiyatı düşürür (`state.supply`, `satFactor`, `saleValue`, `supplyInfo`); 8 dk'da toparlanır, tohum maliyeti tabanı, eşya kartında "Doygun" etiketi. Kayıt sürümü 29.
-- [x] **K75 Ekonomiyi yavaşlat**: tur hedefleri 140/85/63/53/48/43/39/36 dk, `minSold` 1.75M, `divisor` 20000, çiftçi 200 / tarla 320 başlangıç maliyeti.
+- [x] **K75 Ekonomiyi yavaşlat**: tur hedefleri 140/85/63/53/48/43/39/36 dk, `minSold` 1.75M, `divisor` 20000, çiftçi 160 / tarla 260 başlangıç maliyeti.
