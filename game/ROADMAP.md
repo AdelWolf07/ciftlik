@@ -20,6 +20,16 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - [x] 16. Tavuk ve kümes: tavuk satın alma, yem, yumurta, satış
 - [x] 17. Balık tutma: gölet, olta zamanlaması, balık türleri, satış
 
+### Saatlik döngü planı (her saat başı sıradaki işaretlenmemiş adım yapılır; plan bitince yeni adımlar üretilir)
+- [x] 18. Piksel görseller v3: kümes, gölet (world.png), yumurta ve 4 balık simgesi (items.png), depo ve dünyada kullanımı
+- [ ] 19. Yardımcı simgeleri (çiftçi, satıcı, ekici) piksel olarak ve Yardımcı sekmesinde kullanımı
+- [ ] 20. Denge simülasyonu v2: tavuk ve balığı kapsasın, 3 saatlik ilerlemeyi ölçsün, sayıları ayarla
+- [ ] 21. Otomatik balıkçı yardımcısı (yeteneklerle hızlanır) ve balık nadirliğini etkileyen bir yetenek
+- [ ] 22. Hedefler / başarımlar: ilk hasat, 100 hasat, ilk yumurta, altın balık, tüm tarifler; ödül yetenek puanı
+- [ ] 23. Kaydı dışa/içe aktarma (metin olarak kopyala/yapıştır)
+- [ ] 24. Evrimleşmiş ürünler de ekilsin (daha yavaş büyür), ürün seçici kaydırmalı
+- [ ] 25. Yeniden doğuş (prestij): tüm tarla açıkken sıfırla, kalıcı çarpan
+
 12 adım bittiğinde görev yeni özellik fikirlerini `game/NOTES.md` içine "Öneriler" olarak yazar ve yeni adım eklemeden durur. (13-17 kullanıcının isteğiyle sonradan eklendi: Crops & Coops incelemesinden bize uyanlar.)
 
 ## Günlük
@@ -40,3 +50,4 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - 2026-10-24: Adım 15 tamam. Yardımcı sistemi: Çiftçi, Satıcı (depoyu satar, saklananları atlar) ve Ekici (boş tarlaya seçili ürünü eker); 5. sekme "Yardımcı" (H tuşu), maliyet katlanır, hasat yeteneği tüm yardımcıları hızlandırır. Kayıt v9.
 - 2026-10-24: Adım 16 tamam. Kümes (dünyada, E/tıkla ile tavuk al, en çok 6): tavuk her 30 sn depodan 1 havuç yer ve 1 yumurta bırakır, yumurta depoya girer ve satılır; yem bitince bekler. Kayıt v10.
 - 2026-10-24: Adım 17 tamam. Gölet (dünyada, yanına gidip E/tıkla): olta at, 2-6 sn sonra balık yemler, 1.2 sn içinde E ile çek; erken çekersen ya da geç kalırsan balık yok. Sardalya, sazan, alabalık, altın balık (nadirlik ağırlıklı), depoya girer ve satılır. Olta durumu kaydedilmez, kayıt sürümü değişmedi (v10).
+- 2026-10-24: Adım 18 tamam. Piksel görseller v3: kümes ve gölet (world.png), yumurta ve 4 balık simgesi (items.png); kümesin tavuk sayısı etikette. Saatlik döngü planı ROADMAP'a eklendi (18-25).

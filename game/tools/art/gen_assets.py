@@ -26,6 +26,9 @@ PALETTE = {
     "wood": "#a8723a", "woodLight": "#c9955a", "woodDark": "#6b4220",
     "magic": "#8e5bd6", "magicLight": "#b794f0", "magicDark": "#5b3a99",
     "corn": "#f4d03f", "cornLight": "#fbe88a", "cornDark": "#b8941c",
+    "water": "#2f6fa8", "waterLight": "#5b9bd5", "waterDark": "#1f4f7f",
+    "egg": "#f3ead2", "eggDark": "#cfc3a0", "silver": "#9fb4c7", "silverDark": "#6f8499",
+    "gold": "#ffc107", "goldDark": "#c78f00", "red": "#b23a2e", "redDark": "#7f2a22",
     "pumpkin": "#e8731a", "pumpkinLight": "#f59a4a", "pumpkinDark": "#a8480f",
 }
 RGB = {k: tuple(int(v[i:i + 2], 16) for i in (1, 3, 5)) + (255,) for k, v in PALETTE.items()}
@@ -410,6 +413,45 @@ def world_depo():
     return outline(i)
 
 
+def world_coop():
+    """Kümes: kırmızı çatılı tahta kulübe, kapı ve yanında tavuk."""
+    i = blank()
+    rect(i, 1, 7, 11, 14, "wood"); rect(i, 1, 7, 11, 8, "woodLight")
+    for x in range(2, 11, 2):
+        rect(i, x, 9, x, 14, "woodDark")
+    poly(i, [(0, 7), (6, 2), (12, 7)], "red"); rect(i, 2, 5, 10, 7, "red"); rect(i, 5, 3, 7, 4, "redDark")
+    rect(i, 4, 10, 7, 14, "woodDark"); i.load()[6, 12] = RGB["corn"]
+    rect(i, 12, 11, 14, 13, "flower"); i.load()[14, 10] = RGB["red"]; i.load()[13, 10] = RGB["red"]  # tavuk (gövde, ibik)
+    rect(i, 12, 14, 12, 15, "corn"); rect(i, 14, 14, 14, 15, "corn")
+    return outline(i)
+
+
+def world_pond():
+    """Gölet: yuvarlak su, kenarında taş ve nilüfer."""
+    i = blank()
+    ImageDraw.Draw(i).ellipse([0, 3, 15, 14], fill=RGB["waterDark"])
+    ImageDraw.Draw(i).ellipse([1, 4, 14, 12], fill=RGB["water"])
+    rect(i, 3, 6, 6, 6, "waterLight"); rect(i, 9, 9, 12, 9, "waterLight")
+    rect(i, 10, 5, 12, 6, "leaf"); i.load()[11, 4] = RGB["pink"]
+    rect(i, 0, 12, 2, 13, "potatoDark"); rect(i, 13, 3, 15, 4, "potato")
+    return outline(i)
+
+
+def item_egg():
+    i = blank()
+    ImageDraw.Draw(i).ellipse([4, 3, 11, 13], fill=RGB["egg"])
+    rect(i, 5, 11, 10, 12, "eggDark"); rect(i, 6, 5, 6, 6, "flower")
+    return outline(i)
+
+
+def fish(body, dark, tail=None):
+    i = blank()
+    ImageDraw.Draw(i).ellipse([2, 5, 11, 11], fill=RGB[body])
+    poly(i, [(10, 8), (15, 4), (15, 12)], tail or dark)
+    rect(i, 3, 9, 9, 10, dark); i.load()[4, 7] = RGB["outline"]
+    return outline(i)
+
+
 def main():
     os.makedirs(ASSETS, exist_ok=True)
     with open(os.path.join(ASSETS, "palette.json"), "w") as f:
@@ -424,8 +466,10 @@ def main():
             sheet.paste(fr, (k * S, r * S))
     sheet.save(os.path.join(ASSETS, "crops.png"))
     tiles().save(os.path.join(ASSETS, "tiles.png"))
-    evolved = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin"]
-    item_makers = [item_fire_tomato, item_golden_potato, item_sweet_apple, item_royal_pumpkin]
+    evolved = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin", "egg", "sardine", "carp", "trout", "goldfish"]
+    item_makers = [item_fire_tomato, item_golden_potato, item_sweet_apple, item_royal_pumpkin, item_egg,
+                   lambda: fish("silver", "silverDark"), lambda: fish("carrot", "carrotDark"),
+                   lambda: fish("pink", "pinkDark"), lambda: fish("gold", "goldDark", "corn")]
     items = Image.new("RGBA", (S, S * len(evolved)), (0, 0, 0, 0))
     for r, mk in enumerate(item_makers):
         items.paste(mk(), (0, r * S))
@@ -440,9 +484,9 @@ def main():
     pl = Image.new("RGBA", (S * 2, S), (0, 0, 0, 0))
     pl.paste(player_frame(0), (0, 0)); pl.paste(player_frame(1), (S, 0))
     pl.save(os.path.join(ASSETS, "player.png"))
-    world_names = ["depo"]
+    world_names = ["depo", "coop", "pond"]
     wd = Image.new("RGBA", (S * len(world_names), S), (0, 0, 0, 0))
-    wd.paste(world_depo(), (0, 0))
+    wd.paste(world_depo(), (0, 0)); wd.paste(world_coop(), (S, 0)); wd.paste(world_pond(), (2 * S, 0))
     wd.save(os.path.join(ASSETS, "world.png"))
     manifest = {
         "crops": {"file": "crops.png", "frameSize": S, "frames": 4, "rows": crops,

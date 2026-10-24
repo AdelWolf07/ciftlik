@@ -8,10 +8,11 @@ const ovCraftBtn = (i) => { const r = ovRecipeRow(i); return { x: r.x + r.w - 68
 const ovDepoRow = (i) => ({ x: OV.x + 8, y: OV.y + 30 + i * 14, w: OV.w - 16, h: 13 });
 const overlay = { open: false, tab: 0 };
 
+const ITEM_ROWS = EVOLVED_ORDER.concat(Object.keys(PRODUCE)); // items.png satır sırası
 const depoIds = () => CROP_ORDER.concat(EVOLVED_ORDER, Object.keys(PRODUCE)).filter((id) => state.inventory[id] > 0);
 
 function drawItemIcon(id, x, y, size) {
-  const row = EVOLVED_ORDER.indexOf(id);
+  const row = ITEM_ROWS.indexOf(id);
   if (row >= 0 && ready(images.items)) ctx.drawImage(images.items, 0, row * ART, ART, ART, x, y, size, size);
   else if (CROP_ORDER.includes(id) && ready(images.crops)) ctx.drawImage(images.crops, 3 * ART, CROP_ORDER.indexOf(id) * ART, ART, ART, x, y, size, size);
   else { ctx.fillStyle = itemInfo(id).color; ctx.fillRect(x + 2, y + 2, size - 4, size - 4); }

@@ -34,7 +34,7 @@ images.ui.src = "assets/ui.png";
 images.seasons.src = "assets/seasons.png";
 images.player.src = "assets/player.png";
 images.world.src = "assets/world.png";
-const WORLD_ICONS = ["depo"]; // world.png sütun sırası
+const WORLD_ICONS = ["depo", "coop", "pond"]; // world.png sütun sırası
 const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter"]; // ui.png sütun sırası
 function drawIcon(name, x, y) {
   if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf(name) * ART, 0, ART, ART, x, y, ART, ART);
@@ -124,9 +124,8 @@ function drawWorld(seasonCol) {
 
 function drawPond() {
   const p = POND;
-  ctx.fillStyle = "#2f6fa8"; ctx.fillRect(p.x, p.y, p.w, p.h);
-  ctx.fillStyle = "#5b9bd5"; ctx.fillRect(p.x + 4, p.y + 4, p.w - 8, p.h - 8);
-  ctx.fillStyle = "#fff"; ctx.fillRect(p.x + 14, p.y + 10, 8, 1); ctx.fillRect(p.x + 40, p.y + 22, 10, 1);
+  if (ready(images.world)) ctx.drawImage(images.world, WORLD_ICONS.indexOf("pond") * ART, 0, ART, ART, p.x, p.y, p.w, p.h);
+  else { ctx.fillStyle = "#2f6fa8"; ctx.fillRect(p.x, p.y, p.w, p.h); }
   const f = state.fishing;
   if (f) {
     const bite = f.phase === "bite", bob = bite ? Math.floor(Date.now() / 80) % 2 * 2 : 0;
@@ -140,12 +139,10 @@ function drawPond() {
 
 function drawCoop() {
   const c = COOP_BOX;
-  ctx.fillStyle = "#8a5a2b"; ctx.fillRect(c.x, c.y + 8, c.w, c.h - 8);
-  ctx.fillStyle = "#b23a2e"; ctx.fillRect(c.x - 3, c.y, c.w + 6, 10);
-  ctx.fillStyle = "#2a1a0e"; ctx.fillRect(c.x + 18, c.y + 16, 12, 16);
-  ctx.fillStyle = "#f4f4f0";
-  for (let i = 0; i < state.hens; i++) ctx.fillRect(c.x + 3 + (i % 3) * 14, c.y + c.h + 2 + Math.floor(i / 3) * 6, 6, 5);
+  if (ready(images.world)) ctx.drawImage(images.world, WORLD_ICONS.indexOf("coop") * ART, 0, ART, ART, c.x, c.y, c.w, c.h);
+  else { ctx.fillStyle = "#8a5a2b"; ctx.fillRect(c.x, c.y + 8, c.w, c.h - 8); }
   ctx.font = "9px monospace";
+  ctx.fillStyle = "#fff"; ctx.fillText(`x${state.hens}`, c.x + 34, c.y + c.h - 3);
   ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(c.x, c.y - 11, c.w, 11);
   const hc = henCost(state);
   ctx.fillStyle = "#fff";
