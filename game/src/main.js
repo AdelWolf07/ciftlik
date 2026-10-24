@@ -46,7 +46,7 @@ images.player.src = "assets/player.png";
 images.world.src = "assets/world.png";
 images.skills.src = "assets/skills.png";
 const WORLD_ICONS = ["depo", "coop", "pond", "tree", "tree_autumn", "tree_winter", "bush", "fence", "tuft", "flower", "stone", "path", "hen"]; // world.png sütun sırası
-const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training", "orders"]; // ui.png sütun sırası
+const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training", "orders", "coord"]; // ui.png sütun sırası
 function drawIcon(name, x, y) {
   if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf(name) * ART, 0, ART, ART, x, y, ART, ART);
 }
@@ -267,10 +267,10 @@ function drawHelpers() {
   if (!ready(images.ui)) return;
   const kinds = [];
   if (state.farmers > 0) kinds.push("farmer");
-  for (const id of ["planter", "seller", "fisher"]) if (state.helpers[id] > 0) kinds.push(id);
+  for (const id of ["planter", "seller", "fisher", "coord"]) if (state.helpers[id] > 0) kinds.push(id);
   for (let n = 1; n < state.farmers; n++) kinds.push("farmer");
   const now = Date.now() / 1000, seen = {};
-  kinds.slice(0, 4).forEach((id, k) => {
+  kinds.slice(0, 5).forEach((id, k) => {
     const idx = seen[id] = (seen[id] || 0) + 1, np = state.plots.length;
     let x, y, dir = 1;
     if (id === "farmer" || id === "planter") {
@@ -282,6 +282,9 @@ function drawHelpers() {
     } else if (id === "seller") {
       const s = (Math.sin(now * 0.5) + 1) / 2;
       x = 178 + s * 30; y = DEPO.y + DEPO.h + 11; dir = Math.cos(now * 0.5) >= 0 ? 1 : -1;
+    } else if (id === "coord") { // depo ile kümes arasındaki patikada gezer, uçlarda durup kâğıdına bakar
+      const s = (Math.sin(now * 0.4) + 1) / 2;
+      x = 162; y = DEPO.y + DEPO.h + 16 + s * 18; dir = Math.cos(now * 0.4) >= 0 ? 1 : -1;
     } else { x = POND.x - 12; y = POND.y + 6; dir = 1; }
     const bob = Math.floor(now * 4 + k) % 2;
     ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(Math.round(x) + 3, Math.round(y) + 14, 10, 2);
