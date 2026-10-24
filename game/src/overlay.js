@@ -1,6 +1,6 @@
 // Birleştirme / Koleksiyon / Depo penceresi. main.js'teki ctx, state, images, hit, ART'ı kullanır.
 const OV = { x: 24, y: 20, w: 336, h: 236 };
-const OV_TABS = ["Birleştir", "Koleksiyon", "Depo", "Yetenek", "Yardımcı", "Çiftlik", "Bahçe"];
+const OV_TABS = ["Birleştir", "Koleksiyon", "Depo", "Yetenek", "Yardımcı", "Çiftlik", "Bahçe", "Görevler"];
 // Sekmeler: geniş düzende pencere içinde tek satır; dikeyde pencerenin üstündeki şeritte simgeli (6'dan fazla sekmede iki satır)
 const OV_TAB = { pitch: 51, w: 49, font: 8, h: 16, dy: 6, tall: false, rows: 1, per: 6, strip: 32 };
 const ovTabRect = (t) => {
@@ -8,9 +8,9 @@ const ovTabRect = (t) => {
   const row = Math.floor(t / OV_TAB.per), col = t % OV_TAB.per;
   return { x: OV.x + 2 + col * OV_TAB.pitch, y: OV.y - OV_TAB.strip + 2 + row * (OV_TAB.h + 2), w: OV_TAB.w, h: OV_TAB.h };
 };
-const OV_TAB_SHORT = ["Birleş.", "Koleks.", "Depo", "Yetenek", "Yardım", "Çiftlik", "Bahçe"];
+const OV_TAB_SHORT = ["Birleş.", "Koleks.", "Depo", "Yetenek", "Yardım", "Çiftlik", "Bahçe", "Görev"];
 const OV_CLOSE = { x: OV.x + OV.w - 22, y: OV.y + 6, w: 16, h: 16 };
-const OV_TAB_ICONS = ["merge", "trophy", "bag", "star", "farmer", "greenhouse", "seed"];
+const OV_TAB_ICONS = ["merge", "trophy", "bag", "star", "farmer", "greenhouse", "seed", "trophy"];
 const OV_WIDE = { cell: 62, btn: 76 }; // düğme genişlikleri; dikey düzende daralır
 const MERGE_PITCH = 44, COLL_PITCH = 40;
 let MERGE_ROWS = 4, COLL_ROWS = 4; // pencereye sığan satır; fazlası kaydırılır
@@ -95,6 +95,7 @@ function drawOverlay() {
   else if (overlay.tab === 3) drawSkillTab();
   else if (overlay.tab === 4) drawHelperTab();
   else if (overlay.tab === 6) drawOrchardTab();
+  else if (overlay.tab === 7) drawQuestTab();
   else drawFarmTab();
 }
 
@@ -273,6 +274,22 @@ function drawOrchardTab() {
     ctx.fillStyle = afford ? "#2e7d32" : "#5a2a2a"; ctx.fillRect(b.x, b.y, b.w, b.h);
     ctx.fillStyle = afford ? "#fff" : "#ff9a8a"; ctx.fillText(`Dik ${formatNumber(info.cost)}`, b.x + 6, b.y + 16, b.w - 8);
   });
+}
+
+// Görevler sekmesi (K52): 3 görev, ilerleme çubuğu ve kalan süre (geçici düz arayüz; tasarımcı yeniden çizebilir)
+const ovQuestRow = (i) => ({ x: OV.x + 8, y: OV.y + 34 + i * 48, w: OV.w - 16, h: 44 });
+function drawQuestTab() {
+  ctx.fillStyle = "#cdbb9a"; ctx.fillText(`Görevler yalnızca çevrimiçi ilerler. Tamamlanan: ${state.stats.quests}`, OV.x + 8, OV.y + 31, OV.w - 16);
+  for (let i = 0; i < QUESTS.slots; i++) {
+    const r = ovQuestRow(i), q = state.quests[i];
+    ctx.fillStyle = "#4d3a25"; ctx.fillRect(r.x, r.y, r.w, r.h);
+    if (!q || !q.type) { ctx.fillStyle = "#8a7d68"; ctx.fillText("Yeni görev geliyor...", r.x + 8, r.y + 26); continue; }
+    const t = QUESTS.types[q.type];
+    ctx.fillStyle = "#fff"; ctx.fillText(`${t.name}: ${t.label(q.target)}`, r.x + 8, r.y + 15, r.w - 16);
+    ctx.fillStyle = "#2a1f14"; ctx.fillRect(r.x + 8, r.y + 22, r.w - 16, 8);
+    ctx.fillStyle = "#e6c36a"; ctx.fillRect(r.x + 8, r.y + 22, (r.w - 16) * Math.min(1, q.progress / q.target), 8);
+    ctx.fillStyle = "#cdbb9a"; ctx.fillText(`${formatNumber(Math.floor(q.progress))}/${formatNumber(q.target)} · ${Math.ceil(q.left / 60)} dk kaldı · ödül: ${formatNumber(questReward(state))} para`, r.x + 8, r.y + 40, r.w - 16);
+  }
 }
 
 // Çiftlik sekmesi: sera, kalıcı yatırımlar ve Yeniden Doğuş paneli

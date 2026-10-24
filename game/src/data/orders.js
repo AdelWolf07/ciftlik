@@ -21,3 +21,21 @@ const ORDERS = {
   evolved: { fire_tomato: [1, 2000], golden_potato: [1, 30000], sweet_apple: [1, 600000], royal_pumpkin: [1, 600000],
     pickle: [1, 5000], hot_sauce: [1, 10000], meze: [1, 20000], melon_juice: [1, 150000], feast: [1, 300000], wine: [1, 1500000] },
 };
+
+// Günlük görevler (K52): 3 aktif görev, hiçbiri aynı türde olmaz; yalnızca çevrimiçi ilerler. Tamamlanınca ödül (yetenek puanı) bir kez verilir, kısa beklemeden sonra yenisi gelir;
+// tamamlanmasa da lifetime saniye sonra yenilenir. Hedef oyuncunun ilerlemesine göre ölçeklenir (difficulty). Kilitli içerik gerektirmez (ahır yoksa süt yok).
+// counter: ilerlemenin ölçüldüğü sayaç; need: görevin verilebilmesi için koşul; target: (zorluk, durum) -> hedef adet; label: arayüz metni
+const QUESTS = {
+  slots: 3, lifetime: 1800, refillSeconds: 20,
+  rewardRate: 0.003, rewardMin: 100, // ödül: para = toplam satışın %0,3'ü (en az 100); yetenek puanı vermez (denge: sim ilk saati ±%5)
+  types: {
+    harvest: { name: "Hasat", counter: (s) => s.harvests, need: () => true, target: (d, s) => Math.round(30 * d * (1 + 0.15 * s.farmers)), label: (n) => `${n} ürün hasat et` },
+    sell: { name: "Satış", counter: (s) => s.soldTotal, need: () => true, target: (d, s) => Math.max(500, Math.round(Math.max(0, s.soldTotal) * 0.01 / 100) * 100), label: (n) => `${formatNumber(n)} değerinde ürün sat` },
+    orders: { name: "Sipariş", counter: (s) => s.stats.orders, need: () => true, target: (d) => Math.min(5, 1 + Math.ceil(d)), label: (n) => `${n} sipariş teslim et` },
+    eggs: { name: "Yumurta", counter: (s) => s.stats.eggs, need: (s) => s.hens > 0, target: (d, s) => Math.round(6 * d * (1 + 0.3 * s.hens)), label: (n) => `${n} yumurta topla` },
+    milk: { name: "Süt", counter: (s) => s.stats.milk, need: (s) => s.barn && s.cows > 0, target: (d, s) => Math.round(4 * d * (1 + 0.3 * s.cows)), label: (n) => `${n} süt topla` },
+    fish: { name: "Balık", counter: (s) => s.stats.fish, need: () => true, target: (d) => Math.min(12, Math.round(2 + 2 * d)), label: (n) => `${n} balık tut` },
+    golden: { name: "Altın Başak", counter: (s) => s.stats.golden, need: () => true, target: (d) => (d >= 2.5 ? 2 : 1), label: (n) => `${n} Altın Başak yakala` },
+    fruit: { name: "Meyve", counter: (s) => s.stats.fruit, need: (s) => s.orchard.some((t, i) => t && t.age >= ORCHARD.trees[i].grow), target: (d) => Math.round(5 * d), label: (n) => `${n} meyve topla` },
+  },
+};

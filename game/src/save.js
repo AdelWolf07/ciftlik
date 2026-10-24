@@ -35,6 +35,7 @@ const MIGRATIONS = {
   // v10 -> v11: balıkçı yardımcısı
   15: (s) => ({ ...s, version: 16, upgrades: { growth: 0, sell: 0, harvest: 0 } }),
   16: (s) => ({ ...s, version: 17, orders: [] }),
+  21: (s) => ({ ...s, version: 22, quests: [], stats: { ...(s.stats || {}), quests: 0 } }),
   20: (s) => ({ ...s, version: 21, orchard: [null, null, null, null], stats: { ...(s.stats || {}), fruit: 0 } }),
   19: (s) => ({ ...s, version: 20, guide: 0 }), // eski kayıtlar: adımlar koşullara göre otomatik ilerler
   18: (s) => ({ ...s, version: 19, barn: false, cows: 0, cowClock: 0, cowFeed: 0, stats: { ...(s.stats || {}), milk: 0 } }),
@@ -66,8 +67,9 @@ function newState() {
     perks: {}, // Altın Tohum yükseltmeleri: id -> seviye (PERKS)
     greenhouse: 0, // sera seviyesi (0-3)
     achievements: {}, // id -> true
-    stats: { eggs: 0, fish: 0, goldenFish: 0, golden: 0, orders: 0, milk: 0, fruit: 0 }, // başarımlar için sayaçlar
+    stats: { eggs: 0, fish: 0, goldenFish: 0, golden: 0, orders: 0, milk: 0, fruit: 0, quests: 0 }, // başarımlar için sayaçlar
     orders: [], // pazar siparişleri (data/orders.js); boşsa canlı oyunda doldurulur
+    quests: [], // günlük görevler (QUESTS): { type, target, progress, seen, left } ya da { wait }; boşsa canlı oyunda doldurulur
     guide: 0, // rehber adımı (GUIDE), yalnızca ilerler
     barn: false, // ahır alındı mı
     cows: 0, // ahırdaki inek sayısı
@@ -111,7 +113,7 @@ function sanitize(s) {
   s.farmers = Math.floor(num(s.farmers, 0, 0, 1000));
   const st = s.stats && typeof s.stats === "object" ? s.stats : {};
   s.stats = {};
-  for (const k of ["eggs", "fish", "goldenFish", "golden", "orders", "milk", "fruit"]) s.stats[k] = Math.floor(num(st[k], 0));
+  for (const k of ["eggs", "fish", "goldenFish", "golden", "orders", "milk", "fruit", "quests"]) s.stats[k] = Math.floor(num(st[k], 0));
   s.fishing = null; s.festival = null; s.festivalClock = d.festivalClock; s.market = null; s.marketClock = d.marketClock; s.weather = null; s.weatherClock = d.weatherClock; s.golden = null; s.goldenClock = d.goldenClock; s.boostLeft = 0;
   const pr = s.prestige && typeof s.prestige === "object" ? s.prestige : {};
   s.prestige = { seeds: Math.floor(num(pr.seeds, 0, 0, 1e6)), count: Math.floor(num(pr.count, 0, 0, 1e6)), soldAtLast: num(pr.soldAtLast, 0), base: 0 };
@@ -128,6 +130,14 @@ function sanitize(s) {
   s.upgrades = {};
   for (const id of UPGRADE_ORDER) s.upgrades[id] = Math.min(200, Math.floor(num(up[id], 0)));
   s.greenhouse = Math.min(Math.floor(num(s.greenhouse, 0)), GREENHOUSE.costs.length);
+  s.quests = (Array.isArray(s.quests) ? s.quests : []).slice(0, QUESTS.slots).map((q) => {
+    if (q && typeof q === "object" && QUESTS.types[q.type]) {
+      const target = Math.floor(num(q.target, 1, 1, 1e9));
+      return { type: q.type, target, progress: Math.min(target, num(q.progress, 0, 0, 1e12)), seen: num(q.seen, 0, 0, 1e15), left: num(q.left, QUESTS.lifetime, 0, QUESTS.lifetime) };
+    }
+    return { wait: q && typeof q === "object" ? num(q.wait, 0, 0, QUESTS.refillSeconds) : 0 };
+  });
+  { const seenTypes = new Set(); s.quests = s.quests.map((q) => (q.type && seenTypes.has(q.type) ? { wait: 0 } : (q.type && seenTypes.add(q.type), q))); } // aynı tür iki kez olmaz
   const evoIds = Object.keys(ORDERS.evolved), cropIds = Object.keys(ORDERS.crops);
   s.orders = (Array.isArray(s.orders) ? s.orders : []).slice(0, ORDERS.slots).map((o) => {
     if (!o || typeof o !== "object") return { wait: 0 };

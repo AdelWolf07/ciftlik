@@ -594,6 +594,38 @@ function buyPlot(state) {
 }
 
 // Çevrimdışı geçen süreyi küçük adımlarla oynat; kazancı döndür (null: anlamlı süre geçmedi)
+// Günlük görevler (K52, data/orders.js QUESTS). Yalnızca çevrimiçi ilerler: ilerleme sayaç farkından hesaplanır, çevrimdışı oynatma sonunda questSync sayaçları eşitler.
+function questDifficulty(state) { return 1 + 0.5 * Math.log10(1 + Math.max(0, state.soldTotal) / 20000); }
+function newQuest(state, taken, rng = Math.random) {
+  const ids = Object.keys(QUESTS.types).filter((id) => !taken.includes(id) && QUESTS.types[id].need(state));
+  if (!ids.length) return { wait: QUESTS.refillSeconds };
+  const type = ids[Math.floor(rng() * ids.length)], t = QUESTS.types[type];
+  return { type, target: Math.max(1, t.target(questDifficulty(state), state)), progress: 0, seen: t.counter(state), left: QUESTS.lifetime };
+}
+function questReward(state) { return Math.max(QUESTS.rewardMin, Math.round(Math.max(0, state.soldTotal) * QUESTS.rewardRate / 10) * 10); }
+function questSync(state) { for (const q of state.quests) if (q.type) q.seen = QUESTS.types[q.type].counter(state); }
+// Çevrimiçi her kare: süreyi ve ilerlemeyi işler; tamamlanan görevlerin adlarını döndürür (ödül verilmiş olur)
+function tickQuests(state, dt, rng = Math.random) {
+  while (state.quests.length < QUESTS.slots) state.quests.push({ wait: 0 });
+  state.quests.length = QUESTS.slots;
+  const done = [];
+  for (let i = 0; i < QUESTS.slots; i++) {
+    const q = state.quests[i];
+    if (q.wait !== undefined) {
+      q.wait -= dt;
+      if (q.wait <= 0) state.quests[i] = newQuest(state, state.quests.filter((x, k) => k !== i && x.type).map((x) => x.type), rng);
+      continue;
+    }
+    const t = QUESTS.types[q.type], cur = t.counter(state);
+    q.progress = Math.min(q.target, q.progress + Math.max(0, cur - q.seen)); q.seen = cur; q.left -= dt;
+    if (q.progress >= q.target) {
+      state.stats.quests++; state.money += questReward(state);
+      done.push(t.name); state.quests[i] = { wait: QUESTS.refillSeconds };
+    } else if (q.left <= 0) state.quests[i] = { wait: 0 };
+  }
+  return done;
+}
+
 // Pazar siparişleri (data/orders.js). Slot: { items:{id:adet}, mult, points, left } ya da { wait: sn } (yenisi gelene kadar).
 function orderValue(state, o) {
   let v = 0;
@@ -693,6 +725,7 @@ function simulateOffline(state, now) {
   }
   state.market = market;
   fxEvents.length = 0; // oynatılan geçmişin geri bildirimi gösterilmez
+  questSync(state);
   return { seconds: total, rate, cap: offlineCap(state), fill: Math.min(1, ((now - state.savedAt) / 1000) / offlineCap(state)), gained, moneyDelta: state.money - before.money, spent, worthDelta: state.money + inventoryValue(state) - worth0, capped };
 }
 
