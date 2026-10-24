@@ -247,7 +247,7 @@ function drawAchievements() {
   });
 }
 
-// T48: Günlük görev rozeti: 3 görevin simgesi ve ilerleme çubuğu; geniş düzende meydanın altında, dikeyde sağ şeritte; dokununca Görevler sekmesi açılır
+// T48/T54: Günlük görev rozeti: 3 görevin simgesi ve ilerleme çubuğu; geniş düzende meydanın altında kendi satırında (tezgâh etiketiyle çakışmaz), dikeyde sağ şeritte; dokununca Görevler sekmesi açılır
 const QUEST_ICON = { harvest: ["crop", "carrot"], sell: ["ui", "coin"], orders: ["ui", "orders"], eggs: ["item", "egg"], milk: ["item", "milk"], fish: ["item", "carp"], golden: ["ui", "star"], fruit: ["item", "fruit_apple"] };
 function drawQuestIcon(type, x, y, size) {
   const ic = QUEST_ICON[type] || ["ui", "star"];
@@ -256,7 +256,7 @@ function drawQuestIcon(type, x, y, size) {
   else if (ready(images.crops)) ctx.drawImage(images.crops, 3 * ART, spriteRow(ic[1]) * ART, ART, ART, x, y, size, size);
 }
 let questFlash = null; // { t, text }: görev tamamlanınca rozet parlar ve ödül yazısı çıkar
-const questChipRect = () => (overlay.open ? null : LAYOUT.mode === "tall" ? { x: 252, y: 80, w: 20, h: 40 } : { x: 280, y: 97, w: 80, h: 12 });
+const questChipRect = () => (overlay.open ? null : LAYOUT.mode === "tall" ? { x: 252, y: 80, w: 20, h: 40 } : { x: 262, y: 112, w: 118, h: 12 });
 function drawQuestChip() {
   const r = questChipRect();
   if (!r) return;

@@ -138,6 +138,11 @@ function selectorRects(entries) {
 }
 const canAffordSeedOrFree = (id) => !cropInfo(id).evolved || canAffordSeed(state, id); // evrimleşmişte stok yoksa soluk
 const cropBtn = (k) => { const e = selectorEntries(); const i = e.findIndex((x) => x.id === CROP_ORDER[k]); return selectorRects(e).rects[i]; };
+// T54: önceki/sonraki ürüne geç (listenin tamamı, evrimleşmişler dahil); hotbar penceresi seçimi izler
+function cycleCrop(dir) {
+  const n = SELECTABLE_CROPS.length, i = SELECTABLE_CROPS.indexOf(state.selectedCrop), next = SELECTABLE_CROPS[(i < 0 ? 0 : (i + dir + n) % n)];
+  selectCrop(next); notify(`Seçili: ${cropInfo(next).name}`, 900);
+}
 function selectCrop(id) {
   state.selectedCrop = id;
   if (selGroupOf(id) !== selGroup) { selGroup = selGroupOf(id); cropScroll = 0; }
@@ -163,7 +168,7 @@ function applyLayout(mode) {
     MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 262 + i * 30, y: 251, w: 28, h: 20 }));
     Object.assign(SELL_BTN, { x: 262, y: 229, w: 82, h: 19 }); Object.assign(ACH_BTN, { x: 348, y: 229, w: 32, h: 19 });
     UI.panelBack = null; UI.hint = "";
-    Object.assign(INV, { x: 260, y: 112, w: 28, h: 24, gap: 2, cols: 4, rows: 3 });
+    Object.assign(INV, { x: 260, y: 126, w: 28, h: 20, gap: 2, cols: 4, rows: 3 }); // T54: görev rozeti kendi satırında (y112-124); ızgara onun altında
   } else {
     Object.assign(FARMER_BTN, { y: 229, h: 26 }); Object.assign(EXPAND_BTN, { y: 229, h: 26 }); Object.assign(ORDER_BTN, { x: 178, y: 229, w: 90, h: 26 });
     PANEL_X = 10000; // dünya arka planı panel için yer ayırmasın

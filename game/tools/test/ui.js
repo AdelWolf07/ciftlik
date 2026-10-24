@@ -229,6 +229,57 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
       ok(r.ms < lim, `${name}: ışıkla kare çizimi ${r.ms.toFixed(1)} ms (<= ${lim}; ışıksız ${r.msOff.toFixed(1)} ms)`);
     }
 
+    // T54: tezgâh etiketi büyük sayılarda kırpılmaz ve görev rozetiyle çakışmaz; hotbar'da tüm ürünler klavye, tekerlek, kaydırma ve seçiciyle seçilir
+    {
+      const r = await page.evaluate(() => {
+        welcomeOpen = false; overlay.open = false; achOpen = false; ordOpen = false; setOpen = false; selOpen = false; state.guide = 99;
+        const out = { bad: [], keys: [] }, wide = LAYOUT.mode === "wide", hit = (a, b) => a && b && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+        if (wide) for (const v of [1e4, 1e5, 1e6, 1e7, 1.28e8]) {
+          state.inventory = { golden_potato: v / (itemPrice(state, "golden_potato") || 1) }; const sl = stallLabel(), qc = questChipRect(); ctx.font = "8px monospace";
+          if (!sl) { out.bad.push(`${v}: etiket yok`); continue; }
+          if (ctx.measureText(sl.text).width > sl.w - 2) out.bad.push(`${v}: ${sl.text} sığmaz`);
+          if (sl.x < 262 || sl.x + sl.w > 382) out.bad.push(`${v}: meydan dışı`);
+          if (hit(sl, qc) || hit(sl, BOARD_BOX)) out.bad.push(`${v}: çakışır`);
+        }
+        if (wide) { const qc = questChipRect(), inv = { x: INV.x, y: INV.y, w: INV.cols * (INV.w + INV.gap), h: INV.rows * (INV.h + INV.gap) }; if (hit(qc, inv)) out.bad.push("rozet×envanter"); if (qc.y < 110) out.bad.push("rozet meydanda"); }
+        state.inventory = {};
+        return out;
+      });
+      ok(r.bad.length === 0, `${name}: tezgâh etiketi ve görev rozeti ayrı satırda, sayı kırpılmaz${r.bad.length ? " (" + r.bad.join(", ") + ")" : ""}`);
+      // tüm ürünler: ] ile baştan sona gezilir, Shift+ok yürütmez, hotbar penceresi seçimi izler
+      const total = await page.evaluate(() => { selectCrop(SELECTABLE_CROPS[0]); return SELECTABLE_CROPS.length; });
+      const seen = [];
+      for (let i = 0; i < total; i++) { await page.keyboard.press("]"); seen.push(await page.evaluate(() => { const id = state.selectedCrop, he = hotbarEntries(); return { id, inBar: he.includes(id) }; })); }
+      ok(new Set(seen.map((x) => x.id)).size === total && seen.every((x) => x.inBar), `${name}: ] tuşu ${total} ürünün hepsini gezer, hotbar seçimi gösterir`);
+      const px0 = await page.evaluate(() => { selectCrop(SELECTABLE_CROPS[3]); return state.player.x; });
+      await page.keyboard.down("Shift"); await page.keyboard.press("ArrowRight"); await page.keyboard.press("ArrowRight"); await page.keyboard.press("ArrowLeft"); await page.keyboard.up("Shift"); await page.waitForTimeout(300);
+      const af = await page.evaluate(() => ({ id: state.selectedCrop, i: SELECTABLE_CROPS.indexOf(state.selectedCrop), x: state.player.x }));
+      ok(af.i === 4 && af.x === px0, `${name}: Shift+ok ürün değiştirir ve karakteri yürütmez (${af.i}, x ${px0}->${af.x})`);
+      const hid = await page.evaluate(() => { const he = hotbarEntries(); return { n: hotbarHidden(), total: SELECTABLE_CROPS.length, shown: he.length }; });
+      ok(hid.n === hid.total - hid.shown && hid.n > 0, `${name}: "…" yuvası sığmayan ${hid.n} ürünü sayar`);
+      // seçici: iki sekmede de her ürüne dokunarak ulaşılır (kaydırma dahil)
+      const reach = await page.evaluate(() => {
+        const got = new Set(); selOpen = true;
+        for (let g = 0; g < SEL_TABS.length; g++) {
+          selGroup = g; const en = selectorEntries(), rows = Math.ceil(en.length / 2), maxScroll = LAYOUT.mode === "wide" ? Math.max(0, rows - UI.rowsVisible) : 0;
+          for (let sc = 0; sc <= maxScroll; sc++) { cropScroll = sc; const { rects } = selectorRects(en); en.forEach((e, i) => { if (rects[i] && rects[i].x >= 0 && rects[i].y + rects[i].h <= canvas.height) got.add(e.id); }); }
+        }
+        selOpen = false; selGroup = 0; cropScroll = 0; return [got.size, SELECTABLE_CROPS.length];
+      });
+      ok(reach[0] === reach[1], `${name}: seçici penceresinde ${reach[1]} ürünün hepsine dokunarak ulaşılır (${reach[0]})`);
+      // yana sürükleme (dokunmatik): hotbar penceresi kayar
+      const sw = await page.evaluate(() => {
+        if (typeof Touch === "undefined") return { skip: true };
+        hbScroll = 0; selectCrop(SELECTABLE_CROPS[0]); const r = hotbarRects()[4], b = canvas.getBoundingClientRect(), k = b.width / canvas.width, cx = (x) => b.left + x * k, cy = b.top + (r.y + r.h / 2) * k;
+        const mk = (x) => new Touch({ identifier: 1, target: canvas, clientX: cx(x), clientY: cy });
+        const ev = (t, x) => canvas.dispatchEvent(new TouchEvent(t, { touches: t === "touchend" ? [] : [mk(x)], changedTouches: [mk(x)], bubbles: true, cancelable: true }));
+        ev("touchstart", r.x + 20); ev("touchmove", r.x - 10); ev("touchmove", r.x - 40); ev("touchend", r.x - 40);
+        return { scroll: hbScroll };
+      });
+      if (!sw.skip) ok(sw.scroll >= 1, `${name}: hotbar'da sola sürükleme ürün penceresini kaydırır (hbScroll ${sw.scroll})`);
+      await page.evaluate(() => { hbScroll = 0; selectCrop(SELECTABLE_CROPS[0]); });
+    }
+
     // başarım penceresi
     await page.keyboard.press("b");
     await page.waitForTimeout(150);
