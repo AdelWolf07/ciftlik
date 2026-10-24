@@ -346,6 +346,30 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
       ok(uniq === total && fam >= 4, `ürünler ayırt edilir: ${total} küçük bitkinin hepsi farklı çizim, ${fam} ayrı vurgu rengi ailesi`);
     }
 
+    // T57: tarla efektleri: ekme, aşama, olgunluk, hasat; parçacık bütçesi; erişilebilirlik ayarlarında olgunluk ayırt edilir
+    {
+      const r = await page.evaluate(async () => {
+        const out = {}; welcomeOpen = false; state.guide = 99; state.settings.daylight = false; state.plots = new Array(9).fill(null); parts.length = 0; fxWatchReset(); stepFx(0.016);
+        const kinds = () => new Set(parts.map((p) => p.kind));
+        state.plots[0] = { crop: "carrot", growth: 0 }; stepFx(0.016); out.plant = kinds().has("mound") && parts.filter((p) => p.kind === "dot").length >= 7;
+        parts.length = 0; state.plots[0].growth = 0.4; stepFx(0.016); out.stage = kinds().has("star") && !kinds().has("ring");
+        parts.length = 0; state.plots[0].growth = 1; stepFx(0.016); out.ripe = kinds().has("ring") && kinds().has("star");
+        parts.length = 0; fxEvents.push({ kind: "harvest", i: 0, id: "carrot", carry: true }); state.plots[0] = null; stepFx(0.016); out.harvest = kinds().has("fly") && kinds().has("dot");
+        // toplu hasat: 60 olay tek karede, 100 kare boyunca bütçe aşılmaz
+        let peak = 0, peakFly = 0; for (let f = 0; f < 100; f++) { if (f % 10 === 0) for (let k = 0; k < 16; k++) fxEvents.push({ kind: "harvest", i: k % 9, id: "tomato", carry: k % 2 === 0 }); stepFx(0.016); peak = Math.max(peak, parts.length); peakFly = Math.max(peakFly, parts.filter((p) => p.kind === "fly").length); draw(); }
+        out.peak = peak; out.peakFly = peakFly;
+        // olgunluk erişilebilirlik ayarlarında: kenar + parlak çerçeve çizilir
+        state.plots = new Array(9).fill(null); state.plots[0] = { crop: "carrot", growth: 1 }; state.settings.bigText = true; state.settings.contrast = true; state.settings.colorblind = true;
+        const orig = ctx.fillRect; let gold = 0, edge = 0; ctx.fillRect = function (x, y, w, h) { const st = String(ctx.fillStyle); { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/.exec(st); if (m && parseInt(m[1], 16) >= 250 && parseInt(m[2], 16) >= 190 && parseInt(m[2], 16) <= 235 && parseInt(m[3], 16) <= 140) gold++; } if (st === "#2b1d14" && w >= r0.w - 2) edge++; return orig.call(this, x, y, w, h); };
+        var r0 = plotRect(state, 0); draw(); ctx.fillRect = orig; out.gold = gold; out.edge = edge;
+        state.settings.bigText = state.settings.contrast = state.settings.colorblind = false; state.plots = new Array(9).fill(null); parts.length = 0;
+        return out;
+      });
+      ok(r.plant && r.stage && r.ripe && r.harvest, `${name}: ekme, aşama geçişi, olgunluk ve hasat efektleri çıkar (${[r.plant, r.stage, r.ripe, r.harvest].join("/")})`);
+      ok(r.peak <= 60 && r.peakFly <= 8, `${name}: toplu hasatta parçacık bütçesi aşılmaz (en çok ${r.peak}, uçan ${r.peakFly})`);
+      ok(r.gold >= 4 && r.edge >= 2, `${name}: büyük yazı + yüksek kontrast + renk körü açıkken olgunluk çerçevesi çizilir (altın ${r.gold}, kenar ${r.edge})`);
+    }
+
     // başarım penceresi
     await page.keyboard.press("b");
     await page.waitForTimeout(150);

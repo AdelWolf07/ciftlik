@@ -831,7 +831,7 @@ function harvestPlot(state, i, toCarry = false) {
   state.skillPoints += earned - state.harvestPointsGiven;
   state.harvestPointsGiven = earned;
   state.plots[i] = null;
-  fxPush({ kind: "harvest", i, id: plot.crop });
+  fxPush({ kind: "harvest", i, id: plot.crop, carry: !!toCarry }); // carry: çantaya mı (efekt çantaya ya da depoya uçar)
   return true;
 }
 

@@ -14,9 +14,80 @@ function addFloater(x, y, text, color) {
 
 function showAwayReport(away) { awayReport = away; }
 
+// T57: tarla efektleri (parçacık): ekme, aşama geçişi, olgunluk, hasat. En çok PART_MAX parçacık aynı anda (bütçe); toplu hasatta karekte en çok 6 olay tam efekt alır.
+const PART_MAX = 60;
+const parts = []; // { kind: dot | star | ring | mound | fly, x, y, vx, vy, g, age, life, size, color, w, h, tx, ty, id }
+function addPart(p) { if (parts.length >= PART_MAX) parts.shift(); parts.push(Object.assign({ age: 0, vx: 0, vy: 0, g: 0, life: 0.6, size: 2, color: "#fff" }, p)); }
+const rnd = (a, b) => a + Math.random() * (b - a);
+const SOIL_COLORS = ["#a8723a", "#8b5a2b", "#6b4220", "#c9955a"];
+const LEAF_COLORS = { spring: ["#7bc74d", "#a2e08a", "#f6a5c0"], summer: ["#3f9b3a", "#7bc74d", "#ffe082"], autumn: ["#e67e22", "#c9501c", "#d0b560"], winter: ["#f2f7fa", "#c5d8e6", "#8fc1e3"] };
+function plantFx(r) {
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  addPart({ kind: "mound", x: cx, y: cy + 6, life: 0.4, color: "#8b5a2b" }); // toprak kabarması
+  for (let k = 0; k < 7; k++) addPart({ kind: "dot", x: cx + rnd(-5, 5), y: cy + 3, vx: rnd(-34, 34), vy: -rnd(40, 80), g: 230, life: rnd(0.4, 0.65), size: 2, color: SOIL_COLORS[k % 4] });
+  for (let k = 0; k < 2; k++) addPart({ kind: "dot", x: cx, y: cy, vx: rnd(-22, 22), vy: -rnd(60, 90), g: 230, life: 0.6, size: 2, color: "#fbe88a" }); // tohum
+}
+function stageFx(r, ripe) {
+  const n = ripe ? 5 : 3;
+  for (let k = 0; k < n; k++) addPart({ kind: "star", x: r.x + rnd(4, r.w - 4), y: r.y + rnd(5, r.h - 6), vy: -rnd(8, 16), life: rnd(0.55, 0.85), size: 3, color: k % 2 ? "#fff" : "#fbe88a" });
+  if (ripe) addPart({ kind: "ring", x: r.x, y: r.y, w: r.w, h: r.h, life: 0.55, color: "#ffc107" }); // olgunluk dalgası
+}
+let harvestFxLeft = 0; // bu karede tam efekt alabilecek hasat sayısı (toplu hasat yığılmasın)
+function harvestFx(e) {
+  const r = plotRect(state, e.i), cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  const full = harvestFxLeft-- > 0, flying = parts.filter((p) => p.kind === "fly").length;
+  if (full) { const lc = LEAF_COLORS[currentSeason(state).id]; for (let k = 0; k < 3; k++) addPart({ kind: "dot", x: cx + rnd(-8, 8), y: cy - 2, vx: rnd(-26, 26), vy: -rnd(20, 50), g: 95, life: rnd(0.6, 0.9), size: 2, color: lc[k % 3] }); }
+  if (flying < 8) { // ürün çantaya (oyuncuya) ya da depoya uçar
+    const tx = e.carry ? state.player.x : DEPO.x + DEPO.w / 2, ty = e.carry ? state.player.y - 6 : DEPO.y + DEPO.h - 6;
+    addPart({ kind: "fly", x: cx, y: cy, tx, ty, life: 0.55, id: e.id, size: 8 });
+  }
+}
+// plot durumunu kareler arasında karşılaştırır: ekim, büyüme aşaması ve olgunluk (yardımcıların ve çevrimdışı olmayan her değişikliğin efekti)
+let fxPrev = null;
+const fxStage = (p) => (p ? (p.growth >= 1 ? 3 : Math.min(2, Math.floor(p.growth * 3))) : -1);
+function fxWatchReset() { fxPrev = null; }
+function fxWatch() {
+  const cur = state.plots.map((p) => (p ? p.crop + ":" + fxStage(p) : ""));
+  if (fxPrev && fxPrev.length === cur.length) cur.forEach((c, i) => {
+    const o = fxPrev[i];
+    if (c === o || !c) return;
+    const r = plotRect(state, i), st = +c.split(":")[1];
+    if (!o || o.split(":")[0] !== c.split(":")[0]) plantFx(r);
+    else if (st > +o.split(":")[1]) stageFx(r, st === 3);
+  });
+  fxPrev = cur;
+}
+function stepParts(dt) {
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.age += dt;
+    if (p.age >= p.life) { parts.splice(i, 1); continue; }
+    if (p.kind === "dot" || p.kind === "star") { p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+  }
+}
+function drawParts() {
+  if (!parts.length) return;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, LAYOUT.mode === "wide" ? PANEL_X : canvas.width, PLAY.y + PLAY.h + 14); ctx.clip();
+  for (const p of parts) {
+    const k = p.age / p.life, x = Math.round(p.x), y = Math.round(p.y);
+    if (p.kind === "dot") { ctx.globalAlpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; ctx.fillStyle = "#2b1d14"; ctx.fillRect(x - 1, y - 1, p.size + 2, p.size + 2); ctx.fillStyle = p.color; ctx.fillRect(x, y, p.size, p.size); }
+    else if (p.kind === "star") { ctx.globalAlpha = Math.sin(k * Math.PI); ctx.fillStyle = p.color; ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); }
+    else if (p.kind === "ring") { const g = Math.round(k * 5); ctx.globalAlpha = 0.8 * (1 - k); ctx.strokeStyle = p.color; ctx.lineWidth = 1; ctx.strokeRect(p.x - g + 0.5, p.y - g + 0.5, p.w + 2 * g - 1, p.h + 2 * g - 1); }
+    else if (p.kind === "mound") { const w = Math.round(10 + k * 12); ctx.globalAlpha = 1 - k; ctx.fillStyle = "#6b4220"; ctx.fillRect(x - (w >> 1), y - 1 - Math.round(Math.sin(k * Math.PI) * 3), w, 4); ctx.fillStyle = p.color; ctx.fillRect(x - (w >> 1) + 1, y - Math.round(Math.sin(k * Math.PI) * 3), w - 2, 2); }
+    else if (p.kind === "fly") { // yay çizerek uçan ürün: başta hızlı yükselir, sonda küçülür
+      const e = k * k * (3 - 2 * k), fx = p.x + (p.tx - p.x) * e, fy = p.y + (p.ty - p.y) * e - Math.sin(k * Math.PI) * 14, sz = Math.round(8 - k * 3);
+      ctx.globalAlpha = k > 0.85 ? (1 - k) / 0.15 : 1;
+      if (ready(images.crops) && spriteRow(p.id) < images.crops.naturalHeight / ART) ctx.drawImage(images.crops, 3 * ART, spriteRow(p.id) * ART, ART, ART, Math.round(fx - sz / 2), Math.round(fy - sz / 2), sz, sz);
+    }
+  }
+  ctx.restore();
+}
+
 function stepFx(dt) {
+  harvestFxLeft = 6;
   for (const e of fxEvents.splice(0)) {
     if (e.kind === "harvest") {
+      harvestFx(e);
       const r = plotRect(state, e.i);
       addFloater(r.x + r.w / 2, r.y + 8, "+1", cropInfo(e.id).color);
       sfx("harvest");
@@ -26,6 +97,7 @@ function stepFx(dt) {
       sfx("sell");
     }
   }
+  fxWatch(); stepParts(dt);
   for (const f of floaters) f.age += dt;
   for (let i = floaters.length - 1; i >= 0; i--) if (floaters[i].age >= FX.life) floaters.splice(i, 1);
   moneyGlow = Math.max(0, moneyGlow - dt);

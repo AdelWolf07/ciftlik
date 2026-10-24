@@ -87,6 +87,7 @@ function draw() {
   drawAmbient(season);
   drawFestivalWorld();
   drawPlayer();
+  drawParts(); // T57: tarla efektleri (ekme, parıltı, hasat); gün ışığı katmanından önce
   drawDaylight(); // gün ışığı tonu ve pencere ışıkları: yalnız oyun alanı, HUD ve paneller karartılmaz
   drawNightLights();
 

@@ -59,6 +59,7 @@ function catchUp() {
   const away = simulateOffline(state, Date.now());
   lastSeasonId = currentSeason(state).id;
   soundWatchReset(); // çevrimdışı/arka planda olanlar ses çıkarmaz
+  fxWatchReset(); // ... ve ekim/olgunluk efekti çıkarmaz
   if (!away) return;
   showAwayReport(away);
 }

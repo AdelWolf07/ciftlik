@@ -275,10 +275,11 @@ function drawPlotHint(r, alpha) {
 
 // Olgun tarla: koyu + altın çift çerçeve (2 karede yanıp söner) ve köşede parıltı; kış zemininde de görünür
 function drawRipeGlow(r) {
-  const on = Math.floor(Date.now() / 400) % 2 === 0;
+  const ph = (Math.sin(Date.now() / 230) + 1) / 2, on = ph > 0.5; // T57: sert yanıp sönme yerine yumuşak nabız
+  ctx.fillStyle = `rgba(255,224,130,${(0.06 + 0.14 * ph).toFixed(3)})`; ctx.fillRect(r.x + 3, r.y + 3, r.w - 6, r.h - 6); // iç parıltı
   ctx.fillStyle = "#2b1d14"; // dış koyu kenar
   ctx.fillRect(r.x, r.y, r.w, 1); ctx.fillRect(r.x, r.y + r.h - 1, r.w, 1); ctx.fillRect(r.x, r.y, 1, r.h); ctx.fillRect(r.x + r.w - 1, r.y, 1, r.h);
-  ctx.fillStyle = on ? "#ffc107" : "#fbe88a";
+  ctx.fillStyle = `rgb(${Math.round(251 - 4 * ph)},${Math.round(232 - 39 * ph)},${Math.round(138 - 131 * ph)})`; // #fbe88a ile #ffc107 arası
   ctx.fillRect(r.x + 1, r.y + 1, r.w - 2, 2); ctx.fillRect(r.x + 1, r.y + r.h - 3, r.w - 2, 2);
   ctx.fillRect(r.x + 1, r.y + 1, 2, r.h - 2); ctx.fillRect(r.x + r.w - 3, r.y + 1, 2, r.h - 2);
   const sx = r.x + r.w - 9, sy = r.y + 5, o = on ? 0 : 1; // parıltı: artı biçimli, iki karede farklı boyut
