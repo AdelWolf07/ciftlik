@@ -411,6 +411,92 @@ def icon_lock():
     return outline(i)
 
 
+def deco_tree(crown, light, dark, snow=False):
+    i = blank(); d = ImageDraw.Draw(i)
+    rect(i, 7, 10, 8, 14, "woodDark"); rect(i, 7, 10, 7, 14, "wood")
+    d.ellipse([1, 0, 14, 11], fill=RGB[crown])
+    d.ellipse([3, 1, 8, 5], fill=RGB[light]); rect(i, 4, 9, 11, 10, dark)
+    if snow:
+        rect(i, 4, 1, 10, 2, "snow"); rect(i, 3, 3, 5, 3, "snow"); rect(i, 9, 4, 12, 4, "snowShade")
+    return outline(i)
+
+
+def deco_bush():
+    i = blank(); d = ImageDraw.Draw(i)
+    d.ellipse([1, 7, 14, 14], fill=RGB["leaf"]); d.ellipse([3, 8, 7, 11], fill=RGB["leafLight"]); rect(i, 3, 13, 12, 13, "leafDark")
+    i.load()[10, 9] = RGB["tomato"]; i.load()[6, 12] = RGB["tomato"]
+    return outline(i)
+
+
+def deco_fence():
+    i = blank()
+    rect(i, 0, 6, 15, 7, "woodLight"); rect(i, 0, 11, 15, 12, "woodLight"); rect(i, 0, 7, 15, 7, "wood"); rect(i, 0, 12, 15, 12, "wood")
+    for x in (1, 11):
+        rect(i, x, 4, x + 2, 14, "wood"); rect(i, x, 4, x, 14, "woodLight"); rect(i, x + 2, 4, x + 2, 14, "woodDark")
+    return outline(i)
+
+
+def deco_tuft():
+    i = blank(); px = i.load()
+    for x, y in ((5, 9), (5, 10), (6, 8), (6, 9), (6, 10), (8, 7), (8, 8), (8, 9), (8, 10), (10, 9), (10, 10), (11, 8)):
+        px[x, y] = RGB["leafLight"] if y < 9 else RGB["leaf"]
+    return i
+
+
+def deco_flower():
+    i = blank(); px = i.load()
+    for (cx, cy, c) in ((5, 6, "flower"), (10, 10, "pink"), (11, 5, "corn")):
+        for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+            px[cx + dx, cy + dy] = RGB[c]
+        px[cx, cy] = RGB["corn"] if c != "corn" else RGB["red"]
+    return i
+
+
+def deco_stone():
+    i = blank(); d = ImageDraw.Draw(i)
+    d.ellipse([4, 8, 11, 13], fill=RGB["silver"]); rect(i, 5, 12, 10, 12, "silverDark"); rect(i, 5, 9, 7, 9, "flower")
+    return outline(i)
+
+
+def deco_path():
+    i = blank(); d = ImageDraw.Draw(i); d.rectangle([0, 0, 15, 15], fill=RGB["potato"]); px = i.load()
+    for x, y in ((2, 3), (9, 2), (13, 7), (5, 10), (11, 13), (1, 14)):
+        px[x, y] = RGB["potatoDark"]
+    for x, y in ((6, 5), (12, 11), (3, 7), (8, 14)):
+        px[x, y] = RGB["potatoLight"]
+    return i
+
+
+def deco_hen():
+    """Tavuk: sağa bakar; beyaz gövde, kırmızı ibik, sarı gaga ve bacaklar."""
+    i = blank(); d = ImageDraw.Draw(i)
+    d.ellipse([3, 6, 11, 12], fill=RGB["flower"]); rect(i, 3, 8, 5, 9, "eggDark")
+    d.ellipse([9, 3, 13, 7], fill=RGB["flower"]); rect(i, 10, 2, 12, 2, "red"); i.load()[13, 5] = RGB["corn"]; i.load()[14, 5] = RGB["corn"]
+    i.load()[11, 4] = RGB["outline"]; rect(i, 6, 13, 6, 14, "corn"); rect(i, 9, 13, 9, 14, "corn")
+    return outline(i)
+
+
+def icon_fisher():
+    """Balıkçı: mavi şapkalı baş, elinde gümüş balık."""
+    i = blank(); px = i.load()
+    rect(i, 4, 2, 9, 3, "waterDark"); rect(i, 3, 4, 10, 4, "water")        # şapka
+    rect(i, 4, 5, 9, 9, "skin"); rect(i, 4, 9, 9, 9, "skinDark")
+    px[5, 6] = px[8, 6] = RGB["outline"]; px[6, 8] = px[7, 8] = RGB["skinDark"]
+    rect(i, 2, 10, 9, 15, "waterLight"); rect(i, 2, 10, 2, 15, "flower"); rect(i, 9, 10, 9, 15, "water")
+    ImageDraw.Draw(i).ellipse([10, 9, 15, 12], fill=RGB["silver"]); rect(i, 15, 8, 15, 13, "silverDark"); px[11, 10] = RGB["outline"]
+    return outline(i)
+
+
+def icon_trophy():
+    """Kupa: altın kadeh, iki kulp, ayak."""
+    i = blank(); d = ImageDraw.Draw(i)
+    d.rectangle([4, 2, 11, 8], fill=RGB["gold"]); d.ellipse([4, 5, 11, 11], fill=RGB["gold"])
+    rect(i, 5, 3, 6, 6, "corn"); rect(i, 10, 5, 10, 8, "goldDark")
+    rect(i, 2, 3, 3, 4, "goldDark"); rect(i, 12, 3, 13, 4, "goldDark"); rect(i, 2, 5, 2, 6, "goldDark"); rect(i, 13, 5, 13, 6, "goldDark")
+    rect(i, 7, 11, 8, 12, "goldDark"); rect(i, 5, 13, 10, 14, "wood"); rect(i, 5, 13, 10, 13, "woodLight")
+    return outline(i)
+
+
 def icon_spring():
     i = blank()
     for cx, cy in ((8, 4.5), (11.5, 7.5), (10, 11.5), (6, 11.5), (4.5, 7.5)):
@@ -550,8 +636,8 @@ def main():
     for r, mk in enumerate(item_makers):
         items.paste(mk(), (0, r * S))
     items.save(os.path.join(ASSETS, "items.png"))
-    ui_names = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock"]
-    ui_makers = [icon_coin, icon_star, icon_bag, icon_merge, icon_spring, icon_summer, icon_autumn, icon_winter, icon_farmer, icon_seller, icon_planter, icon_lock]
+    ui_names = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy"]
+    ui_makers = [icon_coin, icon_star, icon_bag, icon_merge, icon_spring, icon_summer, icon_autumn, icon_winter, icon_farmer, icon_seller, icon_planter, icon_lock, icon_fisher, icon_trophy]
     ui = Image.new("RGBA", (S * len(ui_names), S), (0, 0, 0, 0))
     for k, mk in enumerate(ui_makers):
         ui.paste(mk(), (k * S, 0))
@@ -564,9 +650,13 @@ def main():
     pl = Image.new("RGBA", (S * 2, S), (0, 0, 0, 0))
     pl.paste(player_frame(0), (0, 0)); pl.paste(player_frame(1), (S, 0))
     pl.save(os.path.join(ASSETS, "player.png"))
-    world_names = ["depo", "coop", "pond"]
+    world_names = ["depo", "coop", "pond", "tree", "tree_autumn", "tree_winter", "bush", "fence", "tuft", "flower", "stone", "path", "hen"]
     wd = Image.new("RGBA", (S * len(world_names), S), (0, 0, 0, 0))
     wd.paste(world_depo(), (0, 0)); wd.paste(world_coop(), (S, 0)); wd.paste(world_pond(), (2 * S, 0))
+    for k, mk in enumerate([lambda: deco_tree("leaf", "leafLight", "leafDark"), lambda: deco_tree("carrot", "carrotLight", "carrotDark"),
+                            lambda: deco_tree("leafDark", "leaf", "outline", True), deco_bush, deco_fence, deco_tuft, deco_flower,
+                            deco_stone, deco_path, deco_hen]):
+        wd.paste(mk(), ((3 + k) * S, 0))
     wd.save(os.path.join(ASSETS, "world.png"))
     manifest = {
         "crops": {"file": "crops.png", "frameSize": S, "frames": 4, "rows": crops,

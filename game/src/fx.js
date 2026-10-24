@@ -87,12 +87,26 @@ function fxClick(x, y) {
 // Altın Başak: tarlada parlayan başak, üst çubukta kalan x2 süresi
 function drawGolden() {
   const g = state.golden;
-  if (g && state.plots[g.i]) {
-    const r = plotRect(state, g.i), pulse = 0.5 + 0.5 * Math.sin(Date.now() / 120);
-    ctx.fillStyle = `rgba(255, 224, 80, ${0.25 + 0.3 * pulse})`; ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.fillStyle = "#2b1d14"; ctx.fillRect(r.x + r.w / 2 - 3, r.y + r.h / 2 - 9, 7, 18);
-    ctx.fillStyle = "#ffd54f"; ctx.fillRect(r.x + r.w / 2 - 2, r.y + r.h / 2 - 8, 5, 16);
-    ctx.fillStyle = "#fff59d"; ctx.fillRect(r.x + r.w / 2 - 1, r.y + r.h / 2 - 7, 2, 6);
+  if (g && state.plots[g.i] && !overlay.open) {
+    const r = plotRect(state, g.i), t = Date.now() / 1000, pulse = 0.5 + 0.5 * Math.sin(t * 8), u = r.w >= 48 ? 3 : 2;
+    const cx = Math.round(r.x + r.w / 2), cy = Math.round(r.y + r.h / 2);
+    ctx.fillStyle = `rgba(255, 224, 80, ${0.22 + 0.25 * pulse})`; ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.strokeStyle = pulse > 0.5 ? "#fff59d" : "#ffc107"; ctx.lineWidth = 2; ctx.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+    // başak: gövde ve üç çift tane (koyu kenarlı, altın dolgu)
+    const grains = [[-2, -5], [1, -5], [-2, -2], [1, -2], [-2, 1], [1, 1]];
+    ctx.fillStyle = "#2b1d14"; ctx.fillRect(cx - u, cy - 7 * u, 2 * u, 14 * u); grains.forEach(([gx, gy]) => ctx.fillRect(cx + (gx - 1) * u, cy + (gy - 1) * u, 3 * u, 3 * u)); ctx.fillRect(cx - 2 * u, cy - 8 * u, 4 * u, 3 * u);
+    ctx.fillStyle = "#b8941c"; ctx.fillRect(cx - u + 1, cy - 6 * u, 2 * u - 2, 12 * u);
+    ctx.fillStyle = "#ffc107"; grains.forEach(([gx, gy]) => ctx.fillRect(cx + gx * u, cy + gy * u, 2 * u, 2 * u)); ctx.fillRect(cx - u, cy - 7 * u, 2 * u, 2 * u);
+    ctx.fillStyle = "#fff59d"; grains.forEach(([gx, gy]) => ctx.fillRect(cx + gx * u, cy + gy * u, 1, 1 + (u > 2 ? 1 : 0)));
+    // parıldayan yıldızlar
+    const sp = [[-r.w / 2 + 6, -r.h / 2 + 6], [r.w / 2 - 8, r.h / 2 - 14], [r.w / 2 - 10, -r.h / 2 + 8]];
+    sp.forEach(([sx, sy], n) => {
+      const s = Math.floor(t * 3 + n) % 2 ? 2 : 1, px = cx + Math.round(sx), py = cy + Math.round(sy);
+      ctx.fillStyle = "#fff"; ctx.fillRect(px - s, py, 2 * s + 1, 1); ctx.fillRect(px, py - s, 1, 2 * s + 1);
+    });
+    // kalan süre çubuğu
+    ctx.fillStyle = "#000"; ctx.fillRect(r.x + 3, r.y + r.h - 6, r.w - 6, 3);
+    ctx.fillStyle = "#ffd54f"; ctx.fillRect(r.x + 3, r.y + r.h - 6, (r.w - 6) * Math.max(0, g.left / GOLDEN.lifetime), 3);
   }
   if (state.boostLeft > 0) {
     ctx.font = "9px monospace"; ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(98, 20, 100, 13);
@@ -109,19 +123,26 @@ function toggleAchievements() { achOpen = !achOpen; }
 function drawAchievements() {
   if (!achOpen) return;
   const b = ACH_BOX, done = ACHIEVEMENTS.filter((a) => state.achievements[a.id]).length;
-  ctx.fillStyle = "#140c06"; ctx.fillRect(b.x, b.y, b.w, b.h);
-  ctx.strokeStyle = "#c9955a"; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+  ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(0, 0, canvas.width, canvas.height); // arka plan kararır
+  ctx.fillStyle = "#3b2a1a"; ctx.fillRect(b.x, b.y, b.w, b.h);
+  ctx.strokeStyle = "#c9955a"; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+  drawIconSized("trophy", b.x + 6, b.y + 3, 16);
+  ctx.font = "10px monospace"; ctx.fillStyle = "#fff"; ctx.fillText("Başarımlar", b.x + 26, b.y + 13);
+  // ilerleme çubuğu
+  ctx.fillStyle = "#1f160d"; ctx.fillRect(b.x + 100, b.y + 6, 130, 8);
+  ctx.fillStyle = "#ffc107"; ctx.fillRect(b.x + 101, b.y + 7, 128 * done / ACHIEVEMENTS.length, 6);
+  ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(`${done}/${ACHIEVEMENTS.length}`, b.x + 236, b.y + 13);
   ctx.fillStyle = "#a33"; ctx.fillRect(ACH_CLOSE.x, ACH_CLOSE.y, ACH_CLOSE.w, ACH_CLOSE.h);
   ctx.font = "10px monospace"; ctx.fillStyle = "#fff"; ctx.fillText("X", ACH_CLOSE.x + 4, ACH_CLOSE.y + 11);
-  ctx.fillText(`Başarımlar ${done}/${ACHIEVEMENTS.length}`, b.x + 8, b.y + 14);
   ctx.font = "9px monospace";
   ACHIEVEMENTS.forEach((a, i) => {
     const y = b.y + 24 + i * 13.5, got = state.achievements[a.id];
-    ctx.fillStyle = got ? "#2e7d32" : "#444"; ctx.fillRect(b.x + 8, y, 10, 10);
-    if (got) { ctx.fillStyle = "#fff"; ctx.fillText("v", b.x + 10, y + 9); }
-    ctx.fillStyle = got ? "#e6d9bd" : "#8a7d68";
+    ctx.fillStyle = got ? "#5a4630" : i % 2 ? "#33261a" : "#2d2116"; ctx.fillRect(b.x + 6, y - 1, b.w - 12, 13);
+    ctx.globalAlpha = got ? 1 : 0.25; drawIconSized("trophy", b.x + 8, y - 1, 12); ctx.globalAlpha = 1;
+    ctx.fillStyle = got ? "#fff" : "#8a7d68";
     ctx.fillText(a.name, b.x + 24, y + 9);
     ctx.textAlign = "right"; ctx.fillStyle = got ? "#ffd54f" : "#8a7d68";
-    ctx.fillText(`+${a.reward} puan`, b.x + b.w - 8, y + 9); ctx.textAlign = "left";
+    ctx.fillText(`+${a.reward}`, b.x + b.w - 20, y + 9); ctx.textAlign = "left";
+    drawIconSized("star", b.x + b.w - 18, y, 10);
   });
 }

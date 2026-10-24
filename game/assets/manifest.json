@@ -34,7 +34,7 @@
   "ui": {
     "file": "ui.png",
     "frameSize": 16,
-    "frames": 12,
+    "frames": 14,
     "columns": [
       "coin",
       "star",
@@ -47,7 +47,9 @@
       "farmer",
       "seller",
       "planter",
-      "lock"
+      "lock",
+      "fisher",
+      "trophy"
     ],
     "description": "Tek satır simge: sütun sırası columns"
   },
@@ -80,11 +82,21 @@
   "world": {
     "file": "world.png",
     "frameSize": 16,
-    "frames": 3,
+    "frames": 13,
     "columns": [
       "depo",
       "coop",
-      "pond"
+      "pond",
+      "tree",
+      "tree_autumn",
+      "tree_winter",
+      "bush",
+      "fence",
+      "tuft",
+      "flower",
+      "stone",
+      "path",
+      "hen"
     ],
     "description": "Dünya nesneleri: sütun sırası columns"
   },

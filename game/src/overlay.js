@@ -5,8 +5,11 @@ const ovTabRect = (t) => ({ x: OV.x + 4 + t * 62, y: OV.y + 6, w: 60, h: 16 });
 const OV_CLOSE = { x: OV.x + OV.w - 22, y: OV.y + 6, w: 16, h: 16 };
 const ovRecipeRow = (i) => ({ x: OV.x + 8, y: OV.y + 30 + i * 44, w: OV.w - 16, h: 40 });
 const ovCraftBtn = (i) => { const r = ovRecipeRow(i); return { x: r.x + r.w - 68, y: r.y + 8, w: 62, h: 24 }; };
-const ovDepoRow = (i) => ({ x: OV.x + 8, y: OV.y + 30 + i * 14, w: OV.w - 16, h: 13 });
-const overlay = { open: false, tab: 0 };
+const DEPO_ROWS = 12; // pencereye sığan satır; fazlası kaydırılır (fare tekerleği ya da listeyi sürükle)
+const ovDepoRow = (i) => ({ x: OV.x + 8, y: OV.y + 30 + (i - overlay.depoScroll) * 14, w: OV.w - 16, h: 13 });
+const depoVisible = (i) => i >= overlay.depoScroll && i < overlay.depoScroll + DEPO_ROWS;
+function scrollDepo(d) { overlay.depoScroll = clamp(overlay.depoScroll + d, 0, Math.max(0, depoIds().length - DEPO_ROWS)); }
+const overlay = { open: false, tab: 0, depoScroll: 0 };
 
 const ITEM_ROWS = EVOLVED_ORDER.concat(Object.keys(PRODUCE)); // items.png satır sırası
 const depoIds = () => CROP_ORDER.concat(EVOLVED_ORDER, Object.keys(PRODUCE)).filter((id) => state.inventory[id] > 0);
@@ -109,7 +112,9 @@ function drawCollectionTab() {
 function drawDepoTab() {
   const ids = depoIds();
   if (!ids.length) { ctx.fillStyle = "#ccc"; ctx.fillText("Depo boş.", OV.x + 10, OV.y + 42); }
+  scrollDepo(0);
   ids.forEach((id, i) => {
+    if (!depoVisible(i)) return;
     const r = ovDepoRow(i), held = state.hold[id];
     ctx.fillStyle = held ? "#1f5f99" : "#4d3a25";
     ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -119,11 +124,12 @@ function drawDepoTab() {
     if (held) { ctx.textAlign = "right"; ctx.fillText("SAKLA", r.x + r.w - 4, r.y + 10); ctx.textAlign = "left"; }
   });
   ctx.fillStyle = "#ccc";
+  if (ids.length > DEPO_ROWS) { ctx.textAlign = "right"; ctx.fillText(`${overlay.depoScroll + 1}-${Math.min(ids.length, overlay.depoScroll + DEPO_ROWS)}/${ids.length} (kaydır)`, OV.x + OV.w - 10, OV.y + OV.h - 8); ctx.textAlign = "left"; }
   ctx.fillText("Satıra tıkla: sakla (Hepsini sat atlar)", OV.x + 10, OV.y + OV.h - 8);
 }
 
 // Yardımcılar sekmesi: her satırda ad, açıklama, sayı ve satın alma düğmesi
-const ovHelperRow = (i) => ({ x: OV.x + 8, y: OV.y + 30 + i * 44, w: OV.w - 16, h: 40 });
+const ovHelperRow = (i) => ({ x: OV.x + 8, y: OV.y + 28 + i * 41, w: OV.w - 16, h: 38 });
 const ovHelperBtn = (i) => { const r = ovHelperRow(i); return { x: r.x + r.w - 82, y: r.y + 8, w: 76, h: 24 }; };
 const HELPER_COLORS = { farmer: "#e0b84a", seller: "#d4572e", planter: "#4caf50", fisher: "#4f9ad6" };
 
@@ -132,7 +138,7 @@ function drawHelperTab() {
     const r = ovHelperRow(i), b = ovHelperBtn(i), h = HELPERS[id], cost = helperCost(state, id);
     ctx.fillStyle = "#4d3a25";
     ctx.fillRect(r.x, r.y, r.w, r.h);
-    if (ready(images.ui) && UI_ICONS.includes(id)) ctx.drawImage(images.ui, UI_ICONS.indexOf(id) * ART, 0, ART, ART, r.x + 6, r.y + 8, 24, 24);
+    if (ready(images.ui) && UI_ICONS.includes(id)) ctx.drawImage(images.ui, UI_ICONS.indexOf(id) * ART, 0, ART, ART, r.x + 6, r.y + 7, 24, 24);
     else { ctx.fillStyle = HELPER_COLORS[id]; ctx.fillRect(r.x + 6, r.y + 8, 24, 24); }
     ctx.fillStyle = "#fff";
     ctx.fillText(`${h.name} x${helperCount(state, id)}`, r.x + 38, r.y + 15);
@@ -260,7 +266,7 @@ function overlayClick(x, y) {
   OV_TABS.forEach((_, t) => { if (hit(ovTabRect(t), x, y)) overlay.tab = t; });
   if (overlay.tab === 0) RECIPES.forEach((rec, i) => { if (hit(ovCraftBtn(i), x, y)) craft(state, rec); });
   else if (overlay.tab === 4) HELPER_ORDER.forEach((id, i) => { if (hit(ovHelperBtn(i), x, y)) buyHelper(state, id); });
-  else if (overlay.tab === 2) depoIds().forEach((id, i) => { if (hit(ovDepoRow(i), x, y)) state.hold[id] = !state.hold[id]; });
+  else if (overlay.tab === 2) depoIds().forEach((id, i) => { if (depoVisible(i) && hit(ovDepoRow(i), x, y)) state.hold[id] = !state.hold[id]; });
   else if (overlay.tab === 3) {
     SKILLS.forEach((sk) => { if (hit(skillRect(sk), x, y)) overlay.skillSel = sk.id; });
     if (hit(SK_BUY, x, y)) buySkill(state, skillById(overlay.skillSel));

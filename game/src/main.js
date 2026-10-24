@@ -34,8 +34,8 @@ images.seasons.src = "assets/seasons.png";
 images.player.src = "assets/player.png";
 images.world.src = "assets/world.png";
 images.skills.src = "assets/skills.png";
-const WORLD_ICONS = ["depo", "coop", "pond"]; // world.png sütun sırası
-const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock"]; // ui.png sütun sırası
+const WORLD_ICONS = ["depo", "coop", "pond", "tree", "tree_autumn", "tree_winter", "bush", "fence", "tuft", "flower", "stone", "path", "hen"]; // world.png sütun sırası
+const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy"]; // ui.png sütun sırası
 function drawIcon(name, x, y) {
   if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf(name) * ART, 0, ART, ART, x, y, ART, ART);
 }
@@ -55,7 +55,8 @@ const MENU_BTNS = [
   { name: "Yardımcı", tab: 4, icon: "farmer", x: PANEL_X, y: 207, w: 58, h: 15 },
   { name: "Depo", tab: 2, icon: "bag", x: PANEL_X + 60, y: 207, w: 58, h: 15 },
 ];
-const SELL_BTN = { x: PANEL_X, y: 226, w: 118, h: 20 };
+const SELL_BTN = { x: PANEL_X, y: 226, w: 82, h: 20 };
+const ACH_BTN = { x: PANEL_X + 84, y: 226, w: 34, h: 20 };
 const cropBtn = (k) => ({ x: PANEL_X, y: 36 + k * 17, w: 118, h: 15 });
 
 // Karakter girdisi: basılı tuşlar + tıkla-git hedefi
@@ -122,6 +123,61 @@ function stepPlayer(dt) {
 }
 let playerMoving = false;
 
+// Dünya süsü: mevsim başına bir kez çizilen sabit arka plan (çim, yol, çit, ağaç, çalı, gölge); her karede tek drawImage
+const bgCache = {};
+const worldSprite = (g, name, x, y, w = ART, h = ART) => g.drawImage(images.world, WORLD_ICONS.indexOf(name) * ART, 0, ART, ART, x, y, w, h);
+function buildBackground(seasonCol, seasonId) {
+  const c = document.createElement("canvas"); c.width = canvas.width; c.height = canvas.height;
+  const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
+  for (let y = 0; y < c.height; y += ART) for (let x = 0; x < c.width; x += ART) g.drawImage(images.seasons, seasonCol * ART, 0, ART, ART, x, y, ART, ART);
+  const reserved = [{ x: 8, y: 40, w: 164, h: 166 }, DEPO, { x: COOP_BOX.x - 6, y: COOP_BOX.y - 12, w: COOP_BOX.w + 12, h: COOP_BOX.h + 14 }, POND, { x: PANEL_X - 4, y: 0, w: 130, h: 272 }, { x: 0, y: 0, w: 384, h: 40 }, { x: 0, y: 228, w: 384, h: 44 }];
+  const free = (x, y) => !reserved.some((r) => x + ART > r.x && x < r.x + r.w && y + ART > r.y && y < r.y + r.h);
+  for (let y = 48; y <= 190; y += ART) worldSprite(g, "path", 170, y); // yol: tarlalar ile binalar arasında
+  // gölgeler (bina ve gölet altı)
+  g.fillStyle = "rgba(0,0,0,0.18)";
+  [DEPO, COOP_BOX].forEach((b) => { g.beginPath(); g.ellipse(b.x + b.w / 2 + 4, b.y + b.h - 2, b.w / 2 + 2, 5, 0, 0, Math.PI * 2); g.fill(); });
+  // çit: oyun alanının alt kenarı
+  for (let x = 0; x < PLAY.w; x += ART) if (x < 176 || x > 248) worldSprite(g, "fence", x, 211);
+  // ağaçlar ve çalılar (mevsime göre yaprak rengi)
+  const tree = seasonId === "autumn" ? "tree_autumn" : seasonId === "winter" ? "tree_winter" : "tree";
+  [[2, 196], [20, 196], [240, 104], [238, 50]].forEach(([x, y]) => worldSprite(g, tree, x, y, 24, 24));
+  [[168, 40], [246, 160], [132, 196]].forEach(([x, y]) => worldSprite(g, "bush", x, y));
+  [["tuft", 40, 197], ["flower", 90, 194], ["tuft", 120, 198], ["flower", 62, 203], ["stone", 140, 204], ["flower", 244, 72], ["tuft", 247, 120], ["flower", 250, 196], ["tuft", 160, 44]]
+    .forEach(([n, x, y]) => { if (seasonId !== "winter" || n === "stone") worldSprite(g, n, x, y); });
+  // sabit rastgele serpiştirme (aynı yerde, her açılışta aynı)
+  let seed = 7; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  for (let n = 0; n < 70; n++) {
+    const x = Math.floor(rnd() * 24) * ART, y = Math.floor(rnd() * 17) * ART, k = rnd();
+    if (!free(x, y) || (x >= 170 && x < 186)) continue;
+    const name = k < 0.55 ? "tuft" : k < 0.8 && seasonId !== "winter" ? "flower" : "stone";
+    g.globalAlpha = seasonId === "winter" && name === "tuft" ? 0.4 : 1;
+    worldSprite(g, name, x + Math.floor(rnd() * 8) - 4, y + Math.floor(rnd() * 8) - 4);
+    g.globalAlpha = 1;
+  }
+  return c;
+}
+function drawBackground(seasonCol, season) {
+  if (!ready(images.seasons) || !ready(images.world)) return false;
+  if (!bgCache[season.id]) bgCache[season.id] = buildBackground(seasonCol, season.id);
+  ctx.drawImage(bgCache[season.id], 0, 0);
+  return true;
+}
+
+// Kümesin yanında gezinen tavuklar (en çok 4); konum zamanla hesaplanır, durum saklanmaz
+function drawHens() {
+  if (!ready(images.world)) return;
+  const n = Math.min(state.hens, 4), now = Date.now() / 1000;
+  for (let k = 0; k < n; k++) {
+    const ph = k * 1.9, x = 172 + ((Math.sin(now * 0.35 + ph) + 1) / 2) * 74, y = 142 + ((Math.sin(now * 0.23 + ph * 2) + 1) / 2) * 34;
+    const dir = Math.cos(now * 0.35 + ph) >= 0 ? 1 : -1, hop = Math.floor(now * 4 + k) % 2 ? 1 : 0;
+    ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(Math.round(x) + 4, Math.round(y) + 14, 8, 2);
+    ctx.save();
+    if (dir < 0) { ctx.translate(Math.round(x) + ART, 0); ctx.scale(-1, 1); worldSprite(ctx, "hen", 0, Math.round(y) - hop); }
+    else worldSprite(ctx, "hen", Math.round(x), Math.round(y) - hop);
+    ctx.restore();
+  }
+}
+
 function drawWorld(seasonCol) {
   const wd = WORLD_ICONS.indexOf("depo");
   if (ready(images.world)) ctx.drawImage(images.world, wd * ART, 0, ART, ART, DEPO.x, DEPO.y, DEPO.w, DEPO.h);
@@ -135,15 +191,31 @@ function drawWorld(seasonCol) {
   drawPond();
 }
 
+// Balık vurunca karakterin başında "!" balonu
+function drawBiteBubble(pl) {
+  const x = Math.round(pl.x - 6), y = Math.round(pl.y - PLAYER_SIZE / 2 - 18 - (Math.floor(Date.now() / 120) % 2));
+  ctx.fillStyle = "#2b1d14"; ctx.fillRect(x - 1, y - 1, 14, 16); ctx.fillRect(x + 3, y + 15, 4, 3);
+  ctx.fillStyle = "#fff"; ctx.fillRect(x, y, 12, 14); ctx.fillRect(x + 4, y + 14, 2, 3);
+  ctx.fillStyle = "#e53935"; ctx.fillRect(x + 5, y + 2, 2, 7); ctx.fillRect(x + 5, y + 10, 2, 2);
+}
+
 function drawPond() {
   const p = POND;
   if (ready(images.world)) ctx.drawImage(images.world, WORLD_ICONS.indexOf("pond") * ART, 0, ART, ART, p.x, p.y, p.w, p.h);
   else { ctx.fillStyle = "#2f6fa8"; ctx.fillRect(p.x, p.y, p.w, p.h); }
   const f = state.fishing;
   if (f) {
-    const bite = f.phase === "bite", bob = bite ? Math.floor(Date.now() / 80) % 2 * 2 : 0;
-    ctx.fillStyle = bite ? "#ffeb3b" : "#e53935"; ctx.fillRect(p.x + 34, p.y + 14 + bob, 4, 4);
-    if (bite) { ctx.fillStyle = "#fff"; ctx.font = "9px monospace"; ctx.fillText("!", p.x + 34, p.y + 10); }
+    const bite = f.phase === "bite", bob = bite ? Math.floor(Date.now() / 80) % 2 * 2 : Math.floor(Date.now() / 700) % 2;
+    const pl = state.player, bx = p.x + 34, by = p.y + 16 + bob, tip = { x: pl.x + pl.facing * 15, y: pl.y - 15 };
+    // olta: elden çıkan kamış, ucundan şamandıraya ince çizgi
+    ctx.strokeStyle = "#6b4220"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(pl.x + pl.facing * 5, pl.y - 2); ctx.lineTo(tip.x, tip.y); ctx.stroke();
+    ctx.strokeStyle = "#f4f1de"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(tip.x, tip.y); ctx.quadraticCurveTo((tip.x + bx) / 2, Math.max(tip.y, by) + 8, bx + 1, by); ctx.stroke();
+    // şamandıra: üstü kırmızı, altı beyaz; balık vurunca halka halka dalga
+    ctx.fillStyle = "#2b1d14"; ctx.fillRect(bx - 1, by - 1, 6, 7);
+    ctx.fillStyle = bite ? "#ffeb3b" : "#e53935"; ctx.fillRect(bx, by, 4, 3);
+    ctx.fillStyle = "#f4f1de"; ctx.fillRect(bx, by + 3, 4, 2);
+    ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.fillRect(bx - 3, by + 5, 10, 1);
+    if (bite) { ctx.fillRect(bx - 6, by + 6, 16, 1); drawBiteBubble(pl); }
   }
   ctx.font = "9px monospace";
   ctx.textAlign = "center";
@@ -199,13 +271,20 @@ function drawPlayer() {
     else ctx.drawImage(images.player, f * ART, 0, ART, ART, x, y, PLAYER_SIZE, PLAYER_SIZE);
     ctx.restore();
   } else { ctx.fillStyle = "#3f6fb5"; ctx.fillRect(x + 8, y + 4, 16, 24); }
+  // çanta: sırtta küçük simge (doluyken kırmızı nokta); sayı panelde
+  if (carryCount(state) > 0 && ready(images.ui)) {
+    const bx = p.facing > 0 ? x - 5 : x + PLAYER_SIZE - 7, by = y + 14;
+    ctx.drawImage(images.ui, UI_ICONS.indexOf("bag") * ART, 0, ART, ART, bx, by, 12, 12);
+    if (carryCount(state) >= carryCap(state)) { ctx.fillStyle = "#2b1d14"; ctx.fillRect(bx + 7, by - 1, 6, 6); ctx.fillStyle = "#e53935"; ctx.fillRect(bx + 8, by, 4, 4); }
+  }
 }
 
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const season = currentSeason(state);
   const seasonCol = SEASONS.indexOf(season);
-  if (ready(images.seasons)) {
+  if (drawBackground(seasonCol, season)) { /* önbellekten çizildi */ }
+  else if (ready(images.seasons)) {
     for (let y = 0; y < canvas.height; y += ART)
       for (let x = 0; x < canvas.width; x += ART) ctx.drawImage(images.seasons, seasonCol * ART, 0, ART, ART, x, y, ART, ART);
   } else if (ready(images.tiles)) {
@@ -255,6 +334,7 @@ function draw() {
   });
 
   drawWorld(seasonCol);
+  drawHens();
   drawPlayer();
 
   ctx.font = "10px monospace";
@@ -305,7 +385,13 @@ function draw() {
   ctx.fillRect(SELL_BTN.x, SELL_BTN.y, SELL_BTN.w, SELL_BTN.h);
   ctx.fillStyle = "#fff";
   drawIcon("bag", SELL_BTN.x + 2, SELL_BTN.y + 2);
-  ctx.fillText("Hepsini sat (X)", SELL_BTN.x + 22, SELL_BTN.y + 14);
+  ctx.font = "9px monospace";
+  ctx.fillText("Hepsini sat", SELL_BTN.x + 22, SELL_BTN.y + 13);
+  ctx.font = "10px monospace";
+  ctx.fillStyle = achOpen ? "#2e7d32" : "#8a5a2b";
+  ctx.fillRect(ACH_BTN.x, ACH_BTN.y, ACH_BTN.w, ACH_BTN.h);
+  drawIconSized("trophy", ACH_BTN.x + 3, ACH_BTN.y + 4, 12);
+  ctx.fillStyle = "#fff"; ctx.fillText("B", ACH_BTN.x + 21, ACH_BTN.y + 14);
   const fc = farmerCost(state), ec = expansionCost(state);
   ctx.fillStyle = state.money >= fc ? "#2e7d32" : "#444";
   ctx.fillRect(FARMER_BTN.x, FARMER_BTN.y, FARMER_BTN.w, FARMER_BTN.h);
@@ -330,7 +416,7 @@ function draw() {
     ctx.fillRect(0, canvas.height - 14, canvas.width, 14);
     ctx.fillStyle = "#fff";
     ctx.font = "9px monospace";
-    const hintText = "WASD yürü · E eylem · X sat · F çiftçi · G tarla · M menü · K/L kayıt · R sıfırla";
+    const hintText = "WASD yürü · E eylem · X sat · M menü · B başarım · K/L kayıt · R sıfırla";
     ctx.fillText(hintText, 6, canvas.height - 6, canvas.width - 12); // maxWidth: taşarsa sıkıştırır
   }
   if (overlay.open) drawOverlay();
@@ -372,11 +458,33 @@ function fitCanvas() {
 window.addEventListener("resize", fitCanvas);
 fitCanvas();
 
+// Dokunmatik uyum: düğmelerin tıklama alanı ekranda en az 44 CSS px olur (görünüm değişmez); komşu düğmeler arasında en yakın seçilir
+function pickButton(list, x, y) {
+  const k = canvas.getBoundingClientRect().width / canvas.width; // 1 mantıksal px = k CSS px
+  let best = null, bd = Infinity;
+  for (const b of list) {
+    const ex = Math.max(0, (44 / k - b.w) / 2), ey = Math.max(0, (44 / k - b.h) / 2);
+    if (x < b.x - ex || x >= b.x + b.w + ex || y < b.y - ey || y >= b.y + b.h + ey) continue;
+    const d = distToRect(x, y, b);
+    if (d < bd) { bd = d; best = b; }
+  }
+  return best;
+}
 const mouse = { x: -1, y: -1 }; // mantıksal tuval koordinatı (gezinme ipuçları için)
 canvas.addEventListener("mousemove", (e) => {
   const b = canvas.getBoundingClientRect();
   mouse.x = (e.clientX - b.left) * canvas.width / b.width; mouse.y = (e.clientY - b.top) * canvas.height / b.height;
 });
+canvas.addEventListener("wheel", (e) => { if (overlay.open && overlay.tab === 2) { scrollDepo(e.deltaY > 0 ? 1 : -1); e.preventDefault(); } }, { passive: false });
+// dokunmatik: Depo listesini parmakla yukarı/aşağı sürükle
+let touchY = null;
+canvas.addEventListener("touchstart", (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+canvas.addEventListener("touchmove", (e) => {
+  if (!overlay.open || overlay.tab !== 2 || touchY === null) return;
+  const dy = e.touches[0].clientY - touchY, step = 14 * canvas.getBoundingClientRect().height / canvas.height;
+  if (Math.abs(dy) >= step) { scrollDepo(dy < 0 ? 1 : -1); touchY = e.touches[0].clientY; }
+  e.preventDefault();
+}, { passive: false });
 canvas.addEventListener("mouseleave", () => { mouse.x = mouse.y = -1; });
 canvas.addEventListener("click", (e) => {
   const b = canvas.getBoundingClientRect();
@@ -384,11 +492,11 @@ canvas.addEventListener("click", (e) => {
   const y = (e.clientY - b.top) * canvas.height / b.height;
   if (fxClick(x, y)) return;
   if (overlay.open) { overlayClick(x, y); return; }
-  CROP_ORDER.forEach((id, k) => { if (hit(cropBtn(k), x, y)) state.selectedCrop = id; });
-  if (hit(SELL_BTN, x, y)) sellAll(state);
-  MENU_BTNS.forEach((mb) => { if (hit(mb, x, y)) { overlay.open = true; overlay.tab = mb.tab; } });
-  if (hit(FARMER_BTN, x, y)) buyFarmer(state);
-  if (hit(EXPAND_BTN, x, y)) buyPlot(state);
+  const buttons = CROP_ORDER.map((id, k) => ({ ...cropBtn(k), run: () => { state.selectedCrop = id; } }))
+    .concat(MENU_BTNS.map((mb) => ({ ...mb, run: () => { overlay.open = true; overlay.tab = mb.tab; } })),
+      [{ ...SELL_BTN, run: () => sellAll(state) }, { ...ACH_BTN, run: toggleAchievements }, { ...FARMER_BTN, run: () => buyFarmer(state) }, { ...EXPAND_BTN, run: () => buyPlot(state) }]);
+  const pressed = pickButton(buttons, x, y);
+  if (pressed) { pressed.run(); return; }
   if (hit(PLAY, x, y)) {
     // oyun alanına tıklayınca karakter oraya yürür; nesneye tıklandıysa yaklaşınca etkileşir
     const t = targetAt(state, x, y);
