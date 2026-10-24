@@ -123,7 +123,7 @@ function applyLayout(mode) {
     Object.assign(UI.depo, { x: 262, y: 157, w: 118, h: 31 });
     MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 262 + (i % 2) * 60, y: 190 + Math.floor(i / 2) * 17, w: 58, h: 15 }));
     Object.assign(SELL_BTN, { x: 262, y: 226, w: 82, h: 20 }); Object.assign(ACH_BTN, { x: 346, y: 226, w: 34, h: 20 });
-    UI.panelBack = null; UI.hint = "WASD yürü · E eylem · X sat · M menü · B başarım · O sipariş · N ses · K/L kayıt";
+    UI.panelBack = null; UI.hint = "WASD yürü · E eylem · Q topla · X sat · M menü · B başarım · O sipariş · N ses · K/L kayıt";
   } else {
     Object.assign(FARMER_BTN, { y: 229, h: 26 }); Object.assign(EXPAND_BTN, { y: 229, h: 26 }); Object.assign(ORDER_BTN, { x: 178, y: 229, w: 90, h: 26 });
     PANEL_X = 10000; // dünya arka planı panel için yer ayırmasın
@@ -851,19 +851,76 @@ let touchY = null;
 let pressTimer = 0;
 canvas.addEventListener("touchstart", (e) => {
   touchY = e.touches[0].clientY;
+  { const p = canvasXY(e.touches[0].clientX, e.touches[0].clientY); dragStart(p.x, p.y); }
   const b = canvas.getBoundingClientRect(), tx = (e.touches[0].clientX - b.left) * canvas.width / b.width, ty = (e.touches[0].clientY - b.top) * canvas.height / b.height;
   clearTimeout(pressTimer);
   pressTimer = setTimeout(() => { if (hintAreas().some((r) => hit(r, tx, ty))) { mouse.x = tx; mouse.y = ty; hintTouch.until = Date.now() + 2500; } }, 450); // uzun basış: ipucu
 }, { passive: true });
-canvas.addEventListener("touchend", () => clearTimeout(pressTimer), { passive: true });
+canvas.addEventListener("touchend", () => { clearTimeout(pressTimer); dragEnd(); }, { passive: true });
+canvas.addEventListener("touchcancel", dragEnd, { passive: true });
 canvas.addEventListener("touchmove", (e) => {
+  if (drag.down) { const p = canvasXY(e.touches[0].clientX, e.touches[0].clientY); dragMove(p.x, p.y); if (drag.on) { e.preventDefault(); clearTimeout(pressTimer); return; } }
   if (!overlay.open || !overlayScrolls() || touchY === null) return;
   const dy = e.touches[0].clientY - touchY, step = overlayScrollStep() * canvas.getBoundingClientRect().height / canvas.height;
   if (Math.abs(dy) >= step) { scrollOverlay(dy < 0 ? 1 : -1); touchY = e.touches[0].clientY; }
   e.preventDefault();
 }, { passive: false });
+
+// K31: basılı sürükleme: üzerinden geçilen her tarlada tek eylem (olgunsa hasat çantaya, boşsa ekim). Menzil aranmaz; çanta dolunca durur.
+// Tek tıklama davranışı aynı kalır: sürükleme başlamadıysa click olayı yürüme/eylem yapar.
+const drag = { down: false, on: false, first: -1, visited: new Set(), stopped: false, warned: false, count: 0, suppress: false };
+const dragBlocked = () => overlay.open || achOpen || ordOpen;
+function canvasXY(cx, cy) { const b = canvas.getBoundingClientRect(); return { x: (cx - b.left) * canvas.width / b.width, y: (cy - b.top) * canvas.height / b.height }; }
+function plotIndexAt(x, y) { if (!hit(PLAY, x, y)) return -1; const t = targetAt(state, x, y); return t && t.kind === "plot" ? t.i : -1; }
+function dragStart(x, y) {
+  if (dragBlocked()) return;
+  const i = plotIndexAt(x, y);
+  if (i < 0) return;
+  Object.assign(drag, { down: true, on: false, first: i, stopped: false, warned: false, count: 0 }); drag.visited = new Set([i]);
+}
+function dragAct(i) {
+  if (drag.stopped) return;
+  const p = state.plots[i];
+  if (p && plotProgress(p) >= 1) {
+    if (carryCount(state) >= carryCap(state)) { drag.stopped = true; notify("Çanta dolu: depoya git"); return; }
+    if (harvestPlot(state, i, true)) drag.count++;
+  } else if (!p) {
+    if (plantPlot(state, i)) drag.count++;
+    else if (!drag.warned) { const why = plantBlockReason(state, i); if (why) { notify(why); drag.warned = true; } }
+  }
+}
+function dragMove(x, y) {
+  if (!drag.down || dragBlocked()) return;
+  const i = plotIndexAt(x, y);
+  if (i < 0 || drag.visited.has(i)) return;
+  if (!drag.on) { drag.on = true; dragAct(drag.first); } // ilk tarla sürükleme başlayınca işlenir
+  drag.visited.add(i); dragAct(i);
+}
+function dragEnd() {
+  if (drag.down && drag.on) { drag.suppress = true; setTimeout(() => { drag.suppress = false; }, 60); } // ardından gelen click yürüme/eylem yapmasın
+  drag.down = false; drag.on = false;
+}
+canvas.addEventListener("mousedown", (e) => { if (e.button === 0) { const p = canvasXY(e.clientX, e.clientY); dragStart(p.x, p.y); } });
+canvas.addEventListener("mousemove", (e) => { if (drag.down && (e.buttons & 1)) { const p = canvasXY(e.clientX, e.clientY); dragMove(p.x, p.y); } else if (drag.down) dragEnd(); });
+window.addEventListener("mouseup", dragEnd);
+
+// Q: karakterin menzilindeki tüm olgun tarlaları çanta dolana kadar toplar
+function harvestAllInReach() {
+  let n = 0, full = false;
+  for (let i = 0; i < state.plots.length; i++) {
+    const p = state.plots[i];
+    if (!p || plotProgress(p) < 1 || !inReach(state, { rect: plotRect(state, i) })) continue;
+    if (carryCount(state) >= carryCap(state)) { full = true; break; }
+    if (harvestPlot(state, i, true)) n++;
+  }
+  if (full) notify(n ? `${n} tarla toplandı, çanta dolu` : "Çanta dolu: depoya git", 2000);
+  else if (n) notify(`${n} tarla toplandı`, 1500);
+  else notify("Menzilde olgun tarla yok", 1200);
+  return n;
+}
 canvas.addEventListener("mouseleave", () => { mouse.x = mouse.y = -1; });
 canvas.addEventListener("click", (e) => {
+  if (drag.suppress) { drag.suppress = false; return; }
   const b = canvas.getBoundingClientRect();
   const x = (e.clientX - b.left) * canvas.width / b.width;
   const y = (e.clientY - b.top) * canvas.height / b.height;
@@ -897,6 +954,7 @@ window.addEventListener("keydown", (e) => {
   else if (k === "x") sellAll(state);
   else if (k === "b") toggleAchievements();
   else if (k === "o") toggleOrders();
+  else if (k === "q") harvestAllInReach();
   else if (k === "p" || k === "t" || k === "y") { const key = { p: "plantMode", t: "sellMin", y: "feedFirst" }[k]; cycleHelperSetting(state, key); notify(`${HELPER_SETTINGS[key].label}: ${helperSettingName(state, key)}`, 2000); } // kısayol; düğmeleri Yardımcı sekmesinde
   else if (k === "g") { overlay.open = true; overlay.tab = 5; overlay.farmView = 1; }
   else if (k === "k") exportSaveUI();
