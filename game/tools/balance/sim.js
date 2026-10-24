@@ -77,7 +77,7 @@ function step(quiet) {
       if (buySkill(s, sk)) note("yetenek:" + sk.id, t);
     }
     if (farmerCost(s) <= s.money * 0.25 && s.farmers < 8 && buyFarmer(s)) note("çiftçi" + s.farmers, t);
-    if (process.env.IDLE) for (const h of ["seller", "planter"]) if (s.helpers[h] < 3 && api.helperCost(s, h) <= s.money * 0.25 && api.buyHelper(s, h)) note(h + s.helpers[h], t);
+    if (process.env.IDLE || !process.env.NOHELPERS) for (const h of ["seller", "planter"]) if (s.helpers[h] < 3 && api.helperCost(s, h) <= s.money * 0.25 && api.buyHelper(s, h)) note(h + s.helpers[h], t);
     if (api.greenhouseCost(s) <= s.money * 0.5 && api.buyGreenhouse(s)) note("sera" + s.greenhouse, t);
     if (expansionCost(s) <= s.money * 0.25 && buyPlot(s)) note("tarla" + s.plots.length, t);
     for (const id of api.UPGRADE_ORDER.slice().sort((a, b) => api.upgradeCost(s, a) - api.upgradeCost(s, b))) {
