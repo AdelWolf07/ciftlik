@@ -604,11 +604,12 @@ function draw() {
   if (notice && Date.now() < notice.until) {
     ctx.fillStyle = "rgba(0,0,0,0.6)";
     const ny = LAYOUT.mode === "wide" ? 38 : canvas.height - 14; // geniş düzende alttaki hotbar'ı örtmesin
-    ctx.fillRect(0, ny, canvas.width, 14);
+    const nw = LAYOUT.mode === "wide" ? 256 : canvas.width; // geniş düzende para kutusunu örtmesin
+    ctx.fillRect(0, ny, nw, 14);
     ctx.fillStyle = "#ffd54f";
     ctx.font = "9px monospace";
     let nt = notice.text;
-    while (nt.length > 4 && ctx.measureText(nt).width > canvas.width - 12) nt = nt.slice(0, -2).replace(/[,\s]+$/, "") + "…"; // taşmasın
+    while (nt.length > 4 && ctx.measureText(nt).width > nw - 12) nt = nt.slice(0, -2).replace(/[,\s]+$/, "") + "…"; // taşmasın
     ctx.fillText(nt, 6, ny + 10);
   } else if (UI.hint) {
     ctx.fillStyle = "rgba(0,0,0,0.5)";
