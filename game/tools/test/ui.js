@@ -1,6 +1,6 @@
 // Tarayıcı duman testi: sayfayı açar, sekmeleri gezer, başarım penceresini açar, tarlaya tıklar, konsol hatası ve kare süresini denetler.
 // Çalıştır: node game/tools/test/ui.js  (Playwright gerekir; çıktı: ekran görüntüleri game/tools/test/out/ içine)
-// Hata varsa çıkış kodu 1. CI yoktur, elle çalıştırılır.
+// Hata varsa çıkış kodu 1.
 const path = require("path");
 const fs = require("fs");
 const { chromium } = require("playwright");

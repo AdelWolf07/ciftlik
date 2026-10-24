@@ -1,0 +1,104 @@
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mantik:
+    name: smoke + sim (mantık ve denge)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: smoke
+        run: node game/tools/test/smoke.js
+      - name: sim tur süreleri (hedef tutmazsa kırmızı)
+        run: node game/tools/balance/sim.js 3600 --turlar 8
+
+  tarayici:
+    name: ui + play + akış (tarayıcı)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PLAYWRIGHT_VERSION: 1.63.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        id: pw-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ env.PLAYWRIGHT_VERSION }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-playwright-${{ env.PLAYWRIGHT_VERSION }}
+      - name: Playwright kur
+        working-directory: game
+        run: npm install --no-save --no-package-lock playwright@${{ env.PLAYWRIGHT_VERSION }}
+      - name: Chromium kur
+        working-directory: game
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - name: ui
+        run: node game/tools/test/ui.js
+      - name: play
+        run: node game/tools/test/play.js
+      - name: akış
+        run: node game/tools/test/akis.js
+      - name: Ekran görüntüleri (hata olursa)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-ekranlar
+          path: game/tools/test/out/
+          if-no-files-found: ignore
+
+  regres:
+    name: ekran regresyonu (bilgi amaçlı)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    env:
+      PLAYWRIGHT_VERSION: 1.63.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        id: pw-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ env.PLAYWRIGHT_VERSION }}
+      - name: Playwright ve Chromium kur
+        working-directory: game
+        run: |
+          npm install --no-save --no-package-lock playwright@${{ env.PLAYWRIGHT_VERSION }}
+          npx playwright install --with-deps chromium
+      - name: regres (fark çıkarsa uyarı, birleşmeyi engellemez)
+        run: node game/tools/test/regres.js
+      - name: Fark görselleri
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regres-fark
+          path: |
+            game/tools/test/out/regres-fark/
+            game/tools/test/out/regres-tablo.md
+          if-no-files-found: ignore
