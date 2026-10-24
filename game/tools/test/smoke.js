@@ -7,7 +7,7 @@ global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem:
 const dir = path.join(__dirname, "..", "..", "src");
 const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/weather", "data/upgrades", "data/achievements", "data/recipes", "data/orders", "data/skills", "format", "save", "farm", "world", "sound"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const g = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, buyUpgrade, upgradeCost, UPGRADES, weatherMult, tickWeather, WEATHER, sfx, audio, SFX, soundWatch, soundWatchReset, soundOn, MUSIC, cropInfo, spriteRow, SELECTABLE_CROPS, EVOLVED_CROPS, rebirth, rebirthGain, canRebirth, prestigeMult, QUESTS, tickQuests, questReward, questSync, questDifficulty, newQuest, ORCHARD, FRUITS, buyTree, treeReady, seedMult, tickFestival, FESTIVAL, festivalSellMult, effectiveSeeds, orderRefill, orderReward, PRESTIGE, buyGreenhouse, greenhouseCost, GREENHOUSE, seasonMultFor, sellableCount, checkAchievements, ACHIEVEMENTS, tickGolden, clickGolden, GOLDEN, nextGoal, exportSave, importSave, itemPrice, fxEvents, plantableCrop, fishingAction, tickFishing, pickFish, CROP_PREMIUM, FISHING, RARE_FISH, currentSeason, buyBait, baitCost, fishEligible, catchFish, buyHen, henCost, COOP, itemInfo, PRODUCE, BARN, buyBarn, buyCow, cowCost, feedReserved, canPlant, HELPER_SETTINGS, cycleHelperSetting, helperSettingName, bestCrop, helperCrop, sellMult, MARKET, marketMult, tickMarket, marketHighlight, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkSpent, perkValue, offlineCap, ORDERS, tickOrders, newOrder, orderReward, canDeliver, deliverOrder, buyHelper, helperCost, buyPlot, expansionCost, buySkill, skillAvailable, guideText, skipGuide, GUIDE, feedWarning, COORD, coordPlan, offlineBar, HELPERS, coordNeeds, coordCrop, coordActive, coordReserved, PRESTIGE, rebirthMinSold, tourSold, simulateOffline, plantBlockReason, harvestPoints, inventoryValue, skillSum, SKILL_BRANCHES, carryCount, carryCap, depositCarry, movePlayer, walkToward, nearestTarget, inReach, plotRect, DEPO, PLAY, PLAYER_SIZE, worldTargets, targetAt };")();
+const g = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, buyUpgrade, upgradeCost, UPGRADES, weatherMult, tickWeather, WEATHER, sfx, audio, SFX, soundWatch, soundWatchReset, soundOn, MUSIC, cropInfo, spriteRow, SELECTABLE_CROPS, EVOLVED_CROPS, rebirth, rebirthGain, canRebirth, prestigeMult, QUESTS, tickQuests, questReward, questSync, questDifficulty, newQuest, ORCHARD, FRUITS, buyTree, treeReady, seedMult, tickFestival, FESTIVAL, festivalSellMult, effectiveSeeds, orderRefill, orderReward, PRESTIGE, buyGreenhouse, greenhouseCost, GREENHOUSE, seasonMultFor, sellableCount, checkAchievements, ACHIEVEMENTS, tickGolden, clickGolden, GOLDEN, nextGoal, exportSave, importSave, itemPrice, fxEvents, plantableCrop, fishingAction, tickFishing, pickFish, saveStatus, tabClaim, tabRelease, restoreBackup, backupCount, resetGame, clockWentBack, SAVE_GUARD, CROP_PREMIUM, FISHING, RARE_FISH, currentSeason, buyBait, baitCost, fishEligible, catchFish, buyHen, henCost, COOP, itemInfo, PRODUCE, BARN, buyBarn, buyCow, cowCost, feedReserved, canPlant, HELPER_SETTINGS, cycleHelperSetting, helperSettingName, bestCrop, helperCrop, sellMult, MARKET, marketMult, tickMarket, marketHighlight, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkSpent, perkValue, offlineCap, ORDERS, tickOrders, newOrder, orderReward, canDeliver, deliverOrder, buyHelper, helperCost, buyPlot, expansionCost, buySkill, skillAvailable, guideText, skipGuide, GUIDE, feedWarning, COORD, coordPlan, offlineBar, HELPERS, coordNeeds, coordCrop, coordActive, coordReserved, PRESTIGE, rebirthMinSold, tourSold, simulateOffline, plantBlockReason, harvestPoints, inventoryValue, skillSum, SKILL_BRANCHES, carryCount, carryCap, depositCarry, movePlayer, walkToward, nearestTarget, inReach, plotRect, DEPO, PLAY, PLAYER_SIZE, worldTargets, targetAt };")();
 
 let failed = 0;
 const ok = (cond, msg) => { if (!cond) { failed++; console.log("HATA:", msg); } };
@@ -701,9 +701,50 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
   const sv = g.newState(); sv.bait = 2; sv.caught = { perch: 3, yok: 5 }; store[g.CONFIG.saveKey] = JSON.stringify(sv); const lo = g.loadGame(); eq(lo.bait, 2, "yem seviyesi kayıttan döner"); eq(lo.caught.perch, 3, "tutulan balık kayıttan döner"); eq(lo.caught.yok, undefined, "bilinmeyen balık atılır");
   const rb = g.newState(); rb.bait = 3; rb.caught = { koi: 1 }; rb.plots = new Array(g.EXPANSION.maxPlots).fill(null); rb.soldTotal = g.rebirthMinSold(rb) + 1e6; g.rebirth(rb); eq(rb.bait, 3, "doğuşta yem seviyesi kalır"); eq(rb.caught.koi, 1, "doğuşta tutulan balıklar kalır");
   // siparişler
-  const o = g.newState(); o.soldTotal = 5e5; o.stats.fish = 10; let fishOrders = 0; for (let i = 0; i < 400; i++) { const od = g.newOrder(o, Math.random, []); if (Object.keys(od.items).some((id) => g.FISHING.fish.some((f) => f.id === id))) fishOrders++; }
+  const o = g.newState(); o.soldTotal = 5e5; o.stats.fish = 10; let fishOrders = 0; let sd2 = 777; const rnd2 = () => (sd2 = (sd2 * 1664525 + 1013904223) % 4294967296) / 4294967296; for (let i = 0; i < 400; i++) { const od = g.newOrder(o, rnd2, []); if (Object.keys(od.items).some((id) => g.FISHING.fish.some((f) => f.id === id))) fishOrders++; }
   ok(fishOrders > 10 && fishOrders < 120, `balık siparişleri çıkar (400 siparişte ${fishOrders})`);
-  const no = g.newState(); no.soldTotal = 5e5; let none = 0; for (let i = 0; i < 200; i++) { const od = g.newOrder(no, Math.random, []); if (Object.keys(od.items).some((id) => g.FISHING.fish.some((f) => f.id === id))) none++; } eq(none, 0, "balık tutmamış oyuncuya balık siparişi çıkmaz");
+  const no = g.newState(); no.soldTotal = 5e5; let none = 0; for (let i = 0; i < 200; i++) { const od = g.newOrder(no, rnd2, []); if (Object.keys(od.items).some((id) => g.FISHING.fish.some((f) => f.id === id))) none++; } eq(none, 0, "balık tutmamış oyuncuya balık siparişi çıkmaz");
+}
+
+// K65: kayıt güvenliği (saat geri alma, 30 gün çevrimdışı, ikinci sekme, depolama dolu, otomatik yedek)
+{
+  const realNow = Date.now, key = g.CONFIG.saveKey;
+  let clock = realNow.call(Date); Date.now = () => clock;
+  try {
+    // saat geri alındı: çevrimdışı kazanç yok, negatif süre yok
+    const b = g.newState(); b.helpers.seller = 1; b.savedAt = clock + 3600 * 1000; b.plots[0] = { crop: "carrot", growth: 0.5 };
+    ok(g.clockWentBack(b, clock), "saat geri alındı fark edilir"); eq(g.simulateOffline(b, clock), null, "saat geri: çevrimdışı kazanç yok"); eq(b.plots[0].growth, 0.5, "saat geri: durum değişmez");
+    ok(!g.clockWentBack(Object.assign(g.newState(), { savedAt: clock + 30000 }), clock), "yarım dakikalık sapma geri alma sayılmaz");
+    // 30 gün ileri: tavan uygulanır, sayılar sonlu, hızlı
+    const f = g.newState(); f.helpers.seller = 1; f.helpers.planter = 1; f.farmers = 2; f.savedAt = clock - 30 * 86400 * 1000; f.plots[0] = { crop: "carrot", growth: 0 };
+    const t0 = realNow.call(Date), r = g.simulateOffline(f, clock), took = realNow.call(Date) - t0;
+    ok(r && r.seconds <= g.offlineCap(f) + 1 && r.seconds >= g.offlineCap(f) - 1 && r.cap === g.offlineCap(f), `30 gün çevrimdışı tavana kısılır (${r && Math.round(r.seconds)} sn)`); ok(finiteDeep(f) === null && finiteDeep(r) === null, "30 gün sonrası sayılar sonlu"); ok(took < 3000, `30 gün çevrimdışı hızlı oynar (${took} ms)`);
+    // ikinci sekme: kilit başkasındaysa kayıt yazılmaz, süresi dolunca ya da devralınca yazılır
+    delete store[key]; delete store[key + "-tab"]; delete store[key + "-bak1"]; delete store[key + "-bak2"];
+    const a = g.newState(); a.money = 111; ok(g.saveGame(a) && JSON.parse(store[key]).money === 111, "tek sekme: kayıt yazılır"); g.tabRelease(); ok(!(key + "-tab" in store), "sekme kapanınca kilit bırakılır");
+    store[key + "-tab"] = JSON.stringify({ id: "baska", at: clock - 1000 }); a.money = 222;
+    eq(g.saveGame(a), false, "ikinci sekme: kayıt yazılmaz"); ok(g.saveStatus.readOnly && JSON.parse(store[key]).money === 111, "ikinci sekme: mevcut kayıt ezilmez");
+    store[key + "-tab"] = JSON.stringify({ id: "baska", at: clock + 5000 }); eq(g.tabClaim(), false, "saati ilerideki kilit de taze sayılır");
+    ok(g.tabClaim(true) && !g.saveStatus.readOnly, "devralma kilidi alır"); ok(g.saveGame(a) && JSON.parse(store[key]).money === 222, "devralındıktan sonra yazılır");
+    store[key + "-tab"] = JSON.stringify({ id: "baska", at: clock - 60000 }); ok(g.tabClaim(), "süresi dolmuş kilit devralınır");
+    // yazma hatası (depolama dolu): false döner, bayrak kalkar, yedekler feda edilip ana kayıt yine yazılır
+    const realSet = global.localStorage.setItem; let limit = 1e9; const size = () => Object.keys(store).reduce((n, k) => n + k.length + store[k].length, 0);
+    global.localStorage.setItem = (k, v) => { if (size() - (store[k] ? store[k].length + k.length : 0) + k.length + String(v).length > limit) throw new Error("QuotaExceededError"); store[k] = String(v); };
+    const q = g.newState(); q.money = 333; limit = 10; eq(g.saveGame(q), false, "depolama dolu: saveGame false"); ok(g.saveStatus.failed, "depolama dolu: failed bayrağı"); ok(JSON.parse(store[key]).money === 222, "depolama dolu: eski kayıt bozulmaz");
+    limit = 1e9; ok(g.saveGame(q) && !g.saveStatus.failed, "yer açılınca yazılır");
+    store[key + "-bak1"] = store[key]; store[key + "-bak2"] = store[key]; const room = size() + 40; limit = room; q.money = 444; ok(g.saveGame(q) && JSON.parse(store[key]).money === 444, "kota sınırında yedekler feda edilip ana kayıt yazılır"); ok(size() <= room, "kota sınırında toplam boyut sınırı aşmaz");
+    global.localStorage.setItem = realSet;
+    // otomatik yedek: en çok 5 dk'da bir, son iki kayıt; bozuk ana kayıtta yedekten yüklenir
+    for (const k of [key, key + "-tab", key + "-bak1", key + "-bak2"]) delete store[k]; g.saveStatus.lastBackup = 0;
+    const save = (money, dt) => { clock += dt; const x = g.newState(); x.money = money; g.saveGame(x); };
+    save(1, 0); save(2, 10000); eq(JSON.parse(store[key + "-bak1"]).money, 1, "ilk yedek ikinci kayıtta alınır (önceki geçerli kayıt)"); save(3, 400000); eq(JSON.parse(store[key + "-bak1"]).money, 2, "bak1 bir önceki kayıt"); save(4, 400000);
+    eq(JSON.parse(store[key + "-bak1"]).money, 3, "bak1 güncellenir"); eq(JSON.parse(store[key + "-bak2"]).money, 2, "bak2 eski bak1"); eq(g.backupCount(), 2, "iki yedek var");
+    save(5, 20000); eq(JSON.parse(store[key + "-bak1"]).money, 3, "5 dk dolmadan yedek dönmez");
+    store[key] = "{bozuk"; eq(g.loadGame().money, 3, "bozuk ana kayıt: bak1'den yüklenir"); eq(g.saveStatus.restored, "-bak1", "hangi yedek kullanıldı bildirilir");
+    delete store[key]; eq(g.loadGame().money, 3, "ana kayıt yok: yedekten yüklenir"); store[key + "-bak1"] = "{bozuk"; eq(g.loadGame().money, 2, "bak1 de bozuk: bak2'den yüklenir");
+    eq(g.restoreBackup(1).money, 2, "restoreBackup(1)"); g.resetGame(); ok(!(key + "-bak1" in store) && !(key + "-bak2" in store) && g.loadGame().money === g.CONFIG.startMoney, "sıfırlama yedekleri de siler");
+    delete store[key + "-tab"];
+  } finally { Date.now = realNow; }
 }
 
 console.log(failed ? `${failed} hata` : "tüm kontroller geçti");

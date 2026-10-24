@@ -432,6 +432,24 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
     await page.screenshot({ path: path.join(out, `${name}-oyun.png`) });
     await page.close();
   }
+  { // K65: iki sekme, devralma, depolama dolu uyarısı
+    const ctx = await browser.newContext({ viewport: { width: 1152, height: 816 } });
+    const p1 = await ctx.newPage(), p2 = await ctx.newPage();
+    for (const p of [p1, p2]) { p.on("pageerror", (e) => errors.push(`sekme: ${e.message}`)); p.on("console", (m) => { if (m.type() === "error") errors.push(`sekme konsol: ${m.text()}`); }); }
+    await p1.addInitScript(() => { if (!sessionStorage.getItem("k65")) { localStorage.removeItem("ciftlik-save"); localStorage.removeItem("ciftlik-save-tab"); sessionStorage.setItem("k65", "1"); } });
+    await p1.goto(page_url); await p1.waitForTimeout(400);
+    await p1.evaluate(() => { state.money = 999; saveGame(state); });
+    await p2.goto(page_url); await p2.waitForTimeout(600);
+    ok(await p2.evaluate(() => saveStatus.readOnly === true && noticeActive() && /başka sekmede/.test(notice.text)), "ikinci sekme: uyarı gösterilir ve salt okunur");
+    await p2.evaluate(() => { state.money = 5; autosave(); });
+    ok(await p2.evaluate(() => JSON.parse(localStorage.getItem("ciftlik-save")).money) === 999, "ikinci sekme: ilk sekmenin kaydı ezilmez");
+    await p2.keyboard.press("u"); await p2.waitForTimeout(200);
+    ok(await p2.evaluate(() => state.money === 999 && !saveStatus.readOnly), "U ile devralınır ve son kayıt yüklenir");
+    ok(await p1.evaluate(() => saveGame(state) === false && saveStatus.readOnly), "devralınan ilk sekme artık yazamaz");
+    await p2.evaluate(() => { const real = localStorage.setItem.bind(localStorage); Storage.prototype.setItem = function (k, v) { if (k === "ciftlik-save") throw new Error("QuotaExceededError"); return real(k, v); }; autosave(); });
+    ok(await p2.evaluate(() => saveStatus.failed && noticeQueue.concat([notice]).some((n) => n && /yazılamadı/.test(n.text))), "depolama dolu: dışa aktarma uyarısı gösterilir");
+    await ctx.close();
+  }
   ok(errors.length === 0, "konsolda hata yok" + (errors.length ? ": " + errors.join(" | ") : ""));
   await browser.close();
   console.log(failed ? `${failed} hata` : "tüm UI kontrolleri geçti");

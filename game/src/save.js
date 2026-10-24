@@ -203,14 +203,51 @@ function sanitize(s) {
   return s;
 }
 
+// K65: kayıt güvenliği. Sekme kilidi (iki sekme birbirinin kaydını ezmez), yazma hatası bildirimi, son iki kayıt için otomatik yedek.
+const SAVE_GUARD = { tabTtl: 25000, backupEvery: 300000, backups: ["-bak1", "-bak2"] };
+const saveStatus = { readOnly: false, failed: false, lastBackup: 0, restored: null }; // readOnly: başka sekme sahip; failed: son yazma başarısız
+const tabId = (typeof crypto !== "undefined" && crypto.getRandomValues ? Array.from(crypto.getRandomValues(new Uint32Array(2))).join("-") : Date.now() + "-" + performance.now()); // Math.random kullanılmaz: sabit tohumlu testler (regres.js) kaymasın
+const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+const lsDel = (k) => { try { localStorage.removeItem(k); } catch (e) {} };
+
+// Bu sekme yazabilir mi? Başka sekme son SAVE_GUARD.tabTtl ms içinde kilidi tazelemişse hayır (force: devral). Saat geri alınsa da kilit "taze" sayılır.
+function tabClaim(force = false) {
+  const now = Date.now(), key = CONFIG.saveKey + "-tab";
+  let cur = null; try { cur = JSON.parse(lsGet(key)); } catch (e) {}
+  if (cur && cur.id !== tabId && Math.abs(now - cur.at) < SAVE_GUARD.tabTtl && !force) { saveStatus.readOnly = true; return false; }
+  lsSet(key, JSON.stringify({ id: tabId, at: now }));
+  saveStatus.readOnly = false;
+  return true;
+}
+function tabRelease() { // sekme kapanırken: kilit bizimse bırak (yeniden yükleme beklemeden yazabilsin)
+  const key = CONFIG.saveKey + "-tab";
+  let cur = null; try { cur = JSON.parse(lsGet(key)); } catch (e) {}
+  if (cur && cur.id === tabId) lsDel(key);
+}
+
+// Mevcut kaydı bak1'e (eskisi bak2'ye) al: en çok SAVE_GUARD.backupEvery'de bir ve yalnızca geçerli kayıt
+function rotateBackup(prev, now) {
+  if (!prev || now - saveStatus.lastBackup < SAVE_GUARD.backupEvery && lsGet(CONFIG.saveKey + SAVE_GUARD.backups[0])) return;
+  if (!parseSave(prev)) return;
+  const [b1, b2] = SAVE_GUARD.backups.map((s) => CONFIG.saveKey + s), old = lsGet(b1);
+  if (old) lsSet(b2, old);
+  lsSet(b1, prev);
+  saveStatus.lastBackup = now;
+}
+
+// Yazar ve true döner; başka sekme sahipse (saveStatus.readOnly) ya da yazılamazsa (saveStatus.failed, ör. depolama dolu) false
 function saveGame(state) {
+  if (!tabClaim()) return false;
+  const prev = lsGet(CONFIG.saveKey);
   state.savedAt = Date.now();
-  try {
-    localStorage.setItem(CONFIG.saveKey, JSON.stringify(state));
-    return true;
-  } catch (e) {
-    return false;
-  }
+  let json;
+  try { json = JSON.stringify(state); } catch (e) { saveStatus.failed = true; return false; }
+  let wrote = lsSet(CONFIG.saveKey, json);
+  if (!wrote) { for (const s of SAVE_GUARD.backups.slice().reverse()) { lsDel(CONFIG.saveKey + s); if ((wrote = lsSet(CONFIG.saveKey, json))) break; } } // kota doluysa önce yedekleri feda et
+  saveStatus.failed = !wrote;
+  if (wrote) rotateBackup(prev, state.savedAt);
+  return wrote;
 }
 
 // Kayıt metnini (JSON) güvenli duruma çevir; geçersizse null
@@ -229,12 +266,20 @@ function parseSave(raw) {
   }
 }
 
+// Ana kayıt yoksa ya da bozuksa son iki yedekten ilk geçerli olan yüklenir (saveStatus.restored: hangisi)
 function loadGame() {
-  let raw;
-  try { raw = localStorage.getItem(CONFIG.saveKey); } catch (e) { return newState(); }
-  if (!raw) return newState();
-  return parseSave(raw) || newState();
+  saveStatus.restored = null;
+  const raw = lsGet(CONFIG.saveKey), main = raw ? parseSave(raw) : null;
+  if (main) return main;
+  for (const s of SAVE_GUARD.backups) { const b = lsGet(CONFIG.saveKey + s), st = b ? parseSave(b) : null; if (st) { saveStatus.restored = s; return st; } }
+  return newState();
 }
+// Elle yedekten dön (n: 0 = bak1, 1 = bak2); yedek yoksa ya da bozuksa null
+function restoreBackup(n) {
+  const b = lsGet(CONFIG.saveKey + SAVE_GUARD.backups[n]);
+  return b ? parseSave(b) : null;
+}
+const backupCount = () => SAVE_GUARD.backups.filter((s) => { const b = lsGet(CONFIG.saveKey + s); return b && parseSave(b); }).length;
 
 // Dışa/içe aktarma: "CIFTLIK1:" + base64(JSON). Bozuk metin null döndürür, mevcut kayda dokunmaz.
 const EXPORT_PREFIX = "CIFTLIK1:";
@@ -254,6 +299,6 @@ function importSave(text) {
 }
 
 function resetGame() {
-  try { localStorage.removeItem(CONFIG.saveKey); } catch (e) {}
+  lsDel(CONFIG.saveKey); for (const s of SAVE_GUARD.backups) lsDel(CONFIG.saveKey + s);
   return newState();
 }

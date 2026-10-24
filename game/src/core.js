@@ -54,8 +54,25 @@ function pumpNotices() {
 }
 
 // Çevrimdışı/arka planda geçen süreyi oynat ve özetini göster
+// K65: ikinci sekme uyarısı (bu sekme kaydetmez; U ile devralınır) ve yazma hatası uyarısı (K ile dışa aktar)
+let tabWarned = false, saveWarned = false;
+function guardTab() {
+  const mine = tabClaim();
+  if (!mine && !tabWarned) { tabWarned = true; notify("Çiftlik başka sekmede açık: bu sekme kaydetmez. Devralmak için U", 8000); }
+  if (mine) tabWarned = false;
+}
+function autosave() {
+  if (saveGame(state)) { saveWarned = false; return; }
+  if (saveStatus.readOnly) guardTab();
+  else if (!saveWarned) { saveWarned = true; notify("Kayıt yazılamadı (depolama dolu olabilir): K ile dışa aktarıp yedekle", 8000); }
+}
+function takeOverSave() { // U: bu sekme sahipliği alır ve en son kaydı yükler
+  tabClaim(true); tabWarned = false; state = loadGame(); notify("Sekme devralındı, son kayıt yüklendi", 3000);
+}
 let lastSeasonId = null; // mevsim değişim sesi için; çevrimdışı geçen mevsim ses çıkarmaz
 function catchUp() {
+  if (clockWentBack(state, Date.now())) { state.savedAt = Date.now(); notify("Sistem saati geri alınmış: çevrimdışı kazanç hesaplanmadı", 4000); } // K65
+  guardTab();
   const away = simulateOffline(state, Date.now());
   lastSeasonId = currentSeason(state).id;
   soundWatchReset(); // çevrimdışı/arka planda olanlar ses çıkarmaz
@@ -258,7 +275,7 @@ function update(dt) {
   feedWarnClock -= dt;
   if (feedWarnClock <= 0) { const w = feedWarning(state); if (w) { notify(w, 4000); feedWarnClock = 300; } else feedWarnClock = 5; } // uyarı en çok 5 dk'da bir
   sinceSave += dt;
-  if (sinceSave >= CONFIG.autosaveSeconds) { saveGame(state); sinceSave = 0; }
+  if (sinceSave >= CONFIG.autosaveSeconds) { autosave(); sinceSave = 0; }
 }
 
 function stepPlayer(dt) {

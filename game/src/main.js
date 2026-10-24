@@ -27,6 +27,16 @@ function exportSaveUI() {
   else window.prompt("Kayıt metnini kopyala:", text);
 }
 
+// J: son otomatik yedeğe dön (onaylı); her yedek en çok 5 dk'da bir alınır, iki tane tutulur
+function restoreBackupUI() {
+  const n = backupCount();
+  if (!n) { notify("Otomatik yedek yok", 2500); return; }
+  if (!window.confirm(`Otomatik yedeğe dönülsün mü? (${n} yedek var; en yenisi yüklenir, mevcut ilerleme değişir)`)) return;
+  const s = restoreBackup(0) || restoreBackup(1);
+  if (!s) { notify("Yedek okunamadı, hiçbir şey değişmedi", 3500); return; }
+  state = s; saveGame(state); overlay.open = false; notify("Yedek yüklendi", 2500);
+}
+
 function importSaveUI() {
   const text = window.prompt("Yedek kayıt metnini yapıştır (mevcut kayıt değişir):");
   if (!text) return;
@@ -243,6 +253,8 @@ window.addEventListener("keydown", (e) => {
   else if (k === "h") { skipGuide(state); notify("Rehber adımı atlandı", 1200); }
   else if (k === "p" || k === "t" || k === "y") { const key = { p: "plantMode", t: "sellMin", y: "feedFirst" }[k]; cycleHelperSetting(state, key); notify(`${HELPER_SETTINGS[key].label}: ${helperSettingName(state, key)}`, 2000); } // kısayol; düğmeleri Yardımcı sekmesinde
   else if (k === "g") { overlay.open = true; overlay.tab = 5; overlay.farmView = 1; }
+  else if (k === "u") takeOverSave();
+  else if (k === "j") restoreBackupUI();
   else if (k === "k") exportSaveUI();
   else if (k === "l") importSaveUI();
   else if (k === "e" || k === " ") { const t = nearestTarget(state); if (t) actOn(t); e.preventDefault(); }
@@ -257,7 +269,7 @@ window.addEventListener("keydown", (e) => {
 // Tarayıcılar sesi ilk kullanıcı girdisinden sonra açar
 window.addEventListener("pointerdown", unlockAudio);
 window.addEventListener("keydown", unlockAudio);
-window.addEventListener("beforeunload", () => saveGame(state));
+window.addEventListener("beforeunload", () => { saveGame(state); tabRelease(); });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { saveGame(state); return; }
   last = performance.now(); // arka planda geçen süre catchUp ile oynatılır, dt sıçramasın
