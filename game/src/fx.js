@@ -85,7 +85,7 @@ function drawAwayReport() {
 
 // Özet kutusu yalnızca kendi X düğmesine tıklanınca kapanır; kutu açıkken oyun girdisi engellenmez. true: tıklama tüketildi
 function fxClick(x, y) {
-  if (!overlay.open && hit(soundBtn(), x, y)) { toggleSound(); return true; }
+  if (!overlay.open && pickButton([soundBtn()], x, y)) { toggleSound(); return true; }
   if (awayReport && hit(AWAY_CLOSE, x, y)) { awayReport = null; return true; }
   if (achOpen) { if (hit(ACH_CLOSE, x, y)) achOpen = false; return true; }
   if (ordOpen) {
@@ -160,12 +160,12 @@ function drawAchievements() {
 }
 
 // Ses simgesi (N tuşu): hoparlör + dalga ya da çarpı; yerleşime göre HUD'un boş köşesinde
-const soundBtn = () => (LAYOUT.mode === "tall" ? { x: 254, y: 36, w: 14, h: 12 } : { x: 240, y: 20, w: 14, h: 12 });
+const soundBtn = () => (LAYOUT.mode === "tall" ? { x: 250, y: 35, w: 20, h: 20 } : { x: 240, y: 20, w: 14, h: 12 });
 function drawSoundIcon() {
   if (overlay.open) return;
   const b = soundBtn(), on = state.settings.sound;
   ctx.fillStyle = "rgba(20,12,6,0.6)"; ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2);
-  drawIconSized(on ? "sound_on" : "sound_off", b.x - 1, b.y - 2, 16);
+  drawIconSized(on ? "sound_on" : "sound_off", b.x + (b.w - 16) / 2 - 1, b.y + (b.h - 16) / 2 - 2, 16);
 }
 
 // Hava olayı rozeti: ad + kalan süre (yağmur mavi, kuraklık sarı, don açık mavi). Görsel katmanlar T14'te.
@@ -218,13 +218,24 @@ function drawOrders() {
 }
 
 
-// "Pazar: Domates yüksek +%32" etiketi: hedef pill'inin hemen altında (HUD düzenini tasarımcı belirler)
-function drawMarketLabel() {
+// Pazar etiketi (kısa): "Domates +32%"; geniş düzende hava rozetinin solunda (98,34), dikeyde hedef metninin sağında; ayrıntı ipucunda
+function marketLabelRect() {
   const h = marketHighlight(state);
-  if (!h || overlay.open) return;
-  const text = `Pazar: ${itemInfo(h.id).name} ${h.mult >= 1 ? "yüksek +" : "düşük -"}%${Math.round(Math.abs(h.mult - 1) * 100)}`;
+  if (!h || overlay.open) return null;
+  const text = `${itemInfo(h.id).name} ${h.mult >= 1 ? "+" : "-"}${Math.round(Math.abs(h.mult - 1) * 100)}%`;
+  ctx.font = "8px monospace";
+  const w = Math.ceil(ctx.measureText(text).width) + 8;
+  if (LAYOUT.mode === "wide") return { x: 98, y: 34, w, h: 12, text, up: h.mult >= 1, id: h.id };
+  const g = nextGoal(state);
   ctx.font = "9px monospace";
-  const w = Math.ceil(ctx.measureText(text).width) + 8, x = HUD.goal.x, y = HUD.goal.y + 16;
-  ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(x, y, w, 12);
-  ctx.fillStyle = h.mult >= 1 ? "#8bc34a" : "#ff8a65"; ctx.fillText(text, x + 4, y + 9);
+  const gx = g ? HUD.goal.x + Math.min(HUD.goal.w, Math.ceil(ctx.measureText("> " + g).width) + 8) + 4 : HUD.goal.x;
+  ctx.font = "8px monospace";
+  return gx + w <= 248 ? { x: gx, y: HUD.goal.y, w, h: 12, text, up: h.mult >= 1, id: h.id } : null;
+}
+function drawMarketLabel() {
+  const r = marketLabelRect();
+  if (!r) return;
+  ctx.font = "8px monospace";
+  ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(r.x, r.y, r.w, r.h);
+  ctx.fillStyle = r.up ? "#8bc34a" : "#ff8a65"; ctx.fillText(r.text, r.x + 4, r.y + 9);
 }

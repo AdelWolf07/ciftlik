@@ -37,6 +37,21 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
     }
     await page.keyboard.press("Escape");
 
+    // dokunmatik hedef boyutları (mobilde): görünür dikdörtgenler CSS px olarak ölçülür; hit alanı ayrıca 44 CSS px'e genişler
+    if (name === "mobil") {
+      const small = await page.evaluate(() => {
+        const k = canvas.getBoundingClientRect().width / canvas.width, bad = [];
+        const check = (list) => list.forEach((t) => { const m = Math.min(t.rect.w, t.rect.h) * k; if (m < (t.min || 28)) bad.push(`${t.name} ${m.toFixed(0)}px`); });
+        overlay.open = false; check(mainTargets());
+        overlay.open = true;
+        state.inventory = { carrot: 4, tomato: 3 }; state.money = 1e6;
+        for (let t = 0; t < 6; t++) { overlay.tab = t; overlay.farmView = 0; check(overlayTargets()); }
+        overlay.tab = 5; overlay.farmView = 1; check(overlayTargets()); overlay.farmView = 0; overlay.open = false;
+        return bad;
+      });
+      ok(small.length === 0, `${name}: dokunmatik hedefler yeterince büyük${small.length ? " (küçük: " + small.join(", ") + ")" : ""}`);
+    }
+
     // başarım penceresi
     await page.keyboard.press("b");
     await page.waitForTimeout(150);
