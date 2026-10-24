@@ -518,7 +518,8 @@ function t63Check() {
           const L = tutorialLayout(); if (!L) { out.layouts.push({ step: i, none: true }); continue; }
           const c = L.card, t = L.target, inside = (r) => r.x >= 0 && r.y >= 0 && r.x + r.w <= W && r.y + r.h <= H, hit2 = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
           ctx.font = `${L.font}px monospace`; const textW = Math.max(...L.lines.map((l) => ctx.measureText(l).width));
-          const others = [POND, ...state.plots.map((_, k) => plotRect(state, k)), ...(nextLot() ? [nextLot()] : [])], noCoverAll = !hit2(c, t) && !others.some((o) => hit2(c, o)); // T69: hedef, tarlalar, gölet ve açılacak tarla örtülmez
+          const hudBoxes = [gearBtn(), soundBtn(), HUD.season, MONEY_BOX, questChipRect()].filter(Boolean); // T73: ayar, ses, sezon paneli, para sayacı, görev rozeti
+          const others = [POND, ...hudBoxes, ...state.plots.map((_, k) => plotRect(state, k)), ...(nextLot() ? [nextLot()] : [])], noCoverAll = !hit2(c, t) && !others.some((o) => hit2(c, o)); // T69: hedef, tarlalar, gölet ve açılacak tarla örtülmez
           let man = true; { const m0 = state.tutorial.manual; state.tutorial.manual = true; const LM = tutorialLayout(); man = !!LM.next && !hit2(LM.card, t) && !others.some((o) => hit2(LM.card, o)) && LM.next.x >= LM.card.x && LM.next.x + LM.next.w <= LM.skip.x && LM.card.x + LM.card.w <= (LAYOUT.mode === "tall" ? 236 : 252); state.tutorial.manual = m0; }
           out.layouts.push({ step: L.step, at: state.tutorial.step, inside: inside(c) && inside(t), noCover: noCoverAll, man, arrowOk: L.up ? t.y >= 14 : true, lines: L.lines.length, textFits: textW <= L.textW + 0.5, btnInCard: L.skip.x >= c.x && L.skip.x + L.skip.w <= c.x + c.w && L.skip.y >= c.y && L.skip.y + L.skip.h <= c.y + c.h, text: L.text });
           if (i === 3) { // etkin dokunma hedefi: Atla düğmesi

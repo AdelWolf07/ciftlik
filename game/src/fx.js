@@ -326,7 +326,7 @@ const rectsHit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h
 function tutorialLayout() {
   if (!tutorialShowing()) return null;
   const t = tutorialTarget(state), r = t.rect, manual = state.tutorial.manual, W = canvas.width, tall = LAYOUT.mode === "tall";
-  const bh = tall ? 24 : 16, sw = 38, nw = 42, cw = tall ? 232 : 246, ch = tall ? 34 : 24, btnW = sw + (manual ? nw + 4 : 0), textW = cw - btnW - 18;
+  const bh = tall ? 24 : 16, sw = 38, nw = 42, cw = tall ? 232 : 236, ch = tall ? 34 : 24, btnW = sw + (manual ? nw + 4 : 0), textW = cw - btnW - 18;
   const prefix = `${state.tutorial.step + 1}/${TUTORIAL_STEPS.length} `, words = (prefix + t.text).split(" ");
   let lines = [], font = 9;
   for (font of [9, 8]) {

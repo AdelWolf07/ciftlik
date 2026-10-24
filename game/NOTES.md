@@ -246,3 +246,7 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Yeni kazanılanlar kimlikle izlenir (`achNewIds`): panel açılınca ilk ilgili sekme seçilir, sekme ve rozette altın nokta; açılışta görülmüş sayılır; HUD rozeti açıkken sıfırlanır.
 - Gezinme: sol/sağ ok sekme, yukarı/aşağı ve tekerlek/sürükleme satır kaydırır.
 - Sınama: ui.js T70 bloğu (56 başarım tek kategoride ve hepsi görünür, ilerleme, gizli maske, yeni vurgusu, klavye/tıklama).
+
+## T73: öğretici kartı ayar ve ses düğmelerini örtmez
+- Geniş düzende kart genişliği 246 → 236 (sağ ucu x 240; ayar/ses düğmeleri x 244'te). Mobilde kart x 236'da biter (düğmeler 238'de).
+- ui.js T66 bloğu artık kartın ayar, ses, sezon paneli, para sayacı ve görev rozetiyle de kesişmediğini ölçer.
