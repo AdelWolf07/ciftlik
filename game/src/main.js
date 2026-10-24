@@ -121,7 +121,7 @@ canvas.addEventListener("touchstart", (e) => {
   { const p = canvasXY(e.touches[0].clientX, e.touches[0].clientY); dragStart(p.x, p.y); hotbarSwipe(e.touches[0].clientX, e.touches[0].clientY, "start"); }
   const b = canvas.getBoundingClientRect(), tx = (e.touches[0].clientX - b.left) * canvas.width / b.width, ty = (e.touches[0].clientY - b.top) * canvas.height / b.height;
   clearTimeout(pressTimer);
-  pressTimer = setTimeout(() => { if (hintAreas().some((r) => hit(r, tx, ty))) { mouse.x = tx; mouse.y = ty; hintTouch.until = Date.now() + 2500; } }, 450); // uzun basış: ipucu
+  pressTimer = setTimeout(() => { if (hintAreas().some((r) => hit(r, tx, ty))) { mouse.x = tx; mouse.y = ty; hintTouch.until = Date.now() + 3500; } }, 450); // uzun basış: ipucu
 }, { passive: true });
 canvas.addEventListener("touchend", () => { clearTimeout(pressTimer); dragEnd(); if (hbSwipe && hbSwipe.moved) { drag.suppress = true; setTimeout(() => { drag.suppress = false; }, 80); } hbSwipe = null; }, { passive: true });
 canvas.addEventListener("touchcancel", dragEnd, { passive: true });

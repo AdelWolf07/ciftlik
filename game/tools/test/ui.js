@@ -677,6 +677,49 @@ function t63Check() {
       ok(r.ms < 25, `${name}: çizim süresi ${r.ms.toFixed(1)} ms ≤ 25`);
     }
 
+    { // T67: ürün ayrıntı kartı: hover (masaüstü) ve uzun basış (mobil); tüm ürünler için kart tuvale sığar, veri src/data'dan gelir
+      const r = await page.evaluate(async () => {
+        const o = { bad: [], cards: 0, hoverLines: 0, long: "yok", tall: LAYOUT.mode === "tall" }, st0 = { sel: selOpen, inv: { ...state.inventory }, c: state.seasonClock };
+        state.inventory = { egg: 3, carrot: 14, fire_tomato: 2, milk: 1, carp: 1 };
+        // her ürün türü için kart verisi: ad, fiyat, stok satırı; tohumlu ürünlerde süre ve sezon; tarif bağlantısı
+        const kinds = [...CROP_ORDER, ...Object.keys(EVOLVED), ...Object.keys(PRODUCE), ...Object.keys(FRUITS), ...Object.keys(RARE_FISH)];
+        o.kinds = kinds.length;
+        for (const id of kinds) {
+          const c = itemCard(state, id);
+          if (!c || !c.title || !/Satış: .*Stok: /.test(c.lines[0])) { o.bad.push(id + ":veri"); continue; }
+          const cr = cropInfo(id);
+          if (cr && cr.growSeconds && !c.lines.some((l) => /Süre: /.test(l))) o.bad.push(id + ":süre");
+          if (cr && cr.seasonMult && !c.lines.some((l) => /^Sezon: /.test(l))) o.bad.push(id + ":sezon");
+          const rc = RECIPES.find((x) => x.output === id); if (rc && !c.lines.some((l) => /^Tarif: /.test(l))) o.bad.push(id + ":tarif");
+          if (RECIPES.some((x) => id in x.inputs) && !c.lines.some((l) => /^Girer: /.test(l))) o.bad.push(id + ":girer");
+        }
+        // sezon ve fiyat sabit metin değil: veri değişince kart değişir
+        const p0 = itemCard(state, "carrot").lines[0]; const sp = CROPS.carrot.sellPrice; CROPS.carrot.sellPrice = sp * 7; const p1 = itemCard(state, "carrot").lines[0]; CROPS.carrot.sellPrice = sp; o.dyn = p0 !== p1;
+        // kutu: hotbar, envanter ve seçici öğelerinin hepsinde kart tuvale sığar (alt, üst, köşeler)
+        const fit = (a) => { const c = itemCard(state, a.card); if (!c) return; const b = itemCardBox(a, c); o.cards++; if (b.x < 0 || b.y < 0 || b.x + b.w > canvas.width || b.y + b.h > canvas.height) o.bad.push(`${a.card}:taşar(${b.x},${b.y},${b.w},${b.h})`); };
+        selOpen = false; hintAreas().filter((a) => a.card).forEach(fit);
+        selOpen = true; for (let g = 0; g < SEL_TABS.length; g++) { selGroup = g; hintAreas().filter((a) => a.card).forEach(fit); } selOpen = false; selGroup = 0;
+        // hover: fare hotbar yuvasında, kart çizilir
+        const hb = hotbarRects()[0]; mouse.x = hb.x + hb.w / 2; mouse.y = hb.y + hb.h / 2; hintTouch.until = 0;
+        const t = []; const of = ctx.fillText.bind(ctx); ctx.fillText = (s, ...a) => { t.push(String(s)); return of(s, ...a); }; draw(); drawFx(); ctx.fillText = of;
+        o.hoverLines = t.filter((s) => /^(Satış: |Tohum: |Sezon: )/.test(s)).length; o.hoverName = t.includes(cropInfo(hotbarEntries()[0]).name);
+        mouse.x = -1; mouse.y = -1;
+        // uzun basış (mobil): touchstart + 450 ms sonra kart açılır
+        if (LAYOUT.mode === "tall") {
+          const touch = (type, x, y) => { const b = canvas.getBoundingClientRect(), cx = b.left + x * b.width / canvas.width, cy = b.top + y * b.height / canvas.height, tt = new Touch({ identifier: 1, target: canvas, clientX: cx, clientY: cy }); canvas.dispatchEvent(new TouchEvent(type, { touches: type === "touchend" ? [] : [tt], changedTouches: [tt], bubbles: true, cancelable: true })); };
+          const r1 = hotbarRects()[1]; hintTouch.until = 0; touch("touchstart", r1.x + r1.w / 2, r1.y + r1.h / 2); await new Promise((res) => setTimeout(res, 520));
+          const a = hintAreas().find((h) => hit(h, mouse.x, mouse.y)); o.long = hintTouch.until > Date.now() && a && a.card ? a.card : "yok"; touch("touchend", 0, 0);
+        }
+        selOpen = st0.sel; state.inventory = st0.inv; state.seasonClock = st0.c; mouse.x = -1; mouse.y = -1; hintTouch.until = 0;
+        return o;
+      });
+      ok(r.bad.length === 0, `${name}: ${r.kinds} ürün türünün kartı doğru veriyle çıkar${r.bad.length ? " (sorun: " + r.bad.slice(0, 5).join(", ") + ")" : ""}`);
+      ok(r.dyn, `${name}: kart verisi src/data'dan gelir (sabit metin değil)`);
+      ok(r.cards >= 10, `${name}: hotbar, envanter ve seçici öğeleri kart açar (${r.cards}) ve kart tuvale sığar`);
+      ok(r.hoverLines >= 2 && r.hoverName, `${name}: fare üzerine gelince kart çizilir`);
+      ok(!r.tall || r.long !== "yok", `${name}: uzun basış ürün kartını açar (${r.long})`);
+    }
+
     // kare süresi (60 kare)
     const avg = await page.evaluate(() => new Promise((res) => { let n = 0, t0 = performance.now(); const f = () => { if (++n === 60) res((performance.now() - t0) / 60); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
     ok(avg < 40, `${name}: ortalama kare süresi ${avg.toFixed(1)} ms`);

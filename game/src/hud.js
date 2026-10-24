@@ -255,6 +255,7 @@ function drawHudBadges(textColor) { // üst: hava rozeti, sera seviyesi, Altın 
 const hintTouch = { until: 0 };
 function hintAreas() {
   const sb = HUD.season, tall = LAYOUT.mode === "tall", w = weatherNow(), out = [];
+  if (selOpen && !overlay.open) { const es = selectorEntries(), { rects } = selectorRects(es); es.forEach((e, i) => { if (rects[i]) out.push({ ...rects[i], card: e.id, text: cropInfo(e.id).name }); }); } // T67: seçicideki ürünler de kart açar
   if (overlay.open && !tall) OV_TABS.forEach((n, t) => out.push({ ...ovTabRect(t), text: n })); // T40: simgeyle gösterilen sekmelerin adı
   if (!overlay.open) {
     if (!tall) out.push({ ...BOARD_BOX, text: "Sipariş panosu (O): teslim edilecek siparişler" }, { ...STALL_BOX, text: "Tezgâh (X): satılabilir her şeyi sat" });
@@ -265,10 +266,10 @@ function hintAreas() {
       const hb = hotbarRects(), season = currentSeason(state).id;
       hotbarEntries().forEach((id, i) => {
         const c = cropInfo(id), m = c.evolved ? 1 : c.seasonMult[season], locked = !!c.plantSeasons && !c.plantSeasons.includes(season);
-        out.push({ ...hb[i], text: c.evolved ? `${c.name}: ${state.inventory[id] || 0} adet, ekim için 1 harcanır` : `${c.name}: tohum ${formatNumber(c.seedCost)}, ${c.growSeconds} sn${locked ? ", bu mevsim ekilmez" : m !== 1 ? `, bu mevsim x${m}` : ""}` });
+        out.push({ ...hb[i], card: id, text: c.evolved ? `${c.name}: ${state.inventory[id] || 0} adet, ekim için 1 harcanır` : `${c.name}: tohum ${formatNumber(c.seedCost)}, ${c.growSeconds} sn${locked ? ", bu mevsim ekilmez" : m !== 1 ? `, bu mevsim x${m}` : ""}` });
       });
       const ir = invRects(), iids = invIds();
-      iids.forEach((id, i) => { const n = state.inventory[id] || 0; out.push({ ...ir[i], text: `${itemInfo(id).name}: ${formatNumber(n)} adet, birim ${formatNumber(itemPrice(state, id))}${state.hold[id] ? " (saklanıyor)" : ""}` }); });
+      iids.forEach((id, i) => { const n = state.inventory[id] || 0; out.push({ ...ir[i], card: id, text: `${itemInfo(id).name}: ${formatNumber(n)} adet, birim ${formatNumber(itemPrice(state, id))}${state.hold[id] ? " (saklanıyor)" : ""}` }); });
     }
     out.push({ ...hbMoreRect(), text: `Tüm ürünler (Tab). Gezmek için [ ] ya da Shift+ok; kaydır: tekerlek ya da yana sürükle` });
     out.push({ ...gearBtn(), text: "Ayarlar: ses, yazı boyutu, kontrast, renk körü yardımı" });
@@ -287,11 +288,34 @@ function drawTooltip() {
   if (!active) return;
   const a = hintAreas().find((r) => hit(r, mouse.x, mouse.y));
   if (!a) return;
+  const card = a.card && itemCard(state, a.card);
+  if (card) { drawItemCard(a, card); return; }
   ctx.font = "8px monospace";
   const tw = Math.ceil(ctx.measureText(a.text).width) + 8, x = clamp(a.x + a.w / 2 - tw / 2, 2, canvas.width - tw - 2), y = a.y + a.h + 3;
   ctx.fillStyle = "rgba(10,6,2,0.92)"; ctx.fillRect(x, y, tw, 13);
   ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, tw - 1, 12);
   ctx.fillStyle = "#fff"; ctx.fillText(a.text, x + 4, y + 9);
+}
+// T67: ürün ayrıntı kartı. Boyut yazıdan ölçülür; tuvale sığar (genişlik sınırlı, satırlar sıkışır), yer varsa altta yoksa üstte açılır.
+function itemCardBox(a, card) {
+  const tall = LAYOUT.mode === "tall", fs = tall ? 9 : 8, pitch = tall ? 12 : 10.5;
+  ctx.font = `${fs}px monospace`;
+  const maxW = canvas.width - 8, want = Math.max(...card.lines.map((l) => ctx.measureText(l).width), ctx.measureText(card.title).width + 18) + 10;
+  const w = Math.ceil(Math.min(maxW, want)), h = Math.ceil(15 + card.lines.length * pitch + 3);
+  const x = Math.round(clamp(a.x + a.w / 2 - w / 2, 4, canvas.width - w - 4)), below = a.y + a.h + 3, y = Math.round(below + h <= canvas.height - 2 ? below : Math.max(2, a.y - h - 3));
+  return { x, y, w, h, fs, pitch };
+}
+function drawItemCard(a, card) {
+  const b = itemCardBox(a, card);
+  ctx.save();
+  ctx.fillStyle = "#2b1d14"; ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2); ctx.fillStyle = "rgba(20,12,6,0.96)"; ctx.fillRect(b.x, b.y, b.w, b.h);
+  ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+  const id = card.ids[0], row = spriteRow(id);
+  if (cropInfo(id) && ready(images.crops) && row < images.crops.naturalHeight / ART) ctx.drawImage(images.crops, 3 * ART, row * ART, ART, ART, b.x + 3, b.y + 2, 12, 12);
+  else drawItemIcon(id, b.x + 3, b.y + 2, 12);
+  ctx.font = `${b.fs}px monospace`; ctx.fillStyle = "#ffd54f"; ctx.fillText(card.title, b.x + 18, b.y + 11, b.w - 22);
+  ctx.fillStyle = "#fff"; card.lines.forEach((l, i) => ctx.fillText(l, b.x + 5, b.y + 15 + (i + 1) * b.pitch - 2, b.w - 10));
+  ctx.restore();
 }
 
 // Ortam animasyonları (T33): zamandan hesaplanır, durum tutmaz; gölet halkaları, baca dumanı, mevsim uçuşanları, bulut gölgesi.

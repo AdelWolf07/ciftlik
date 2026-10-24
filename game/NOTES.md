@@ -221,3 +221,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Sipariş teslimi: "✓ TESLİM" damgası (1,1 sn) ve ≤16 konfeti. Yumurta ve süt toplanınca (`fxPush({kind:"collect"})`, farm.js) ürün envanter yuvasına uçar.
 - "Hareketi azalt" (T64 ayarı): sikke, konfeti ve uçuş yok, sayaç anında güncellenir, damga sabit görünür.
 - Sınama: ui.js T65 bloğu.
+
+## T67: ürün ayrıntı kartı
+- `src/itemcard.js` `itemCard(state, id)`: ad, satış fiyatı ve stok, tohum fiyatı ve büyüme süresi, sezon çarpanları (güncel mevsim *), ekim mevsimi sınırı, tarif ("Tarif:") ve girdiği tarifler ("Girer:"). Hepsi `src/data` ve `itemPrice` üzerinden okunur; sabit metin yok.
+- `hud.js` `hintAreas` girişlerindeki `card: id` kartı açar: hotbar yuvası, envanter yuvası ve açık seçicideki her ürün. Masaüstünde üzerine gelme, mobilde uzun basış (3,5 sn). `itemCardBox` kartı yazıdan ölçer, tuvale sığdırır (altta yer yoksa üstte).
+- "…+N" yuvası mevcut seçiciyi açar (gruplu sekmeler); seçicideki her ürün de kart verir.
+- Sınama: smoke itemCard, ui.js T67 bloğu (tüm ürün türleri, hover, uzun basış).
