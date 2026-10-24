@@ -802,6 +802,37 @@ function t63Check() {
       ok(r.ms < 25, `${name}: başarım ekranı kare ${r.ms.toFixed(1)} ms ≤ 25`);
     }
 
+    { // T74: piyasa göstergesi ve canlı meydan: fiyat çipi (ok + işaret + renk), envanter okları, en iyi satış parlaması, köylüler, çeşme
+      const r = await page.evaluate(() => {
+        const o = { wide: LAYOUT.mode === "wide" }, sv = { m: state.market, sel: state.selectedCrop, inv: state.inventory, hold: state.hold, rm: state.settings.reduceMotion };
+        overlay.open = false; welcomeOpen = false; achOpen = false; ordOpen = false; setOpen = false; selOpen = false; state.settings.reduceMotion = false;
+        state.market = { carrot: 1.3, tomato: 0.8, potato: 1 }; state.inventory = { carrot: 3, tomato: 2, potato: 1 }; state.hold = {};
+        const chipOf = (id) => { state.selectedCrop = id; return plazaChip(); };
+        if (o.wide) { const a = chipOf("carrot"), b = chipOf("tomato"), c = chipOf("potato"); o.chip = a.dir === 1 && a.text === "+30%" && b.dir === -1 && b.text === "-20%" && c.dir === 0 && c.text === "0%"; state.market.carrot = 1.1; o.dyn = chipOf("carrot").text === "+10%"; state.market.carrot = 1.3; }
+        else o.chip = o.dyn = plazaChip() === null;
+        o.best = bestToSell() === "carrot"; state.hold = { carrot: true }; o.heldSkipped = bestToSell() !== "carrot"; state.hold = {};
+        const spy = (fn) => { const calls = [], f0 = ctx.fillRect.bind(ctx), d0 = ctx.drawImage.bind(ctx); ctx.fillRect = (x, y, w, h) => { calls.push({ k: "f", x, y, w, h, c: String(ctx.fillStyle) }); return f0(x, y, w, h); }; ctx.drawImage = (...a) => { calls.push({ k: "d", a }); return d0(...a); }; try { fn(); } finally { ctx.fillRect = f0; ctx.drawImage = d0; } return calls; };
+        // envanter okları: yüksek (yeşil) ve düşük (turuncu) piyasada ok çizilir
+        const c0 = spy(() => { draw(); drawFx(); }); o.arrows = c0.filter((q) => q.k === "f" && /^#(8bc34a)$/i.test(q.c) && q.h === 1).length >= 1 && c0.filter((q) => q.k === "f" && /^#(ff8a65)$/i.test(q.c) && q.h === 1).length >= 1;
+        // köylüler (yalnız geniş): chars.png'den 3 karakter; hareketi azaltta da 3; dikeyde 0
+        const chars = (cs) => cs.filter((q) => q.k === "d" && q.a[0] === images.chars).length;
+        const c1 = spy(drawVillagers); o.villagers = chars(c1); state.settings.reduceMotion = true; o.villagersRm = chars(spy(drawVillagers)); state.settings.reduceMotion = false;
+        // satışta biri tezgâha gelir: ziyaretin ortasında en yakın köylü tezgâhın solunda durur
+        plazaVisit(); plazaCall.t0 = Date.now() / 1000 - PLAZA.visit * 0.5; const xs = spy(drawVillagers).filter((q) => q.k === "d" && q.a[0] === images.chars).map((q) => q.a[5] !== undefined ? q.a[5] : 0); o.visit = o.wide ? Math.abs(Math.min(...xs.map((x) => Math.abs(x - (STALL_BOX.x - 8)))) ) < 1.5 : true; plazaCall.t0 = 0;
+        // çeşme damlaları
+        const drops = (rm) => { state.settings.reduceMotion = rm; return spy(drawFountain).filter((q) => q.k === "f" && q.w === 2 && q.h === 2).length; };
+        o.drops = drops(false); o.dropsRm = drops(true); state.settings.reduceMotion = false;
+        const t0 = performance.now(); for (let i = 0; i < 40; i++) { draw(); drawFx(); } o.ms = (performance.now() - t0) / 40;
+        state.market = sv.m; state.selectedCrop = sv.sel; state.inventory = sv.inv; state.hold = sv.hold; state.settings.reduceMotion = sv.rm;
+        return o;
+      });
+      ok(r.chip && r.dyn, `${name}: tezgâh fiyat çipi piyasa verisinden ok yönü ve işaretle çıkar (piyasa değişince değişir)`);
+      ok(r.best && r.heldSkipped && r.arrows, `${name}: envanterde piyasa okları ve en iyi satılacak ürün vurgusu (saklananlar hariç)`);
+      if (r.wide) { ok(r.villagers === 3 && r.villagersRm === 3, `${name}: meydanda 3 köylü (${r.villagers}), hareketi azaltta durağan (${r.villagersRm})`); ok(r.visit, `${name}: satışta köylü tezgâha gelir`); ok(r.drops >= 6 && r.dropsRm === 0, `${name}: çeşme damlaları (${r.drops}), hareketi azaltta yok (${r.dropsRm})`); }
+      else ok(r.villagers === 0 && r.drops === 0, `${name}: dikeyde köylü ve çeşme animasyonu gizli`);
+      ok(r.ms < 25, `${name}: canlı meydan kare ${r.ms.toFixed(1)} ms ≤ 25`);
+    }
+
     // kare süresi (60 kare)
     const avg = await page.evaluate(() => new Promise((res) => { let n = 0, t0 = performance.now(); const f = () => { if (++n === 60) res((performance.now() - t0) / 60); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
     ok(avg < 40, `${name}: ortalama kare süresi ${avg.toFixed(1)} ms`);

@@ -92,6 +92,7 @@ function draw() {
   drawHelpers();
   drawAmbient(season);
   drawFestivalWorld();
+  drawFountain(); drawVillagers(); // T74: canlı meydan
   drawPlayer();
   drawDragTrail(); drawParts(); // T57: tarla efektleri (ekme, parıltı, hasat); gün ışığı katmanından önce
   drawSeasonTint(season);
@@ -160,7 +161,7 @@ function draw() {
   drawIconSized("orders", ORDER_BTN.x + 2, ORDER_BTN.y + (ORDER_BTN.h - 16) / 2, 16);
   ctx.fillText("Sipariş", ORDER_BTN.x + 20, ORDER_BTN.y + ORDER_BTN.h / 2 + 4, ORDER_BTN.w - 22);
   drawBadge(ORDER_BTN, ready_n);
-  if (wideHud) { drawBadge(BOARD_BOX, ready_n); const sl = stallLabel(); if (sl) { ctx.font = "8px monospace"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(20,12,6,0.8)"; ctx.fillRect(sl.x, sl.y, sl.w, sl.h); ctx.fillStyle = "#ffe082"; ctx.fillText(sl.text, sl.x + sl.w / 2, sl.y + 8); ctx.textAlign = "left"; } }
+  if (wideHud) { drawPlazaChip(); drawBadge(BOARD_BOX, ready_n); const sl = stallLabel(); if (sl) { ctx.font = "8px monospace"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(20,12,6,0.8)"; ctx.fillRect(sl.x, sl.y, sl.w, sl.h); ctx.fillStyle = "#ffe082"; ctx.fillText(sl.text, sl.x + sl.w / 2, sl.y + 8); ctx.textAlign = "left"; } }
   if (selOpen) drawSelector(); // seçici penceresi düğmelerin üstünde
   ctx.font = "10px monospace";
   pumpNotices();
@@ -258,7 +259,7 @@ function hintAreas() {
   if (selOpen && !overlay.open) { const es = selectorEntries(), { rects } = selectorRects(es); es.forEach((e, i) => { if (rects[i]) out.push({ ...rects[i], card: e.id, text: cropInfo(e.id).name }); }); } // T67: seçicideki ürünler de kart açar
   if (overlay.open && !tall) OV_TABS.forEach((n, t) => out.push({ ...ovTabRect(t), text: n })); // T40: simgeyle gösterilen sekmelerin adı
   if (!overlay.open) {
-    if (!tall) out.push({ ...BOARD_BOX, text: "Sipariş panosu (O): teslim edilecek siparişler" }, { ...STALL_BOX, text: "Tezgâh (X): satılabilir her şeyi sat" });
+    if (!tall) out.push({ ...BOARD_BOX, text: "Sipariş panosu (O): teslim edilecek siparişler" }, { ...STALL_BOX, text: `Tezgâh (X): satılabilir her şeyi sat${plazaChip() ? `; ${itemInfo(state.selectedCrop).name} fiyatı ${plazaChip().dir > 0 ? "yüksek" : plazaChip().dir < 0 ? "düşük" : "normal"} (${plazaChip().text})` : ""}` });
     { const t1 = feedGaugeText(COOP_BOX, state.hens, COOP.feed, COOP.feedReserve, "Tavuk"), t2 = state.barn ? feedGaugeText(BARN_BOX, state.cows, BARN.feed, BARN.feedReserve, "İnek") : null; if (t1) out.push(t1); if (t2) out.push(t2); }
     if (state.festival) out.push({ x: tall ? 94 : 130, y: tall ? 4 : 3, w: tall ? 54 : 76, h: 14, text: `Hasat Festivali: satış x${FESTIVAL.sellMult}, sipariş x${FESTIVAL.orderMult}, Altın Başak x${FESTIVAL.goldenRate}` });
     { const qc = questChipRect(); if (qc) out.push({ ...qc, text: questHint() }); }
@@ -483,14 +484,14 @@ const invRects = () => Array.from({ length: INV.cols * INV.rows }, (_, i) => ({ 
 const invActionRects = () => ({ sell: { x: UI.depo.x + 2, y: UI.depo.y + 13, w: 58, h: 16 }, hold: { x: UI.depo.x + 62, y: UI.depo.y + 13, w: 58, h: 16 } });
 function drawInventoryGrid() {
   ctx.fillStyle = "rgba(20,12,6,0.55)"; ctx.fillRect(INV.x - 2, INV.y - 2, INV.cols * (INV.w + INV.gap) + 2, INV.rows * (INV.h + INV.gap) + 2);
-  const rects = invRects(), ids = invIds(), all = depoIds();
+  const rects = invRects(), ids = invIds(), all = depoIds(), best = bestToSell();
   if (invSel && !ids.includes(invSel)) invSel = null;
   rects.forEach((r, i) => {
     const id = ids[i], more = !id && i === rects.length - 1 && all.length > ids.length;
     ctx.fillStyle = id && state.hold[id] ? "#2c4a6b" : "#4d3a25"; ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.strokeStyle = id && id === invSel ? "#ffd54f" : "#2b1d14"; ctx.lineWidth = 1; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
     if (id) {
-      drawItemIcon(id, r.x + (r.w - 14) / 2, r.y + 1, 14);
+      drawItemIcon(id, r.x + (r.w - 14) / 2, r.y + 1, 14); drawSlotPrice(r, id, best);
       ctx.font = "7px monospace"; ctx.textAlign = "right"; const n = formatNumber(state.inventory[id]);
       ctx.fillStyle = "#2b1d14"; ctx.fillText(n, r.x + r.w - 1, r.y + r.h - 1, r.w - 2); ctx.fillStyle = "#fff"; ctx.fillText(n, r.x + r.w - 2, r.y + r.h - 2, r.w - 2); ctx.textAlign = "left";
     } else if (more) { ctx.font = "8px monospace"; ctx.fillStyle = "#ffd54f"; ctx.textAlign = "center"; ctx.fillText("+" + (all.length - ids.length), r.x + r.w / 2, r.y + r.h / 2 + 3); ctx.textAlign = "left"; }

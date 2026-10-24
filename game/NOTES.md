@@ -250,3 +250,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 ## T73: öğretici kartı ayar ve ses düğmelerini örtmez
 - Geniş düzende kart genişliği 246 → 236 (sağ ucu x 240; ayar/ses düğmeleri x 244'te). Mobilde kart x 236'da biter (düğmeler 238'de).
 - ui.js T66 bloğu artık kartın ayar, ses, sezon paneli, para sayacı ve görev rozetiyle de kesişmediğini ölçer.
+
+## T74: piyasa göstergesi ve canlı meydan
+- `src/plaza.js` (yalnız görsel, kayda yazılmaz): tezgâh üstünde seçili ürünün piyasa farkı çipi (▲/▼/— oku + işaretli yüzde + renk; veri `state.market` / `marketMult`), envanter yuvalarında yüksek/düşük ok (`MARKET.showHigh/showLow`) ve en iyi satılacak ürünün (saklananlar hariç) nabız çerçevesi.
+- Geniş düzende meydanda 3 köylü (chars.png) gezer; satış olayında en yakını tezgâha gelir, verir ve döner (`plazaVisit`, 3 sn). Çeşmede su damlaları. Dikeyde köylü ve çeşme gizli (yer yok); oklar dikeyde de var.
+- "Hareketi azalt": köylüler durur, damlalar yok, vurgu nabızsız. Pano rozeti (sipariş sayısı) zaten vardı.
+- Sınama: ui.js T74 bloğu.
