@@ -374,3 +374,20 @@ Kodcu: K65 #176 kayıt güvenliği (yüksek), K61 #172 istatistik/rekor, K62 #17
 ## Yeni işler
 Tasarımcı: T63 #187 mobil sağ şerit kırpılması (yüksek), T66 #190 ilk 10 dk öğretici (yüksek), T64 #189 mevsim paletleri, T65 #191 para/satış geri bildirimi, T67 #192 ürün ayrıntı kartı, T68 #193 sahne anları; açık T55 #158, T62 #171.
 Kodcu: K67 #194 gelir dengesi 2; açık K58-K64, K66 (#151-#153, #172-#175, #177).
+
+---
+
+# ON BİRİNCİ DENETİM (2026-10-24, sürekli mod)
+
+**Yöntem:** main (fee1372, kayıt sürümü 28): smoke, ui, play, akis geçti; sim iki kez çalıştırıldı; masaüstü ve mobil görüntüler.
+
+## Doğrulananlar
+- T62-T66, K58, K59 birleşti: öğretici, mevsim tonları, para geri bildirimi, mobil sağ şerit, başarımlar 56, tüccar mantığı. Referansa yakınlık ≈ %80.
+
+## Bulgular
+1. Sim: tur 6 = 24 dk (hedef 31, alt sınır 26,4), tur 7 (30) > tur 6, tur 4 bir çalıştırmada 30 dk; aynı komutun çıktısı değişiyor (#203 K68). Tüccar payı %0,0 (#204 K69).
+2. Depoda CI yok (#205 K70).
+3. Öğretici paneli tarla ve gölet bölümünü örtüyor (#208 T69).
+
+## Yeni işler
+Kodcu: K68 #203 (yüksek), K70 #205 (yüksek), K69 #204, K71 #206, K72 #207. Tasarımcı: T69 #208 (yüksek), T70 #209, T71 #210, T72 #211.
