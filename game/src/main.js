@@ -135,8 +135,8 @@ function applyLayout(mode) {
   } else {
     Object.assign(FARMER_BTN, { y: 229, h: 26 }); Object.assign(EXPAND_BTN, { y: 229, h: 26 }); Object.assign(ORDER_BTN, { x: 178, y: 229, w: 90, h: 26 });
     PANEL_X = 10000; // dünya arka planı panel için yer ayırmasın
-    Object.assign(HUD.goal, { x: 4, y: 36, w: 246 }); Object.assign(HUD.boost, { x: 88, y: 20, w: 58 }); Object.assign(HUD.season, { x: 150, y: 1 });
-    Object.assign(MONEY_BOX, { x: 4, y: 2, w: 88, h: 18 });
+    Object.assign(HUD.goal, { x: 4, y: 34, w: 242 }); Object.assign(HUD.boost, { x: 100, y: 20, w: 46 }); Object.assign(HUD.season, { x: 150, y: 1 }); // T47: rehber çubuğu çatılara inmesin (y34-46), puan satırı üstte
+    Object.assign(MONEY_BOX, { x: 4, y: 2, w: 88, h: 16 });
     Object.assign(UI.list, { x: 4, y: 40, w: 264 }); UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
     Object.assign(INV, { x: 5, y: 292, w: 31, h: 26, gap: 2, cols: 8, rows: 2 }); // dikeyde 8x2 ızgara, hotbar'ın altında
     const yD = 352, yM = yD + 35;
@@ -352,6 +352,7 @@ function drawCows() { if (ready(images.world) && state.barn) drawRoamers("cow", 
 // Bina altı etiketi (tek satır, bina genişliğinde): yığılmaz, en çok bina genişliği + 4 px
 function buildingLabel(b, text, fill) {
   ctx.font = "8px monospace";
+  if (text.startsWith("+") && ctx.measureText(text).width > b.w - 2) text = text.slice(1); // T47: sığmayan etiket "+" işaretini bırakır, yazı sıkışmaz
   ctx.fillStyle = fill || "rgba(0,0,0,0.55)"; ctx.fillRect(b.x, b.y + b.h, b.w, 11);
   ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(text, b.x + b.w / 2, b.y + b.h + 9, b.w - 2); ctx.textAlign = "left";
 }
@@ -527,11 +528,11 @@ function draw() {
     drawIcon("star", 6, 3);
     ctx.fillText("Yetenek puanı: " + state.skillPoints, 26, 15);
   } else {
-    drawIcon("coin", 6, 4);
-    ctx.fillText(formatNumber(state.money), 26, 19);
+    drawIcon("coin", 6, 3);
+    ctx.fillText(formatNumber(state.money), 26, 16);
     ctx.font = "9px monospace";
-    drawIcon("star", 6, 22);
-    ctx.fillText("Yetenek puanı: " + state.skillPoints, 26, 34);
+    drawIcon("star", 6, 18);
+    ctx.fillText("Puan: " + state.skillPoints, 26, 30);
   }
   ctx.font = "10px monospace";
   ctx.fillStyle = "rgba(0,0,0,0.5)";
