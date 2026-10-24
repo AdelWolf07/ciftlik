@@ -207,7 +207,7 @@
   "world": {
     "file": "world.png",
     "frameSize": 16,
-    "frames": 29,
+    "frames": 37,
     "columns": [
       "depo",
       "coop",
@@ -237,7 +237,15 @@
       "cow",
       "board",
       "stall",
-      "tall_grass"
+      "tall_grass",
+      "reed",
+      "lily",
+      "rocks",
+      "flower_bed",
+      "leaf_pile",
+      "snow_mound",
+      "dirt",
+      "step"
     ],
     "description": "Dünya nesneleri: sütun sırası columns"
   },
@@ -251,7 +259,7 @@
       "autumn",
       "winter"
     ],
-    "description": "Satır 0 mevsimlik zemin, satır 1 mevsimlik tarla toprağı; sütun = mevsim (columns sırası)"
+    "description": "Satır 0 mevsimlik zemin, satır 1 mevsimlik tarla toprağı, satır 2-4 çim varyasyonları (T58); sütun = mevsim (columns sırası)"
   },
   "tiles": {
     "file": "tiles.png",

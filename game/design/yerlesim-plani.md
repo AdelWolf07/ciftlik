@@ -71,3 +71,14 @@ Her adım ayrı PR; her adımda masaüstü + 390x844 ekran görüntüsü ve ui.j
 ## 7. Y2'de uygulanan koordinatlar (sağ panel Y4/Y5'e kadar yerinde olduğu için dünya 252 px genişlikte)
 Dünya x 0-252, y 40-226. Üst sıra y46-94 (48x48): ev x4, sera x54 (alınınca; alınmadan çit-bitki ve saksı), depo x104, kümes x152, ahır x200; bina altı etiketi y94-105 (tek satır). Yatay taş patika y106-118, dikey patika x116-128. Parsel A: tarlalar x8/44/80 (3x3, 32 px), parsel B: x128/164/200, ilk tarla y118, adım 36 px; B'nin son sırasında yalnız ilk tarla, yanında gölet x164 y190 68x32. Tavuklar ve inekler patikada (y102-108) gezer: tavuklar kümesin altında, inekler ahırın altında. Sağ dış şerit x236-252 ağaçlar. Plan §2'deki meydan, envanter ızgarası ve hotbar için gereken genişlik (x300+) panel kalkınca Y4-Y6'da açılır.
 
+
+## 5. T58 sonrası referans yakınlığı (çevre zenginliği)
+Yan yana ekran: `design/ekran/t58-yan-yana.png` (solda referans, sağda oyun, ilkbahar). Mevsimler: `t58-ilkbahar/yaz/sonbahar/kis.png`.
+| Öğe | Referans | Şimdi | Durum |
+|---|---|---|---|
+| Çim | Uzun çim, doku var | 3 ek çim karosu (benek düzeni) karışık döşenir, uzun çim ve çiçek serpiştirilir | Yakın |
+| Ev önü / bina altı | Toprak yol, basamak, çiçek | Kapıdan taş patikaya toprak yol, basamak, iki yanda çiçek öbeği (sonbahar yaprak, kış kar) | Yakın |
+| Gölet kenarı | Kamış, nilüfer | Kıyıda üç kamış, suda sallanan üç nilüfer (kışın nilüfer yok) | Yakın |
+| Ağaç dipleri | Çalı, taş, çiçek | Sağ şeritte ağaç dibinde mevsimlik öbek: çiçek, kaya, yaprak yığını, kar yığını | Orta |
+| Kapalı arsa | Boş çim | Çim varyasyonu + küçük süs (tıklanamaz; sıradaki arsada yalnız tabela) | Yakın |
+| Genel tahmin | | **≈ %68-72** (önce %60-65); kalan fark: bina şeridinin yoğunluğu (yer yok), geniş açık çimenlik | |

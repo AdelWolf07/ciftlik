@@ -346,6 +346,28 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
       ok(uniq === total && fam >= 4, `ürünler ayırt edilir: ${total} küçük bitkinin hepsi farklı çizim, ${fam} ayrı vurgu rengi ailesi`);
     }
 
+    // T58: çevre zenginliği: manifest/sütun uyumu, çim varyasyon satırları, dört mevsim arka planı önbellekli ve hızlı
+    {
+      const man = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "assets", "manifest.json"), "utf8"));
+      const r = await page.evaluate(async () => {
+        const out = {}, clock0 = state.seasonClock, day0 = state.settings.daylight; welcomeOpen = false; state.guide = 99; state.settings.daylight = false;
+        out.cols = WORLD_ICONS.slice(); out.seasonH = images.seasons.naturalHeight / ART; out.worldW = images.world.naturalWidth / ART;
+        out.rows = new Set(Array.from({ length: 200 }, (_, k) => grassRow(k % 24, Math.floor(k / 24)))).size;
+        const ms = [];
+        for (const sid of ["spring", "summer", "autumn", "winter"]) {
+          state.seasonClock = SEASONS.findIndex((x) => x.id === sid) * CONFIG.seasonSeconds + 10; draw();
+          const t0 = performance.now(); for (let i = 0; i < 30; i++) draw(); ms.push((performance.now() - t0) / 30);
+        }
+        out.ms = Math.max(...ms); out.cached = ["spring", "summer", "autumn", "winter"].every((id) => !!bgCache[id]);
+        state.seasonClock = clock0; state.settings.daylight = day0;
+        return out;
+      });
+      ok(JSON.stringify(r.cols) === JSON.stringify(man.world.columns) && r.worldW === r.cols.length, `${name}: world.png sütunları manifest ve WORLD_ICONS ile aynı (${r.cols.length})`);
+      ok(r.seasonH === 5 && r.rows >= 3, `${name}: çim varyasyon satırları var (${r.seasonH} satır) ve karolar karışık (${r.rows} farklı satır)`);
+      ok(r.cached, `${name}: dört mevsimin arka planı önbellekte`);
+      ok(r.ms < (name === "masaustu" ? 25 : 20), `${name}: dört mevsimde kare süresi ${r.ms.toFixed(1)} ms`);
+    }
+
     // T57: tarla efektleri: ekme, aşama, olgunluk, hasat; parçacık bütçesi; erişilebilirlik ayarlarında olgunluk ayırt edilir
     {
       const r = await page.evaluate(async () => {
@@ -361,7 +383,7 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
         // olgunluk erişilebilirlik ayarlarında: kenar + parlak çerçeve çizilir
         state.plots = new Array(9).fill(null); state.plots[0] = { crop: "carrot", growth: 1 }; state.settings.bigText = true; state.settings.contrast = true; state.settings.colorblind = true;
         const orig = ctx.fillRect; let gold = 0, edge = 0; ctx.fillRect = function (x, y, w, h) { const st = String(ctx.fillStyle); { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/.exec(st); if (m && parseInt(m[1], 16) >= 250 && parseInt(m[2], 16) >= 190 && parseInt(m[2], 16) <= 235 && parseInt(m[3], 16) <= 140) gold++; } if (st === "#2b1d14" && w >= r0.w - 2) edge++; return orig.call(this, x, y, w, h); };
-        var r0 = plotRect(state, 0); draw(); ctx.fillRect = orig; out.gold = gold; out.edge = edge;
+        var r0 = plotRect(state, 0); const dn = Date.now; Date.now = () => Math.round(230 * (Math.PI * 1.5 + Math.PI * 200)); draw(); Date.now = dn; ctx.fillRect = orig; out.gold = gold; out.edge = edge;
         state.settings.bigText = state.settings.contrast = state.settings.colorblind = false; state.plots = new Array(9).fill(null); parts.length = 0;
         return out;
       });

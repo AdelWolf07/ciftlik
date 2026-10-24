@@ -426,7 +426,7 @@ SEASON_IDS = ["spring", "summer", "autumn", "winter"]
 
 def season_tiles():
     """Satır 0: mevsimlik zemin, satır 1: mevsimlik tarla toprağı; sütunlar SEASON_IDS sırası."""
-    t = Image.new("RGBA", (S * 4, S * 2), (0, 0, 0, 0)); px = t.load()
+    t = Image.new("RGBA", (S * 4, S * 5), (0, 0, 0, 0)); px = t.load()
     specks = [(2, 3), (9, 2), (13, 6), (5, 9), (11, 12), (3, 14), (14, 14), (7, 6), (12, 1)]
     grass = {
         "spring": ("springGrass", "springGrassDark", "springGrassLight"),
@@ -451,6 +451,19 @@ def season_tiles():
         for y in range(S):
             for x in range(S):
                 px[col * S + x, S + y] = RGB["soil"]
+        # T58: çim varyasyonları (satır 2-4): aynı zemin rengi, farklı benek/yama düzeni; döşeme tekrarı belli olmaz
+        for v, pts in enumerate([
+            [((1, 2), dark), ((2, 2), dark), ((10, 5), light), ((11, 5), light), ((6, 12), dark), ((7, 12), dark), ((13, 13), light), ((4, 7), light)],
+            [((3, 3), light), ((4, 3), light), ((3, 4), light), ((11, 9), dark), ((12, 9), dark), ((11, 10), dark), ((7, 14), light), ((14, 2), dark)],
+            [((8, 1), dark), ((8, 2), dark), ((2, 10), light), ((3, 10), light), ((13, 7), dark), ((12, 8), dark), ((13, 8), dark), ((6, 6), light), ((10, 14), dark)],
+        ]):
+            for y in range(S):
+                for x in range(S):
+                    px[col * S + x, (2 + v) * S + y] = RGB[base]
+            for (x, y), c in pts:
+                px[col * S + x, (2 + v) * S + y] = RGB[c]
+            if sid == "spring" and v == 1:
+                px[col * S + 9, (2 + v) * S + 3] = RGB["flower"]
         for k, (x, y) in enumerate(specks):
             px[col * S + x, S + y] = RGB["soilDark" if k % 2 == 0 else "soilLight"]
         for x in range(S):
@@ -1286,6 +1299,94 @@ def deco_tall_grass():
     return i
 
 
+def deco_reed():
+    """Kamış: gölet kıyısında üç sap ve kahverengi başak."""
+    i = blank(); px = i.load()
+    for x0, h in ((4, 11), (8, 14), (11, 9)):
+        for k in range(h):
+            px[x0, 15 - k] = RGB["leafLight"] if k > h // 2 else RGB["leaf"]
+        rect(i, x0, 15 - h - 2, x0, 15 - h, "woodDark"); px[x0 + 1, 15 - h - 1] = RGB["wood"]
+    for x, y in ((2, 14), (6, 13), (10, 14), (13, 13)):
+        px[x, y] = RGB["leafDark"]
+    return i
+
+
+def deco_lily():
+    """Nilüfer yaprağı: suyun üstünde yeşil yaprak ve küçük çiçek."""
+    i = blank(); d = ImageDraw.Draw(i)
+    d.ellipse([3, 6, 12, 11], fill=RGB["leaf"]); rect(i, 5, 7, 9, 8, "leafLight")
+    px = i.load(); px[8, 9] = RGB["waterLight"]; px[9, 9] = RGB["waterLight"]
+    rect(i, 7, 4, 8, 6, "pink"); px[7, 3] = RGB["pinkLight"]; px[8, 4] = RGB["pinkDark"]
+    for x in (4, 11):
+        px[x, 11] = RGB["leafDark"]
+    return i
+
+
+def deco_rocks():
+    """Kaya öbeği: büyük, orta ve küçük taş, yosun lekesi."""
+    i = blank(); d = ImageDraw.Draw(i)
+    d.ellipse([1, 6, 9, 13], fill=RGB["silver"]); rect(i, 2, 12, 8, 12, "silverDark"); rect(i, 3, 7, 5, 7, "flower")
+    d.ellipse([8, 9, 14, 14], fill=RGB["silver"]); rect(i, 9, 13, 13, 13, "silverDark"); i.load()[10, 10] = RGB["flower"]
+    d.ellipse([5, 12, 8, 15], fill=RGB["silverDark"]); i.load()[3, 9] = RGB["leaf"]; i.load()[4, 9] = RGB["leaf"]
+    return outline(i)
+
+
+def deco_flower_bed():
+    """Çiçek öbeği: yaprak tabanında beş renkli çiçek."""
+    i = blank(); px = i.load()
+    for x in range(2, 14):
+        px[x, 14] = RGB["leafDark"]
+    for x, y in ((3, 12), (5, 13), (8, 12), (11, 13), (13, 12), (6, 11), (10, 11)):
+        px[x, y] = RGB["leaf"]
+    for (x, y), c in (((3, 9), "pink"), ((6, 7), "flower"), ((9, 9), "cornLight"), ((12, 8), "pink"), ((8, 6), "tomatoLight")):
+        px[x, y] = RGB[c]; px[x, y + 1] = RGB["leafLight"]; px[x, y + 2] = RGB["leaf"]
+        if x not in (3, 12):
+            px[x - 1, y] = RGB[c]; px[x + 1, y] = RGB[c]
+    for x, y in ((6, 7), (9, 9)):
+        px[x, y] = RGB["corn"]
+    return i
+
+
+def deco_leaf_pile():
+    """Sonbahar yaprak yığını."""
+    i = blank(); d = ImageDraw.Draw(i)
+    d.ellipse([1, 8, 14, 15], fill=RGB["carrot"]); d.ellipse([4, 6, 11, 11], fill=RGB["carrotLight"])
+    px = i.load()
+    for x, y in ((3, 12), (6, 10), (9, 13), (12, 11), (5, 14), (10, 9)):
+        px[x, y] = RGB["carrotDark"]
+    for x, y in ((7, 8), (4, 10), (11, 12)):
+        px[x, y] = RGB["corn"]
+    return i
+
+
+def deco_snow_mound():
+    """Kış kar yığını: gölgeli beyaz tümsek ve buz parıltısı."""
+    i = blank(); d = ImageDraw.Draw(i)
+    d.ellipse([1, 7, 14, 15], fill=RGB["snow"]); rect(i, 2, 13, 13, 14, "snowShade")
+    px = i.load(); px[5, 9] = RGB["ice"]; px[9, 10] = RGB["ice"]; px[7, 8] = RGB["flower"]
+    return i
+
+
+def tile_dirt():
+    """Toprak yol karosu: tarla toprağından açık, taş çakıllı."""
+    i = blank(); d = ImageDraw.Draw(i); d.rectangle([0, 0, 15, 15], fill=RGB["soilLight"]); px = i.load()
+    for x, y in ((2, 2), (9, 3), (13, 8), (5, 11), (11, 13), (1, 8)):
+        px[x, y] = RGB["soil"]
+    for x, y in ((6, 6), (12, 12), (3, 14), (14, 3)):
+        px[x, y] = RGB["potatoLight"]
+    for x in range(16):
+        px[x, 0] = RGB["soil"]
+    return i
+
+
+def deco_step():
+    """Basamak: iki yassı taş, kapının önüne konur."""
+    i = blank()
+    rect(i, 1, 3, 14, 7, "silver"); rect(i, 1, 7, 14, 8, "silverDark"); rect(i, 2, 4, 6, 4, "flower")
+    rect(i, 3, 9, 12, 12, "silver"); rect(i, 3, 12, 12, 13, "silverDark"); rect(i, 4, 10, 8, 10, "flower")
+    return outline(i)
+
+
 def world_depo():
     """Depo binası: tahta kulübe, kapı ve yanında sandık."""
     i = blank()
@@ -1386,12 +1487,12 @@ def main():
     pl.save(os.path.join(ASSETS, "player.png"))
     chars = chars_sheet(); chars.save(os.path.join(ASSETS, "chars.png"))
     animals_sheet().save(os.path.join(ASSETS, "animals.png"))
-    world_names = ["depo", "coop", "pond", "tree", "tree_autumn", "tree_winter", "bush", "fence", "tuft", "flower", "stone", "path", "hen", "cobble", "brick", "furrow", "fence_v", "fence_post", "fountain", "lamp", "pot_flower", "hedge", "house", "greenhouse", "barn", "cow", "board", "stall", "tall_grass"]
+    world_names = ["depo", "coop", "pond", "tree", "tree_autumn", "tree_winter", "bush", "fence", "tuft", "flower", "stone", "path", "hen", "cobble", "brick", "furrow", "fence_v", "fence_post", "fountain", "lamp", "pot_flower", "hedge", "house", "greenhouse", "barn", "cow", "board", "stall", "tall_grass", "reed", "lily", "rocks", "flower_bed", "leaf_pile", "snow_mound", "dirt", "step"]
     wd = Image.new("RGBA", (S * len(world_names), S), (0, 0, 0, 0))
     wd.paste(world_depo(), (0, 0)); wd.paste(world_coop(), (S, 0)); wd.paste(world_pond(), (2 * S, 0))
     for k, mk in enumerate([lambda: deco_tree("leaf", "leafLight", "leafDark"), lambda: deco_tree("carrot", "carrotLight", "carrotDark"),
                             lambda: deco_tree("leafDark", "leaf", "outline", True), deco_bush, deco_fence, deco_tuft, deco_flower,
-                            deco_stone, deco_path, deco_hen, tile_cobble, tile_brick, tile_furrow, deco_fence_v, deco_fence_post, world_fountain, deco_lamp, deco_pot_flower, deco_hedge, world_house, world_greenhouse, world_barn, world_cow, world_board, world_stall, deco_tall_grass]):
+                            deco_stone, deco_path, deco_hen, tile_cobble, tile_brick, tile_furrow, deco_fence_v, deco_fence_post, world_fountain, deco_lamp, deco_pot_flower, deco_hedge, world_house, world_greenhouse, world_barn, world_cow, world_board, world_stall, deco_tall_grass, deco_reed, deco_lily, deco_rocks, deco_flower_bed, deco_leaf_pile, deco_snow_mound, tile_dirt, deco_step]):
         wd.paste(mk(), ((3 + k) * S, 0))
     wd.save(os.path.join(ASSETS, "world.png"))
     manifest = {
@@ -1416,7 +1517,7 @@ def main():
         "world": {"file": "world.png", "frameSize": S, "frames": len(world_names), "columns": world_names,
                   "description": "Dünya nesneleri: sütun sırası columns"},
         "seasons": {"file": "seasons.png", "frameSize": S, "frames": 4, "columns": SEASON_IDS,
-                    "description": "Satır 0 mevsimlik zemin, satır 1 mevsimlik tarla toprağı; sütun = mevsim (columns sırası)"},
+                    "description": "Satır 0 mevsimlik zemin, satır 1 mevsimlik tarla toprağı, satır 2-4 çim varyasyonları (T58); sütun = mevsim (columns sırası)"},
         "tiles": {"file": "tiles.png", "frameSize": S, "frames": 3,
                   "description": "Kare 0 toprak, 1 çimen, 2 sürülmüş toprak"},
     }

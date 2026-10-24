@@ -159,3 +159,13 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Bütçe: en çok 60 parçacık, 8 uçan; kare başına en çok 6 tam hasat efekti. Parçacıklar oyun alanına kırpılır.
 - Çevrimdışı dönüşte `fxWatchReset()` ile efekt çıkmaz.
 - Ekranlar: design/ekran/t57-ekme.png, t57-olgun.png, t57-hasat.png
+
+## T58: çevre zenginliği (#166)
+- seasons.png artık 5 satır: 0 düz çim, 1 tarla toprağı, 2-4 çim varyasyonları (`grassRow(tx, ty)`, konumdan türer, arka plan önbelleğinde bir kez çizilir; kapalı arsalarda da kullanılır).
+- world.png'ye 8 sütun eklendi (sona, sıra bozulmadı): reed, lily, rocks, flower_bed, leaf_pile, snow_mound, dirt, step. `WORLD_ICONS` (core.js) ve gen_assets.py'deki `world_names` aynı sırada olmalı; ui.js testi manifestle karşılaştırır.
+- Ev önü: toprak yol + basamak + iki yanda çiçek öbeği (sonbahar yaprak yığını, kış kar yığını). Sağ şerit ağaç dipleri mevsimlik (çiçek/kaya/yaprak/kar).
+- Gölet: kıyıda 3 kamış, suda 3 nilüfer (±1 px sallanır, kışın yok) çalışma zamanında çizilir; tıklama alanı ve olta konumları değişmedi.
+- Kapalı arsalar (sıradaki hariç): ortada süs (çiçek/kaya/yığın), arsa alınınca kalkar.
+- Dekor bina ve tarla alanlarını örtmez (arka plan katmanı, tıklanabilir öğelerin altında); önbellek: dört mevsimde kare süresi < 1 ms.
+- Test: T58 bloğu (manifest uyumu, çim satırları, önbellek, kare süresi). T57 olgunluk testi saate bağlıydı; nabız en açık ana sabitlendi.
+- Ekranlar: design/ekran/t58-*.png
