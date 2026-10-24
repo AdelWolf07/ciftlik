@@ -42,6 +42,11 @@ Ayrıntı ve kabul ölçütleri: `game/research/gorev-listesi.md` "İKİNCİ DEN
 - [ ] KODCU: K12, K13, K14, K15, K16, K17, K18 (K19 yedek)
 - [ ] TASARIMCI: T11, T12, T13, T14, T15, T16, T17 (T18 yedek)
 
+### Saat 3 planı (üçüncü denetim)
+Ayrıntı ve kabul ölçütleri: `game/research/gorev-listesi.md` "ÜÇÜNCÜ DENETİM". Öncelik oynanış derinliği, hata, denge.
+- [ ] KODCU: K20 siparişler, K21 Altın Tohum ağacı, K22 içe aktarma sınırı, K23 sim v4 (prestij turları), K24 pazar dalgalanması, K25 yardımcı ayarları, K26 yeni ürün/tarif, K27 inek (K28 yedek)
+- [ ] TASARIMCI: T19 Çiftlik sekmesi/prestij paneli, T20 ürün seçici, T21 HUD temizliği, T22 sera okunabilirliği, T23 birleştir ekranı, T24 mobil dokunma, T25 sipariş tahtası, T26 yeni görseller (T27 yedek)
+
 12 adım bittiğinde görev yeni özellik fikirlerini `game/NOTES.md` içine "Öneriler" olarak yazar ve yeni adım eklemeden durur. (13-17 kullanıcının isteğiyle sonradan eklendi: Crops & Coops incelemesinden bize uyanlar.)
 
 ## Günlük

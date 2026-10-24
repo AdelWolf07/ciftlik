@@ -106,3 +106,57 @@ Sıra önemlidir; saat başı bir role en az 5 iş verilecek şekilde hepsi ≤1
 
 ## Bir sonraki kontrol
 Saat başı 15:17 sonrası: K12-K18 ve T11-T17'yi aynı yöntemle (ekran görüntüsü, smoke, sim, 390x844, kare hızı) doğrula.
+
+
+---
+
+# ÜÇÜNCÜ DENETİM (2026-10-24, K12-K19 ve T11-T18 birleştikten sonra, main fa194f6)
+
+Yöntem: Playwright ile 1152x816 ve 390x844 (dokunmatik) açıldı: yeni oyun, orta oyun, prestij sonrası, tüm 5 sekme; v10 kaydı yüklenip göç denendi (v10 → v16 temiz, tarla/para/çiftçi korundu); 9 saatlik çevrimdışı (43 ms, NaN yok); bozuk kayıt içe aktarma; sim 10800; `smoke.js` ve `ui.js` geçti, konsolda hata yok, 60 kare/sn.
+
+## Doğrulanan (çalışıyor)
+Tavuk yemi korunuyor ve Depo'da "tavuk yemi: 12 ayrıldı" yazıyor (K12/T17); sera, prestij (+9 tohum, sıfırlama doğru, yetenek/başarım korunuyor), hava rozeti, yatırımlar, ses ve ayar simgesi, mevsim geri sayımı, bildirim rozetleri, 11 ürünlü seçici ve mobil dikey düzen çalışıyor. Sim: para harcama oranı 0.7, tavuk+balık geliri %13.
+
+## Yeni bulgular (kanıtlı)
+1. **İçerik 1,5 saatte bitiyor (en büyük sorun):** yalnızca 7 ürün, 4 tarif (Koleksiyon 4/4), 14 başarım, 19 yetenek, 1 hayvan türü. Prestij tek tek %5 çarpan; tur başına yeni bir şey açılmıyor. Prestijin harcayacağı bir şey yok (Altın Tohum yalnızca pasif çarpan).
+2. **Oyuncu kararı az:** otomasyon geldikten sonra seçim yok: ekici hep "seçili ürün", fiyat hiç değişmiyor, saklama kararının anlamı yok, hedef/sipariş yok.
+3. **Kayıt içe aktarma sınırı eksik:** `importSave`, `prestige.seeds = 1e300` kabul ediyor (sonsuz çarpan); diğer alanlar (para, yatırım 200, sera 3, tavuk 6) sınırlanıyor. Kayıt bozma testi smoke'ta yok.
+4. **Sim "para" ölçüsü yanıltıcı:** 1800-2400 sn arası para 9.5K→10.7K (harcamalar dahil) ilerleme yokmuş gibi görünüyor; sim toplam değer (para + harcanan) göstermiyor ve prestij turu simüle edilmiyor, tur hızları bilinmiyor.
+5. **Ekici seçili ürüne bağlı:** oyuncu ürünü değiştirince ekici ürünü değişir; mevsim dışı ürün seçiliyse K2 yedeği devrede ama "en kârlı otomatik" modu yok.
+6. **Yardımcı sekmesi aşırı yüklü (tasarım):** 4 yardımcı + 3 yatırım + sera + Yeniden Doğ düğmesi tek ekranda, aralarında boşluk yok; yatırım satırlarında simge yok; prestij, bu oyunun en önemli kararı iken köşede küçük bir düğme ve kazanç önizlemesi/açıklaması yok.
+7. **Ürün seçici:** masaüstünde 11 üründen yalnızca 7'si görünüyor, evrimleşmişler kaydırma gerektirir (kaydırma çubuğu ince sarı çizgi); yeni ürünler eklenince daha da kötüleşecek.
+8. **Mevsim paneli ve parçacıklar:** "Sonbahar'a 1:55" yazısı mevsim çubuğuyla ve konfeti parçacıklarıyla üst üste; parçacıklar para/başlık/panel üstüne biniyor. Sera ve ses simgeleri açıklamasız.
+9. **Sera cam çizgileri** (sv2+ beyaz çapraz/dikey çizgiler) tarlayı bozuyor, olgun tarla çerçevesi seçilmiyor.
+10. **Birleştir ekranı:** malzemeler yalnızca metin ("Domates 0/2"), simge yok; 4 satır, kaydırma yok (yeni tarifler eklenince sığmaz).
+11. **Mobil:** dikey düzen çalışıyor ama yetenek ağacı düğümleri ve sekme başlıkları ~20 px; pencerede dokunma hedefleri küçük.
+12. **Çevrimdışı modal ve sekme penceresi aynı anda:** modal sekmenin üstüne biniyor ve arkada sekme içeriği okunuyor; modal açıkken sekme kapatılamaz hissi (görsel karışıklık).
+
+## Karşılaştırma notu (genel bilgiden)
+İyi artımlı çiftlik oyunlarında (Egg Inc., Farm RPG, AdVenture serisi): (a) prestij para birimi harcanır ve yeni mekanik açar; (b) siparişler/görevler orta oyunda yön verir; (c) çeşitli hayvan/ürün zincirleri 3-5 saatlik içerik üretir; (d) piyasa dalgalanması saklama ile satmayı gerçek bir seçim yapar; (e) yardımcıların davranış ayarı vardır. Bizde (a), (b), (c), (d) eksik.
+
+## SAAT 3 PLANI (öncelik: oynanış derinliği, hata, denge; sonra tasarım)
+
+### KODCU (öncelik sırasıyla)
+- **K20 Pazar siparişleri.** Aynı anda 3 aktif sipariş ("12 domates + 1 ateş domatesi teslim et → X para + 1 yetenek puanı"), her sipariş 4-6 dk sonra yenilenir ya da teslimle biter; ödül ürün değerinin 1.5-2.5 katı; çevrimdışı yenilenmez; teslim depodan, tavuk yemi korunur. Kabul: `smoke.js`'te teslim/yenilenme/malzeme eksik testi; kayıt sürümü artar ve eski kayıt taşınır; en az 2 sipariş evrimleşmiş ürün ister (birleştirmeyi anlamlı kılar); arayüzü T19/T25 yapar, K20 geçici basit liste gösterir.
+- **K21 Altın Tohum harcama ağacı (kalıcı yükseltmeler).** 6-8 kalıcı yükseltme (tohumla alınır): başlangıç parası, ilk çiftçi hazır, çevrimdışı sınırı +2/+4 saat, hava cezası -%25, +1 başlangıç tarlası, yatırım indirimi, yeniden doğuş kazancı +%10; seviye başına artan maliyet. Yeniden doğuşta kalır. Kabul: sim'de 2. tur ilk saatinde ≥ %60 daha fazla toplam değer; kayıt sürümü artar; içe aktarma sınırlı.
+- **K22 Kayıt içe aktarma sağlamlaştırma.** `prestige.seeds`, `soldTotal`, `harvests`, `skillPoints` vb. makul üst sınıra (ör. 1e12) ve tamsayıya zorlanır; NaN/Infinity/negatif temizlenir. Kabul: `smoke.js`'e 200 rastgele bozuk kayıt testi (hata yok, NaN yok, güvenli alanlar sınır içinde); mevcut geçerli kayıt değişmez.
+- **K23 Sim v4: toplam değer ve prestij turları.** `sim.js`'e "toplam değer = para + harcananlar" sütunu, ilk 3 yeniden doğuşu otomatik oynayan mod (`--turlar 3`), tur süresi çıktısı. Kabul: hedef tur süreleri (1. tur ≤ 100 dk, 2. ≤ 60 dk, 3. ≤ 45 dk) sayılar `data/` içinde ayarlanarak tutturulur; sim çıktıda "durgunluk" (10 dk toplam değer artışı < %10) uyarısı verir ve ilk 3 saatte sıfır uyarı olur.
+- **K24 Pazar dalgalanması.** Her ürün ve hayvansal ürün için talep çarpanı 0.7-1.4, 3 dk'da bir kayar yürüyüşle değişir; üstte "Pazar: Domates yüksek" etiketi; satış, "Hepsini sat" ve satıcı güncel çarpanı kullanır, saklama anlamlı olur. Kabul: ortalama çarpan ≈ 1 (sim gelirini ±%3 oynatır); çevrimdışı ortalama 1 alınır; `smoke.js` testi.
+- **K25 Yardımcı davranış ayarları.** Ekici modu: "Seçili ürün" / "En kârlı ekilebilir"; satıcı eşiği: "depoda en az N ürün olunca sat" (1, 10, 50); kümes yem önceliği. Ayarlar kayıtta, Yardımcı sekmesinden seçilir (arayüz T19). Kabul: sim'de "en kârlı" modu bırakınca oyuncu müdahalesiz ilerleme ≥ eski; test.
+- **K26 Yeni ürünler ve tarifler.** 4 yeni ürün (örn. biber/ilkbahar-yaz, lahana/sonbahar-kış, üzüm/sonbahar, karpuz/yaz) ve en az 6 yeni tarif (3'lü malzeme dahil), Koleksiyon ≥ 10, her mevsim ≥ 3 ekilebilir ürün; yeni başarımlar. Kabul: `CROP_ORDER`/manifest satırları görseller gelene kadar geçici renkli karelerle çalışır (görselleri T26 yapar); sim bozulmaz (denge dosyada), kayıt göçü sorunsuz.
+- **K27 İkinci hayvan: inek ve süt.** Ahır (büyük maliyet), inek yemi mısır, süt ve peynir (tarif); tavuğun yapısı örnek alınır. Kabul: `smoke.js` testi; gelir payı hedefi toplam gelirin %8-18'i; çevrimdışı çalışır; kayıt göçü.
+- (yedek) **K28 İstatistik ve ayarlar penceresi:** oynama süresi, toplam hasat/satış/yeniden doğuş, parçacıkları azalt, ses seviyesi, "kaydı sıfırla" onaylı. Kabul: ayarlar kayıtta, `ui.js` ile açılır.
+
+### TASARIMCI (öncelik sırasıyla)
+- **T19 "Çiftlik" sekmesi ve Yeniden Doğuş paneli.** Yardımcı sekmesini böl: Yardımcı sekmesi yalnızca yardımcı + davranış ayarları; yeni "Çiftlik" sekmesi: sera, yatırımlar (simgeli satırlar, seviye çubuğu, sonraki etki), Yeniden Doğuş paneli (mevcut/kazanılacak Altın Tohum, kalıcı bonus %, "korunur/sıfırlanır" listesi, büyük düğme, Altın Tohum yükseltmeleri için K21 alanı). Kabul: hiçbir sekmede 6'dan fazla satır sıkışmaz; satırlar arası ≥ 4 px boşluk; masaüstü ve 390x844 görüntüsü NOTES'ta.
+- **T20 Ürün seçici yeniden düzeni.** İki grup sekmesi ("Ekin" / "Evrim", ya da mevsim filtresi) ve kaydırma çubuğu belirgin; masaüstünde 11+4 ürün kaydırmadan sekmeyle erişilir; mobilde 2 sütun. Kabul: tüm ürünlere ≤ 1 dokunuşla erişilir, seçili ürün net, tuş rozetleri okunur.
+- **T21 HUD temizliği.** Mevsim geri sayımı ve çubuğu üst üste binmesin (iki satır), parçacıklar HUD'un arkasına ve düşük opaklıkla çizilsin, sera/ses/hava simgelerine kısa etiket ya da üzerine gelince ipucu (dokunmatikte uzun basma). Kabul: mevsim geçişinde hiçbir yazı parçacıkla kapanmaz; ekran görüntüsü NOTES'ta.
+- **T22 Sera ve hava katmanlarının okunabilirliği.** Sera çizgilerini ince/soluk yap ya da yalnızca köşe parıltısına indir; olgun tarla vurgusu sera sv3 + yağmur/don altında da ayırt edilsin. Kabul: sv3 + don + kış durumunda 16 tarlanın hangileri olgun 3 metreden anlaşılır; görüntü NOTES'ta.
+- **T23 Birleştir ekranı simgeli ve kaydırmalı.** Malzemeler simge + "adet/gereken", sonuç silüeti büyük, karşılanan malzeme yeşil/eksik kırmızı; 6-10 tarif için kaydırma ve "yapılabilir" filtresi. Kabul: 10 tarifle sığar/kaydırılır; mobilde düğme ≥ 44 px.
+- **T24 Mobil dokunma hedefleri.** Mobilde sekme başlıkları, X, yetenek düğümleri (büyütülmüş ya da yakınlaştır/kaydır), pencere satır düğmeleri ≥ 44 CSS px. Kabul: `ui.js`'e mobilde tüm tıklanabilir alanların boyutunu ölçen kontrol eklenir (kodcu işi: 15 dk), ölçüm geçer.
+- **T25 Sipariş tahtası arayüzü.** K20 için 3 satırlık pano (istenen ürünlerin simgeleri, ödül, kalan süre, "Teslim et" düğmesi), ana ekranda küçük sipariş rozeti. Kabul: bir bakışta hangi siparişin teslim edilebildiği anlaşılır; mobil uyumlu.
+- **T26 Yeni ürün/hayvan görselleri.** K26 ve K27 için 4 yeni ürünün 4'er büyüme karesi (ürün kimliği T13 kuralıyla), yeni evrimleşmiş ürün simgeleri, inek, ahır, süt/peynir simgesi; `gen_assets.py` ve manifest güncellenir. Kabul: palet dışında renk yok; ürün sırası `CROP_ORDER` ile aynı; görüntü NOTES'ta.
+- (yedek) **T27 Başarım ve istatistik penceresi:** kategori grupları, tamamlananlar altta, yeni ödül önizlemesi; K28 ile istatistik sayfası.
+
+## Bir sonraki kontrol
+K20-K27 ve T19-T26 birleşince aynı yöntem (ekran görüntüsü, smoke, ui, sim --turlar 3, 390x844, kayıt göçü).
