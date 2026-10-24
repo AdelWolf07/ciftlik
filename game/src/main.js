@@ -168,6 +168,8 @@ function actOn(t) {
 function update(dt) {
   advance(state, dt);
   tickGolden(state, dt);
+  const wnew = tickWeather(state, dt);
+  if (wnew) notify(`${WEATHER.types[wnew].name} başladı`, 2500);
   const sid = currentSeason(state).id;
   if (sid !== lastSeasonId) { lastSeasonId = sid; sfx("season"); }
   const ach = checkAchievements(state);

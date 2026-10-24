@@ -48,6 +48,7 @@ function drawFx() {
   drawGolden();
   drawGoal();
   drawSoundIcon();
+  drawWeatherBadge();
   drawAchievements();
   if (awayReport) drawAwayReport();
 }
@@ -161,4 +162,15 @@ function drawSoundIcon() {
   ctx.fillRect(b.x + 2, b.y + 4, 3, 4); ctx.fillRect(b.x + 5, b.y + 3, 2, 6); ctx.fillRect(b.x + 7, b.y + 2, 1, 8);
   if (on) { ctx.fillRect(b.x + 9, b.y + 4, 1, 4); ctx.fillRect(b.x + 11, b.y + 3, 1, 6); }
   else { ctx.fillStyle = "#e57373"; ctx.fillRect(b.x + 9, b.y + 3, 1, 1); ctx.fillRect(b.x + 10, b.y + 4, 1, 1); ctx.fillRect(b.x + 11, b.y + 5, 1, 2); ctx.fillRect(b.x + 10, b.y + 7, 1, 1); ctx.fillRect(b.x + 9, b.y + 8, 1, 1); ctx.fillRect(b.x + 11, b.y + 3, 1, 1); ctx.fillRect(b.x + 11, b.y + 8, 1, 1); }
+}
+
+// Hava olayı rozeti: ad + kalan süre (yağmur mavi, kuraklık sarı, don açık mavi). Görsel katmanlar T14'te.
+const WEATHER_COLORS = { rain: "#64b5f6", drought: "#d8b24a", frost: "#b3e5fc" };
+function drawWeatherBadge() {
+  const w = state.weather;
+  if (!w || overlay.open) return;
+  const x = LAYOUT.mode === "tall" ? 150 : 124, y = 34, wd = 66;
+  ctx.font = "9px monospace"; ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(x, y, wd, 13);
+  ctx.fillStyle = WEATHER_COLORS[w.type]; ctx.fillRect(x + 2, y + 2, 4, 9);
+  ctx.fillStyle = "#fff"; ctx.fillText(`${WEATHER.types[w.type].name} ${Math.ceil(w.left)}s`, x + 9, y + 10);
 }

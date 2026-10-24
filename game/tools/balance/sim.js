@@ -7,9 +7,9 @@ const fs = require("fs");
 const path = require("path");
 const dir = path.join(__dirname, "..", "..", "src");
 global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
-const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/achievements", "data/recipes", "data/skills", "format", "save", "farm"];
+const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/weather", "data/achievements", "data/recipes", "data/skills", "format", "save", "farm"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const api = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, sellableCount, rebirth, prestigeMult, sellMult, buyGreenhouse, greenhouseCost, seasonMultFor };")();
+const api = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, tickWeather, sellableCount, rebirth, prestigeMult, sellMult, buyGreenhouse, greenhouseCost, seasonMultFor };")();
 const { CONFIG, CROPS, CROP_ORDER, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice } = api;
 
 const total = +process.argv[2] || 3600;
@@ -17,7 +17,8 @@ let s = newState();
 const marks = new Set([60, 120, 300, 600, 900, 1200, 1800, 2400, 3000, 3600, 5400, 7200, 9000, 10800].filter((t) => t <= total));
 const firsts = {};
 const income = { crop: 0, egg: 0, fish: 0 };
-let seed = 12345; const rng = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296; // sabit tohum: çıktı hep aynı
+let seed = +process.env.SEED || 12345; const rng = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296; // sabit tohum: çıktı hep aynı
+let wseed = +process.env.WSEED || 777; const wrng = () => (wseed = (wseed * 1664525 + 1013904223) % 4294967296) / 4294967296; // hava için ayrı tohum (balık rastgeleliğini bozmasın)
 const note = (k, t) => { if (!(k in firsts)) firsts[k] = t; };
 
 function bestCrop() {
@@ -33,6 +34,7 @@ function bestCrop() {
 
 function play(total, quiet) {
 for (let t = 1; t <= total; t++) {
+  if (!process.env.NOWEATHER) api.tickWeather(s, 1, wrng); // NOWEATHER=1: hava olayları kapalı karşılaştırma
   advance(s, 1);
   if (t % 2 === 0) {
     let actions = 3;
@@ -74,6 +76,7 @@ play(total, false);
 console.log("\nilk görülme (sn):", Object.entries(firsts).map(([k, v]) => `${k}@${v}`).join("  "));
 const sum = income.crop + income.egg + income.fish;
 const pct = (v) => (sum ? ((100 * v) / sum).toFixed(1) : "0") + "%";
+console.log(`toplam satış: ${Math.floor(s.soldTotal)}`);
 console.log(`gelir payı: ekin ${pct(income.crop)}  yumurta ${pct(income.egg)}  balık ${pct(income.fish)}  (tavuk+balık ${pct(income.egg + income.fish)})`);
 
 // Yeniden doğuş karşılaştırması: node sim.js 10800 prestige -> 1. tur total sn, sonra 2. turun ilk saati (yetenekler kalıcı)
