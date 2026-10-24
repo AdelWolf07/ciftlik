@@ -284,13 +284,42 @@ function plantableCrop(state, wanted) {
   return best;
 }
 
+// "En kârlı" mod: şu an ekilebilen, mevsim çarpanıyla en yüksek kâr/sn veren ürün (parası BEST_CROP_RESERVE tohumluğa yetmiyorsa atlanır)
+function bestCrop(state) {
+  const season = currentSeason(state).id;
+  let best = null, bestRate = -1;
+  for (const id of CROP_ORDER) {
+    const c = CROPS[id];
+    if (!canPlant(state, id) || state.money < c.seedCost * BEST_CROP_RESERVE) continue;
+    const rate = (c.sellPrice - c.seedCost) / (c.growSeconds / Math.max(0.01, seasonMultFor(state, id, season)));
+    if (rate > bestRate) { bestRate = rate; best = id; }
+  }
+  return best;
+}
+
+// Yardımcıların ekeceği ürünü ayarlara göre seçer: yem önceliği > en kârlı mod > istenen ürün
+function helperCrop(state, wanted) {
+  if (state.settings.feedFirst && state.hens > 0 && (state.inventory[COOP.feed] || 0) < state.hens * COOP.feedReserve * 2 && canPlant(state, COOP.feed) && canAffordSeed(state, COOP.feed)) return COOP.feed;
+  if (state.settings.plantMode === "best") { const b = bestCrop(state); if (b) return plantableCrop(state, b); }
+  return plantableCrop(state, wanted);
+}
+
+// Ayar değerini sıradaki değere çevirir (klavye ya da düğme); yeni değeri döndürür
+function cycleHelperSetting(state, key) {
+  const d = HELPER_SETTINGS[key];
+  if (!d) return null;
+  state.settings[key] = d.values[(d.values.indexOf(state.settings[key]) + 1) % d.values.length];
+  return state.settings[key];
+}
+function helperSettingName(state, key) { const d = HELPER_SETTINGS[key]; return d.names[d.values.indexOf(state.settings[key])]; }
+
 const HELPER_WORK = {
   farmer(state) {
     const i = state.plots.findIndex((p) => p && p.growth >= 1);
     if (i < 0) return false;
     const prev = state.plots[i].crop;
     harvestPlot(state, i);
-    const crop = plantableCrop(state, prev);
+    const crop = helperCrop(state, prev);
     if (crop) {
       payForSeed(state, crop);
       state.plots[i] = { crop, growth: 0 };
@@ -302,11 +331,13 @@ const HELPER_WORK = {
     return true;
   },
   seller(state) {
-    return sellAll(state) > 0;
+    let n = 0;
+    for (const id in state.inventory) n += sellableCount(state, id);
+    return n >= state.settings.sellMin && sellAll(state) > 0;
   },
   planter(state) {
     const i = state.plots.findIndex((p) => !p);
-    const crop = i < 0 ? null : plantableCrop(state, state.selectedCrop);
+    const crop = i < 0 ? null : helperCrop(state, state.selectedCrop);
     if (!crop) return false;
     payForSeed(state, crop);
     state.plots[i] = { crop, growth: 0 };

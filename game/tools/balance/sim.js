@@ -9,7 +9,7 @@ const dir = path.join(__dirname, "..", "..", "src");
 global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/weather", "data/upgrades", "data/achievements", "data/recipes", "data/orders", "data/skills", "format", "save", "farm"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const api = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, buyUpgrade, upgradeCost, UPGRADE_ORDER, tickWeather, sellableCount, rebirth, prestigeMult, sellMult, buyGreenhouse, greenhouseCost, seasonMultFor, tickMarket, canRebirth, rebirthGain, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkValue, offlineCap };")();
+const api = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, buyUpgrade, upgradeCost, UPGRADE_ORDER, tickWeather, sellableCount, rebirth, prestigeMult, sellMult, buyGreenhouse, greenhouseCost, seasonMultFor, buyHelper, helperCost, tickMarket, canRebirth, rebirthGain, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkValue, offlineCap };")();
 const { CONFIG, CROPS, CROP_ORDER, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice } = api;
 
 const total = +process.argv[2] || 3600;
@@ -43,8 +43,10 @@ function step(quiet) {
   if (!process.env.NOMARKET) { api.tickMarket(s, 1, mrng); if (process.env.FLAT) s.market = null; }
   if (!process.env.NOWEATHER) api.tickWeather(s, 1, wrng); // NOWEATHER=1: hava olayları kapalı karşılaştırma
   advance(s, 1);
+  const idle = !!process.env.IDLE && t > 300; // IDLE=1: ilk 5 dk elle, sonra oyuncu yalnızca satar ve alışveriş yapar (hasat/ekim/balık/birleştirme yardımcılara kalır); PLANT=best ile ekici modu
+  if (t === 1 && process.env.PLANT) s.settings.plantMode = process.env.PLANT;
   if (t % 2 === 0) {
-    let actions = 3;
+    let actions = idle ? 0 : 3;
     for (let i = 0; i < s.plots.length && actions > 0; i++) {
       if (s.plots[i] && s.plots[i].growth >= 1) { harvestPlot(s, i); actions--; }
     }
@@ -56,7 +58,7 @@ function step(quiet) {
         if (plantPlot(s, i)) { actions--; note("ekim:" + id, t); }
       }
     }
-    for (const rec of RECIPES) if (canCraft(s, rec) && craft(s, rec)) note("birleştirme:" + rec.output, t);
+    if (!idle) for (const rec of RECIPES) if (canCraft(s, rec) && craft(s, rec)) note("birleştirme:" + rec.output, t);
     for (const id of Object.keys(s.inventory)) {
       const v = Math.floor(api.sellableCount(s, id) * itemPrice(s, id) * api.sellMult(s));
       income[id === "egg" ? "egg" : PRODUCE[id] ? "fish" : "crop"] += v;
@@ -69,6 +71,7 @@ function step(quiet) {
       if (buySkill(s, sk)) note("yetenek:" + sk.id, t);
     }
     if (farmerCost(s) <= s.money * 0.25 && s.farmers < 8 && buyFarmer(s)) note("çiftçi" + s.farmers, t);
+    if (process.env.IDLE) for (const h of ["seller", "planter"]) if (s.helpers[h] < 3 && api.helperCost(s, h) <= s.money * 0.25 && api.buyHelper(s, h)) note(h + s.helpers[h], t);
     if (api.greenhouseCost(s) <= s.money * 0.5 && api.buyGreenhouse(s)) note("sera" + s.greenhouse, t);
     if (expansionCost(s) <= s.money * 0.25 && buyPlot(s)) note("tarla" + s.plots.length, t);
     for (const id of api.UPGRADE_ORDER.slice().sort((a, b) => api.upgradeCost(s, a) - api.upgradeCost(s, b))) {
@@ -76,7 +79,7 @@ function step(quiet) {
     }
     spent += moneyBeforeShop - s.money; // alışverişte harcanan (tohum hariç)
   }
-  if (t % 20 === 0) { fishingAction(s, rng); tickFishing(s, 99); fishingAction(s, rng); }
+  if (t % 20 === 0 && !idle) { fishingAction(s, rng); tickFishing(s, 99); fishingAction(s, rng); }
   if (t % 3600 === 0) spentAt[t] = spent;
   if (t % 600 === 0) { // durgunluk: son 10 dakikada toplam değer %10'dan az büyüdüyse uyar
     const v = totalValue(), prev = vHistory[vHistory.length - 1];
