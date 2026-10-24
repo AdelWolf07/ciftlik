@@ -133,6 +133,7 @@ function tickWeather(state, dt, rng = Math.random) {
 }
 
 function advance(state, dt) {
+  tickSupply(state, dt);
   state.seasonClock += dt;
   const season = currentSeason(state).id;
   let growthMult = skillBonus(state, "growth") + skillSum(state, season); // mevsim yetenekleri o mevsimde eklenir
@@ -873,6 +874,41 @@ function tickMarket(state, dt, rng = Math.random) {
     state.market[id] = Math.min(MARKET.maxMult, Math.max(MARKET.minMult, m + (rng() - 0.5) * MARKET.step + (1 - m) * MARKET.pull));
   }
 }
+// K74: arz-talep dengesi (data/weather.js SUPPLY): ürün başına doygunluk yükü state.supply[id] (kaydedilir; çevrimdışıyken de boşalır)
+function supplyCap(state, id) {
+  const plots = Math.max(SUPPLY.minPlots, state.plots.length), c = CROPS[id] || EVOLVED[id];
+  if (!c || !c.growSeconds) return plots * SUPPLY.otherPerPlot * (EVOLVED[id] ? SUPPLY.evolvedCap : 1);
+  return plots * (60 / c.growSeconds) * SUPPLY.minutes * (EVOLVED[id] ? SUPPLY.evolvedCap : 1);
+}
+// Ekinlerde taban, tohum maliyetinin 1,5 katını karşılayacak kadar yüksektir (ucuz ürünlerde ekim zarara dönmesin; havuç doygunlaşmaz)
+const satFloor = (id) => (CROPS[id] && CROPS[id].seedCost ? Math.min(1, Math.max(SUPPLY.floor, SUPPLY.seedCover * CROPS[id].seedCost / CROPS[id].sellPrice)) : SUPPLY.floor);
+const satCurve = (L, floor = SUPPLY.floor) => floor + (1 - floor) * Math.exp(-Math.pow(Math.max(0, L), 1.5));
+function satLoad(state, id) { return (state.supply && state.supply[id]) || 0; }
+function satFactor(state, id) { return satCurve(satLoad(state, id), satFloor(id)); }
+function tickSupply(state, dt) {
+  if (!state.supply) { state.supply = {}; return; }
+  const k = Math.exp(-dt / SUPPLY.tau);
+  for (const id in state.supply) { state.supply[id] *= k; if (state.supply[id] < 0.005) delete state.supply[id]; }
+}
+// n adet satışın fiyat çarpanı ortalaması (birim birim ilerler; büyük n için dilimlenir)
+function satAverage(state, id, n) {
+  const cap = supplyCap(state, id), steps = Math.min(n, 40), per = n / steps;
+  const floor = satFloor(id);
+  let L = satLoad(state, id), sum = 0;
+  for (let i = 0; i < steps; i++) { sum += satCurve(L + per / cap / 2, floor); L += per / cap; }
+  return sum / steps;
+}
+function saleValue(state, id, n) {
+  if (n <= 0) return 0;
+  return Math.round(n * itemPrice(state, id) * sellMult(state) * satAverage(state, id, n));
+}
+function recordSale(state, id, n) { if (!state.supply) state.supply = {}; state.supply[id] = satLoad(state, id) + n / supplyCap(state, id); }
+// Arayüz için: { sat: 0..1 doygunluk (0 taze, 1 en kötü), mult, label }
+function supplyInfo(state, id) {
+  const mult = satFactor(state, id), sat = Math.min(1, Math.max(0, (1 - mult) / Math.max(0.01, 1 - satFloor(id))));
+  return { sat, mult, load: satLoad(state, id), label: sat < 0.1 ? "Taze" : sat < 0.35 ? "Dengeli" : sat < 0.65 ? "Doygun" : "Çok doygun" };
+}
+
 // En belirgin talep: { id, mult } (yüksek ya da düşük), yoksa null; üstteki "Pazar: Domates yüksek" etiketi için
 function marketHighlight(state) {
   if (!state.market) return null;
@@ -1033,7 +1069,7 @@ function rebirth(state) {
 function inventoryValue(state) {
   let total = 0;
   for (const id in state.inventory) {
-    if (itemInfo(id)) total += Math.floor(sellableCount(state, id) * itemPrice(state, id) * sellMult(state));
+    if (itemInfo(id)) total += saleValue(state, id, sellableCount(state, id));
   }
   return total;
 }
@@ -1041,7 +1077,9 @@ function inventoryValue(state) {
 function sellAll(state) {
   const total = inventoryValue(state);
   for (const id of Object.keys(state.inventory)) {
-    state.inventory[id] -= sellableCount(state, id);
+    const n = sellableCount(state, id);
+    if (n > 0 && itemInfo(id)) recordSale(state, id, n);
+    state.inventory[id] -= n;
     if (state.inventory[id] <= 0) delete state.inventory[id];
   }
   state.money += total;
@@ -1057,7 +1095,8 @@ function sellAll(state) {
 function sellItem(state, id) {
   const n = (state.inventory[id] || 0) - Math.min(state.inventory[id] || 0, feedReserved(state, id));
   if (n <= 0) return 0;
-  const total = Math.floor(n * itemPrice(state, id) * sellMult(state));
+  const total = saleValue(state, id, n);
+  recordSale(state, id, n);
   state.inventory[id] -= n;
   if (state.inventory[id] <= 0) delete state.inventory[id];
   state.money += total;

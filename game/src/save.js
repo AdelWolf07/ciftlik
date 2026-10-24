@@ -35,6 +35,7 @@ const MIGRATIONS = {
   // v10 -> v11: balıkçı yardımcısı
   15: (s) => ({ ...s, version: 16, upgrades: { growth: 0, sell: 0, harvest: 0 } }),
   16: (s) => ({ ...s, version: 17, orders: [] }),
+  28: (s) => ({ ...s, version: 29, supply: {} }), // K74: arz-talep doygunluk sayaçları
   27: (s) => ({ ...s, version: 28, trader: null, traderClock: TRADER.minGap + 60, stats: { ...(s.stats || {}), trades: 0 } }), // K59: gezgin tüccar
   25: (s) => ({ ...s, version: 26, stats: { ...(s.stats || {}), festivals: 0 } }), // K58: festival sayacı
   26: (s) => ({ ...s, version: 27, tutorial: { step: 0, done: !!((s.harvests || 0) > 0 || (s.soldTotal || 0) > 0 || (s.guide || 0) > 0 || (Array.isArray(s.plots) && s.plots.some((p) => p))), manual: false } }), // T66: öğretici ilerlemesi (eski oyuncular için bitmiş sayılır)
@@ -98,6 +99,7 @@ function newState() {
     golden: null, // geçici: Altın Başak { i, left }, kaydedilmez
     goldenClock: 60, // geçici: sonraki başağa kalan süre
     boostLeft: 0, // geçici: büyüme çarpanı kalan süre
+    supply: {}, // K74: ürün -> doygunluk sayacı (satılan adet, zamanla boşalır); kaydedilir
     market: null, // geçici: ürün -> talep çarpanı (MARKET), kaydedilmez
     marketClock: 60, // geçici: sonraki talep değişimine kalan süre
     weather: null, // geçici: { type, left }, kaydedilmez
@@ -125,6 +127,9 @@ function sanitize(s) {
   const st = s.stats && typeof s.stats === "object" ? s.stats : {};
   s.stats = {};
   for (const k of ["eggs", "fish", "goldenFish", "golden", "orders", "milk", "fruit", "quests", "festivals", "trades"]) s.stats[k] = Math.floor(num(st[k], 0));
+  const sp = s.supply && typeof s.supply === "object" && !Array.isArray(s.supply) ? s.supply : {};
+  s.supply = {};
+  for (const id in sp) if (itemInfo(id)) { const v = num(sp[id], 0, 0, 1e7); if (v > 0.01) s.supply[id] = Math.round(v * 100) / 100; }
   s.fishing = null; s.festival = null; s.festivalClock = d.festivalClock; s.market = null; s.marketClock = d.marketClock; s.weather = null; s.weatherClock = d.weatherClock; s.golden = null; s.goldenClock = d.goldenClock; s.boostLeft = 0;
   const pr = s.prestige && typeof s.prestige === "object" ? s.prestige : {};
   s.prestige = { seeds: Math.floor(num(pr.seeds, 0, 0, 1e6)), count: Math.floor(num(pr.count, 0, 0, 1e6)), soldAtLast: num(pr.soldAtLast, 0), base: 0 };

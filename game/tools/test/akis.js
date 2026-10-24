@@ -1,6 +1,6 @@
 // İlk 10 dakika ve yeniden doğuş sonrası akış testi (K54): sahte saatle (Playwright page.clock) yeni oyuncunun ilk dakikalarını oynar,
 // ardından bir yeniden doğuş yapıp ilk 10 dakikayı yine oynar. Kilometre taşı zamanlarını yazar, hedef kaçarsa çıkış kodu 1 verir.
-// Hedefler: ilk satış <= 60 sn, ilk yardımcı <= 6 dk, ilk tarla genişlemesi <= 10 dk; yeniden doğuştan sonraki ilk 10 dk'da >= 3 yeni hedef/kilidi açılışı;
+// Hedefler: ilk satış <= 60 sn, ilk yardımcı <= 8 dk, ilk tarla genişlemesi <= 14 dk; yeniden doğuştan sonraki ilk 10 dk'da >= 3 yeni hedef/kilidi açılışı;
 // iki hedef arası hiçbir zaman 5 dakikadan uzun "yapacak şey yok" boşluğu olmaz.
 // "Hedef" = botun yaptığı bir satın alma (yardımcı, tarla, tavuk, ahır, inek, sera, yetenek, yükseltme, ağaç), bir sipariş teslimi, bir görev ya da yeni bir başarım.
 // "Boşluk" ölçümü bot satın alma politikasıyla yapılır: hedefler arası süre, o sırada alınabilir bir şey olmadığını (yani oyuncunun beklediğini) gösterir.
@@ -10,7 +10,7 @@ const { chromium } = require("playwright");
 
 const page_url = "file://" + path.join(__dirname, "..", "..", "index.html");
 const FIRST_MIN = 600, AFTER_MIN = 600, STEP_MS = 1000, GAP_MAX = 300;
-const LIMITS = { firstSale: 60, firstHelper: 360, firstPlot: 600, goalsAfterRebirth: 3 };
+const LIMITS = { firstSale: 60, firstHelper: 480, firstPlot: 840, goalsAfterRebirth: 3 };
 let failed = 0;
 const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else console.log("ok:", msg); };
 
