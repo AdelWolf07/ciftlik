@@ -141,6 +141,7 @@ function advance(state, dt) {
   }
   runHelpers(state, dt);
   runCoop(state, dt);
+  runBarn(state, dt);
 }
 
 // Kümes: tavuk * dt kadar birikir, her layInterval bir yem harcanıp yumurta çıkar. Yem yoksa bekler.
@@ -233,6 +234,44 @@ function checkAchievements(state) {
   return got;
 }
 
+// Ahır: inek * dt kadar birikir, her milkInterval bir süt çıkar; her milkPerFeed sütte 1 mısır yenir. Yem yoksa bekler.
+function runBarn(state, dt) {
+  if (state.cows <= 0) return;
+  state.cowClock += dt * state.cows;
+  while (state.cowClock >= BARN.milkInterval) {
+    if (state.cowFeed <= 0) {
+      if (!(state.inventory[BARN.feed] > 0)) { state.cowClock = BARN.milkInterval; return; }
+      state.inventory[BARN.feed]--;
+      if (state.inventory[BARN.feed] <= 0) delete state.inventory[BARN.feed];
+      state.cowFeed = BARN.milkPerFeed;
+    }
+    state.cowFeed--;
+    state.inventory.milk = (state.inventory.milk || 0) + 1;
+    state.stats.milk++;
+    state.cowClock -= BARN.milkInterval;
+  }
+}
+function cowCost(state) {
+  if (!state.barn || state.cows >= BARN.maxCows) return Infinity;
+  return Math.ceil(BARN.cowBase * Math.pow(BARN.cowGrowth, state.cows));
+}
+function buyBarn(state) {
+  if (state.barn || state.money < BARN.barnCost) return false;
+  state.money -= BARN.barnCost;
+  state.barn = true;
+  return true;
+}
+function buyCow(state) {
+  const cost = cowCost(state);
+  if (state.money < cost) return false;
+  state.money -= cost;
+  state.cows++;
+  return true;
+}
+// Hayvan yemi için ayrılan (satılmayan) adet: tavuklar havuç, inekler mısır tutar
+function feedReserved(state, id) {
+  return (id === COOP.feed ? state.hens * COOP.feedReserve : 0) + (id === BARN.feed ? state.cows * BARN.feedReserve : 0);
+}
 function henCost(state) {
   if (state.hens >= COOP.maxHens) return Infinity;
   return Math.ceil(COOP.baseCost * Math.pow(COOP.costGrowth, state.hens));
@@ -300,6 +339,7 @@ function bestCrop(state) {
 // Yardımcıların ekeceği ürünü ayarlara göre seçer: yem önceliği > en kârlı mod > istenen ürün
 function helperCrop(state, wanted) {
   if (state.settings.feedFirst && state.hens > 0 && (state.inventory[COOP.feed] || 0) < state.hens * COOP.feedReserve * 2 && canPlant(state, COOP.feed) && canAffordSeed(state, COOP.feed)) return COOP.feed;
+  if (state.settings.feedFirst && state.cows > 0 && (state.inventory[BARN.feed] || 0) < state.cows * BARN.feedReserve * 2 && canPlant(state, BARN.feed) && canAffordSeed(state, BARN.feed)) return BARN.feed;
   if (state.settings.plantMode === "best") { const b = bestCrop(state); if (b) return plantableCrop(state, b); }
   return plantableCrop(state, wanted);
 }
@@ -438,8 +478,7 @@ function tickOrders(state, dt, rng = Math.random) {
 
 // Teslim edilebilir adet: tavuk yemi ayrılır, elle saklama (hold) teslimi engellemez
 function orderStock(state, id) {
-  const n = state.inventory[id] || 0;
-  return id === COOP.feed ? Math.max(0, n - state.hens * COOP.feedReserve) : n;
+  return Math.max(0, (state.inventory[id] || 0) - feedReserved(state, id));
 }
 function canDeliver(state, i) {
   const o = state.orders[i];
@@ -550,7 +589,7 @@ function harvestPlot(state, i, toCarry = false) {
 // Birim satış fiyatı (yumurta ve balıkta ilerlemeye göre ölçeklenir)
 function itemPrice(state, id) {
   const base = itemInfo(id).sellPrice * marketMult(state, id);
-  if (!PRODUCE[id]) return base;
+  if (!PRODUCE[id] && !(EVOLVED[id] && EVOLVED[id].scaled)) return base;
   return base * Math.max(1, Math.sqrt(state.soldTotal) / PRODUCE_SCALE.divisor);
 }
 
@@ -588,8 +627,7 @@ function itemInfo(id) {
 // Satılabilir adet: elle saklananlar satılmaz, tavukların yemi (tavuk başına feedReserve) ayrılır
 function sellableCount(state, id) {
   if (state.hold[id]) return 0;
-  const n = state.inventory[id] || 0;
-  return id === COOP.feed ? Math.max(0, n - state.hens * COOP.feedReserve) : n;
+  return Math.max(0, (state.inventory[id] || 0) - feedReserved(state, id));
 }
 
 // Gelir çarpanı: satış yetenekleri x Altın Tohum bonusu
@@ -652,7 +690,7 @@ function sellAll(state) {
 
 // Tek ürünü sat (saklama işareti yok sayılır; tavuk yemi payı ayrılır). Satılan geliri döner.
 function sellItem(state, id) {
-  const n = (state.inventory[id] || 0) - (id === COOP.feed ? Math.min(state.inventory[id] || 0, state.hens * COOP.feedReserve) : 0);
+  const n = (state.inventory[id] || 0) - Math.min(state.inventory[id] || 0, feedReserved(state, id));
   if (n <= 0) return 0;
   const total = Math.floor(n * itemPrice(state, id) * sellMult(state));
   state.inventory[id] -= n;
