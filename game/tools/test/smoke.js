@@ -200,6 +200,16 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
   n.money = 500; ok(/Çiftçi al/.test(rec()), "para yetince çiftçi al"); g.buyFarmer(n); ok(/Tavuk|tavuk/.test(rec()) && n.guide === 4, "5. adım: tavuk"); n.money = 1000; g.buyHen(n); ok(/olta/.test(rec()) && n.guide === 5, "6. adım: olta");
   n.stats.fish = 1; ok(/O\)/.test(rec()) && n.guide === 6, "7. adım: sipariş (O)"); n.stats.orders = 1; ok(/Birleştir/.test(rec()) && n.guide === 7, "8. adım: birleştirme"); n.crafted.fire_tomato = 1; ok(/Yetenek/.test(rec()) && n.guide === 8, "9. adım: yetenek puanı harca");
   n.skills.core = true; eq(g.guideText(n), null, "16 tarla yokken Altın Tohum adımı görünmez"); eq(n.guide, 9, "10. adım bekler"); n.plots = new Array(16).fill(null); ok(/Yeniden Do/.test(g.guideText(n)), "16 tarlada Altın Tohum bilgisi görünür"); n.prestige.count = 1; eq(g.guideText(n), null, "yeniden doğunca rehber biter"); eq(n.guide, g.GUIDE.length, "rehber tamam");
+  // K33: sonraki hedef = görünür alımların en ucuzu, ilerleme yüzdesi, "Al!" durumu
+  { const n = g.newState(); n.money = 0; let t = g.nextGoal(n); ok(t && t.cost > 0 && t.progress === 0 && !t.ready, "hedef var, ilerleme 0 (" + (t && t.id) + ")");
+    ok(!["seller", "planter", "fisher", "barn", "cow", "growth"].includes(t.id), "kilitli alımlar hedef olmaz (" + t.id + ")");
+    n.money = t.cost / 2; t = g.nextGoal(n); ok(Math.abs(t.progress - 0.5) < 0.01 && !t.ready, "ilerleme yüzdesi");
+    n.money = t.cost; t = g.nextGoal(n); ok(t.ready && t.progress === 1, "para yetince Al!");
+    n.farmers = 1; n.money = 0; const ids = []; for (let k = 0; k < 6; k++) { const c = g.nextGoal(n); ids.push(c.id); n.money = 0; if (c.id === "seller") n.farmers = 1; n.hens = 6; n.plots = new Array(16).fill(null); }
+    ok(g.nextGoal(n).cost <= 1e9, "hedef sonlu");
+    const m = g.newState(); m.farmers = 2; m.plots = new Array(16).fill(null); m.hens = 99; m.greenhouse = 99; m.harvests = 1000; m.money = 1e6;
+    const hs = g.nextGoal(m); ok(hs && ["seller", "planter", "fisher", "farmer", "growth", "sell", "harvest"].includes(hs.id), "tükenen alımlar atlanır (" + (hs && hs.id) + ")");
+    const x = g.newState(); x.farmers = 5; x.plots = new Array(16).fill(null); x.hens = 99; x.greenhouse = 99; x.harvests = 0; x.money = 0; const c0 = g.nextGoal(x); ok(c0 && c0.id !== "growth", "yatırımlar 100 hasattan önce görünmez"); }
   const sk = g.newState(); const t0 = g.guideText(sk); g.skipGuide(sk); ok(g.guideText(sk) !== t0 && sk.guide === 1, "adım atlanabilir"); const sk2 = g.newState(); sk2.guide = 9; sk2.plots = new Array(9).fill(null); g.skipGuide(sk2); eq(sk2.guide, 9, "görünmeyen adım atlanmaz");
   const old = g.newState(); old.harvests = 50; old.farmers = 4; old.hens = 2; old.stats.fish = 3; old.stats.orders = 2; old.crafted.fire_tomato = 1; old.skills.core = true; old.soldTotal = 1e5; eq(g.guideText(old), null, "ilerlemiş oyunda yapılmış adımlar tekrarlanmaz"); old.guide = 0; g.guideText(old); ok(old.guide >= 9, "adımlar durumdan otomatik ilerler (" + old.guide + ")");
   const sv = g.newState(); sv.guide = 5; store[g.CONFIG.saveKey] = JSON.stringify(sv); eq(g.loadGame().guide, 5, "rehber adımı kayıtlı"); sv.guide = 1e9; store[g.CONFIG.saveKey] = JSON.stringify(sv); ok(g.loadGame().guide <= 100, "bozuk rehber adımı sınırlanır");

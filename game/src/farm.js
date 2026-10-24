@@ -433,8 +433,29 @@ function guideText(state) {
   if (g.show && !g.show(state)) return null;
   return g.text(state);
 }
-// Eski ad: arayüz hedef satırı için geçiş (K33 "sonraki alım" hedefini ayrı tanımlar)
-const nextGoal = guideText;
+// Sonraki hedef (K33): görünür alımların en ucuzu. { id, name, cost, progress (0-1), ready } ya da null.
+function goalCandidates(state) {
+  const list = [];
+  for (const id of HELPER_ORDER) {
+    if (state.farmers < (GOAL.farmersFor[id] || 0)) continue;
+    list.push({ id, name: HELPERS[id].name, cost: helperCost(state, id) });
+  }
+  if (state.plots.length < EXPANSION.maxPlots) list.push({ id: "plot", name: "Tarla", cost: expansionCost(state) });
+  if (state.hens < COOP.maxHens) list.push({ id: "hen", name: "Tavuk", cost: henCost(state) });
+  if (state.hens >= 1 && !state.barn) list.push({ id: "barn", name: "Ahır", cost: BARN.barnCost });
+  if (state.barn && state.cows < BARN.maxCows) list.push({ id: "cow", name: "İnek", cost: cowCost(state) });
+  if (state.greenhouse < GREENHOUSE.costs.length) list.push({ id: "greenhouse", name: "Sera", cost: greenhouseCost(state) });
+  if (state.harvests >= GOAL.upgradeHarvests) for (const id of UPGRADE_ORDER) if (state.upgrades[id] < 200) list.push({ id, name: UPGRADES[id].name, cost: upgradeCost(state, id) });
+  return list.filter((c) => Number.isFinite(c.cost));
+}
+function nextGoal(state) {
+  let best = null;
+  for (const c of goalCandidates(state)) if (!best || c.cost < best.cost) best = c;
+  if (!best) return null;
+  best.progress = Math.max(0, Math.min(1, state.money / best.cost));
+  best.ready = state.money >= best.cost;
+  return best;
+}
 
 function expansionCost(state) {
   if (state.plots.length >= EXPANSION.maxPlots) return Infinity;
