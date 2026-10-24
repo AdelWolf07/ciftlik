@@ -4,6 +4,7 @@ const PLAY = { x: 0, y: 40, w: 252, h: 186 }; // karakterin gezebildiği alan
 const PLOT = { gap: 4, x: 12, y: 46 };
 const PANEL_X = 262;
 const DEPO = { x: 192, y: 50, w: 48, h: 48 }; // depo binası (3x ölçekli 16x16 görsel)
+const COOP_BOX = { x: 192, y: 142, w: 48, h: 32 }; // kümes
 const PLAYER_SIZE = 32;
 const REACH = 14; // karakter, hedefin kenarına bu kadar yakınsa etkileşebilir
 
@@ -26,6 +27,7 @@ function distToRect(px, py, r) {
 function worldTargets(state) {
   const list = state.plots.map((_, i) => ({ kind: "plot", i, rect: plotRect(state, i) }));
   list.push({ kind: "depo", i: 0, rect: DEPO });
+  list.push({ kind: "coop", i: 0, rect: COOP_BOX });
   return list;
 }
 

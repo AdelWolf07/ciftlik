@@ -46,6 +46,33 @@ function advance(state, dt) {
     plot.growth = Math.min(plot.growth + (dt * c.seasonMult[season] * growthMult) / c.growSeconds, 1);
   }
   runHelpers(state, dt);
+  runCoop(state, dt);
+}
+
+// Kümes: tavuk * dt kadar birikir, her layInterval bir yem harcanıp yumurta çıkar. Yem yoksa bekler.
+function runCoop(state, dt) {
+  if (state.hens <= 0) return;
+  state.henClock += dt * state.hens;
+  while (state.henClock >= COOP.layInterval) {
+    if (!(state.inventory[COOP.feed] > 0)) { state.henClock = COOP.layInterval; return; }
+    state.inventory[COOP.feed]--;
+    if (state.inventory[COOP.feed] <= 0) delete state.inventory[COOP.feed];
+    state.inventory.egg = (state.inventory.egg || 0) + 1;
+    state.henClock -= COOP.layInterval;
+  }
+}
+
+function henCost(state) {
+  if (state.hens >= COOP.maxHens) return Infinity;
+  return Math.ceil(COOP.baseCost * Math.pow(COOP.costGrowth, state.hens));
+}
+
+function buyHen(state) {
+  const cost = henCost(state);
+  if (state.money < cost) return false;
+  state.money -= cost;
+  state.hens++;
+  return true;
 }
 
 // Yardımcılar: sayaç * dt kadar "çalışma" birikir, her interval bir iş yapılır.
@@ -215,7 +242,7 @@ function harvestPlot(state, i, toCarry = false) {
 
 // Normal ya da evrimleşmiş ürün bilgisi: { name, sellPrice, color }
 function itemInfo(id) {
-  return CROPS[id] || EVOLVED[id];
+  return CROPS[id] || EVOLVED[id] || PRODUCE[id];
 }
 
 // "Hepsini sat" ile satılacak (saklanmayan) ürünlerin değeri

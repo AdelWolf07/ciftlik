@@ -17,7 +17,7 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - [x] 13. Hareketli karakter ve depo alanı: WASD/ok ve tıkla-git, çanta (kapasite) ve dünyada depo binası; tuval 384x272
 - [x] 14. Yetenek ağacı 6 gen (dal) olarak yeniden tasarım: tek yönlü ilerleme yok, dallar arası çapraz bağlantılar
 - [x] 15. Yardımcılar: otomatik satıcı ve diğer yardımcılar (maliyet, hız, yeteneklerle gelişme)
-- [ ] 16. Tavuk ve kümes: tavuk satın alma, yem, yumurta, satış
+- [x] 16. Tavuk ve kümes: tavuk satın alma, yem, yumurta, satış
 - [ ] 17. Balık tutma: gölet, olta zamanlaması, balık türleri, satış
 
 12 adım bittiğinde görev yeni özellik fikirlerini `game/NOTES.md` içine "Öneriler" olarak yazar ve yeni adım eklemeden durur. (13-17 kullanıcının isteğiyle sonradan eklendi: Crops & Coops incelemesinden bize uyanlar.)
@@ -38,3 +38,4 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - 2026-10-24: Adım 13 tamam. Hareketli karakter (WASD/ok, tıkla-git, E/boşluk eylem), çanta (8 ürün) ve dünyada depo binası: elle hasat çantaya girer, depoya yaklaşınca depoya geçer; çiftçiler doğrudan depoya koyar. Satış tuşu X oldu. Tuval 384x272. Kayıt v7.
 - 2026-10-24: Adım 14 tamam. Yetenek ağacı 6 gen (Toprak, Hasat, Ticaret, Mevsim, Birleştirme, Gezgin) çekirdek etrafında halka; 1. kademe çekirdekten ya da komşudan, 2. kademe yanlara geçilerek, 3. kademe komşu 2. kademeyle çaprazlanarak açılır (requiresAny). Yeni etkiler: karakter hızı, çanta kapasitesi. Kayıt v8: eski yeteneklere harcanan puanlar iade edilir.
 - 2026-10-24: Adım 15 tamam. Yardımcı sistemi: Çiftçi, Satıcı (depoyu satar, saklananları atlar) ve Ekici (boş tarlaya seçili ürünü eker); 5. sekme "Yardımcı" (H tuşu), maliyet katlanır, hasat yeteneği tüm yardımcıları hızlandırır. Kayıt v9.
+- 2026-10-24: Adım 16 tamam. Kümes (dünyada, E/tıkla ile tavuk al, en çok 6): tavuk her 30 sn depodan 1 havuç yer ve 1 yumurta bırakır, yumurta depoya girer ve satılır; yem bitince bekler. Kayıt v10.
