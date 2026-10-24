@@ -296,3 +296,28 @@ Yöntem: Playwright (1152x816 ve 390x844); `smoke.js`, `ui.js`, `play.js` geçti
 
 ## Bir sonraki kontrol
 K50-K52, T43-T47 ve açık Y/K/T işleri birleşince aynı yöntem (özellikle `--turlar 8`, uzun regresyon testi, referans yakınlık tablosu).
+
+---
+
+# YEDİNCİ DENETİM (2026-10-24, saat 7)
+
+**Yöntem:** main (21f9d29, kayıt sürümü 22) çekildi; smoke, ui, play, play-uzun testleri ve sim çalıştırıldı; masaüstü (1152x816) ve mobil (390x844) ekran görüntüleri alındı. Açık K49, T40-T42, T48, Y3-Y7 işleri tekrarlanmadı.
+
+## Doğrulananlar
+- Tüm testler geçiyor, kare süresi ≈2,5 ms; sim turları hedefte (K50).
+- Yeni HUD yerinde: sağda sezon paneli, altın sayacı, meydan (sipariş panosu, çeşme, tezgâh), 4x3 envanter ızgarası, altta hotbar ve menü simgeleri.
+- Günlük görevler (K52) kayıtta var (`state.daily`: bekleme, tür, hedef, ilerleme); arayüzü geçici (T48 açık).
+- Mobil üst HUD çakışması (T47) kısmen düzeldi, sol üst yığılma sürüyor (aşağıda).
+
+## Yeni bulgular
+1. **Sim yeni içeriği modellemiyor (#134, K53):** meyve bahçesi, günlük görev ödülü ve festival sim dışında; tur süreleri bu yüzden güvenilir değil.
+2. **İlk 10 dakika ve doğuş sonrası için otomatik hedef testi yok (#135, K54).**
+3. **Çevrimdışı özeti yanıltıcı (#136 K55, #138 T50):** satıcı yokken para farkı negatif görünüyor, toplam değer artıyor.
+4. **Sol üst HUD yığılması (#137, T49):** uyku deposu çipi, rehber çubuğu ve başarım bildirimi üst üste biniyor; masaüstünde rehber metni kesiliyor; mobilde "Puan" satırı çipe çarpıyor.
+5. Not: hotbar 8 ürün gösterip "…" ile kalanı gizliyor; ürün sayısı artarsa kaydırma/sayfa gerekecek (şimdilik görev açılmadı).
+
+## Kodcu önceliği (main.js/overlay.js'e dokunmayan)
+K53 (sim v7), K54 (akış testi), K55 (çevrimdışı alanlar). Tasarımcı: T49, T50 (T48 ve açık Y işleriyle birlikte).
+
+## Bir sonraki kontrol
+K53-K55, T48-T50 ve Y3-Y7 birleşince aynı yöntem.
