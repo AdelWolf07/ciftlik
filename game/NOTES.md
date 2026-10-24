@@ -38,6 +38,12 @@ Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltm
 | Y7 dikey | `main.js` applyLayout kutuları | mobil girdi/kamera gerekirse |
 Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR, küçük ve sırayla birleşir.
 
+## Tasarımcı notları (Y2: dünya yerleşimi + T38)
+- `world.js` yeni koordinatlar (ayrıntı: `design/yerlesim-plani.md` §7): üstte ev, sera, depo, kümes, ahır (48x48); taş patikalar; parsel A (9 tarla) ve B (7 tarla) 32 px; gölet B'nin son sırasında. `plotRect(state,i)` imzası aynı, kayıt etkilenmedi.
+- Arka plan yeniden kuruldu (`buildBackground`): sıralı toprak parselleri, taş patika, çitler, ağaçlar, fener. Sera alınınca sera sprite'ı, alınmadan çit-bitki ve saksı.
+- Gerçek ahır sprite'ı (alınmadan soluk) ve inekler (`drawCows`) patikada; tavuklar kümesin altında. Etiketler tek satır ve bina altında (T38: 16 tarla + 8 yardımcıyla da yığılmaz, ekran: `design/ekran/y2_dunya.png`, `y2_kis.png`, `y2t_dunya.png`). Eski geçici `BARN_BOX` düğmesi kalktı; BARN_BOX artık 48x48 tüm bina.
+- Parıltı/ilerleme çubuğu: 32 px tarlada zaten ölçekliydi (r.w'ye göre); yeniden ölçeklemeye gerek kalmadı.
+
 ## Öneriler
 İlk 10 öneri uygulandı (evrimleşmiş ekim, satıcı, başarımlar, prestij, yeni ürünler, hava, ses, mobil, dışa/içe aktarma, denge simi). Güncel fikirler (roadmap'e eklenmedi, karar sefer'de):
 
