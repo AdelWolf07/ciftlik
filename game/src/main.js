@@ -383,9 +383,9 @@ function drawPond() {
   const f = state.fishing;
   if (f) {
     const bite = f.phase === "bite", bob = bite ? Math.floor(Date.now() / 80) % 2 * 2 : Math.floor(Date.now() / 700) % 2;
-    const pl = state.player, bx = p.x + 34, by = p.y + 16 + bob, tip = { x: pl.x + pl.facing * 15, y: pl.y - 15 };
+    const pl = state.player, bx = p.x + 34, by = p.y + 16 + bob, tip = { x: pl.x + pl.facing * 11, y: pl.y - 10 };
     // olta: elden çıkan kamış, ucundan şamandıraya ince çizgi
-    ctx.strokeStyle = "#6b4220"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(pl.x + pl.facing * 5, pl.y - 2); ctx.lineTo(tip.x, tip.y); ctx.stroke();
+    ctx.strokeStyle = "#6b4220"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(pl.x + pl.facing * 3, pl.y); ctx.lineTo(tip.x, tip.y); ctx.stroke();
     ctx.strokeStyle = "#f4f1de"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(tip.x, tip.y); ctx.quadraticCurveTo((tip.x + bx) / 2, Math.max(tip.y, by) + 8, bx + 1, by); ctx.stroke();
     // şamandıra: üstü kırmızı, altı beyaz; balık vurunca halka halka dalga
     ctx.fillStyle = "#2b1d14"; ctx.fillRect(bx - 1, by - 1, 6, 7);
@@ -474,6 +474,7 @@ function drawRipeGlow(r) {
 function drawPlayer() {
   const p = state.player, f = playerMoving && Math.floor(walkClock * 8) % 2 === 1 ? 1 : 0;
   const x = Math.round(p.x - PLAYER_SIZE / 2), y = Math.round(p.y - PLAYER_SIZE / 2 - (playerMoving && f ? 1 : 0));
+  ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath(); ctx.ellipse(p.x, y + PLAYER_SIZE - 1, 6, 2, 0, 0, Math.PI * 2); ctx.fill(); // ayak gölgesi
   if (ready(images.player)) {
     ctx.save();
     if (p.facing < 0) { ctx.translate(x + PLAYER_SIZE, y); ctx.scale(-1, 1); ctx.drawImage(images.player, f * ART, 0, ART, ART, 0, 0, PLAYER_SIZE, PLAYER_SIZE); }
@@ -482,9 +483,9 @@ function drawPlayer() {
   } else { ctx.fillStyle = "#3f6fb5"; ctx.fillRect(x + 8, y + 4, 16, 24); }
   // çanta: sırtta küçük simge (doluyken kırmızı nokta); sayı panelde
   if (carryCount(state) > 0 && ready(images.ui)) {
-    const bx = p.facing > 0 ? x - 5 : x + PLAYER_SIZE - 7, by = y + 14;
-    ctx.drawImage(images.ui, UI_ICONS.indexOf("bag") * ART, 0, ART, ART, bx, by, 12, 12);
-    if (carryCount(state) >= carryCap(state)) { ctx.fillStyle = "#2b1d14"; ctx.fillRect(bx + 7, by - 1, 6, 6); ctx.fillStyle = "#e53935"; ctx.fillRect(bx + 8, by, 4, 4); }
+    const bx = p.facing > 0 ? x - 4 : x + PLAYER_SIZE - 4, by = y + 6;
+    ctx.drawImage(images.ui, UI_ICONS.indexOf("bag") * ART, 0, ART, ART, bx, by, 8, 8);
+    if (carryCount(state) >= carryCap(state)) { ctx.fillStyle = "#2b1d14"; ctx.fillRect(bx + 4, by - 1, 5, 5); ctx.fillStyle = "#e53935"; ctx.fillRect(bx + 5, by, 3, 3); }
   }
 }
 
