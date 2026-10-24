@@ -30,6 +30,13 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - [ ] 24. Evrimleşmiş ürünler de ekilsin (daha yavaş büyür), ürün seçici kaydırmalı
 - [ ] 25. Yeniden doğuş (prestij): tüm tarla açıkken sıfırla, kalıcı çarpan
 
+### Araştırmacı emirleri (öncelikli, önce bunlar)
+Ayrıntı ve kabul ölçütleri: `game/research/gorev-listesi.md`. Her saat KODCU bir K görevini, TASARIMCI bir T görevini yapar; sırayla ve bitince buraya `[x]` işaretlenir. Yukarıdaki 19-25 adımları bu görevlerle çakışanlar (19=T2, 20=K6, 21=K10, 22=K11, 23=K8) aynı iştir.
+- [ ] Saat 1: K1 tuval ölçekleme, K2 otomasyon mevsim takılması (KODCU); T1 metin taşması, T2 yardımcı simgeleri (TASARIMCI)
+- [ ] Saat 2: K3 hasat/satış geri bildirimi, K4 çevrimdışı özeti (KODCU); T3 olgun ürün vurgusu, T4 yetenek ağacı okunabilirliği (TASARIMCI)
+- [ ] Saat 3: K5+K6 geç oyun dengesi ve sim v2, K7 ilk dakika rehberi (KODCU); T5 birleştirme silüetleri (TASARIMCI)
+- [ ] Saat 4+: K8-K11 (KODCU); T6-T10 (TASARIMCI)
+
 12 adım bittiğinde görev yeni özellik fikirlerini `game/NOTES.md` içine "Öneriler" olarak yazar ve yeni adım eklemeden durur. (13-17 kullanıcının isteğiyle sonradan eklendi: Crops & Coops incelemesinden bize uyanlar.)
 
 ## Günlük
