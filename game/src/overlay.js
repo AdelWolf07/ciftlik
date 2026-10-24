@@ -8,7 +8,7 @@ const ovCraftBtn = (i) => { const r = ovRecipeRow(i); return { x: r.x + r.w - 68
 const ovDepoRow = (i) => ({ x: OV.x + 8, y: OV.y + 30 + i * 14, w: OV.w - 16, h: 13 });
 const overlay = { open: false, tab: 0 };
 
-const depoIds = () => CROP_ORDER.concat(EVOLVED_ORDER).filter((id) => state.inventory[id] > 0);
+const depoIds = () => CROP_ORDER.concat(EVOLVED_ORDER, Object.keys(PRODUCE)).filter((id) => state.inventory[id] > 0);
 
 function drawItemIcon(id, x, y, size) {
   const row = EVOLVED_ORDER.indexOf(id);

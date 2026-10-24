@@ -18,7 +18,7 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - [x] 14. Yetenek ağacı 6 gen (dal) olarak yeniden tasarım: tek yönlü ilerleme yok, dallar arası çapraz bağlantılar
 - [x] 15. Yardımcılar: otomatik satıcı ve diğer yardımcılar (maliyet, hız, yeteneklerle gelişme)
 - [x] 16. Tavuk ve kümes: tavuk satın alma, yem, yumurta, satış
-- [ ] 17. Balık tutma: gölet, olta zamanlaması, balık türleri, satış
+- [x] 17. Balık tutma: gölet, olta zamanlaması, balık türleri, satış
 
 12 adım bittiğinde görev yeni özellik fikirlerini `game/NOTES.md` içine "Öneriler" olarak yazar ve yeni adım eklemeden durur. (13-17 kullanıcının isteğiyle sonradan eklendi: Crops & Coops incelemesinden bize uyanlar.)
 
@@ -39,3 +39,4 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - 2026-10-24: Adım 14 tamam. Yetenek ağacı 6 gen (Toprak, Hasat, Ticaret, Mevsim, Birleştirme, Gezgin) çekirdek etrafında halka; 1. kademe çekirdekten ya da komşudan, 2. kademe yanlara geçilerek, 3. kademe komşu 2. kademeyle çaprazlanarak açılır (requiresAny). Yeni etkiler: karakter hızı, çanta kapasitesi. Kayıt v8: eski yeteneklere harcanan puanlar iade edilir.
 - 2026-10-24: Adım 15 tamam. Yardımcı sistemi: Çiftçi, Satıcı (depoyu satar, saklananları atlar) ve Ekici (boş tarlaya seçili ürünü eker); 5. sekme "Yardımcı" (H tuşu), maliyet katlanır, hasat yeteneği tüm yardımcıları hızlandırır. Kayıt v9.
 - 2026-10-24: Adım 16 tamam. Kümes (dünyada, E/tıkla ile tavuk al, en çok 6): tavuk her 30 sn depodan 1 havuç yer ve 1 yumurta bırakır, yumurta depoya girer ve satılır; yem bitince bekler. Kayıt v10.
+- 2026-10-24: Adım 17 tamam. Gölet (dünyada, yanına gidip E/tıkla): olta at, 2-6 sn sonra balık yemler, 1.2 sn içinde E ile çek; erken çekersen ya da geç kalırsan balık yok. Sardalya, sazan, alabalık, altın balık (nadirlik ağırlıklı), depoya girer ve satılır. Olta durumu kaydedilmez, kayıt sürümü değişmedi (v10).
