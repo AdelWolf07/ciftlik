@@ -1,0 +1,19 @@
+// Pazar siparişleri: aynı anda SLOTS sipariş. Teslim depodan yapılır; ödül = malzeme değeri x ödül çarpanı (1.5-2.5).
+// Çevrimdışıyken sayaç işlemez ve yenilenmez. Kaç sipariş açık olduğu ve hangi ürünleri istediği ilerlemeye (soldTotal) bağlıdır.
+const ORDERS = {
+  slots: 3,
+  minSeconds: 240, // bir siparişin süresi 4-6 dk
+  maxSeconds: 360,
+  refillSeconds: 30, // teslimden sonra yeni sipariş gelene kadar
+  rewardMin: 1.5,
+  rewardMax: 2.5,
+  evolvedChance: 0.5, // uygun evrimleşmiş ürün varsa, siparişin bu olasılıkla onu da istemesi
+  // ürün: [istenen adet, açılma için gereken toplam satış]
+  crops: {
+    carrot: [20, 0], tomato: [12, 300], potato: [10, 3000], strawberry: [10, 20000],
+    corn: [8, 80000], pumpkin: [8, 300000], apple: [6, 1000000],
+  },
+  // evrimleşmiş ürün: [istenen adet, açılma için gereken toplam satış] (yetenek puanı verir)
+  evolved: { fire_tomato: [1, 2000], golden_potato: [1, 30000], sweet_apple: [1, 600000], royal_pumpkin: [1, 600000] },
+  evolvedPoints: 1,
+};
