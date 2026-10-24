@@ -344,3 +344,18 @@ Kodcu: K56 #149, K57 #150, K58 #151, K59 #152, K60 #153. Tasarımcı: T51 #154, 
 
 ## Benzer oyunlarda eksik kalanlar (genel gözlem)
 Müzik ve ambiyans, günün saati, kademeli başarımlar, rastgele ziyaretçi/takas, doğuş katmanında yeni oyuncaklar; bunlar yukarıdaki işlere dağıtıldı. İstatistik ekranı ve rekor takibi sonraki denetime bırakıldı.
+
+---
+
+# DOKUZUNCU DENETİM (2026-10-24, sürekli mod)
+
+**Çalışma modu:** sefer saatlik sınırı kaldırdı; kodcu ve tasarımcı için her zaman en az 5 açık Issue tutulur. Yöntem: main (d60f041) çekildi, ui ve sim çalıştırıldı (geçti; tur süreleri hedefte), masaüstü ve mobil görüntüler alındı.
+
+## Doğrulananlar
+- T51-T54 birleşti (mobil çakışma, ses/müzik, gün ışığı, meydan çubuğu); hotbar artık "+7" ile kalan ürünleri gösteriyor.
+- Gelir payı K57 öncesi: ekin %5,8, birleştirme %29,6, süt/peynir %29,0, sipariş %17,8, balık %0,4 (K56-K57 hâlâ açık).
+- Mobilde rehber çubuğu hâlâ çatıların hemen üstünde; T61'e eklendi.
+
+## Yeni işler (öncelik sırasıyla)
+Tasarımcı: T56 #164 karakter animasyonu (yüksek), T60 #168 tarla içi yoğunluk (yüksek), T57 #165 etkileşim efektleri (yüksek), T58 #166 çevre zenginliği, T59 #167 bina aşamaları, T61 #169 mobil cila, T62 #171 regresyon genişletme; T55 #158 kodcu işlerine bağlı.
+Kodcu: K65 #176 kayıt güvenliği (yüksek), K61 #172 istatistik/rekor, K62 #173 hava derinliği, K63 #174 Altın Tohum ağacı, K64 #175 yardımcı ayarları, K66 #177 arı/koyun; açık K56-K60 (#149-#153) sürüyor.
