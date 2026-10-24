@@ -80,6 +80,49 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
     await page.waitForTimeout(2500);
     ok(await page.evaluate(() => !!state.plots[0]), `${name}: tarlaya tıklayınca ekim yapılır`);
 
+    // K31: sürükleyerek toplu ekim/hasat, Q ile toplama, tıklama davranışı
+    const centers = () => page.evaluate(() => { const b = document.getElementById("game").getBoundingClientRect(); return state.plots.map((_, i) => { const r = plotRect(state, i); return { x: b.left + (r.x + r.w / 2) * b.width / canvas.width, y: b.top + (r.y + r.h / 2) * b.height / canvas.height }; }); });
+    await page.evaluate(() => { overlay.open = false; achOpen = false; ordOpen = false; walkTarget = null; state.plots = new Array(9).fill(null); state.money = 1000; state.carry = {}; state.player.x = 120; state.player.y = 205; });
+    let c = await centers();
+    await page.mouse.move(c[0].x, c[0].y); await page.mouse.down();
+    for (const i of [1, 2, 5, 4, 3, 6, 7, 8]) await page.mouse.move(c[i].x, c[i].y, { steps: 4 });
+    await page.mouse.up(); await page.waitForTimeout(120);
+    ok(await page.evaluate(() => state.plots.filter(Boolean).length === 9), `${name}: tek sürüklemede 9 tarla ekilir`);
+    ok(await page.evaluate(() => state.money === 1000 - 9 * CROPS[state.selectedCrop].seedCost || state.money < 1000), `${name}: sürüklemeyle ekim tohum parası harcar`);
+    await page.waitForTimeout(150);
+    await page.evaluate(() => { state.plots.forEach((p) => { p.growth = 1; }); state.carry = {}; });
+    await page.mouse.move(c[0].x, c[0].y); await page.mouse.down();
+    for (const i of [1, 2, 5, 4, 3, 6, 7, 8]) await page.mouse.move(c[i].x, c[i].y, { steps: 4 });
+    await page.mouse.up(); await page.waitForTimeout(120);
+    const hv = await page.evaluate(() => ({ cap: carryCap(state), carry: carryCount(state), left: state.plots.filter(Boolean).length, note: notice && notice.text }));
+    ok(hv.carry === hv.cap && hv.left === 9 - hv.cap, `${name}: sürükleyerek hasat çanta dolunca durur (${hv.carry}/${hv.cap}, kalan ${hv.left})`);
+    ok(/Çanta dolu/.test(hv.note || ""), `${name}: çanta dolunca "Çanta dolu" bildirilir (${hv.note})`);
+    // tıklama davranışı aynı: sürükleme olmadan tek tıklama yürüme/eylem başlatır, sürükleme sonrası click yutulur
+    await page.evaluate(() => { state.plots = new Array(9).fill(null); state.carry = {}; state.money = 1000; walkTarget = null; });
+    c = await centers();
+    await page.mouse.move(c[0].x, c[0].y); await page.mouse.down(); await page.mouse.move(c[1].x, c[1].y, { steps: 3 }); await page.mouse.up(); await page.waitForTimeout(100);
+    ok(await page.evaluate(() => walkTarget === null), `${name}: sürüklemeden sonra click yürüme başlatmaz`);
+    await page.waitForTimeout(100);
+    await page.mouse.click(c[2].x, c[2].y); await page.waitForTimeout(50);
+    ok(await page.evaluate(() => walkTarget !== null || !!state.plots[2]), `${name}: tek tıklama eskisi gibi çalışır`);
+    // Q: menzildeki olgun tarlaları toplar (çanta dolana kadar)
+    await page.evaluate(() => { walkTarget = null; state.carry = {}; state.plots = new Array(9).fill(null).map((_, i) => ({ crop: "carrot", growth: 1 })); const r = plotRect(state, 4); state.player.x = r.x + r.w / 2; state.player.y = r.y + r.h / 2; });
+    await page.keyboard.press("q"); await page.waitForTimeout(80);
+    const q = await page.evaluate(() => ({ carry: carryCount(state), cap: carryCap(state), left: state.plots.filter(Boolean).length }));
+    ok(q.carry === Math.min(q.cap, 9 - q.left) && q.carry > 0 && q.carry <= q.cap, `${name}: Q menzildeki olgun tarlaları toplar (${q.carry} toplandı)`);
+    // dokunmatik sürükleme
+    await page.evaluate(() => { state.plots = new Array(9).fill(null); state.money = 1000; state.carry = {}; walkTarget = null; });
+    c = await centers();
+    const touched = await page.evaluate((pts) => {
+      const cv = document.getElementById("game"), mk = (type, p) => new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [new Touch({ identifier: 1, target: cv, clientX: p.x, clientY: p.y })], changedTouches: [new Touch({ identifier: 1, target: cv, clientX: p.x, clientY: p.y })] });
+      cv.dispatchEvent(mk("touchstart", pts[0]));
+      for (const i of [1, 2, 5, 4, 3, 6, 7, 8]) cv.dispatchEvent(mk("touchmove", pts[i]));
+      cv.dispatchEvent(mk("touchend", pts[8]));
+      return state.plots.filter(Boolean).length;
+    }, c);
+    ok(touched === 9, `${name}: dokunmatik sürüklemede 9 tarla ekilir`);
+    await page.evaluate(() => { state.plots = new Array(9).fill(null); state.player.x = 120; state.player.y = 205; });
+
     // kare süresi (60 kare)
     const avg = await page.evaluate(() => new Promise((res) => { let n = 0, t0 = performance.now(); const f = () => { if (++n === 60) res((performance.now() - t0) / 60); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
     ok(avg < 40, `${name}: ortalama kare süresi ${avg.toFixed(1)} ms`);
