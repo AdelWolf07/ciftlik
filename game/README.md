@@ -33,5 +33,6 @@ Ajanlar birbirini doğrudan çağırmaz; her şey dosyalar üzerinden akar. İst
 - Oyun: `game/index.html` dosyasını tarayıcıda aç (derleme adımı yok).
 - Duman testi: `node game/tools/test/smoke.js`
 - Tarayıcı duman testi (masaüstü + mobil, 5 sekme, B penceresi, tarla tıklama, sürükleyerek ekim/hasat, Q toplama, dokunmatik sürükleme, kare süresi, konsol hataları; Playwright gerekir): `node game/tools/test/ui.js` (ekran görüntüleri `tools/test/out/`, git dışı)
+- Gerçek oyun regresyon testi (sahte saatle 8 dk tıklamalı oynanış: ilk çiftçi ≤ 240 sn, ≥ 100 hasat, kare süresi ≤ 25 ms, konsol hatası yok; ~30 sn): `node game/tools/test/play.js`
 - Denge simülasyonu: `node game/tools/balance/sim.js`
 - Görselleri yeniden üret: `python3 game/tools/art/gen_assets.py` (Pillow gerekir)
