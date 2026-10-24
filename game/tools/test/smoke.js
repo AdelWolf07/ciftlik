@@ -29,7 +29,6 @@ eq(g.EVOLVED_ORDER.length, Object.keys(g.EVOLVED).length, "EVOLVED_ORDER tamam")
 const ids = g.SKILLS.map((s) => s.id);
 eq(new Set(ids).size, ids.length, "yetenek id'leri tekil");
 ok(g.SKILLS.every((s) => s.requires.concat(s.requiresAny).every((r) => ids.includes(r))), "yetenek şartları var");
-ok(false, "KASITLI BOZUK TEST (K70 kırmızı kanıtı)");
 eq(g.SKILL_BRANCHES.length, 6, "6 gen");
 eq(g.SKILLS.length, 1 + 6 * 3, "çekirdek + 6 gen x 3 kademe");
 {
