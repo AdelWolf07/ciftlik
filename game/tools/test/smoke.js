@@ -60,7 +60,7 @@ for (const bad of ["{", "null", "[]", "123", JSON.stringify({ version: "x" }), J
 }
 // K44: sabit eski kayıt dosyaları (tools/test/fixtures) güncel sürüme göçer, alanlar korunur, NaN yok
 const finiteDeep = (o, path = "") => { if (typeof o === "number") return Number.isFinite(o) ? null : path; if (o && typeof o === "object") for (const k in o) { const r = finiteDeep(o[k], path + "." + k); if (r) return r; } return null; };
-for (const v of [10, 14, 17, 19, 20, 21, 23]) {
+for (const v of [10, 14, 17, 19, 20, 21, 23, 25]) {
   const raw = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", `save-v${v}.json`), "utf8")); store[g.CONFIG.saveKey] = JSON.stringify(raw); const m = g.loadGame();
   eq(m.version, g.CONFIG.saveVersion, `v${v} fixture güncel sürüme göçer`); eq(m.money, 4321, `v${v}: para korunur`); eq(m.plots.filter(Boolean).length, 3, `v${v}: ekili tarlalar korunur`); ok(m.plots[1] && m.plots[1].crop === "tomato" && m.plots[1].growth === 1, `v${v}: tarla içeriği`);
   eq(m.farmers, 3, `v${v}: çiftçi`); eq(m.hens, 2, `v${v}: tavuk`); ok(m.skills.core && m.skills.toprak1, `v${v}: yetenekler`); eq(m.soldTotal, 15000, `v${v}: toplam satış`); eq(m.helpers.seller, 1, `v${v}: satıcı`); eq(m.helpers.coord, 0, `v${v}: koordinatör 0`);
@@ -71,7 +71,7 @@ for (const v of [10, 14, 17, 19, 20, 21, 23]) {
   eq(m.orchard.length, 4, `v${v}: bahçe yuvaları`); ok(v >= 21 ? m.orchard[0] && m.orchard[0].age === 900 && m.stats.fruit === 5 : m.orchard.every((t) => t === null) && m.stats.fruit === 0, `v${v}: bahçe`);
   ok(Array.isArray(m.quests) && m.quests.length === 0 && m.stats.quests === 0, `v${v}: görevler boş başlar`);
   if (v >= 19) { eq(m.cows, 2, "v19: inek"); ok(m.barn === true && m.stats.milk === 7 && m.perks.startMoney === 1, "v19: ahır, süt, kalıcı yükseltme"); eq(m.settings.plantMode, "selected", "v19: yardımcı ayarı korunur"); eq(m.prestige.base, 5, "v19: prestij tabanı"); }
-  eq(m.bait, 0, `v${v}: yem seviyesi`); ok(m.caught && Object.keys(m.caught).length === 0, `v${v}: tutulan balık sayıları boş başlar`);
+  eq(m.bait, v >= 25 ? 1 : 0, `v${v}: yem seviyesi`); ok(m.caught && Object.keys(m.caught).length === (v >= 25 ? 2 : 0), `v${v}: tutulan balık sayıları`); eq(m.stats.festivals, 0, `v${v}: festival sayacı`);
   const again = g.loadGame(); store[g.CONFIG.saveKey] = JSON.stringify(m); eq(g.loadGame().version, g.CONFIG.saveVersion, `v${v}: göçmüş kayıt tekrar yüklenir`);
 }
 // 300 rastgele bozuk kayıt: her alan (yeni alanlar dahil) çöpe çevrilir, yükleme asla hata vermez ve her sayı sonlu kalır
@@ -206,7 +206,7 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
   const q = g.newState();
   ok(g.itemPrice(q, "egg") === 8 && g.itemPrice(q, "carrot") === 3, "yeni oyunda yumurta taban fiyatta");
   q.soldTotal = 1e6; ok(g.itemPrice(q, "egg") > 8 * 5, "satış arttıkça yumurta fiyatı ölçeklenir"); q.soldTotal = 2e7;
-  ok(g.itemPrice(q, "carrot") > 3 && g.itemPrice(q, "carrot") < 3 * 2.5, "ekin fiyatı yalnızca taze ürün primiyle büyür (K57)"); q.soldTotal = 5e4; eq(g.itemPrice(q, "carrot"), 3, "erken oyunda ekin primi yok"); q.soldTotal = 1e9; eq(g.itemPrice(q, "carrot"), 3 * (1 + g.CROP_PREMIUM.bonus), "prim üst sınırda");
+  ok(g.itemPrice(q, "carrot") > 3 && g.itemPrice(q, "carrot") < 3 * (1 + g.CROP_PREMIUM.bonus), "ekin fiyatı yalnızca taze ürün primiyle büyür (K57)"); q.soldTotal = 5e4; eq(g.itemPrice(q, "carrot"), 3, "erken oyunda ekin primi yok"); q.soldTotal = 1e9; eq(g.itemPrice(q, "carrot"), 3 * (1 + g.CROP_PREMIUM.bonus), "prim üst sınırda");
 }
 {
   // K8: dışa/içe aktarma
@@ -745,6 +745,41 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
     eq(g.restoreBackup(1).money, 2, "restoreBackup(1)"); g.resetGame(); ok(!(key + "-bak1" in store) && !(key + "-bak2" in store) && g.loadGame().money === g.CONFIG.startMoney, "sıfırlama yedekleri de siler");
     delete store[key + "-tab"];
   } finally { Date.now = realNow; }
+}
+
+// K58: başarımlar: >= 45, her birinin koşulu kanıtlanır, ödül bir kez verilir, gizliler kazanılana kadar saklı
+{
+  const A = g.ACHIEVEMENTS, many = (n) => 1e12;
+  ok(A.length >= 45, `en az 45 başarım (${A.length})`); eq(new Set(A.map((a) => a.id)).size, A.length, "başarım id'leri tekil"); ok(A.filter((a) => a.hidden).length >= 3, "en az 3 gizli başarım"); ok(A.every((a) => a.reward >= 1 && typeof a.name === "string" && a.name.length <= 20), "ödül >= 1 ve ad <= 20 karakter");
+  const fishAll = () => Object.fromEntries(g.FISHING.fish.map((f) => [f.id, 1]));
+  const proof = {
+    harvest1: (s) => { s.harvests = 1; }, harvest100: (s) => { s.harvests = 100; }, harvest1000: (s) => { s.harvests = 1000; }, harvest10k: (s) => { s.harvests = 1e4; }, harvest100k: (s) => { s.harvests = 1e5; },
+    sell1k: (s) => { s.soldTotal = 1e3; }, sell100k: (s) => { s.soldTotal = 1e5; }, sell1m: (s) => { s.soldTotal = 1e6; }, sell100m: (s) => { s.soldTotal = 1e8; }, sell10b: (s) => { s.soldTotal = 1e10; },
+    farmers3: (s) => { s.farmers = 3; }, farmers6: (s) => { s.farmers = 6; }, plots12: (s) => { while (s.plots.length < 12) s.plots.push(null); }, plots16: (s) => { while (s.plots.length < 16) s.plots.push(null); }, plots24: (s) => { while (s.plots.length < 24) s.plots.push(null); },
+    helpers4: (s) => { s.farmers = 1; s.helpers.seller = 1; s.helpers.planter = 1; s.helpers.fisher = 1; },
+    egg1: (s) => { s.stats.eggs = 1; }, egg100: (s) => { s.stats.eggs = 100; }, egg1000: (s) => { s.stats.eggs = 1000; }, hens6: (s) => { s.hens = g.COOP.maxHens; },
+    barn: (s) => { s.barn = true; }, milk100: (s) => { s.stats.milk = 100; }, milk1000: (s) => { s.stats.milk = 1000; }, cheese10: (s) => { s.crafted.cheese = 10; },
+    orchard1: (s) => { s.orchard[0] = { age: 0, clock: 0 }; }, fruit100: (s) => { s.stats.fruit = 100; }, fruit1000: (s) => { s.stats.fruit = 1000; }, orchard4: (s) => { s.orchard = s.orchard.map(() => ({ age: 0, clock: 0 })); },
+    fish1: (s) => { s.stats.fish = 1; }, fish100: (s) => { s.stats.fish = 100; }, fish1000: (s) => { s.stats.fish = 1000; }, goldfish: (s) => { s.stats.goldenFish = 1; },
+    rarefish1: (s) => { s.caught.perch = 1; }, rarefish: (s) => { for (const f of g.FISHING.fish) if (f.rare) s.caught[f.id] = 1; }, bait3: (s) => { s.bait = g.FISHING.bait.length - 1; }, allfish: (s) => { s.caught = fishAll(); },
+    golden1: (s) => { s.stats.golden = 1; }, golden10: (s) => { s.stats.golden = 10; }, golden100: (s) => { s.stats.golden = 100; },
+    orders10: (s) => { s.stats.orders = 10; }, orders100: (s) => { s.stats.orders = 100; }, orders1000: (s) => { s.stats.orders = 1000; },
+    quests10: (s) => { s.stats.quests = 10; }, quests100: (s) => { s.stats.quests = 100; }, festival1: (s) => { s.stats.festivals = 1; }, festival10: (s) => { s.stats.festivals = 10; },
+    recipes5: (s) => { g.EVOLVED_ORDER.slice(0, 5).forEach((id) => { s.crafted[id] = 1; }); }, recipes10: (s) => { g.EVOLVED_ORDER.slice(0, 10).forEach((id) => { s.crafted[id] = 1; }); }, wine: (s) => { s.crafted.wine = 1; }, recipes: (s) => { g.EVOLVED_ORDER.forEach((id) => { s.crafted[id] = 1; }); },
+    rebirth1: (s) => { s.prestige.count = 1; }, rebirth5: (s) => { s.prestige.count = 5; }, rebirth10: (s) => { s.prestige.count = 10; }, greenhouse3: (s) => { s.greenhouse = 3; },
+    miser: (s) => { s.money = 1e6; }, seeds500: (s) => { s.prestige.seeds = 500; },
+  };
+  const missing = A.filter((a) => !proof[a.id]).map((a) => a.id); eq(missing.join(","), "", "her başarımın kanıtı var"); eq(Object.keys(proof).filter((id) => !A.some((a) => a.id === id)).join(","), "", "kanıtı olup başarımı olmayan yok");
+  for (const a of A) {
+    if (!proof[a.id]) continue;
+    const s = g.newState(); ok(!a.check(s), `${a.id}: yeni oyunda yok`); proof[a.id](s); ok(a.check(s), `${a.id}: koşul sağlanınca kazanılır`);
+    const sp = s.skillPoints, first = g.checkAchievements(s); ok(first.includes(a.name) && s.achievements[a.id] && s.skillPoints >= sp + a.reward, `${a.id}: ödül verilir`);
+    const sp2 = s.skillPoints; g.checkAchievements(s); ok(!g.checkAchievements(s).includes(a.name) && s.skillPoints === sp2, `${a.id}: ödül çift verilmez`);
+  }
+  { const f = g.newState(); f.festivalClock = 0.5; eq(g.tickFestival(f, 1, () => 0.5), "start", "festival başlar"); eq(f.stats.festivals, 1, "festival sayacı artar"); }
+  // eski kayıtta kazanılmış başarım korunur ve yeniden ödüllenmez
+  const old = g.newState(); old.achievements = { harvest1: true }; old.harvests = 5; old.skillPoints = 7; g.checkAchievements(old); eq(old.skillPoints, 7, "kazanılmış başarım yeniden ödül vermez");
+  store[g.CONFIG.saveKey] = JSON.stringify(old); const lo = g.loadGame(); ok(lo.achievements.harvest1, "başarım kayıttan döner");
 }
 
 console.log(failed ? `${failed} hata` : "tüm kontroller geçti");

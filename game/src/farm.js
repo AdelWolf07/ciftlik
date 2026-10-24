@@ -911,7 +911,7 @@ function tickFestival(state, dt, rng = Math.random) {
   state.festivalClock -= dt;
   if (state.festivalClock > 0) return null;
   if (state.weather) { state.festivalClock = 10; return null; } // hava olayı bitince başlar
-  state.festival = { left: FESTIVAL.duration };
+  state.festival = { left: FESTIVAL.duration }; state.stats.festivals++;
   return "start";
 }
 

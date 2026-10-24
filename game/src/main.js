@@ -106,6 +106,7 @@ canvas.addEventListener("mousemove", (e) => {
 });
 canvas.addEventListener("wheel", (e) => {
   const d = e.deltaY > 0 ? 1 : -1;
+  if (achOpen) { scrollAch(d * 2); e.preventDefault(); return; }
   if (!overlay.open && selOpen && LAYOUT.mode === "wide" && mouse.x >= UI.list.x && mouse.y >= UI.list.y && mouse.y < UI.list.y + 13 + UI.rowsVisible * SEL_ROW) { cropScroll += d; e.preventDefault(); return; }
   if (!overlay.open && mouse.y >= hotbarRects()[0].y - 2 && mouse.x < hbMoreRect().x + hbMoreRect().w) { hbScroll += d; e.preventDefault(); return; }
   if (overlay.open && overlayScrolls()) { scrollOverlay(d); e.preventDefault(); }
@@ -136,6 +137,11 @@ function hotbarSwipe(clientX, clientY, phase) {
 canvas.addEventListener("touchmove", (e) => {
   if (hotbarSwipe(e.touches[0].clientX, e.touches[0].clientY, "move")) { e.preventDefault(); clearTimeout(pressTimer); return; }
   if (drag.down) { const p = canvasXY(e.touches[0].clientX, e.touches[0].clientY); dragMove(p.x, p.y); if (drag.on) { e.preventDefault(); clearTimeout(pressTimer); return; } }
+  if (achOpen && touchY !== null) { // K58: başarım listesini parmakla kaydır
+    const dy = e.touches[0].clientY - touchY, step = ACH_PITCH * canvas.getBoundingClientRect().height / canvas.height;
+    if (Math.abs(dy) >= step) { scrollAch(dy < 0 ? 1 : -1); touchY = e.touches[0].clientY; }
+    e.preventDefault(); return;
+  }
   if (!overlay.open || !overlayScrolls() || touchY === null) return;
   const dy = e.touches[0].clientY - touchY, step = overlayScrollStep() * canvas.getBoundingClientRect().height / canvas.height;
   if (Math.abs(dy) >= step) { scrollOverlay(dy < 0 ? 1 : -1); touchY = e.touches[0].clientY; }
@@ -250,6 +256,7 @@ window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   if (k.startsWith("arrow")) e.preventDefault(); // sayfa kaymasın
   if (e.shiftKey && (k === "arrowleft" || k === "arrowright") && !overlay.open) { cycleCrop(k === "arrowright" ? 1 : -1); return; } // T54: Shift+ok ürün değiştirir, yürütmez
+  if (achOpen && (k === "arrowup" || k === "arrowdown")) { scrollAch(k === "arrowdown" ? 1 : -1); return; }
   if (!overlay.open) keysDown.add(k);
   if (k === "m") overlay.open = !overlay.open;
   else if (k === "escape") { overlay.open = false; selOpen = false; invSel = null; setOpen = false; }
