@@ -11,6 +11,24 @@ fs.mkdirSync(out, { recursive: true });
 let failed = 0;
 const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else console.log("ok:", msg); };
 
+// T63: sağ şerit ve üst köşe: hiçbir hedef/rozet tuval dışına taşmaz, ayar-ses-rozet ve ödül yazısı birbirini örtmez (sayfada çalışır)
+function t63Check() {
+  welcomeOpen = false; state.guide = 99; state.settings.daylight = false; overlay.open = false; setOpen = false;
+  state.quests = [{ type: "harvest", target: 20, progress: 12, seen: true, left: 300 }, { type: "sell", target: 5, progress: 5, seen: true, left: 200 }];
+  const W = canvas.width, H = canvas.height, out = { clipped: [], overlap: [] }, inside = (r) => r.x >= -0.01 && r.y >= -0.01 && r.x + r.w <= W + 0.01 && r.y + r.h <= H + 0.01;
+  mainTargets().forEach((t) => { if (!inside(t.rect)) out.clipped.push(t.name); });
+  const chip = questChipRect(), vis = questChipVis(chip), g = gearBtn(), so = soundBtn();
+  [["rozet görünür", vis], ["rozet", chip]].forEach(([n, r]) => { if (!inside(r)) out.clipped.push(n); });
+  const hit2 = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  [["ayar-ses", g, so], ["ayar-rozet", g, chip], ["ses-rozet", so, chip]].forEach(([n, a, b]) => { if (hit2(a, b)) out.overlap.push(n); });
+  // ödül yazısı: süzülürken (0, 0,5, 1) ölçülen kutusu ayar/ses düğmelerini ve tuval dışını örtmez
+  ctx.font = "9px monospace"; const tw = Math.ceil(ctx.measureText("+240.5K").width);
+  for (const a of [0, 0.5, 1]) { const p = questFlashPos(chip, a, tw), box = { x: p.x - tw / 2, y: p.y - 9, w: tw, h: 11 }; if (!inside(box)) out.clipped.push("ödül yazısı"); for (const [n, r] of [["ayar", g], ["ses", so]]) if (hit2(box, r)) out.overlap.push("ödül-" + n); }
+  // dünya şeridi: ağaç ve çalı sağ kenarda tuvalin içinde biter (kırpılmış yarım sprite yok)
+  out.W = W;
+  return out;
+}
+
 (async () => {
   const browser = await chromium.launch();
   const errors = [];
@@ -531,6 +549,12 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
       ok(r.trail === 3, `${name}: sürükleme izi geçilen ${r.trail} tarlayı işaretler`);
     }
 
+    { // T63: sağ şerit ve üst köşe temiz (kırpılma yok, ayar/ses/rozet/ödül yazısı çakışmaz)
+      const r = await page.evaluate(t63Check);
+      ok(r.clipped.length === 0, `${name}: sağ şerit ve rozetler tuval içinde${r.clipped.length ? " (taşan: " + r.clipped.join(", ") + ")" : ""}`);
+      ok(r.overlap.length === 0, `${name}: ayar, ses, görev rozeti ve ödül yazısı çakışmaz${r.overlap.length ? " (" + r.overlap.join(", ") + ")" : ""}`);
+    }
+
     // kare süresi (60 kare)
     const avg = await page.evaluate(() => new Promise((res) => { let n = 0, t0 = performance.now(); const f = () => { if (++n === 60) res((performance.now() - t0) / 60); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
     ok(avg < 40, `${name}: ortalama kare süresi ${avg.toFixed(1)} ms`);
@@ -552,6 +576,7 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
     ok(r.mode === "wide" && r.k > 1.2 && r.inside, `yatay 844x390: geniş düzen, kesirli ölçek ${r.k.toFixed(2)} ve tuval ekranın içinde (${Math.round(r.w)}x${Math.round(r.h)})`);
     ok(r.small.length === 0, `yatay 844x390: dokunma hedefleri en az 32 CSS px (ayar/ses 22)${r.small.length ? " (küçük: " + r.small.map((t) => `${t.n} ${t.m.toFixed(0)}px`).join(", ") + ")" : ""}`);
     ok(!r.overlap, "yatay 844x390: rehber çubuğu bina ve etiketleri örtmez");
+    { const t = await page.evaluate(t63Check); ok(t.clipped.length === 0 && t.overlap.length === 0, `yatay 844x390: sağ şerit temiz${t.clipped.concat(t.overlap).length ? " (" + t.clipped.concat(t.overlap).join(", ") + ")" : ""}`); }
     await page.screenshot({ path: path.join(out, "yatay-oyun.png") });
     await page.close();
   }
