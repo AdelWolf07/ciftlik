@@ -486,7 +486,7 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
 {
   // K20: pazar siparişleri
   const o = g.newState(); eq(o.orders.length, 0, "yeni oyunda sipariş listesi boş (canlı oyunda dolar)");
-  g.tickOrders(o, 0.1, () => 0.5); eq(o.orders.length, 3, "3 sipariş yuvası, ilk karede dolar"); ok(o.orders.every((x) => x.items && x.left >= 240 && x.left <= 360 && x.mult >= 2 && x.mult <= 3), "sipariş süresi 4-6 dk, ödül çarpanı 2-3");
+  g.tickOrders(o, 0.1, () => 0.5); eq(o.orders.length, 3, "3 sipariş yuvası, ilk karede dolar"); ok(o.orders.every((x) => x.items && x.left >= 240 && x.left <= 360 && x.mult >= g.ORDERS.rewardMin && x.mult <= g.ORDERS.rewardMax), "sipariş süresi 4-6 dk, ödül çarpanı rewardMin-rewardMax");
   ok(o.orders.every((x) => Object.keys(x.items).every((id) => id === "carrot")), "başlangıçta yalnızca havuç ister");
   ok(!g.canDeliver(o, 0), "malzeme eksikse teslim edilmez"); ok(!g.deliverOrder(o, 0) && o.money === g.CONFIG.startMoney, "eksik teslim para vermez");
   o.inventory.carrot = 30; const m0 = o.money, want = o.orders[0].items.carrot, rw = g.orderReward(o, o.orders[0]);
@@ -494,7 +494,7 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
   ok(o.orders[0].wait === g.ORDERS.refillSeconds, "teslimden sonra bekleme"); g.tickOrders(o, 31, () => 0.5); ok(o.orders[0].items, "yenisi gelir");
   const fd = g.newState(); fd.hens = 2; fd.inventory.carrot = 6; fd.orders = [{ items: { carrot: 3 }, mult: 2, points: 0, left: 100 }]; ok(!g.canDeliver(fd, 0), "tavuk yemi (3 x 2) teslim edilemez"); fd.inventory.carrot = 9; ok(g.canDeliver(fd, 0), "yem ayrıldıktan sonra yeterse teslim edilir");
   const ex = g.newState(); ex.orders = [{ items: { carrot: 5 }, mult: 2, points: 0, left: 1 }]; g.tickOrders(ex, 2, () => 0.2); ok(ex.orders[0].items && ex.orders[0].left > 200, "süresi biten sipariş yenilenir");
-  const hi = g.newState(); hi.soldTotal = 1e6; let evoSeen = 0, evoLines = 0; for (let i = 0; i < 100; i++) { const n = g.newOrder(hi, (() => { let k = i; return () => (k = (k * 7919 + 13) % 1000) / 1000; })()); if (Object.keys(n.items).some((id) => g.EVOLVED[id])) { evoSeen++; ok(n.mult === 3, "evrimleşmiş sipariş x3 öder"); } evoLines += Object.keys(n.items).length; }
+  const hi = g.newState(); hi.soldTotal = 1e6; let evoSeen = 0, evoLines = 0; for (let i = 0; i < 100; i++) { const n = g.newOrder(hi, (() => { let k = i; return () => (k = (k * 7919 + 13) % 1000) / 1000; })()); if (Object.keys(n.items).some((id) => g.EVOLVED[id])) { evoSeen++; ok(n.mult === g.ORDERS.evolvedReward, "evrimleşmiş sipariş evolvedReward öder"); } evoLines += Object.keys(n.items).length; }
   ok(evoSeen > 20 && evoSeen < 80, "orta oyunda siparişlerin bir kısmı evrimleşmiş ürün ister (" + evoSeen + "/100)");
   const ev = g.newState(); ev.orders = [{ items: { fire_tomato: 1, tomato: 4 }, mult: 3, points: 0, left: 50 }]; ev.inventory = { fire_tomato: 1, tomato: 4 }; ev.skillPoints = 0;
   ok(g.deliverOrder(ev, 0) && !ev.inventory.fire_tomato, "evrimleşmiş sipariş teslim edilir");
@@ -537,7 +537,7 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
     sp.seasonClock = 0; wi.seasonClock = g.CONFIG.seasonSeconds * 3; const ids = g.SEASONS.map((s) => s.id); ok(ids[3] === "winter", "kış 4. mevsim");
     g.advance(sp, 60); g.advance(wi, 60); ok(wi.orchard[0].clock < sp.orchard[0].clock * 0.5, "kışın meyve hızı belirgin düşer");
     const su = g.newState(), au = g.newState(); su.orchard[0] = { age: 900, clock: 0 }; au.orchard[0] = { age: 900, clock: 0 }; su.seasonClock = g.CONFIG.seasonSeconds; au.seasonClock = g.CONFIG.seasonSeconds * 2; g.advance(su, 50); g.advance(au, 50); ok(au.orchard[0].clock > su.orchard[0].clock, "sonbaharda yazdan hızlı");
-    const sell = g.newState(); sell.inventory.fruit_apple = 3; sell.soldTotal = 0; ok(g.inventoryValue(sell) === 3 * 40, "meyve satılır (başlangıç fiyatı)"); ok(g.itemInfo("fruit_pear").name && g.itemPrice(sell, "fruit_peach") > 100, "tüm meyveler tanımlı");
+    const sell = g.newState(); sell.inventory.fruit_apple = 3; sell.soldTotal = 0; ok(g.inventoryValue(sell) === 3 * g.FRUITS.fruit_apple.sellPrice, "meyve satılır (başlangıç fiyatı)"); ok(g.itemInfo("fruit_pear").name && g.itemPrice(sell, "fruit_peach") > 100, "tüm meyveler tanımlı");
     const ach = g.newState(); ach.orchard[1] = { age: 0, clock: 0 }; ok(g.checkAchievements(ach).includes("Bahçıvan"), "Bahçıvan başarımı");
     const sv = g.newState(); sv.orchard = [{ age: 500, clock: 12 }, null, { age: 99999, clock: 5 }, null]; sv.inventory.fruit_apple = 7; sv.stats.fruit = 7; store[g.CONFIG.saveKey] = JSON.stringify(sv); const ld = g.loadGame();
     ok(ld.orchard[0].age === 500 && ld.orchard[0].clock === 12 && ld.orchard[1] === null && ld.orchard[2].age === 1500 && ld.inventory.fruit_apple === 7 && ld.stats.fruit === 7, "bahçe kayıttan yüklenir (yaş üst sınıra çekilir)");
@@ -657,13 +657,13 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
       for (const o of os) {
         for (const id in o.items) { const need = g.ORDERS.crops[id] ? g.ORDERS.crops[id][1] : g.ORDERS.evolved[id][1]; if (need > sold) closed++; }
         const value = Object.keys(o.items).reduce((a, id) => a + g.itemPrice(st, id) * o.items[id], 0) * g.sellMult(st);
-        if (g.orderReward(st, o) < 2 * value - 1) lowReward++;
+        if (g.orderReward(st, o) < g.ORDERS.rewardMin * value - 1) lowReward++;
       }
       if (sold >= 300 && os.every((o) => Object.keys(o.items).every((id) => id === "carrot"))) allCarrot++;
       const evoN = os.filter((o) => Object.keys(o.items).some((id) => g.EVOLVED[id])).length; if (sold === 5e3) evoMid += evoN; if (sold === 2e6) evoLate += evoN;
     }
   }
-  eq(closed, 0, "siparişler yalnızca açık ürünlerden"); eq(lowReward, 0, "ödül güncel satış değerinin en az 2 katı"); eq(allCarrot, 0, "300 satıştan sonra hepsi havuç olan sipariş seti yok"); eq(tripleSame, 0, "üç sipariş aynı ürünü istemez");
+  eq(closed, 0, "siparişler yalnızca açık ürünlerden"); eq(lowReward, 0, "ödül güncel satış değerinin en az rewardMin katı"); eq(allCarrot, 0, "300 satıştan sonra hepsi havuç olan sipariş seti yok"); eq(tripleSame, 0, "üç sipariş aynı ürünü istemez");
   eq(dup, 0, "3+ ürün açıkken iki sipariş aynı olmaz"); ok(evoLate > evoMid, "ilerledikçe evrimleşmiş sipariş artar (" + evoMid + " -> " + evoLate + ")");
   const pt = g.newState(); pt.skillPoints = 0; for (let i = 0; i < 6; i++) { pt.orders = [{ items: { carrot: 1 }, mult: 2, points: 0, left: 99 }]; pt.inventory.carrot = 1; g.deliverOrder(pt, 0); } eq(pt.skillPoints, 2, "her 3. teslimde 1 yetenek puanı (6 teslim = 2 puan)");
 }

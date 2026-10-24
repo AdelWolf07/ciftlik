@@ -5,9 +5,9 @@ const ORDERS = {
   minSeconds: 240, // bir siparişin süresi 4-6 dk
   maxSeconds: 360,
   refillSeconds: 30, // teslimden sonra yeni sipariş gelene kadar
-  rewardMin: 2, // ödül = güncel satış değeri x 2-3 (evrimleşmiş istenirse x3)
-  rewardMax: 2.5,
-  evolvedReward: 3,
+  rewardMin: 1.8, // ödül = güncel satış değeri x 1,8-2,1 (evrimleşmiş istenirse x2,4)
+  rewardMax: 2.1,
+  evolvedReward: 2.4,
   evolvedChance: 0.08, // açık evrimleşmiş ürün başına olasılık (açılan tarif sayısıyla çarpılır), en çok evolvedMaxChance
   evolvedMaxChance: 0.6,
   pointEvery: 3, // her 3. teslimde 1 yetenek puanı

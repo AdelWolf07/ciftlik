@@ -50,10 +50,10 @@ const ORCHARD = {
   ],
 };
 const FRUITS = {
-  fruit_apple: { name: "Bahçe elması", sellPrice: 40, color: "#d9453b" },
-  fruit_pear: { name: "Bahçe armudu", sellPrice: 55, color: "#b9c94a" },
-  fruit_cherry: { name: "Kiraz", sellPrice: 80, color: "#a3142f" },
-  fruit_peach: { name: "Şeftali", sellPrice: 110, color: "#f5a66b" },
+  fruit_apple: { name: "Bahçe elması", sellPrice: 90, color: "#d9453b" },
+  fruit_pear: { name: "Bahçe armudu", sellPrice: 120, color: "#b9c94a" },
+  fruit_cherry: { name: "Kiraz", sellPrice: 175, color: "#a3142f" },
+  fruit_peach: { name: "Şeftali", sellPrice: 240, color: "#f5a66b" },
 };
 
 // Altın Başak: rastgele bir ekili tarlada parlar; tıklayınca boostSeconds boyunca tüm büyüme x2.
