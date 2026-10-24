@@ -51,3 +51,6 @@ const EXPANSION = {
   baseCost: 150,
   costGrowth: 2.1,
 };
+
+// Koordinatör (K40): "Hayvan"/"Dengeli" önceliğinde satılmadan tutulan stok hedefi (yumurta, süt, her balık türü) ve balık stoğu düşükken balıkçı hız çarpanı
+const COORD = { stock: { egg: 12, milk: 8, fish: 3 }, fisherBoost: 1.25 };
