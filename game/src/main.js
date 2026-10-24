@@ -45,19 +45,92 @@ function drawIconSized(name, x, y, size) {
 ctx.imageSmoothingEnabled = false;
 const ready = (img) => img.complete && img.naturalWidth > 0;
 
-// Düğmeler (dünya yerleşimi world.js içinde)
+// Düğmeler (dünya yerleşimi world.js içinde). Panel konumları applyLayout ile geniş ya da dikey düzene göre atanır.
 const FARMER_BTN = { x: PLOT.x, y: 232, w: 100, h: 20 };
 const EXPAND_BTN = { x: PLOT.x + 104, y: 232, w: 64, h: 20 };
-// Pencere düğmeleri (2x2): tıklayınca ilgili sekmeye doğrudan gider
+// Pencere düğmeleri: tıklayınca ilgili sekmeye doğrudan gider
 const MENU_BTNS = [
-  { name: "Birleştir", tab: 0, icon: "merge", x: PANEL_X, y: 190, w: 58, h: 15 },
-  { name: "Yetenek", tab: 3, icon: "star", x: PANEL_X + 60, y: 190, w: 58, h: 15 },
-  { name: "Yardımcı", tab: 4, icon: "farmer", x: PANEL_X, y: 207, w: 58, h: 15 },
-  { name: "Depo", tab: 2, icon: "bag", x: PANEL_X + 60, y: 207, w: 58, h: 15 },
+  { name: "Birleştir", tab: 0, icon: "merge", x: 0, y: 0, w: 58, h: 15 },
+  { name: "Yetenek", tab: 3, icon: "star", x: 0, y: 0, w: 58, h: 15 },
+  { name: "Yardımcı", tab: 4, icon: "farmer", x: 0, y: 0, w: 58, h: 15 },
+  { name: "Depo", tab: 2, icon: "bag", x: 0, y: 0, w: 58, h: 15 },
 ];
-const SELL_BTN = { x: PANEL_X, y: 226, w: 82, h: 20 };
-const ACH_BTN = { x: PANEL_X + 84, y: 226, w: 34, h: 20 };
-const cropBtn = (k) => ({ x: PANEL_X, y: 36 + k * 17, w: 118, h: 15 });
+const SELL_BTN = { x: 0, y: 0, w: 82, h: 20 };
+const ACH_BTN = { x: 0, y: 0, w: 34, h: 20 };
+const HUD = { goal: { x: 98, y: 4, w: 158 }, boost: { x: 98, y: 20, w: 100 }, season: { x: 262, y: 6, w: 118, h: 26 } };
+const UI = { list: { x: 262, y: 36, w: 118 }, rowsVisible: 7, depo: { x: 262, y: 157, w: 118, h: 31 }, panelBack: null, hint: "", rowFont: "9px monospace", menuFont: "8px monospace" };
+const SELECT_KEYS = "1234567890-"; // ürün seçici kısayolları (sırayla)
+let cropScroll = 0; // geniş düzende listenin ilk görünen satırı
+
+// Ürün seçici: ürünler ve (varsa) "evrimleşmiş" başlığı; satır dikdörtgenleri düzene göre hesaplanır
+function selectorEntries() {
+  const out = []; let prevEv = false;
+  CROP_ORDER.forEach((id) => {
+    const ev = !!CROPS[id].evolved;
+    if (ev && !prevEv) out.push({ header: "Evrimleşmiş" });
+    prevEv = ev; out.push({ id });
+  });
+  return out;
+}
+function selectorRects(entries) {
+  const L = UI.list, rects = [];
+  if (LAYOUT.mode === "wide") {
+    cropScroll = clamp(cropScroll, 0, Math.max(0, entries.length - UI.rowsVisible));
+    entries.forEach((e, i) => { const r = i - cropScroll; rects.push(r >= 0 && r < UI.rowsVisible ? { x: L.x, y: L.y + r * 17, w: L.w, h: 15 } : null); });
+    return { rects, height: UI.rowsVisible * 17 };
+  }
+  const colW = (L.w - 4) / 2; let col = 0, y = L.y;
+  entries.forEach((e) => {
+    if (e.header) { if (col) { col = 0; y += 22; } rects.push({ x: L.x, y, w: L.w, h: 12 }); y += 14; return; }
+    rects.push({ x: L.x + col * (colW + 4), y, w: colW, h: 20 });
+    if (++col === 2) { col = 0; y += 22; }
+  });
+  if (col) y += 22;
+  return { rects, height: y - L.y };
+}
+const cropBtn = (k) => { const e = selectorEntries(); const i = e.findIndex((x) => x.id === CROP_ORDER[k]); return selectorRects(e).rects[i]; };
+function selectCrop(id) {
+  state.selectedCrop = id;
+  if (LAYOUT.mode === "wide") { // seçili ürün her zaman görünsün
+    const i = selectorEntries().findIndex((x) => x.id === id);
+    if (i < cropScroll) cropScroll = i; else if (i >= cropScroll + UI.rowsVisible) cropScroll = i - UI.rowsVisible + 1;
+  }
+}
+
+// Geniş (masaüstü 384x272) ya da dikey (mobil 272xH) yerleşim; dünya koordinatları aynı kalır, yalnızca HUD ve panel taşınır
+const LAYOUT = { mode: "wide" };
+function applyLayout(mode) {
+  LAYOUT.mode = mode;
+  const tall = mode === "tall";
+  const entries = selectorEntries();
+  if (!tall) {
+    canvas.width = 384; canvas.height = 272; PANEL_X = 262;
+    Object.assign(HUD.goal, { x: 98, y: 4, w: 158 }); Object.assign(HUD.boost, { x: 98, y: 20, w: 100 }); Object.assign(HUD.season, { x: 262, y: 6 });
+    Object.assign(UI.list, { x: 262, y: 36, w: 118 }); UI.rowsVisible = 7; UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
+    Object.assign(UI.depo, { x: 262, y: 157, w: 118, h: 31 });
+    MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 262 + (i % 2) * 60, y: 190 + Math.floor(i / 2) * 17, w: 58, h: 15 }));
+    Object.assign(SELL_BTN, { x: 262, y: 226, w: 82, h: 20 }); Object.assign(ACH_BTN, { x: 346, y: 226, w: 34, h: 20 });
+    UI.panelBack = null; UI.hint = "WASD yürü · E eylem · X sat · M menü · B başarım · K/L kayıt · R sıfırla";
+  } else {
+    PANEL_X = 10000; // dünya arka planı panel için yer ayırmasın
+    Object.assign(HUD.goal, { x: 4, y: 33, w: 264 }); Object.assign(HUD.boost, { x: 88, y: 20, w: 58 }); Object.assign(HUD.season, { x: 150, y: 4 });
+    Object.assign(UI.list, { x: 4, y: 258, w: 264 }); UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
+    const listH = selectorRects(entries).height, yD = 258 + listH + 4, yM = yD + 35;
+    Object.assign(UI.depo, { x: 4, y: yD, w: 130, h: 31 });
+    Object.assign(SELL_BTN, { x: 138, y: yD, w: 86, h: 31 }); Object.assign(ACH_BTN, { x: 226, y: yD, w: 42, h: 31 });
+    MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 4 + i * 67, y: yM, w: 64, h: 24 }));
+    canvas.width = 272; canvas.height = yM + 24 + 6 + 14;
+    UI.panelBack = { y: 228 }; UI.hint = "Dokun: tarla, düğme ve menüler";
+  }
+  ctx.imageSmoothingEnabled = false;
+  for (const k in bgCache) delete bgCache[k];
+  const cx = canvas.width / 2;
+  Object.assign(AWAY_BOX, { x: Math.round(cx - AWAY_BOX.w / 2) }); Object.assign(AWAY_CLOSE, { x: AWAY_BOX.x + AWAY_BOX.w - 18 });
+  Object.assign(ACH_BOX, { x: tall ? 2 : 48, w: tall ? 268 : 288 }); Object.assign(ACH_CLOSE, { x: ACH_BOX.x + ACH_BOX.w - 18 });
+  applyOverlayLayout(tall, canvas.height);
+  fitCanvas();
+}
+const chooseLayout = () => (window.innerWidth < 600 || window.innerHeight > window.innerWidth * 1.2 ? "tall" : "wide");
 
 // Karakter girdisi: basılı tuşlar + tıkla-git hedefi
 const keysDown = new Set();
@@ -334,12 +407,13 @@ function draw() {
   ctx.fillText("Yetenek puanı: " + state.skillPoints, 26, 34);
   ctx.font = "10px monospace";
   ctx.fillStyle = "rgba(0,0,0,0.5)";
-  ctx.fillRect(PANEL_X, 6, 118, 26);
-  drawIcon(season.id, PANEL_X + 3, 8);
+  const sb = HUD.season;
+  ctx.fillRect(sb.x, sb.y, sb.w, sb.h);
+  drawIcon(season.id, sb.x + 3, sb.y + 2);
   ctx.fillStyle = season.color;
-  ctx.fillRect(PANEL_X + 3, 27, 112 * seasonProgress(state), 3);
+  ctx.fillRect(sb.x + 3, sb.y + 21, (sb.w - 6) * seasonProgress(state), 3);
   ctx.fillStyle = "#fff";
-  ctx.fillText(season.name, PANEL_X + 24, 21);
+  ctx.fillText(season.name, sb.x + 24, sb.y + 15);
 
   state.plots.forEach((plot, i) => {
     const r = plotRect(state, i);
@@ -370,61 +444,42 @@ function draw() {
   drawHelpers();
   drawPlayer();
 
-  ctx.font = "10px monospace";
-  CROP_ORDER.forEach((id, k) => {
-    const b = cropBtn(k), c = CROPS[id], ok = canPlant(state, id);
-    const sel = state.selectedCrop === id, seasonLocked = !!c.plantSeasons && !c.plantSeasons.includes(currentSeason(state).id);
-    ctx.fillStyle = sel ? "#2e7d32" : "#444";
-    ctx.fillRect(b.x, b.y, b.w, b.h);
-    if (sel) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1); }
-    ctx.globalAlpha = ok ? 1 : 0.4;
-    if (ready(images.crops)) ctx.drawImage(images.crops, 3 * ART, k * ART, ART, ART, b.x + 1, b.y - 1, 16, 16);
-    else { ctx.fillStyle = c.color; ctx.fillRect(b.x + 3, b.y + 2, 10, 10); }
-    ctx.fillStyle = "#fff";
-    ctx.fillText(`${c.name} ${formatNumber(c.seedCost)}`, b.x + 20, b.y + 11);
-    ctx.textAlign = "right";
-    if (seasonLocked) {
-      // mevsim dışı: kilit + ekilebildiği mevsim simgeleri (soluk değil, okunur kalsın)
-      ctx.globalAlpha = 1;
-      c.plantSeasons.forEach((sid, n) => drawIconSized(sid, b.x + b.w - 12 - n * 11, b.y + 2, 11));
-      drawIconSized("lock", b.x + b.w - 12 - c.plantSeasons.length * 11, b.y + 2, 11);
-    } else ctx.fillText("x" + c.seasonMult[currentSeason(state).id], b.x + b.w - 3, b.y + 11);
-    ctx.textAlign = "left";
-    ctx.globalAlpha = 1;
-  });
+  if (UI.panelBack) { ctx.fillStyle = "rgba(20,12,6,0.6)"; ctx.fillRect(0, UI.panelBack.y, canvas.width, canvas.height - UI.panelBack.y); }
+  drawSelector();
 
   ctx.fillStyle = "rgba(0,0,0,0.5)";
-  ctx.fillRect(PANEL_X, 157, 118, 31);
+  const D = UI.depo;
+  ctx.fillRect(D.x, D.y, D.w, D.h);
   ctx.fillStyle = "#fff";
   const held = Object.values(state.inventory).reduce((a, b) => a + b, 0);
   ctx.font = "9px monospace";
-  ctx.fillText(`Depo: ${formatNumber(held)} ürün`, PANEL_X + 3, 166);
-  ctx.fillText(`Değer: ${formatNumber(inventoryValue(state))}`, PANEL_X + 3, 175);
+  ctx.fillText(`Depo: ${formatNumber(held)} ürün`, D.x + 3, D.y + 9);
+  ctx.fillText(`Değer: ${formatNumber(inventoryValue(state))}`, D.x + 3, D.y + 18);
   const full = carryCount(state) >= carryCap(state);
-  if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf("bag") * ART, 0, ART, ART, PANEL_X + 3, 177, 10, 10);
+  if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf("bag") * ART, 0, ART, ART, D.x + 3, D.y + 20, 10, 10);
   ctx.fillStyle = full ? "#ff8a80" : "#fff";
-  ctx.fillText(`Çanta: ${carryCount(state)}/${carryCap(state)}`, PANEL_X + 16, 185);
+  ctx.fillText(`Çanta: ${carryCount(state)}/${carryCap(state)}`, D.x + 16, D.y + 28);
   ctx.font = "10px monospace";
-  ctx.font = "8px monospace";
+  ctx.font = UI.menuFont;
   MENU_BTNS.forEach((mb) => {
     ctx.fillStyle = "#6a3fa0";
     ctx.fillRect(mb.x, mb.y, mb.w, mb.h);
-    if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf(mb.icon) * ART, 0, ART, ART, mb.x + 2, mb.y + 3, 10, 10);
+    if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf(mb.icon) * ART, 0, ART, ART, mb.x + 2, mb.y + (mb.h - 10) / 2, 10, 10);
     ctx.fillStyle = "#fff";
-    ctx.fillText(mb.name, mb.x + 14, mb.y + 11);
+    ctx.fillText(mb.name, mb.x + 14, mb.y + mb.h / 2 + 3, mb.w - 16);
   });
   ctx.font = "10px monospace";
   ctx.fillStyle = "#b8860b";
   ctx.fillRect(SELL_BTN.x, SELL_BTN.y, SELL_BTN.w, SELL_BTN.h);
   ctx.fillStyle = "#fff";
-  drawIcon("bag", SELL_BTN.x + 2, SELL_BTN.y + 2);
+  drawIconSized("bag", SELL_BTN.x + 2, SELL_BTN.y + (SELL_BTN.h - 16) / 2, 16);
   ctx.font = "9px monospace";
-  ctx.fillText("Hepsini sat", SELL_BTN.x + 22, SELL_BTN.y + 13);
+  ctx.fillText("Hepsini sat", SELL_BTN.x + 21, SELL_BTN.y + SELL_BTN.h / 2 + 3, SELL_BTN.w - 22);
   ctx.font = "10px monospace";
   ctx.fillStyle = achOpen ? "#2e7d32" : "#8a5a2b";
   ctx.fillRect(ACH_BTN.x, ACH_BTN.y, ACH_BTN.w, ACH_BTN.h);
-  drawIconSized("trophy", ACH_BTN.x + 3, ACH_BTN.y + 4, 12);
-  ctx.fillStyle = "#fff"; ctx.fillText("B", ACH_BTN.x + 21, ACH_BTN.y + 14);
+  drawIconSized("trophy", ACH_BTN.x + 3, ACH_BTN.y + (ACH_BTN.h - 12) / 2, 12);
+  ctx.fillStyle = "#fff"; ctx.fillText("B", ACH_BTN.x + 21, ACH_BTN.y + ACH_BTN.h / 2 + 3);
   const fc = farmerCost(state), ec = expansionCost(state);
   ctx.fillStyle = state.money >= fc ? "#2e7d32" : "#444";
   ctx.fillRect(FARMER_BTN.x, FARMER_BTN.y, FARMER_BTN.w, FARMER_BTN.h);
@@ -449,10 +504,51 @@ function draw() {
     ctx.fillRect(0, canvas.height - 14, canvas.width, 14);
     ctx.fillStyle = "#fff";
     ctx.font = "9px monospace";
-    const hintText = "WASD yürü · E eylem · X sat · M menü · B başarım · K/L kayıt · R sıfırla";
+    const hintText = UI.hint;
     ctx.fillText(hintText, 6, canvas.height - 6, canvas.width - 12); // maxWidth: taşarsa sıkıştırır
   }
   if (overlay.open) drawOverlay();
+}
+
+function drawSelector() {
+  const entries = selectorEntries(), { rects, height } = selectorRects(entries), tall = LAYOUT.mode === "tall";
+  const season = currentSeason(state).id;
+  let n = 0; // ürün sırası (başlıklar sayılmaz)
+  ctx.font = UI.rowFont;
+  entries.forEach((e, i) => {
+    const b = rects[i];
+    if (e.header) { if (b) { ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = "#ffd54f"; ctx.fillText(e.header, b.x + 3, b.y + 9); } return; }
+    const idx = n++;
+    if (!b) return;
+    const id = e.id, c = CROPS[id], ok = canPlant(state, id), row = CROP_ORDER.indexOf(id);
+    const sel = state.selectedCrop === id, seasonLocked = !!c.plantSeasons && !c.plantSeasons.includes(season);
+    ctx.fillStyle = sel ? "#2e7d32" : "#444";
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    if (sel) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1); }
+    ctx.globalAlpha = ok ? 1 : 0.4;
+    const ix = b.x + (tall ? 1 : 9), ty = b.y + b.h / 2 + 3.5;
+    if (!tall) { ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.font = "7px monospace"; ctx.fillText(SELECT_KEYS[idx] || "", b.x + 2, ty); ctx.font = UI.rowFont; } // kısayol rozeti
+    if (ready(images.crops) && row < images.crops.naturalHeight / ART) ctx.drawImage(images.crops, 3 * ART, row * ART, ART, ART, ix, b.y + (b.h - 16) / 2, 16, 16);
+    else { ctx.fillStyle = c.color; ctx.fillRect(ix + 3, b.y + 3, 10, b.h - 6); }
+    ctx.fillStyle = "#fff";
+    const label = c.evolved ? `${c.name} x${formatNumber(state.inventory[id] || 0)}` : `${c.name} ${formatNumber(c.seedCost)}`;
+    ctx.fillText(label, ix + 18, ty, b.w - (ix - b.x) - 18 - (tall ? 28 : 30));
+    ctx.textAlign = "right";
+    if (seasonLocked) {
+      // mevsim dışı: kilit + ekilebildiği mevsim simgeleri (soluk değil, okunur kalsın)
+      ctx.globalAlpha = 1;
+      c.plantSeasons.forEach((sid, k) => drawIconSized(sid, b.x + b.w - 12 - k * 11, b.y + (b.h - 11) / 2, 11));
+      drawIconSized("lock", b.x + b.w - 12 - c.plantSeasons.length * 11, b.y + (b.h - 11) / 2, 11);
+    } else ctx.fillText("x" + c.seasonMult[season], b.x + b.w - (!tall && entries.length > UI.rowsVisible ? 6 : 3), ty);
+    ctx.textAlign = "left";
+    ctx.globalAlpha = 1;
+  });
+  if (!tall && entries.length > UI.rowsVisible) { // kaydırma çubuğu
+    const L = UI.list, bh = height * UI.rowsVisible / entries.length;
+    ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(L.x + L.w - 3, L.y, 3, height - 2);
+    ctx.fillStyle = "#ffd54f"; ctx.fillRect(L.x + L.w - 3, L.y + (height - 2 - bh) * cropScroll / (entries.length - UI.rowsVisible), 3, bh);
+  }
+  ctx.font = "10px monospace";
 }
 
 function frame(now) {
@@ -493,12 +589,12 @@ function importSaveUI() {
 // Tuvali pencereye sığan en büyük tam sayı katında göster (küçük ekranda kesirli küçült)
 function fitCanvas() {
   const fit = Math.min(window.innerWidth / canvas.width, window.innerHeight / canvas.height);
-  const k = fit >= 1 ? Math.floor(fit) : fit;
+  const k = fit >= 1 && LAYOUT.mode === "wide" ? Math.floor(fit) : fit; // dikey düzende kesirli ölçek (dar ekranda sığsın)
   canvas.style.width = canvas.width * k + "px";
   canvas.style.height = canvas.height * k + "px";
 }
-window.addEventListener("resize", fitCanvas);
-fitCanvas();
+window.addEventListener("resize", () => { const l = chooseLayout(); if (l !== LAYOUT.mode) applyLayout(l); else fitCanvas(); });
+applyLayout(chooseLayout());
 
 // Dokunmatik uyum: düğmelerin tıklama alanı ekranda en az 44 CSS px olur (görünüm değişmez); komşu düğmeler arasında en yakın seçilir
 function pickButton(list, x, y) {
@@ -517,7 +613,8 @@ canvas.addEventListener("mousemove", (e) => {
   const b = canvas.getBoundingClientRect();
   mouse.x = (e.clientX - b.left) * canvas.width / b.width; mouse.y = (e.clientY - b.top) * canvas.height / b.height;
 });
-canvas.addEventListener("wheel", (e) => { if (overlay.open && overlay.tab === 2) { scrollDepo(e.deltaY > 0 ? 1 : -1); e.preventDefault(); } }, { passive: false });
+canvas.addEventListener("wheel", (e) => {
+  if (!overlay.open && LAYOUT.mode === "wide" && mouse.x >= UI.list.x && mouse.y >= UI.list.y && mouse.y < UI.list.y + UI.rowsVisible * 17) { cropScroll += e.deltaY > 0 ? 1 : -1; e.preventDefault(); return; } if (overlay.open && overlay.tab === 2) { scrollDepo(e.deltaY > 0 ? 1 : -1); e.preventDefault(); } }, { passive: false });
 // dokunmatik: Depo listesini parmakla yukarı/aşağı sürükle
 let touchY = null;
 canvas.addEventListener("touchstart", (e) => { touchY = e.touches[0].clientY; }, { passive: true });
@@ -534,7 +631,7 @@ canvas.addEventListener("click", (e) => {
   const y = (e.clientY - b.top) * canvas.height / b.height;
   if (fxClick(x, y)) return;
   if (overlay.open) { overlayClick(x, y); return; }
-  const buttons = CROP_ORDER.map((id, k) => ({ ...cropBtn(k), run: () => { state.selectedCrop = id; } }))
+  const buttons = (() => { const e = selectorEntries(), { rects } = selectorRects(e); return e.map((x, i) => (x.id && rects[i] ? { ...rects[i], run: () => selectCrop(x.id) } : null)).filter(Boolean); })()
     .concat(MENU_BTNS.map((mb) => ({ ...mb, run: () => { overlay.open = true; overlay.tab = mb.tab; } })),
       [{ ...SELL_BTN, run: () => sellAll(state) }, { ...ACH_BTN, run: toggleAchievements }, { ...FARMER_BTN, run: () => buyFarmer(state) }, { ...EXPAND_BTN, run: () => buyPlot(state) }]);
   const pressed = pickButton(buttons, x, y);
@@ -567,7 +664,7 @@ window.addEventListener("keydown", (e) => {
   else if (k === "f") buyFarmer(state);
   else if (k === "h") { overlay.open = true; overlay.tab = 4; }
   else if (k === "g") buyPlot(state);
-  else if (CROP_ORDER[+k - 1]) state.selectedCrop = CROP_ORDER[+k - 1];
+  else if (SELECT_KEYS.includes(k) && k.length === 1 && CROP_ORDER[SELECT_KEYS.indexOf(k)]) selectCrop(CROP_ORDER[SELECT_KEYS.indexOf(k)]);
 });
 window.addEventListener("beforeunload", () => saveGame(state));
 document.addEventListener("visibilitychange", () => {

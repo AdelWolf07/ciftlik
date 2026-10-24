@@ -31,6 +31,10 @@ Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltm
 - **Altın Başak**: başak çizimi, titreşen çerçeve, parıltılar ve kalan süre çubuğu; pencere açıkken gizlenir.
 - **T10 yardımcılar dünyada**: en çok 4 küçük figür (önce her türden bir tane, kalan yer fazladan çiftçilere). Çiftçi/ekici tarlalar arasında gezip durur, satıcı depo önünde gidip gelir, balıkçı gölet kenarında bekler; konumlar zamandan hesaplanır, kayda girmez: `design/ekran/t10-yardimcilar-dunyada.png`.
 
+## Tasarımcı notları (Saat 5, ikinci denetim)
+- **T11 mobil dikey düzen**: pencere 600 px'ten dar ya da dikeyse (yükseklik > 1.2 x genişlik) tuval 272 x ~430-490 mantıksal px olur; dünya aynı kalır, HUD ve panel dünyanın altına dizilir (ürünler 2 sütun, depo kutusu, Hepsini sat, kupa, 4 menü düğmesi), pencereler (yetenek, yardımcı, başarım, depo) tam genişlik. 390x844'te ölçek ~1.43 (yazılar >= 11 CSS px); tıklama alanları en az 44 CSS px (görünümden bağımsız, komşular arasında en yakını seçilir; ana ekran ve tüm pencerelerde). Düzen pencere yeniden boyutlanınca anında değişir. Önce/sonra: `design/ekran/t11-once-mobil.png`, `t11-t12-mobil-dikey.png`, `t11-mobil-yetenek.png`. Masaüstü görünüm aynı.
+- **T12 ürün seçici**: liste `selectorEntries()` ile CROP_ORDER'dan kurulur; `CROPS[id].evolved` işaretli ürünler "Evrimleşmiş" başlığı altında, adı yanında eldeki adet (x0 soluk). Masaüstünde 7 satır görünür, fazlası tekerlek ya da kaydırma çubuğuyla kayar, seçili ürün hep görünür; her satırda 1-9, 0, - kısayol rozeti. 11 ürünle denendi (sahte evrimleşmiş ürünlerle): `design/ekran/t12-masaustu-11-urun.png`. Kodcu K15'te ürünlere `evolved: true` koyup CROP_ORDER'a eklemeli (ürün sprite'ı yoksa renkli kare çizilir, sprite T13/T14 ile).
+
 ## Öneriler
 12 adım tamamlandı; aşağıdakiler yeni özellik fikirleridir, roadmap'e eklenmedi (karar sende).
 
