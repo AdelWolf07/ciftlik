@@ -131,7 +131,7 @@ function drawAwayReport() {
   ctx.font = "9px monospace"; ctx.fillStyle = "#e6d9bd";
   ctx.fillText(`Yokluk: ${formatDuration(a.seconds)} (verim %${Math.round((a.rate || 1) * 100)})`, b.x + 8, b.y + 30, b.w - 16);
   ctx.fillStyle = "#ffd54f";
-  ctx.fillText(`Para değişimi: ${a.moneyDelta >= 0 ? "+" : ""}${formatNumber(a.moneyDelta)}`, b.x + 8, b.y + 43);
+  ctx.fillText(`Para ${a.moneyDelta >= 0 ? "+" : ""}${formatNumber(a.moneyDelta)}${a.spent > 0 ? ` (tohum harcaması ${formatNumber(a.spent)})` : ""}`, b.x + 8, b.y + 43, b.w - 16);
   ctx.fillStyle = "#e6d9bd";
   const ids = Object.keys(a.gained).slice(0, 5);
   if (!ids.length) ctx.fillText("Toplanan ürün yok", b.x + 8, b.y + 58);
