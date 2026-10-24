@@ -27,7 +27,7 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
 
     // sekmeleri gez (M ile aç, sekme tıkla)
     await page.keyboard.press("m");
-    for (let t = 0; t < 5; t++) {
+    for (let t = 0; t < 6; t++) {
       const rect = await page.evaluate((t) => { const r = ovTabRect(t); const b = document.getElementById("game").getBoundingClientRect(); return { x: b.left + (r.x + r.w / 2) * b.width / canvas.width, y: b.top + (r.y + r.h / 2) * b.height / canvas.height }; }, t);
       await page.mouse.click(rect.x, rect.y);
       await page.waitForTimeout(120);
