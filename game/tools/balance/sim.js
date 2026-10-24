@@ -9,7 +9,7 @@ const dir = path.join(__dirname, "..", "..", "src");
 global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/weather", "data/upgrades", "data/achievements", "data/recipes", "data/orders", "data/skills", "format", "save", "farm"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const api = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, buyUpgrade, upgradeCost, UPGRADE_ORDER, tickWeather, sellableCount, rebirth, prestigeMult, sellMult, buyGreenhouse, greenhouseCost, seasonMultFor, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkValue, offlineCap };")();
+const api = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, buyUpgrade, upgradeCost, UPGRADE_ORDER, tickWeather, sellableCount, rebirth, prestigeMult, sellMult, buyGreenhouse, greenhouseCost, seasonMultFor, canRebirth, rebirthGain, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkValue, offlineCap };")();
 const { CONFIG, CROPS, CROP_ORDER, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice } = api;
 
 const total = +process.argv[2] || 3600;
@@ -33,8 +33,12 @@ function bestCrop() {
   return best;
 }
 
-function play(total, quiet) {
-for (let t = 1; t <= total; t++) {
+const vHistory = [], stagnation = []; // 10 dk'da bir toplam değer, durgunluk uyarı zamanları
+let tick = 0; // oyun saniyesi sayacı (yeniden doğuşta sıfırlanmaz)
+const totalValue = () => s.money + spent; // toplam değer = para + harcananlar (alışverişte harcanan tohum hariç)
+function step(quiet) {
+  const t = ++tick;
+  {
   if (!process.env.NOWEATHER) api.tickWeather(s, 1, wrng); // NOWEATHER=1: hava olayları kapalı karşılaştırma
   advance(s, 1);
   if (t % 2 === 0) {
@@ -72,13 +76,19 @@ for (let t = 1; t <= total; t++) {
   }
   if (t % 20 === 0) { fishingAction(s, rng); tickFishing(s, 99); fishingAction(s, rng); }
   if (t % 3600 === 0) spentAt[t] = spent;
+  if (t % 600 === 0) { // durgunluk: son 10 dakikada toplam değer %10'dan az büyüdüyse uyar
+    const v = totalValue(), prev = vHistory[vHistory.length - 1];
+    if (prev !== undefined && vHistory.length >= 2 && v < prev * 1.1) { stagnation.push(t); }
+    vHistory.push(v);
+  }
   if (!quiet && marks.has(t)) {
-    console.log(String(t).padEnd(5), String(Math.floor(s.money)).padEnd(9), String(s.plots.length).padEnd(5), String(s.farmers).padEnd(6), String(Object.keys(s.skills).length).padEnd(7), String(s.harvests).padEnd(6), currentSeason(s).id);
+    console.log(String(t).padEnd(5), String(Math.floor(s.money)).padEnd(9), String(Math.floor(totalValue())).padEnd(10), String(s.plots.length).padEnd(5), String(s.farmers).padEnd(6), String(Object.keys(s.skills).length).padEnd(7), String(s.harvests).padEnd(6), currentSeason(s).id);
+  }
   }
 }
-}
+function play(total, quiet) { for (let i = 0; i < total; i++) step(quiet); }
 
-console.log("sn    para      tarla çiftçi yetenek hasat  mevsim   ilk yeni ürün");
+console.log("sn    para      değer      tarla çiftçi yetenek hasat  mevsim   ilk yeni ürün");
 play(total, false);
 console.log("\nilk görülme (sn):", Object.entries(firsts).map(([k, v]) => `${k}@${v}`).join("  "));
 const sum = income.crop + income.egg + income.fish;
@@ -89,23 +99,50 @@ for (const h of [3600, 7200, 10800, 14400, 18000, 21600].filter((x) => x <= tota
   if (h === total) console.log(`para/harcama oranı (son saat, ${h} sn): ${lastHour > 0 ? (s.money / lastHour).toFixed(1) : "harcama yok"}  (son saatte harcanan ${Math.floor(lastHour)})`);
 }
 console.log(`toplam satış: ${Math.floor(s.soldTotal)}`);
+console.log(stagnation.length ? `DURGUNLUK uyarısı (10 dk toplam değer artışı < %10): ${stagnation.map((x) => Math.round(x / 60) + " dk").join(", ")}` : "durgunluk uyarısı yok");
+if (stagnation.length) console.log("  (not: tek turda 2 saatten sonra gelir sabitlendiği için doğal; yeniden doğuş zamanı. Asıl ölçü: --turlar modunda tur başına sıfır uyarı)");
 console.log(`gelir payı: ekin ${pct(income.crop)}  yumurta ${pct(income.egg)}  balık ${pct(income.fish)}  (tavuk+balık ${pct(income.egg + income.fish)})`);
+
+function buyPerks() { // harcanabilir tohumları öncelik sırasıyla yükseltmelere ver (NOPERKS=1: karşılaştırma)
+  const pri = ["startMoney", "gain", "plots", "startFarmer", "discount", "weather", "offline"];
+  for (let again = true; again;) { again = false; for (const id of pri) if (api.buyPerk(s, id)) { again = true; break; } }
+  s.money = Math.max(s.money, api.perkValue(s, "startMoney")); s.farmers = api.perkValue(s, "startFarmer");
+  while (s.plots.length < 9 + api.perkValue(s, "plots")) s.plots.push(null);
+}
 
 // Yeniden doğuş karşılaştırması: node sim.js 10800 prestige -> 1. tur total sn, sonra 2. turun ilk saati (yetenekler kalıcı)
 if (process.argv[3] === "prestige") {
   const gain = api.rebirth(s);
   if (gain === null) { console.log("\nyeniden doğuş henüz yapılamıyor"); process.exit(0); }
   console.log(`\n--- yeniden doğuş: Altın Tohum +${gain}, gelir çarpanı x${api.prestigeMult(s).toFixed(2)} ---`);
-  if (!process.env.NOPERKS) { // harcanabilir tohumları öncelik sırasıyla yükseltmelere ver (NOPERKS=1: karşılaştırma)
-    const pri = ["startMoney", "gain", "plots", "startFarmer", "discount", "weather", "offline"];
-    for (let again = true; again;) { again = false; for (const id of pri) if (api.buyPerk(s, id)) { again = true; break; } }
-    s.money = Math.max(s.money, api.perkValue(s, "startMoney")); s.farmers = api.perkValue(s, "startFarmer");
-    while (s.plots.length < 9 + api.perkValue(s, "plots")) s.plots.push(null);
-    console.log("yükseltmeler:", JSON.stringify(s.perks), "kalan tohum", api.perkAvailable(s));
-  }
+  if (!process.env.NOPERKS) buyPerks();
   const sold0 = s.soldTotal;
   play(3600, true);
   const second = Math.floor(s.soldTotal - sold0); // para harcamayla oynadığı için "o saatte satılan toplam" ölçülür
   s = newState(); play(3600, true);
   console.log(`ilk saatte satılan: 1. tur ${Math.floor(s.soldTotal)}, 2. tur ${second} -> ${(second / Math.max(1, s.soldTotal)).toFixed(2)}x`);
+}
+
+// Tur modu: node sim.js 10800 --turlar 3 -> ilk N yeniden doğuşu otomatik oynar (yeterince tohum birikince), tur sürelerini hedefle karşılaştırır
+const ti = process.argv.indexOf("--turlar");
+if (ti > 0) {
+  const rounds = +process.argv[ti + 1] || 3, goals = [100, 60, 45]; // dakika
+  const bad = [];
+  console.log("\n--- tur modu ---");
+  let startTick = 0;
+  s = newState(); tick = 0; spent = 0; vHistory.length = 0; stagnation.length = 0;
+  for (let r = 0; r < rounds; r++) {
+    for (;;) {
+      step(true);
+      if (tick - startTick > 12 * 3600) break;
+      if (tick % 60 === 0 && api.canRebirth(s) && api.rebirthGain(s) >= Math.max(3, Math.ceil(s.prestige.seeds * 0.5))) break;
+    }
+    const mins = (tick - startTick) / 60, gain = api.rebirth(s);
+    const okTime = gain !== null && mins <= goals[r];
+    if (!okTime) bad.push(`tur ${r + 1}: ${mins.toFixed(0)} dk > hedef ${goals[r]}`);
+    console.log(`tur ${r + 1}: ${mins.toFixed(0)} dk (hedef <= ${goals[r]}), +${gain} tohum, toplam ${s.prestige.seeds}, durgunluk uyarısı ${stagnation.length}${stagnation.length ? " @" + stagnation.map((x) => Math.round(x / 60)).join(",") + " dk" : ""}`);
+    if (gain === null) break;
+    buyPerks(); startTick = tick; spent = 0; vHistory.length = 0; stagnation.length = 0;
+  }
+  console.log(bad.length ? "HEDEF TUTMADI: " + bad.join("; ") : "tur süreleri hedefte");
 }
