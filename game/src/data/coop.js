@@ -34,6 +34,24 @@ const PRODUCE = {
 // Böylece geç oyunda tavuk ve balık anlamsızlaşmaz (sim.js ile gelirin ~%5-15'i hedeflenir).
 const PRODUCE_SCALE = { divisor: 140 };
 
+// Meyve bahçesi (K47): 4 ağaç yuvası; ağaç pahalıdır, grow saniyede olgunlaşır, sonra mevsim hızıyla her interval saniyede 1 meyve verir (sonsuz).
+// Meyve fiyatı yumurta/balık gibi satış toplamıyla ölçeklenir. Yeniden doğuşta sıfırlanır. Görselleri henüz yok: renkli kare (T41).
+const ORCHARD = {
+  rate: { spring: 1, summer: 1.25, autumn: 1.5, winter: 0.35 },
+  trees: [
+    { id: "apple", name: "Elma ağacı", cost: 20000, grow: 900, interval: 90, fruit: "fruit_apple" },
+    { id: "pear", name: "Armut ağacı", cost: 40000, grow: 1200, interval: 100, fruit: "fruit_pear" },
+    { id: "cherry", name: "Kiraz ağacı", cost: 80000, grow: 1500, interval: 110, fruit: "fruit_cherry" },
+    { id: "peach", name: "Şeftali ağacı", cost: 150000, grow: 1800, interval: 120, fruit: "fruit_peach" },
+  ],
+};
+const FRUITS = {
+  fruit_apple: { name: "Bahçe elması", sellPrice: 40, color: "#d9453b" },
+  fruit_pear: { name: "Bahçe armudu", sellPrice: 55, color: "#b9c94a" },
+  fruit_cherry: { name: "Kiraz", sellPrice: 80, color: "#a3142f" },
+  fruit_peach: { name: "Şeftali", sellPrice: 110, color: "#f5a66b" },
+};
+
 // Altın Başak: rastgele bir ekili tarlada parlar; tıklayınca boostSeconds boyunca tüm büyüme x2.
 const GOLDEN = { minGap: 60, maxGap: 120, lifetime: 15, boostSeconds: 30, boostMult: 2 };
 

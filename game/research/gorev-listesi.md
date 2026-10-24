@@ -259,3 +259,40 @@ Egg Inc., Idle Farming Empire, Kittens Game ve AdVenture serisi gibi oyunlarda 2
 
 ## Bir sonraki kontrol
 Saat 5 sonunda: K41-K47 ve T38-T42'yi aynı yöntemle doğrula (özellikle çevrimdışı net para, sim yumurta/sipariş payı, fixture göçleri, `--turlar 8`).
+
+
+---
+
+# ALTINCI DENETİM (2026-10-24 ~16:30, K41-K46, Y1-Y2 ve T37-T38 sonrası, main d044cba)
+
+Yöntem: Playwright (1152x816 ve 390x844); `smoke.js`, `ui.js`, `play.js` geçti (konsol temiz, 2,3 ms/kare, ağır durumda 60 kare/sn ve en uzun kare 17 ms); çevrimdışı 30 dk senaryoları; `sim.js 20000 --turlar 8`; Koordinatör ile 600 sn; yeni dünya yerleşimi referans görselle yan yana karşılaştırıldı (referans: kullanıcının gönderdiği çiftlik düzeni).
+
+**İş takibi artık GitHub Issues'ta** (README): bu denetimin yeni görevleri #110-#117 olarak açıldı; açık Y3-Y7 (#99-#103), T39-T42 (#94-#97), K47-K49 (#91-#93) tekrarlanmadı.
+
+## Doğrulananlar
+- **K41 (çevrimdışı zarar) düzeldi:** aynı üç senaryo (orta, zengin, ekici yok) artık +4.680 / +13.812 / 0 (önceden −14.850 / −23.925 / 0); yardımcılar yalnızca bitebilecek ürünü ekiyor, 9 havuç toplandı.
+- **Koordinatör çalışıyor:** 600 sn içinde 40 havuçla 2 siparişi otomatik teslim etti (+354 para), stok düşüyor, hata yok.
+- **Sim v6:** yumurta ve sipariş artık modelleniyor; gelir payı ekin %51, süt/peynir %20, sipariş %23,9, yumurta %4,7 (önceden yumurta %0).
+- **Festival, Uyku deposu çipi, ahır ve inekler dünyada görünüyor (Y2), bina etiketleri yığılmıyor.**
+
+## Yeni bulgular
+1. **K45 hedefi tutmuyor (#110):** `--turlar 8` süreleri 94/50/49/39/29/33/24/31 dk; sim kendisi "HEDEF TUTMADI" yazıyor, monoton değil, tur 3 (49 dk) hedefin üstünde.
+2. **Orta/uzun oyun için regresyon testi yok (#111):** `play.js` yalnızca 8 dk; K41 türü hata ancak elle bulundu.
+3. **Kısa vadeli hedef yok (#112):** otomasyondan sonra oyuncuya günlük görev/ödül yok.
+4. **Referans görsele yakınlık ≈ %40-45** (aşağıdaki tablo): kalan farklar tarla içi bitki yoğunluğu (#113), çevre dekoru ve gölgeler (#114), karakter ölçeği (#115), kapalı parsel ve gölet yerleşimi (#116); mobil üst HUD çakışmaları (#117). Sağ menü paneli, hotbar, envanter, takvim/altın ve meydan Y3-Y6'da (#99-#102) sürüyor.
+
+## Referans görsele yakınlık
+| Öğe | Referans | Şimdi | Durum |
+|---|---|---|---|
+| Bina sırası (ev, sera, depo) üstte | Ev ve sera üstte, çevrede çiçek ve çit | Beş bina üstte tek sırada (ev, sera, depo, kümes, ahır), etiket altında | Yakın |
+| Taş patika, çit, parsel | Taş patikalarla bölünmüş çitli parseller | Yatay/dikey taş patika, çit, parsel A/B | Yakın |
+| Parsel içi | Sıra sıra çok sayıda küçük bitki | Tarla başına tek büyük bitki | Uzak (#113) |
+| Çevre | Uzun çim, çiçek, çalı, büyük ağaçlar, gölgeler, alttan toprak yol | Düz yeşil, seyrek nokta, küçük ağaçlar, gölge yok | Uzak (#114) |
+| Karakter oranı | ≈1 karo yüksekliğinde, gölgeli | 32 px (bir tarla kadar) | Uzak (#115) |
+| Su | Parseller arasında kenarlı gölet | Parsel B altında tek gölet, kapalı parsellerle karışıyor | Orta (#116) |
+| HUD (takvim, altın, hotbar, çanta ızgarası, barlar) | Sağ üst takvim + altın, altta hotbar, sağda ızgara, sol barlar | Sağda geniş menü paneli, sol üstte para, uyku deposu çipi | Uzak (Y3-Y5: #99-#101) |
+| Meydan (çeşme, fener, pano) | Sağ üstte tuğla meydan | Yok; sipariş düğmesi altta | Uzak (Y6: #102) |
+| Mobil | (referansta yok) | Çalışıyor, üst HUD çakışıyor | #117, Y7 (#103) |
+
+## Bir sonraki kontrol
+K50-K52, T43-T47 ve açık Y/K/T işleri birleşince aynı yöntem (özellikle `--turlar 8`, uzun regresyon testi, referans yakınlık tablosu).

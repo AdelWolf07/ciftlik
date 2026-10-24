@@ -1,6 +1,6 @@
 // Birleştirme / Koleksiyon / Depo penceresi. main.js'teki ctx, state, images, hit, ART'ı kullanır.
 const OV = { x: 24, y: 20, w: 336, h: 236 };
-const OV_TABS = ["Birleştir", "Koleksiyon", "Depo", "Yetenek", "Yardımcı", "Çiftlik"];
+const OV_TABS = ["Birleştir", "Koleksiyon", "Depo", "Yetenek", "Yardımcı", "Çiftlik", "Bahçe"];
 // Sekmeler: geniş düzende pencere içinde tek satır; dikeyde pencerenin üstündeki şeritte simgeli (6'dan fazla sekmede iki satır)
 const OV_TAB = { pitch: 51, w: 49, font: 8, h: 16, dy: 6, tall: false, rows: 1, per: 6, strip: 32 };
 const ovTabRect = (t) => {
@@ -8,9 +8,9 @@ const ovTabRect = (t) => {
   const row = Math.floor(t / OV_TAB.per), col = t % OV_TAB.per;
   return { x: OV.x + 2 + col * OV_TAB.pitch, y: OV.y - OV_TAB.strip + 2 + row * (OV_TAB.h + 2), w: OV_TAB.w, h: OV_TAB.h };
 };
-const OV_TAB_SHORT = ["Birleş.", "Koleks.", "Depo", "Yetenek", "Yardım", "Çiftlik"];
+const OV_TAB_SHORT = ["Birleş.", "Koleks.", "Depo", "Yetenek", "Yardım", "Çiftlik", "Bahçe"];
 const OV_CLOSE = { x: OV.x + OV.w - 22, y: OV.y + 6, w: 16, h: 16 };
-const OV_TAB_ICONS = ["merge", "trophy", "bag", "star", "farmer", "greenhouse"];
+const OV_TAB_ICONS = ["merge", "trophy", "bag", "star", "farmer", "greenhouse", "seed"];
 const OV_WIDE = { cell: 62, btn: 76 }; // düğme genişlikleri; dikey düzende daralır
 const MERGE_PITCH = 44, COLL_PITCH = 40;
 let MERGE_ROWS = 4, COLL_ROWS = 4; // pencereye sığan satır; fazlası kaydırılır
@@ -38,9 +38,9 @@ const depoVisible = (i) => i >= overlay.depoScroll && i < overlay.depoScroll + D
 function scrollDepo(d) { overlay.depoScroll = clamp(overlay.depoScroll + d, 0, Math.max(0, depoIds().length - DEPO_ROWS)); }
 const overlay = { open: false, tab: 0, depoScroll: 0, mergeScroll: 0, collScroll: 0, perkScroll: 0, mergeOnly: false, farmView: 0 }; // farmView: 0 çiftlik, 1 Altın Tohum yükseltmeleri
 
-const ITEM_ROWS = EVOLVED_ORDER.slice(0, 4).concat(Object.keys(PRODUCE), EVOLVED_ORDER.slice(4)); // items.png satır sırası: ilk 4 evrimleşmiş, yumurta/balıklar, sonra K26 tarif ürünleri (T26 görselleri sona ekler)
+const ITEM_ROWS = EVOLVED_ORDER.slice(0, 4).concat(Object.keys(PRODUCE), EVOLVED_ORDER.slice(4), Object.keys(FRUITS)); // items.png satır sırası: ilk 4 evrimleşmiş, yumurta/balıklar, sonra K26 tarif ürünleri (T26 görselleri sona ekler)
 const hasArt = (img, row) => row >= 0 && ready(img) && (row + 1) * ART <= img.naturalHeight;
-const depoIds = () => CROP_ORDER.concat(EVOLVED_ORDER, Object.keys(PRODUCE)).filter((id) => state.inventory[id] > 0);
+const depoIds = () => CROP_ORDER.concat(EVOLVED_ORDER, Object.keys(PRODUCE), Object.keys(FRUITS)).filter((id) => state.inventory[id] > 0);
 
 function drawItemIcon(id, x, y, size) {
   const row = ITEM_ROWS.indexOf(id);
@@ -94,6 +94,7 @@ function drawOverlay() {
   else if (overlay.tab === 2) drawDepoTab();
   else if (overlay.tab === 3) drawSkillTab();
   else if (overlay.tab === 4) drawHelperTab();
+  else if (overlay.tab === 6) drawOrchardTab();
   else drawFarmTab();
 }
 
@@ -242,6 +243,33 @@ function drawHelperTab() {
     ctx.fillStyle = "#fff"; ctx.font = "9px monospace";
     ctx.fillText(helperSettingName(state, key), b.x + b.w / 2, b.y + b.h - 8, b.w - 4);
     ctx.textAlign = "left";
+  });
+}
+
+// Bahçe sekmesi (K47): 4 ağaç yuvası; her satırda renkli kare (görsel T41), ad, durum ve satın alma düğmesi
+const ovTreeRow = (i) => ({ x: OV.x + 8, y: OV.y + 34 + i * 40, w: OV.w - 16, h: 36 });
+const ovTreeBtn = (i) => { const r = ovTreeRow(i); return { x: r.x + r.w - OV_WIDE.btn - 6, y: r.y + 6, w: OV_WIDE.btn, h: 24 }; };
+const TREE_COLORS = { apple: "#d9453b", pear: "#b9c94a", cherry: "#a3142f", peach: "#f5a66b" };
+function treeStatus(i) {
+  const t = state.orchard[i], info = ORCHARD.trees[i];
+  if (!t) return `Olgunlaşma ${Math.round(info.grow / 60)} dk, sonra her ~${info.interval} sn bir meyve`;
+  if (!treeReady(state, i)) return `Büyüyor: ${Math.floor(t.age / 60)}/${Math.round(info.grow / 60)} dk`;
+  return `Meyve veriyor: ${(info.interval / ORCHARD.rate[currentSeason(state).id]).toFixed(0)} sn/meyve (${SEASON_NAME_TR[currentSeason(state).id]})`;
+}
+const SEASON_NAME_TR = { spring: "ilkbahar", summer: "yaz", autumn: "sonbahar", winter: "kış" };
+function drawOrchardTab() {
+  ctx.fillStyle = "#cdbb9a"; ctx.fillText(`Meyve ağaçları: sonsuz meyve verir, kışın yavaşlar (meyve: ${formatNumber(state.stats.fruit)})`, OV.x + 8, OV.y + 31, OV.w - 16);
+  ORCHARD.trees.forEach((info, i) => {
+    const r = ovTreeRow(i), b = ovTreeBtn(i), t = state.orchard[i];
+    ctx.fillStyle = "#4d3a25"; ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = TREE_COLORS[info.id]; ctx.fillRect(r.x + 4, r.y + 6, 24, 24);
+    if (t && !treeReady(state, i)) { ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(r.x + 4, r.y + 6, 24, 24 * (1 - t.age / info.grow)); }
+    ctx.fillStyle = "#fff"; ctx.fillText(info.name, r.x + 36, r.y + 14, b.x - r.x - 42);
+    ctx.fillStyle = "#cdbb9a"; ctx.fillText(treeStatus(i), r.x + 36, r.y + 28, b.x - r.x - 42);
+    if (t) { ctx.fillStyle = "#33261a"; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = "#8a7d68"; ctx.fillText("Dikili", b.x + 6, b.y + 16, b.w - 8); return; }
+    const afford = state.money >= info.cost;
+    ctx.fillStyle = afford ? "#2e7d32" : "#5a2a2a"; ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = afford ? "#fff" : "#ff9a8a"; ctx.fillText(`Dik ${formatNumber(info.cost)}`, b.x + 6, b.y + 16, b.w - 8);
   });
 }
 
@@ -501,6 +529,10 @@ function overlayClick(x, y) {
     const b = pickButton(UPGRADE_ORDER.map((id, i) => ({ ...ovUpgradeBtn(i), up: id })).concat([{ ...ovFarmGHBtn(), gh: true }, { ...ovRebirthBtn(), rb: true }, { ...ovPerkOpenBtn(), perks: true }]), x, y);
     if (b && b.up) buyUpgrade(state, b.up); else if (b && b.gh) buyGreenhouse(state); else if (b && b.rb) rebirthUI(); else if (b && b.perks) overlay.farmView = 1;
   }
+  else if (overlay.tab === 6) {
+    const b = pickButton(ORCHARD.trees.map((t, i) => ({ ...ovTreeBtn(i), i })), x, y);
+    if (b && buyTree(state, b.i)) { sfx("achievement", performance.now()); notify(`${ORCHARD.trees[b.i].name} dikildi`, 1500); }
+  }
   else if (overlay.tab === 2) {
     const vis = depoIds().map((id, i) => ({ id, i })).filter((r) => depoVisible(r.i));
     const b = pickButton(vis.map((r) => ({ ...ovDepoHold(r.i), id: r.id })).concat(vis.map((r) => ({ ...ovDepoSell(r.i), id: r.id, sell: true }))), x, y);
@@ -521,6 +553,7 @@ function overlayTargets() {
   else if (overlay.tab === 2) depoIds().forEach((id, i) => { if (depoVisible(i)) { add("sakla " + id, ovDepoHold(i)); add("sat " + id, ovDepoSell(i)); } });
   else if (overlay.tab === 3) { SKILLS.forEach((sk) => add("yetenek " + sk.id, skillRect(sk), 32)); add("yetenek al", SK_BUY); }
   else if (overlay.tab === 4) { HELPER_ORDER.forEach((id, i) => add("yardımcı " + id, ovHelperBtn(i))); HELPER_SET_KEYS.forEach((key, i) => add("ayar " + key, ovHelperSetting(i))); }
+  else if (overlay.tab === 6) ORCHARD.trees.forEach((t, i) => add("ağaç " + t.id, ovTreeBtn(i)));
   else if (overlay.tab === 5) {
     if (overlay.farmView === 1) { PERK_ORDER.forEach((id, i) => { if (perkVisible(i)) add("tohum " + id, ovPerkBtn(i), 26); }); add("geri", ovPerkBack(), 24); }
     else { UPGRADE_ORDER.forEach((id, i) => add("yatırım " + id, ovUpgradeBtn(i))); add("sera", ovFarmGHBtn()); add("yeniden doğ", ovRebirthBtn()); add("tohum harca", ovPerkOpenBtn()); }
