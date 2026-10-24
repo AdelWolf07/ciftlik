@@ -295,8 +295,8 @@ function drawFarmTab() {
   ctx.fillStyle = "#fff";
   ctx.fillText(`Yeniden Doğuş: ${seeds} Altın Tohum (gelir x${(1 + PRESTIGE.bonusPerSeed * seeds).toFixed(2)})`, p.x + 24, p.y + 14, p.w - 28);
   ctx.fillStyle = "#e6c36a";
-  const soldNow = state.soldTotal - state.prestige.soldAtLast;
-  ctx.fillText(can ? `Şimdi: +${gain} tohum, gelir x${(1 + PRESTIGE.bonusPerSeed * (seeds + gain)).toFixed(2)}` : `Gerek: ${state.plots.length}/${EXPANSION.maxPlots} tarla, satış ${formatNumber(Math.min(soldNow, PRESTIGE.minSold))}/${formatNumber(PRESTIGE.minSold)}`, p.x + 6, p.y + 27, p.w - 12);
+  const soldNow = tourSold(state), soldNeed = rebirthMinSold(state);
+  ctx.fillText(can ? `Şimdi: +${gain} tohum, gelir x${(1 + PRESTIGE.bonusPerSeed * (seeds + gain)).toFixed(2)}` : `Gerek: ${state.plots.length}/${EXPANSION.maxPlots} tarla, satış ${formatNumber(Math.min(soldNow, soldNeed))}/${formatNumber(soldNeed)}`, p.x + 6, p.y + 27, p.w - 12);
   ctx.fillStyle = "#cdbb9a";
   ctx.fillText("Sıfırlanır: para, tarla, çiftçi, yardımcı, tavuk, sera, yatırım", p.x + 6, p.y + 40, p.w - 12);
   ctx.fillText("Kalır: yetenek, başarım, koleksiyon, Altın Tohum", p.x + 6, p.y + 51, p.w - 12);

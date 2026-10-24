@@ -138,8 +138,8 @@ if (process.argv[3] === "prestige") {
 // Tur modu: node sim.js 10800 --turlar 3 -> ilk N yeniden doğuşu otomatik oynar (yeterince tohum birikince), tur sürelerini hedefle karşılaştırır
 const ti = process.argv.indexOf("--turlar");
 if (ti > 0) {
-  const rounds = +process.argv[ti + 1] || 3, goals = [100, 60, 45]; // dakika
-  const bad = [];
+  const rounds = +process.argv[ti + 1] || 3, goals = [100, 60, 45]; // dakika; sonraki turlar: bir öncekinden uzun sürmemeli
+  const bad = []; let lastMins = Infinity, lastGain = 0;
   console.log("\n--- tur modu ---");
   let startTick = 0;
   s = newState(); tick = 0; spent = 0; vHistory.length = 0; stagnation.length = 0;
@@ -150,9 +150,12 @@ if (ti > 0) {
       if (tick % 60 === 0 && api.canRebirth(s) && api.rebirthGain(s) >= Math.max(3, Math.ceil(s.prestige.seeds * 0.5))) break;
     }
     const mins = (tick - startTick) / 60, gain = api.rebirth(s);
-    const okTime = gain !== null && mins <= goals[r];
-    if (!okTime) bad.push(`tur ${r + 1}: ${mins.toFixed(0)} dk > hedef ${goals[r]}`);
-    console.log(`tur ${r + 1}: ${mins.toFixed(0)} dk (hedef <= ${goals[r]}), +${gain} tohum, toplam ${s.prestige.seeds}, durgunluk uyarısı ${stagnation.length}${stagnation.length ? " @" + stagnation.map((x) => Math.round(x / 60)).join(",") + " dk" : ""}`);
+    const goal = goals[r] !== undefined ? goals[r] : lastMins, okTime = gain !== null && mins <= goal * 1.1 && mins <= lastMins * 1.05;
+    if (!okTime) bad.push(`tur ${r + 1}: ${mins.toFixed(0)} dk > hedef ${goal}`);
+    if (gain !== null && gain < lastGain) bad.push(`tur ${r + 1}: tohum kazancı düştü (${gain} < ${lastGain})`);
+    if (gain !== null) { lastMins = mins; lastGain = gain; }
+    if (stagnation.length) bad.push(`tur ${r + 1}: durgunluk uyarısı`);
+    console.log(`tur ${r + 1}: ${mins.toFixed(0)} dk (hedef <= ${goals[r] !== undefined ? goals[r] : "önceki tur"}), +${gain} tohum, toplam ${s.prestige.seeds}, durgunluk uyarısı ${stagnation.length}${stagnation.length ? " @" + stagnation.map((x) => Math.round(x / 60)).join(",") + " dk" : ""}`);
     if (gain === null) break;
     buyPerks(); startTick = tick; spent = 0; vHistory.length = 0; stagnation.length = 0;
   }

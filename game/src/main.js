@@ -784,7 +784,7 @@ function frame(now) {
 
 // Yeniden doğuş: onay penceresinde kazanılacak tohum gösterilir
 function rebirthUI() {
-  if (!canRebirth(state)) { notify(`Yeniden doğuş için ${EXPANSION.maxPlots} tarla ve ${formatNumber(PRESTIGE.minSold)} satış gerek`, 3500); return; }
+  if (!canRebirth(state)) { notify(`Yeniden doğuş için ${EXPANSION.maxPlots} tarla ve ${formatNumber(rebirthMinSold(state))} satış gerek (bu tur ${formatNumber(tourSold(state))})`, 3500); return; }
   const gain = rebirthGain(state);
   const msg = `Yeniden doğ: para, tarla, çiftçi, yardımcı, tavuk ve sera sıfırlanır.\nYetenekler, başarımlar ve koleksiyon kalır.\n+${gain} Altın Tohum (toplam ${state.prestige.seeds + gain}, gelir x${(1 + PRESTIGE.bonusPerSeed * (state.prestige.seeds + gain)).toFixed(2)}). Devam?`;
   if (!window.confirm(msg)) return;
