@@ -11,7 +11,20 @@ function seasonProgress(state) {
 function skillSum(state, effect) {
   let b = 0;
   for (const sk of SKILLS) if (state.skills[sk.id] && sk.effect[effect]) b += sk.effect[effect];
+  for (const id of UPGRADE_ORDER) if (UPGRADES[id].effect === effect) b += state.upgrades[id] * UPGRADES[id].per; // yatırımlar yeteneklerle toplanır
   return b;
+}
+
+function upgradeCost(state, id) {
+  return Math.ceil(UPGRADES[id].baseCost * Math.pow(UPGRADES[id].costGrowth, state.upgrades[id]));
+}
+
+function buyUpgrade(state, id) {
+  const cost = upgradeCost(state, id);
+  if (!UPGRADES[id] || state.upgrades[id] >= 200 || state.money < cost) return false;
+  state.money -= cost;
+  state.upgrades[id]++;
+  return true;
 }
 
 function skillBonus(state, effect) {

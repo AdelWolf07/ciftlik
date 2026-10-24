@@ -43,7 +43,7 @@ Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltm
 ## Tasarımcı notları (T17-T18: depo ve yardımcı bilgisi)
 - Depo: satır başına "Sakla/SAKLI" ve "Sat" düğmesi (dokunmatikte `pickButton`), üstte "Satılabilir: ..." toplamı, adet başı fiyat; tavuk yemi satırında "tavuk yemi: N ayrıldı". Ekran: `design/ekran/t17_depo.png`, `t17t_depo.png`.
 - Mantığa küçük ekleme (`farm.js`): `sellItem(state, id)` tek ürünü satar (saklama işareti yok sayılır, tavuk yemi payı ayrılır).
-- Yardımcı: satır 44 px, üçüncü satırda "Her X sn bir iş" (yetenek hızıyla, sahip olunan sayıya bölünmüş), para yetmezse düğme kırmızı, "+1: %N hız" ipucu. Ekran: `t17_yardimci.png`, `t17t_yardimci.png`.
+- Yardımcı: kodcunun K18 sıkı düzeni korundu; ad satırının sağında "X sn/iş" (yetenek hızıyla, sahip olunan sayıya bölünmüş), para yetmezse düğme kırmızı. Ekran: `t18_yardimci.png`, `t18t_yardimci.png`.
 - Not: Yardımcı sekmesi hâlâ kalabalık (4 yardımcı + sera + yeniden doğuş); ayrı "Yatırım" sekmesi kodcu ile konuşulmalı.
 
 ## Öneriler

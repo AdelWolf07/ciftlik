@@ -1,5 +1,5 @@
 // Denge simülasyonu: basit bir oyuncuyu oyunun gerçek mantığıyla (src/farm.js) 1 saat oynatır.
-// Çalıştır: node game/tools/balance/sim.js [saniye=3600]
+// Çalıştır: node game/tools/balance/sim.js [saniye=3600] (6 saat: 21600)
 // Tavuk: para yeterse alır, yem için gerekirse boş tarlaya havuç eker. Balık: her 20 sn bir olta atıp tutar (zamanın ~%20'si).
 // Gelir kaynağı payları (ekin / yumurta / balık) sonda yazılır. 3 saat için: node sim.js 10800
 // Oyuncu: her 2 sn'de en çok 3 tarlaya dokunur (hasat+yeniden ekim), satar, parayla çiftçi/tarla/yetenek alır.
@@ -7,18 +7,19 @@ const fs = require("fs");
 const path = require("path");
 const dir = path.join(__dirname, "..", "..", "src");
 global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
-const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/weather", "data/achievements", "data/recipes", "data/skills", "format", "save", "farm"];
+const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/weather", "data/upgrades", "data/achievements", "data/recipes", "data/skills", "format", "save", "farm"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const api = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, tickWeather, sellableCount, rebirth, prestigeMult, sellMult, buyGreenhouse, greenhouseCost, seasonMultFor };")();
+const api = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, buyUpgrade, upgradeCost, UPGRADE_ORDER, tickWeather, sellableCount, rebirth, prestigeMult, sellMult, buyGreenhouse, greenhouseCost, seasonMultFor };")();
 const { CONFIG, CROPS, CROP_ORDER, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice } = api;
 
 const total = +process.argv[2] || 3600;
 let s = newState();
-const marks = new Set([60, 120, 300, 600, 900, 1200, 1800, 2400, 3000, 3600, 5400, 7200, 9000, 10800].filter((t) => t <= total));
+const marks = new Set([60, 120, 300, 600, 900, 1200, 1800, 2400, 3000, 3600, 5400, 7200, 9000, 10800, 14400, 18000, 21600].filter((t) => t <= total));
 const firsts = {};
 const income = { crop: 0, egg: 0, fish: 0 };
 let seed = +process.env.SEED || 12345; const rng = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296; // sabit tohum: çıktı hep aynı
 let wseed = +process.env.WSEED || 777; const wrng = () => (wseed = (wseed * 1664525 + 1013904223) % 4294967296) / 4294967296; // hava için ayrı tohum (balık rastgeleliğini bozmasın)
+let spent = 0; const spentAt = {}; // harcama oranı için saat başı toplam harcama
 const note = (k, t) => { if (!(k in firsts)) firsts[k] = t; };
 
 function bestCrop() {
@@ -55,6 +56,7 @@ for (let t = 1; t <= total; t++) {
       income[id === "egg" ? "egg" : PRODUCE[id] ? "fish" : "crop"] += v;
     }
     sellAll(s);
+    const moneyBeforeShop = s.money;
     if (s.hens < 6 && henCost(s) <= s.money * 0.1 && buyHen(s)) note("tavuk" + s.hens, t);
     // alışverişler: ucuz yetenek > çiftçi > tarla (maliyeti paranın dörtte birini aşmıyorsa)
     for (const sk of SKILLS.filter((x) => skillAvailable(s, x)).sort((a, b) => a.cost - b.cost)) {
@@ -63,8 +65,13 @@ for (let t = 1; t <= total; t++) {
     if (farmerCost(s) <= s.money * 0.25 && s.farmers < 8 && buyFarmer(s)) note("çiftçi" + s.farmers, t);
     if (api.greenhouseCost(s) <= s.money * 0.5 && api.buyGreenhouse(s)) note("sera" + s.greenhouse, t);
     if (expansionCost(s) <= s.money * 0.25 && buyPlot(s)) note("tarla" + s.plots.length, t);
+    for (const id of api.UPGRADE_ORDER.slice().sort((a, b) => api.upgradeCost(s, a) - api.upgradeCost(s, b))) {
+      if (api.upgradeCost(s, id) <= s.money * 0.5 && api.buyUpgrade(s, id)) note("yatırım:" + id + s.upgrades[id], t);
+    }
+    spent += moneyBeforeShop - s.money; // alışverişte harcanan (tohum hariç)
   }
   if (t % 20 === 0) { fishingAction(s, rng); tickFishing(s, 99); fishingAction(s, rng); }
+  if (t % 3600 === 0) spentAt[t] = spent;
   if (!quiet && marks.has(t)) {
     console.log(String(t).padEnd(5), String(Math.floor(s.money)).padEnd(9), String(s.plots.length).padEnd(5), String(s.farmers).padEnd(6), String(Object.keys(s.skills).length).padEnd(7), String(s.harvests).padEnd(6), currentSeason(s).id);
   }
@@ -76,6 +83,11 @@ play(total, false);
 console.log("\nilk görülme (sn):", Object.entries(firsts).map(([k, v]) => `${k}@${v}`).join("  "));
 const sum = income.crop + income.egg + income.fish;
 const pct = (v) => (sum ? ((100 * v) / sum).toFixed(1) : "0") + "%";
+for (const h of [3600, 7200, 10800, 14400, 18000, 21600].filter((x) => x <= total)) {
+  // son saatte harcanan paraya göre banka: küçükse oyuncu hâlâ harcıyor demektir
+  const lastHour = (spentAt[h] || 0) - (spentAt[h - 3600] || 0);
+  if (h === total) console.log(`para/harcama oranı (son saat, ${h} sn): ${lastHour > 0 ? (s.money / lastHour).toFixed(1) : "harcama yok"}  (son saatte harcanan ${Math.floor(lastHour)})`);
+}
 console.log(`toplam satış: ${Math.floor(s.soldTotal)}`);
 console.log(`gelir payı: ekin ${pct(income.crop)}  yumurta ${pct(income.egg)}  balık ${pct(income.fish)}  (tavuk+balık ${pct(income.egg + income.fish)})`);
 
