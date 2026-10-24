@@ -659,7 +659,7 @@ function t63Check() {
         // çizim hatasız ve damga çizilir
         const t = []; const of = ctx.fillText.bind(ctx); ctx.fillText = (s, ...a) => { t.push(String(s)); return of(s, ...a); }; draw(); drawFx(); ctx.fillText = of; o.stampDrawn = t.some((s) => /TESLİM/.test(s));
         // yumurta ve süt: envantere uçar
-        parts.length = 0; fxPush({ kind: "collect", id: "egg" }); fxPush({ kind: "collect", id: "milk" }); stepFx(0.016); o.fly = parts.filter((p) => p.kind === "fly").length;
+        parts.length = 0; fxPush({ kind: "collect", id: "egg" }); fxPush({ kind: "collect", id: "milk" }); stepFx(0.016); o.fly = parts.filter((p) => p.kind === "fly").length; for (let i = 0; i < 20; i++) { stepFx(0.016); draw(); drawFx(); drawParts(); }
         // hareketi azalt: sikke, konfeti, uçuş yok; sayaç anında; damga sabit
         state.settings.reduceMotion = true; parts.length = 0; stamp.age = -1; state.money += 777; fxPush({ kind: "sell", amount: 777, order: true }); fxPush({ kind: "collect", id: "egg" }); stepFx(0.016);
         o.rmParts = parts.length; o.rmShown = Math.abs(shownMoney() - state.money) < 1; o.rmStamp = stamp.age >= 0;

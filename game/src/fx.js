@@ -123,7 +123,8 @@ function drawParts() {
     else if (p.kind === "fly") { // yay çizerek uçan ürün: başta hızlı yükselir, sonda küçülür
       const e = k * k * (3 - 2 * k), fx = p.x + (p.tx - p.x) * e, fy = p.y + (p.ty - p.y) * e - Math.sin(k * Math.PI) * 14, sz = Math.round(8 - k * 3);
       ctx.globalAlpha = k > 0.85 ? (1 - k) / 0.15 : 1;
-      if (ready(images.crops) && spriteRow(p.id) < images.crops.naturalHeight / ART) ctx.drawImage(images.crops, 3 * ART, spriteRow(p.id) * ART, ART, ART, Math.round(fx - sz / 2), Math.round(fy - sz / 2), sz, sz);
+      if (!cropInfo(p.id)) drawItemIcon(p.id, Math.round(fx - sz / 2), Math.round(fy - sz / 2), sz); // yumurta, süt (T65)
+      else if (ready(images.crops) && spriteRow(p.id) < images.crops.naturalHeight / ART) ctx.drawImage(images.crops, 3 * ART, spriteRow(p.id) * ART, ART, ART, Math.round(fx - sz / 2), Math.round(fy - sz / 2), sz, sz);
     }
   }
   ctx.restore();
