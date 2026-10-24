@@ -207,6 +207,7 @@ function buyPlot(state) {
 function simulateOffline(state, now) {
   let secs = Math.min((now - state.savedAt) / 1000, CONFIG.maxOfflineSeconds);
   if (!(secs >= 10)) return null;
+  const capped = (now - state.savedAt) / 1000 > CONFIG.maxOfflineSeconds;
   const before = { money: state.money, inv: { ...state.inventory } };
   const total = secs;
   const step = 2;
@@ -216,7 +217,8 @@ function simulateOffline(state, now) {
     const d = state.inventory[id] - (before.inv[id] || 0);
     if (d > 0) gained[id] = d;
   }
-  return { seconds: total, gained, moneyDelta: state.money - before.money };
+  fxEvents.length = 0; // oynatılan geçmişin geri bildirimi gösterilmez
+  return { seconds: total, gained, moneyDelta: state.money - before.money, capped };
 }
 
 function canPlant(state, id) {
@@ -269,6 +271,10 @@ function depositCarry(state) {
 }
 
 // toCarry: oyuncu elle toplar, ürün çantaya girer (çanta doluysa olmaz); çiftçiler doğrudan depoya koyar
+// Görsel geri bildirim olayları (main/fx tüketir). Çevrimdışı oynatmada atılır, kuyruk sınırlıdır.
+const fxEvents = [];
+function fxPush(e) { if (fxEvents.length < 50) fxEvents.push(e); }
+
 function harvestPlot(state, i, toCarry = false) {
   const plot = state.plots[i];
   if (!plot || plotProgress(plot) < 1) return false;
@@ -280,6 +286,7 @@ function harvestPlot(state, i, toCarry = false) {
   state.skillPoints += earned - state.harvestPointsGiven;
   state.harvestPointsGiven = earned;
   state.plots[i] = null;
+  fxPush({ kind: "harvest", i, id: plot.crop });
   return true;
 }
 
@@ -305,6 +312,7 @@ function sellAll(state) {
   const earned = Math.floor(state.soldTotal / CONFIG.sellPerPoint);
   state.skillPoints += earned - state.sellPointsGiven;
   state.sellPointsGiven = earned;
+  if (total > 0) fxPush({ kind: "sell", amount: total });
   return total;
 }
 
