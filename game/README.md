@@ -28,3 +28,9 @@ game/
 
 ## İletişim kuralı
 Ajanlar birbirini doğrudan çağırmaz; her şey dosyalar üzerinden akar. İstek ve sorular `NOTES.md` içinde şu başlıklarla tutulur: **Araştırmacıya Soru**, **Sanatçıdan İstek**.
+
+## Oyunu çalıştırma ve test
+- Oyun: `game/index.html` dosyasını tarayıcıda aç (derleme adımı yok).
+- Duman testi: `node game/tools/test/smoke.js`
+- Denge simülasyonu: `node game/tools/balance/sim.js`
+- Görselleri yeniden üret: `python3 game/tools/art/gen_assets.py` (Pillow gerekir)

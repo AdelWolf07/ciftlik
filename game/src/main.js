@@ -10,11 +10,19 @@ function formatDuration(sec) {
   return h ? `${h} sa ${m} dk` : m ? `${m} dk` : `${Math.floor(sec)} sn`;
 }
 
-const away = simulateOffline(state, Date.now());
-if (away) {
-  const items = Object.keys(away.gained).map((id) => `${away.gained[id]} ${itemInfo(id).name}`).join(", ");
-  notice = { text: `${formatDuration(away.seconds)} yoktun.` + (items ? ` Toplanan: ${items}` : ""), until: Date.now() + 10000 };
+function notify(text, ms = 3000) {
+  notice = { text, until: Date.now() + ms };
 }
+
+// Çevrimdışı/arka planda geçen süreyi oynat ve özetini göster
+function catchUp() {
+  const away = simulateOffline(state, Date.now());
+  if (!away) return;
+  const items = Object.keys(away.gained).map((id) => `${away.gained[id]} ${itemInfo(id).name}`).join(", ");
+  notify(`${formatDuration(away.seconds)} yoktun.` + (items ? ` Toplanan: ${items}` : ""), 10000);
+}
+catchUp();
+let resetArmedUntil = 0; // R'ye ikinci basış bu zamana kadar sıfırlar
 
 // Görseller (assets/manifest.json'daki düzene göre). Yüklenemezse geçici renkli kareler çizilir.
 const ART = 16;
@@ -155,7 +163,7 @@ function draw() {
     ctx.fillStyle = "rgba(0,0,0,0.5)";
     ctx.fillRect(0, 226, canvas.width, 14);
     ctx.fillStyle = "#fff";
-    ctx.fillText("S sat  F çiftçi  G tarla  M pencere", 8, canvas.height - 6);
+    ctx.fillText("S sat  F çiftçi  G tarla  M pencere  R sıfırla", 8, canvas.height - 6);
   }
   if (overlay.open) drawOverlay();
 }
@@ -175,7 +183,10 @@ canvas.addEventListener("click", (e) => {
   if (overlay.open) { overlayClick(x, y); return; }
   for (let i = 0; i < state.plots.length; i++) {
     if (hit(plotRect(i), x, y)) {
-      if (!harvestPlot(state, i)) plantPlot(state, i);
+      if (!harvestPlot(state, i) && !plantPlot(state, i)) {
+        const why = plantBlockReason(state, i);
+        if (why) notify(why);
+      }
       return;
     }
   }
@@ -190,13 +201,20 @@ window.addEventListener("keydown", (e) => {
   if (k === "m") overlay.open = !overlay.open;
   else if (k === "escape") overlay.open = false;
   else if (overlay.open) return;
-  else if (k === "r") state = resetGame();
+  else if (k === "r") {
+    if (Date.now() < resetArmedUntil) { state = resetGame(); resetArmedUntil = 0; notify("Oyun sıfırlandı"); }
+    else { resetArmedUntil = Date.now() + 3000; notify("Sıfırlamak için R'ye tekrar bas"); }
+  }
   else if (k === "s") sellAll(state);
   else if (k === "f") buyFarmer(state);
   else if (k === "g") buyPlot(state);
   else if (CROP_ORDER[+k - 1]) state.selectedCrop = CROP_ORDER[+k - 1];
 });
 window.addEventListener("beforeunload", () => saveGame(state));
-document.addEventListener("visibilitychange", () => { if (document.hidden) saveGame(state); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { saveGame(state); return; }
+  last = performance.now(); // arka planda geçen süre catchUp ile oynatılır, dt sıçramasın
+  catchUp();
+});
 
 requestAnimationFrame(frame);
