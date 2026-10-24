@@ -62,56 +62,83 @@ function drawBackground(seasonCol, season) {
   return true;
 }
 
-// Yardımcılar dünyada görünür: sayısı kadar küçük figür (en çok 4); konum zamandan hesaplanır, durum saklanmaz.
-// Önce her türden bir tane, kalan yer fazladan çiftçilere gider.
+// T56: hareketli karakterler. chars.png: satır = rol, sütun = CHAR_COLS; sağa bakar (sola bakarken yatay çevrilir).
+const CHAR_ROWS = ["farmer", "planter", "seller", "fisher", "coord"];
+const CHAR_COLS = ["down0", "down1", "down2", "down3", "up0", "up1", "up2", "up3", "side0", "side1", "side2", "side3", "dig0", "dig1", "pull0", "pull1", "give0", "give1", "fish0", "fish1"];
+const STRIDE_PX = 4.5; // yürüme karesi: bu kadar yolda bir kare ilerler (hızla orantılı: ayaklar kaymaz)
+const motion = {}; // key -> { x, y, dist, dir, face, moving }: önceki konumdan hız, yön ve katedilen yol
+function trackMotion(key, x, y) {
+  const m = motion[key] || (motion[key] = { x, y, dist: 0, dir: "down", face: 1, moving: false }), dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy);
+  m.moving = d > 0.04;
+  if (m.moving) { m.dist += d; if (Math.abs(dy) > Math.abs(dx) * 1.2) m.dir = dy > 0 ? "down" : "up"; else { m.dir = "side"; m.face = dx >= 0 ? 1 : -1; } }
+  m.x = x; m.y = y;
+  return m;
+}
+// Tek karakteri çizer: row rol, frame CHAR_COLS adı, face yön (±1), (x, y) sol üst
+function drawChar(row, frame, face, x, y) {
+  const col = CHAR_COLS.indexOf(frame);
+  if (col < 0 || row < 0) return;
+  ctx.save();
+  if (face < 0) { ctx.translate(x + ART, 0); ctx.scale(-1, 1); ctx.drawImage(images.chars, col * ART, row * ART, ART, ART, 0, y, ART, ART); }
+  else ctx.drawImage(images.chars, col * ART, row * ART, ART, ART, x, y, ART, ART);
+  ctx.restore();
+}
+const walkFrame = (m) => `${m.dir}${Math.floor(m.dist / STRIDE_PX) % 4}`;
+const idleFrame = (m) => `${m.dir}1`;
+const actFrame = (kind, now, k = 0) => `${kind}${Math.floor(now * 3 + k) % 2}`;
+
+// Yardımcılar dünyada görünür: sayısı kadar küçük figür (en çok 5); konum zamandan hesaplanır, durum saklanmaz.
+// Önce her türden bir tane, kalan yer fazladan çiftçilere gider. Hareket ederken yürür, durunca işine göre çalışır (ekici kazar, çiftçi çeker, satıcı uzatır, balıkçı olta atar).
+const HELPER_POSE = { farmer: "pull", planter: "dig", seller: "give", fisher: "fish", coord: null };
 function drawHelpers() {
-  if (!ready(images.ui)) return;
+  if (!ready(images.chars)) return;
   const kinds = [];
   if (state.farmers > 0) kinds.push("farmer");
   for (const id of ["planter", "seller", "fisher", "coord"]) if (state.helpers[id] > 0) kinds.push(id);
   for (let n = 1; n < state.farmers; n++) kinds.push("farmer");
   const now = Date.now() / 1000, seen = {};
   kinds.slice(0, 5).forEach((id, k) => {
-    const idx = seen[id] = (seen[id] || 0) + 1, np = state.plots.length;
-    let x, y, dir = 1;
+    seen[id] = (seen[id] || 0) + 1;
+    const np = state.plots.length;
+    let x, y;
     if (id === "farmer" || id === "planter") {
       // plotlar arasında gezer: 3 sn'de bir sıradaki tarlaya 1 sn'de yürür, sonra durup çalışır
       const step = Math.floor(now / 3 + k * 2.3), f = Math.min(1, (now / 3 + k * 2.3 - step) * 3);
       const a = plotRect(state, (step * 5 + k * 3) % np), b = plotRect(state, (step * 5 + 5 + k * 3) % np);
       x = a.x + a.w / 2 + (b.x - a.x) * f - 8; y = a.y + a.h * 0.55 + (b.y - a.y) * f - 8;
-      dir = b.x >= a.x ? 1 : -1;
     } else if (id === "seller") {
       const s = (Math.sin(now * 0.5) + 1) / 2;
-      x = DEPO.x - 8 + s * 30; y = DEPO.y + DEPO.h + 12; dir = Math.cos(now * 0.5) >= 0 ? 1 : -1;
+      x = DEPO.x - 8 + s * 30; y = DEPO.y + DEPO.h + 12;
     } else if (id === "coord") { // depo ile kümes arasındaki patikada gezer, uçlarda durup kâğıdına bakar
       const s = (Math.sin(now * 0.4) + 1) / 2;
-      x = 114; y = PLOT.y + 4 + s * 60; dir = Math.cos(now * 0.4) >= 0 ? 1 : -1;
-    } else { x = POND.x + POND.w + 2; y = POND.y + 6; dir = -1; }
-    const bob = Math.floor(now * 4 + k) % 2;
+      x = 114; y = PLOT.y + 4 + s * 60;
+    } else { x = POND.x + POND.w + 2; y = POND.y + 6; }
+    const m = trackMotion(id + seen[id] + k, x, y), row = CHAR_ROWS.indexOf(id), work = HELPER_POSE[id];
+    // seller ve coord kenarlarda yavaşlar: çok yavaşken "durdu" sayılıp işine geçer
+    const frame = m.moving ? walkFrame(m) : work ? actFrame(work, now, k) : idleFrame(m);
     ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(Math.round(x) + 3, Math.round(y) + 14, 10, 2);
-    ctx.save();
-    const sx = Math.round(x), sy = Math.round(y) - bob;
-    if (dir < 0) { ctx.translate(sx + ART, 0); ctx.scale(-1, 1); ctx.drawImage(images.ui, UI_ICONS.indexOf(id) * ART, 0, ART, ART, 0, sy, ART, ART); }
-    else ctx.drawImage(images.ui, UI_ICONS.indexOf(id) * ART, 0, ART, ART, sx, sy, ART, ART);
-    ctx.restore();
+    drawChar(row, frame, m.face, Math.round(x), Math.round(y));
   });
 }
 
-// Patikada gezinen hayvanlar (en çok 4); konum zamanla hesaplanır, durum saklanmaz. Tavuklar kümesin, inekler ahırın altında
+// Patikada gezinen hayvanlar (en çok 4); konum zamanla hesaplanır, durum saklanmaz. Tavuklar kümesin, inekler ahırın altında.
+// animals.png: satır tavuk/inek; sütun 0 duruş, 1 adım, 2-3 yemleme/otlama. Arada durup yem yer (tavuk gagalar, inek otlar).
 function drawRoamers(sprite, n, x0, x1, y0, y1, speed) {
-  const now = Date.now() / 1000;
+  if (!ready(images.animals)) return;
+  const now = Date.now() / 1000, row = sprite === "hen" ? 0 : 1;
   for (let k = 0; k < n; k++) {
     const ph = k * 1.9, x = x0 + ((Math.sin(now * speed + ph) + 1) / 2) * (x1 - x0), y = y0 + ((Math.sin(now * speed * 0.66 + ph * 2) + 1) / 2) * (y1 - y0);
-    const dir = Math.cos(now * speed + ph) >= 0 ? 1 : -1, hop = Math.floor(now * 4 + k) % 2 ? 1 : 0;
+    const m = trackMotion(sprite + k, x, y), grazing = ((now * 0.18 + k * 0.37) % 1) < (row ? 0.4 : 0.25);
+    const col = grazing ? 2 + Math.floor(now * (row ? 1.4 : 5) + k) % 2 : m.moving ? Math.floor(m.dist / 3) % 2 : 0, face = m.face;
     ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(Math.round(x) + 4, Math.round(y) + 14, 8, 2);
     ctx.save();
-    if (dir < 0) { ctx.translate(Math.round(x) + ART, 0); ctx.scale(-1, 1); worldSprite(ctx, sprite, 0, Math.round(y) - hop); }
-    else worldSprite(ctx, sprite, Math.round(x), Math.round(y) - hop);
+    if (face < 0) { ctx.translate(Math.round(x) + ART, 0); ctx.scale(-1, 1); ctx.drawImage(images.animals, col * ART, row * ART, ART, ART, 0, Math.round(y), ART, ART); }
+    else ctx.drawImage(images.animals, col * ART, row * ART, ART, ART, Math.round(x), Math.round(y), ART, ART);
     ctx.restore();
   }
 }
-function drawHens() { if (ready(images.world)) drawRoamers("hen", Math.min(state.hens, 4), 134, 186, 102, 108, 0.35); }
-function drawCows() { if (ready(images.world) && state.barn) drawRoamers("cow", Math.min(state.cows, 4), 196, 232, 102, 108, 0.22); }
+function drawHens() { if (ready(images.animals)) drawRoamers("hen", Math.min(state.hens, 4), 134, 186, 102, 108, 0.35); }
+function drawCows() { if (ready(images.animals) && state.barn) drawRoamers("cow", Math.min(state.cows, 4), 196, 232, 102, 108, 0.22); }
 
 // Bina altı etiketi (tek satır, bina genişliğinde): yığılmaz, en çok bina genişliği + 4 px
 function buildingLabel(b, text, fill) {
@@ -265,14 +292,14 @@ function drawRipeGlow(r) {
 }
 
 function drawPlayer() {
-  const p = state.player, f = playerMoving && Math.floor(walkClock * 8) % 2 === 1 ? 1 : 0;
-  const x = Math.round(p.x - PLAYER_SIZE / 2), y = Math.round(p.y - PLAYER_SIZE / 2 - (playerMoving && f ? 1 : 0));
+  const p = state.player, m = trackMotion("player", p.x, p.y), now = performance.now(), act = playerAct && !m.moving && now - playerAct.t < 360 ? playerAct : null;
+  if (m.moving) playerAct = null;
+  const face = m.moving && m.dir === "side" ? m.face : p.facing < 0 ? -1 : 1;
+  const x = Math.round(p.x - PLAYER_SIZE / 2), y = Math.round(p.y - PLAYER_SIZE / 2);
   ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath(); ctx.ellipse(p.x, y + PLAYER_SIZE - 1, 6, 2, 0, 0, Math.PI * 2); ctx.fill(); // ayak gölgesi
-  if (ready(images.player)) {
-    ctx.save();
-    if (p.facing < 0) { ctx.translate(x + PLAYER_SIZE, y); ctx.scale(-1, 1); ctx.drawImage(images.player, f * ART, 0, ART, ART, 0, 0, PLAYER_SIZE, PLAYER_SIZE); }
-    else ctx.drawImage(images.player, f * ART, 0, ART, ART, x, y, PLAYER_SIZE, PLAYER_SIZE);
-    ctx.restore();
+  if (ready(images.chars)) {
+    const frame = act ? `${act.kind}${Math.floor((now - act.t) / 180) % 2}` : m.moving ? walkFrame(m) : idleFrame(m);
+    drawChar(0, frame, act ? (p.facing < 0 ? -1 : 1) : face, x, y);
   } else { ctx.fillStyle = "#3f6fb5"; ctx.fillRect(x + 8, y + 4, 16, 24); }
   // çanta: sırtta küçük simge (doluyken kırmızı nokta); sayı panelde
   if (carryCount(state) > 0 && ready(images.ui)) {

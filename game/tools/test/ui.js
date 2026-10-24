@@ -14,6 +14,13 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
 (async () => {
   const browser = await chromium.launch();
   const errors = [];
+  { // T56: tüm görseller paletten (palet dışı renk yok)
+    const { execFileSync } = require("child_process");
+    const code = "import json,sys,glob\nfrom PIL import Image\npal={tuple(int(v[i:i+2],16) for i in (1,3,5)) for v in json.load(open(sys.argv[1])).values()}\nbad=[]\nfor f in sorted(glob.glob(sys.argv[2]+'/*.png')):\n    im=Image.open(f).convert('RGBA')\n    n=sum(1 for p in im.getdata() if p[3]>0 and p[:3] not in pal)\n    if n: bad.append(f.split('/')[-1]+':'+str(n))\nprint(','.join(bad))";
+    let bad = "?";
+    try { bad = execFileSync("python3", ["-I", "-c", code, path.join(__dirname, "..", "..", "assets", "palette.json"), path.join(__dirname, "..", "..", "assets")]).toString().trim(); } catch (e) { bad = "python/PIL yok: " + e.message.split("\n")[0]; }
+    ok(bad === "", `görseller yalnızca palet renklerini kullanır${bad ? " (" + bad + ")" : ""}`);
+  }
   for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }], ["mobil-dar", { width: 360, height: 740 }]]) {
     const page = await browser.newPage({ viewport: vp });
     page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
@@ -278,6 +285,33 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
       });
       if (!sw.skip) ok(sw.scroll >= 1, `${name}: hotbar'da sola sürükleme ürün penceresini kaydırır (hbScroll ${sw.scroll})`);
       await page.evaluate(() => { hbScroll = 0; selectCrop(SELECTABLE_CROPS[0]); });
+    }
+
+    // T56: hareketli karakterler: görsel boyutları, paletten renk, hız-kare uyumu (kayma yok), eylem karesi, en kalabalık sahnede kare süresi
+    {
+      const r = await page.evaluate(async () => {
+        const out = {};
+        out.dims = [images.chars.naturalWidth === CHAR_COLS.length * ART && images.chars.naturalHeight === CHAR_ROWS.length * ART, images.animals.naturalWidth === 4 * ART && images.animals.naturalHeight === 2 * ART];
+        // hız-kare: her STRIDE_PX yolda tam bir kare ilerler; durunca yürüme dizisi ilerlemez
+        delete motion.test; trackMotion("test", 0, 0); const seq = [];
+        for (let k = 0; k < 9; k++) { const m = trackMotion("test", (k + 1) * STRIDE_PX, 0); seq.push(walkFrame(m)); }
+        out.seq = seq; const still = trackMotion("test", 9 * STRIDE_PX, 0); out.still = !still.moving;
+        const v = trackMotion("test", 9 * STRIDE_PX, STRIDE_PX * 3); out.vdir = v.dir; // dikey hareket: ön/arka kareler
+        // eylem: playerDo karesi 180 ms'de bir döner, yürüyünce kesilir
+        playerDo("pull"); out.act = playerAct && playerAct.kind === "pull";
+        // kalabalık: 5 yardımcı + oyuncu + 4 tavuk + 3 inek
+        welcomeOpen = false; state.guide = 99; state.farmers = 6; state.helpers = { seller: 1, planter: 1, fisher: 1, coord: 1 }; state.hens = 4; state.barn = true; state.cows = 4; state.plots = new Array(16).fill(null).map(() => ({ crop: "carrot", growth: 0.9 }));
+        for (let i = 0; i < 20; i++) draw();
+        const t0 = performance.now(); for (let i = 0; i < 60; i++) draw(); out.ms = (performance.now() - t0) / 60;
+        return out;
+      });
+      ok(r.dims[0] && r.dims[1], `${name}: chars.png ve animals.png boyutları kare düzeniyle uyumlu`);
+      ok(r.seq.join() === "side1,side2,side3,side0,side1,side2,side3,side0,side1", `${name}: yürüme karesi katedilen yolla ilerler (${r.seq.slice(0, 5).join(",")}…)`);
+      ok(r.still && r.vdir === "down", `${name}: durunca yürüme ilerlemez, dikey hareket ön kareyi seçer`);
+      ok(r.act, `${name}: eylem animasyonu başlar`);
+      const lim = name === "masaustu" ? 25 : 20;
+      ok(r.ms < lim, `${name}: 15 karakterle kare süresi ${r.ms.toFixed(1)} ms (<= ${lim})`);
+      await page.evaluate(() => { state.plots = new Array(9).fill(null); state.farmers = 0; state.helpers = { seller: 0, planter: 0, fisher: 0, coord: 0 }; state.hens = 0; state.barn = false; state.cows = 0; playerAct = null; });
     }
 
     // başarım penceresi

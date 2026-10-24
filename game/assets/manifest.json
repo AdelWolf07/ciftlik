@@ -121,6 +121,57 @@
     "frames": 2,
     "description": "Karakter, sağa bakar: kare 0 duruş, kare 1 adım (sola bakarken oyun çevirir)"
   },
+  "chars": {
+    "file": "chars.png",
+    "frameSize": 16,
+    "frames": 20,
+    "rows": [
+      "farmer",
+      "planter",
+      "seller",
+      "fisher",
+      "coord"
+    ],
+    "columns": [
+      "down0",
+      "down1",
+      "down2",
+      "down3",
+      "up0",
+      "up1",
+      "up2",
+      "up3",
+      "side0",
+      "side1",
+      "side2",
+      "side3",
+      "dig0",
+      "dig1",
+      "pull0",
+      "pull1",
+      "give0",
+      "give1",
+      "fish0",
+      "fish1"
+    ],
+    "description": "T56: satır = rol (rows), sütun = kare (columns): down/up/side 0-3 yürüme (0,2 adım, 1,3 geçiş), dig kazma, pull çekme, give uzatma, fish olta; sağa bakar"
+  },
+  "animals": {
+    "file": "animals.png",
+    "frameSize": 16,
+    "frames": 4,
+    "rows": [
+      "hen",
+      "cow"
+    ],
+    "columns": [
+      "stand",
+      "walk",
+      "act0",
+      "act1"
+    ],
+    "description": "T56: satır = hayvan (tavuk, inek); sütun: duruş, adım, 2 kare yemleme/otlama (inekte kuyruk savrulur); sağa bakar"
+  },
   "world": {
     "file": "world.png",
     "frameSize": 16,
