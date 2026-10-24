@@ -1,5 +1,5 @@
 // Birleştirme / Koleksiyon / Depo penceresi. main.js'teki ctx, state, images, hit, ART'ı kullanır.
-const OV = { x: 24, y: 28, w: 336, h: 216 };
+const OV = { x: 24, y: 20, w: 336, h: 236 };
 const OV_TABS = ["Birleştir", "Koleksiyon", "Depo", "Yetenek", "Yardımcı"];
 const OV_TAB = { pitch: 62, w: 60 };
 const ovTabRect = (t) => ({ x: OV.x + 4 + t * OV_TAB.pitch, y: OV.y + 6, w: OV_TAB.w, h: 16 });
@@ -50,8 +50,9 @@ function drawOverlay() {
     const r = ovTabRect(t);
     ctx.fillStyle = overlay.tab === t ? "#2e7d32" : "#5a4630";
     ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = "#fff"; ctx.font = "9px monospace";
     ctx.fillText(name, r.x + 3, r.y + 12, r.w - 4);
+    drawBadge(r, badgeForTab(t));
   });
   ctx.font = "10px monospace";
   ctx.fillStyle = "#a33";
@@ -181,7 +182,7 @@ function applyOverlayLayout(tall, canvasH) {
     OV_TAB.pitch = 49; OV_TAB.w = 47; OV_WIDE.cell = 54; OV_WIDE.btn = 56;
     SK_RX.splice(0, 3, 38, 76, 114); SK_RY.splice(0, 3, 26, 52, 78); SK_CY = 112;
   } else {
-    Object.assign(OV, { x: 24, y: 28, w: 336, h: 216 });
+    Object.assign(OV, { x: 24, y: 20, w: 336, h: 236 });
     OV_TAB.pitch = 62; OV_TAB.w = 60; OV_WIDE.cell = 62; OV_WIDE.btn = 76;
     SK_RX.splice(0, 3, 42, 84, 126); SK_RY.splice(0, 3, 20, 40, 60); SK_CY = 100;
   }
@@ -217,6 +218,14 @@ function skillRequirementText(sk) {
   return parts.length ? parts.join(" + ") : "Şart yok";
 }
 
+// Açılmış yeteneklerin toplam etkisi: "Büyüme +%25 · Satış +%10 ..."
+const SKILL_SUMMARY = [["growth", "Büyüme"], ["harvest", "Yardımcı"], ["sell", "Satış"], ["speed", "Hız"], ["mergeDouble", "Çift ürün"], ["mergeCost", "Malzeme -"], ["plotCost", "Parsel -"], ["spring", "Bahar"], ["summer", "Yaz"], ["autumn", "Güz"], ["winter", "Kış"]];
+function skillSummary() {
+  const parts = SKILL_SUMMARY.map(([k, label]) => [label, skillSum(state, k)]).filter(([, v]) => v > 0).map(([label, v]) => `${label} ${label.endsWith("-") ? "" : "+"}%${Math.round(v * 100)}`);
+  const carry = skillSum(state, "carry");
+  if (carry > 0) parts.push(`Çanta +${carry}`);
+  return parts.length ? parts.join(" · ") : "Henüz bonus yok: gen aç";
+}
 function drawSkillTab() {
   ctx.fillStyle = "#fff";
   ctx.fillText(`Puan: ${state.skillPoints}`, OV.x + 8, OV.y + 40);
@@ -252,6 +261,9 @@ function drawSkillTab() {
     drawSkillIcon(sk, r.x + 1, r.y + 1, 16);
     ctx.globalAlpha = 1;
   }
+  // toplam bonus özeti (açılmış genlerden), çubuğun hemen üstünde
+  ctx.font = "9px monospace"; ctx.fillStyle = "#cdbb9a";
+  ctx.fillText(skillSummary(), OV.x + 8, SK_BAR.y - 4, OV.w - 16);
   // gen adı ipucu: üstüne gelinen (yoksa seçili) düğümün yanında küçük etiket
   const tipSk = SKILLS.find((sk) => hit(skillRect(sk), mouse.x, mouse.y)) || skillById(overlay.skillSel);
   if (tipSk.branch >= 0) {

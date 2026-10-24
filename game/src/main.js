@@ -483,6 +483,7 @@ function draw() {
   ctx.fillText(`Çanta: ${carryCount(state)}/${carryCap(state)}`, D.x + 16, D.y + 28);
   ctx.font = "10px monospace";
   ctx.font = UI.menuFont;
+  MENU_BTNS.forEach((mb) => { /* rozetler düğmelerden sonra çizilir */ });
   MENU_BTNS.forEach((mb) => {
     ctx.fillStyle = "#6a3fa0";
     ctx.fillRect(mb.x, mb.y, mb.w, mb.h);
@@ -502,6 +503,8 @@ function draw() {
   ctx.fillRect(ACH_BTN.x, ACH_BTN.y, ACH_BTN.w, ACH_BTN.h);
   drawIconSized("trophy", ACH_BTN.x + 3, ACH_BTN.y + (ACH_BTN.h - 12) / 2, 12);
   ctx.fillStyle = "#fff"; ctx.fillText("B", ACH_BTN.x + 21, ACH_BTN.y + ACH_BTN.h / 2 + 3);
+  MENU_BTNS.forEach((mb) => drawBadge(mb, badgeForTab(mb.tab)));
+  drawBadge(ACH_BTN, achNewCount());
   const fc = farmerCost(state), ec = expansionCost(state);
   ctx.fillStyle = state.money >= fc ? "#2e7d32" : "#444";
   ctx.fillRect(FARMER_BTN.x, FARMER_BTN.y, FARMER_BTN.w, FARMER_BTN.h);
@@ -622,6 +625,25 @@ function drawSeasonFx(season) {
     ctx.fillStyle = p.c; ctx.fillRect(x, y, p.s, p.s);
   }
   ctx.globalAlpha = 1;
+}
+
+// Bildirim rozeti: sağ üst köşede koyu kenarlı kırmızı kutu + sayı
+function drawBadge(rect, n) {
+  if (!n) return;
+  const txt = n > 99 ? "99+" : String(n), w = Math.max(9, txt.length * 5 + 4), x = Math.round(rect.x + rect.w - w + 3), y = Math.round(rect.y - 4);
+  ctx.fillStyle = "#2b1d14"; ctx.fillRect(x - 1, y - 1, w + 2, 11);
+  ctx.fillStyle = "#e53935"; ctx.fillRect(x, y, w, 9);
+  ctx.fillStyle = "#ff8a80"; ctx.fillRect(x, y, w, 1);
+  ctx.font = "7px monospace"; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(txt, x + w / 2, y + 7); ctx.textAlign = "left";
+}
+const craftableCount = () => RECIPES.filter((rec) => canCraft(state, rec)).length;
+const badgeForTab = (tab) => (tab === 0 ? craftableCount() : tab === 3 ? state.skillPoints : 0);
+let achSeen = null; // son görülen başarım sayısı (oturumluk; açılışta mevcut kadarı "görülmüş" sayılır)
+const achDone = () => ACHIEVEMENTS.filter((a) => state.achievements[a.id]).length;
+function achNewCount() {
+  if (achSeen === null) achSeen = achDone();
+  if (achOpen) achSeen = achDone();
+  return Math.max(0, achDone() - achSeen);
 }
 
 function drawSelector() {
