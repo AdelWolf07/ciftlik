@@ -1,2 +1,3 @@
 # ciftlik
 oyun tasarımı
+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
