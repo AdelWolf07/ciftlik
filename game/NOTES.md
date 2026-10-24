@@ -276,3 +276,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Depo boşken ortalı kutu: çanta simgesi ve "olgun ürünü topla, çantan dolunca depoya git" ipucu.
 - Yardımcı sekmesinde kilitli kart yok (hepsi satın alınabilir); "Al" düğmesinde eksik tutar T71'de.
 - regres.js: bos-depo, bos-gorev (masaüstü, mobil, mobil-dar). ui.js T77 bloğu.
+
+## T71: pencere ve sekme cilası
+- `ovBtn(rect, etiket, tür, alt)` (overlay.js): tüm pencerelerde ortak düğme. Durumlar normal / üzerine gelme / basılı (1 px aşağı, düz) / devre dışı; türler ok, no (para yetmiyor), off, max, blue, plain. Birleştir, Sakla/Sat, yardımcı Al, çiftlik (sera, yükseltmeler), bahçe Dik ve Altın Tohum Al düğmeleri bunu kullanır. Tıklama alanı (`pickButton`) değişmedi.
+- Parası yetmeyen düğmede ikinci satırda `eksik 3.2K` yazar (Altın Tohum için tohum cinsinden). Sekmeler ve X düğmesi de hover/basılı renk alır; `ovDown` main.js'te fare/dokunma ile tutulur.
+- Açılış/kapanış: `drawOverlayAnimated` 120 ms solma ve 10 px kayma; "Hareketi azalt" açıksa anında. regres.js `ovAnimSnap()` ile animasyonu bitmiş yakalar.
+- Bilinen: `play.js` "ilk çiftçi alınamadı" hatası main'de de var (K60 sonrası denge), T71'den bağımsız.

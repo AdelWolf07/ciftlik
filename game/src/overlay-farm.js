@@ -29,10 +29,7 @@ function drawHelperTab() {
     ctx.fillStyle = "#cdbb9a";
     ctx.fillText(h.desc, r.x + 38, r.y + 26, b.x - r.x - 42);
     const afford = state.money >= cost;
-    ctx.fillStyle = afford ? "#2e7d32" : "#5a2a2a";
-    ctx.fillRect(b.x, b.y, b.w, b.h);
-    ctx.fillStyle = afford ? "#fff" : "#ff9a8a";
-    ctx.fillText(`Al ${formatNumber(cost)}`, b.x + 6, b.y + 16, b.w - 8);
+    ovBtn(b, `Al ${formatNumber(cost)}`, afford ? "ok" : "no", afford ? "" : `eksik ${formatNumber(cost - state.money)}`); // T71
   });
   HELPER_SET_KEYS.forEach((key, i) => { // davranış ayarları: dokununca sıradaki değer
     const b = ovHelperSetting(i);
@@ -68,10 +65,9 @@ function drawOrchardTab() {
     else { ctx.fillStyle = TREE_COLORS[info.id]; ctx.fillRect(r.x + 7, r.y + 6, 24, 24); }
     ctx.fillStyle = "#fff"; ctx.fillText(info.name, r.x + 40, r.y + 14, b.x - r.x - 46);
     ctx.fillStyle = "#cdbb9a"; ctx.fillText(treeStatus(i), r.x + 40, r.y + 28, b.x - r.x - 46);
-    if (t) { ctx.fillStyle = "#33261a"; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = "#8a7d68"; ctx.fillText("Dikili", b.x + 6, b.y + 16, b.w - 8); return; }
+    if (t) { ovBtn(b, "Dikili", "max"); return; }
     const afford = state.money >= info.cost;
-    ctx.fillStyle = afford ? "#2e7d32" : "#5a2a2a"; ctx.fillRect(b.x, b.y, b.w, b.h);
-    ctx.fillStyle = afford ? "#fff" : "#ff9a8a"; ctx.fillText(`Dik ${formatNumber(info.cost)}`, b.x + 6, b.y + 16, b.w - 8);
+    ovBtn(b, `Dik ${formatNumber(info.cost)}`, afford ? "ok" : "no", afford ? "" : `eksik ${formatNumber(info.cost - state.money)}`);
   });
 }
 
@@ -130,12 +126,7 @@ const ovPerkRow = (i) => ({ x: OV.x + 8, y: OV.y + 46 + (i - overlay.perkScroll)
 const perkVisible = (i) => i >= overlay.perkScroll && i < overlay.perkScroll + PERK_ROWS;
 const ovPerkBtn = (i) => { const r = ovPerkRow(i); return { x: r.x + r.w - OV_WIDE.btn + 14, y: r.y + 2, w: OV_WIDE.btn - 20, h: PERK_PITCH - 6 }; };
 
-function drawBuyBtn(b, label, afford, maxed) {
-  ctx.fillStyle = maxed ? "#444" : afford ? "#2e7d32" : "#5a2a2a";
-  ctx.fillRect(b.x, b.y, b.w, b.h);
-  ctx.fillStyle = maxed ? "#999" : afford ? "#fff" : "#ff9a8a";
-  ctx.fillText(label, b.x + 6, b.y + b.h / 2 + 3, b.w - 8);
-}
+function drawBuyBtn(b, label, afford, maxed, missing) { ovBtn(b, label, maxed ? "max" : afford ? "ok" : "no", !maxed && !afford && missing > 0 ? `eksik ${formatNumber(missing)}` : ""); } // T71: ortak düğme
 
 function drawFarmTab() {
   if (overlay.farmView === 1) { drawPerkView(); return; }
@@ -147,7 +138,7 @@ function drawFarmTab() {
   for (let k = 0; k < GREENHOUSE.costs.length; k++) { ctx.fillStyle = k < state.greenhouse ? "#4caf50" : "#2a1f14"; ctx.fillRect(g.x + 32 + k * 14, g.y + 18, 12, 5); }
   ctx.fillStyle = "#cdbb9a";
   ctx.fillText(state.greenhouse < GREENHOUSE.costs.length ? `Alınca: mevsim cezası en çok %${Math.round((1 - GREENHOUSE.floors[state.greenhouse]) * 100)}` : "En üst seviye", g.x + 78, g.y + 23, gb.x - g.x - 82);
-  drawBuyBtn(gb, gc === Infinity ? "Maks" : `Al ${formatNumber(gc)}`, state.money >= gc, gc === Infinity);
+  drawBuyBtn(gb, gc === Infinity ? "Maks" : `Al ${formatNumber(gc)}`, state.money >= gc, gc === Infinity, gc - state.money);
 
   UPGRADE_ORDER.forEach((id, i) => {
     const r = ovUpgradeRow(i), b = ovUpgradeBtn(i), u = UPGRADES[id], cost = upgradeCost(state, id), lv = state.upgrades[id];
@@ -159,7 +150,7 @@ function drawFarmTab() {
     ctx.fillText(`${UPGRADE_EFFECT[id]} +%${Math.round(lv * u.per * 100)}  (sonraki +%${Math.round(u.per * 100)})`, r.x + 26, r.y + 22, b.x - r.x - 30);
     ctx.fillStyle = "#2a1f14"; ctx.fillRect(b.x, b.y + b.h + 1, b.w, 2);
     ctx.fillStyle = "#e6c36a"; ctx.fillRect(b.x, b.y + b.h + 1, b.w * Math.min(1, state.money / cost), 2);
-    drawBuyBtn(b, `Al ${formatNumber(cost)}`, state.money >= cost, false);
+    drawBuyBtn(b, `Al ${formatNumber(cost)}`, state.money >= cost, false, cost - state.money);
   });
 
   const p = ovRebirthPanel(), rb = ovRebirthBtn(), can = canRebirth(state), gain = rebirthGain(state), seeds = state.prestige.seeds;
@@ -200,9 +191,7 @@ function drawPerkView() {
     ctx.fillStyle = "#fff"; ctx.fillText(p.name, r.x + 5, r.y + 10, b.x - r.x - 40);
     for (let k = 0; k < p.costs.length; k++) { ctx.fillStyle = k < l ? "#e6c36a" : "#2a1f14"; ctx.fillRect(b.x - 6 - (p.costs.length - k) * 6, r.y + 4, 5, 5); }
     ctx.fillStyle = "#cdbb9a"; ctx.fillText(p.desc(p.values[Math.min(l, p.values.length - 1)]), r.x + 5, r.y + 20, b.x - r.x - 10);
-    ctx.fillStyle = cost === Infinity ? "#33261a" : can ? "#2e7d32" : "#5a2a2a"; ctx.fillRect(b.x, b.y, b.w, b.h);
-    ctx.fillStyle = cost === Infinity ? "#8a7d68" : can ? "#fff" : "#ff9a8a"; ctx.textAlign = "center";
-    ctx.fillText(cost === Infinity ? "Maks" : `Al ${cost}`, b.x + b.w / 2, b.y + 12, b.w - 4); ctx.textAlign = "left";
+    ovBtn(b, cost === Infinity ? "Maks" : `Al ${cost}`, cost === Infinity ? "max" : can ? "ok" : "no", cost === Infinity || can ? "" : `eksik ${cost - av}`);
   });
   drawScrollbar(PERK_ORDER.length, PERK_ROWS, overlay.perkScroll, OV.y + 46, PERK_ROWS * PERK_PITCH - 2);
 }

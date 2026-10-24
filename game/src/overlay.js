@@ -66,15 +66,49 @@ function drawSilhouette(id, x, y, size) {
 }
 const recipeHint = (id) => { const rec = RECIPES.find((r) => r.output === id); return rec ? Object.keys(rec.inputs).map((m) => itemInfo(m).name).join(" + ") : ""; };
 
+// T71: ortak pencere düğmesi. Durumlar: normal / üzerine gelme / basılı / devre dışı. kind: ok (yeşil), no (para yetmiyor, kırmızı, devre dışı), off (pasif gri), max (tamam), blue (sakla açık), plain (nötr).
+// sub: küçük ikinci satır (ör. "eksik 3.2K"). Tıklama alanı değişmez (pickButton); yalnız çizim.
+const OV_BTN_COL = { ok: ["#2e7d32", "#3f9a44", "#1f5c24", "#fff"], no: ["#5a2a2a", "#5a2a2a", "#5a2a2a", "#ff9a8a"], off: ["#444", "#444", "#444", "#999"], max: ["#33261a", "#33261a", "#33261a", "#8a7d68"], blue: ["#1f5f99", "#2b73b3", "#164a78", "#fff"], plain: ["#6b5a40", "#7d6a4b", "#574830", "#fff"] };
+let ovDown = false; // fare ya da parmak tuvalde basılı (main.js)
+const ovHover = (b) => mouse.x >= b.x && mouse.x < b.x + b.w && mouse.y >= b.y && mouse.y < b.y + b.h;
+function ovBtn(b, label, kind, sub) {
+  const c = OV_BTN_COL[kind] || OV_BTN_COL.ok, live = kind === "ok" || kind === "blue" || kind === "plain", hov = live && ovHover(b), prs = hov && ovDown;
+  ctx.fillStyle = prs ? c[2] : hov ? c[1] : c[0]; ctx.fillRect(b.x, b.y, b.w, b.h);
+  if (live && !prs) { ctx.fillStyle = "rgba(255,255,255,0.16)"; ctx.fillRect(b.x, b.y, b.w, 1); ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.fillRect(b.x, b.y + b.h - 1, b.w, 1); } // kabartma: basılıyken düz
+  const off = prs ? 1 : 0, f = ctx.font, ta = ctx.textAlign;
+  ctx.fillStyle = c[3]; ctx.textAlign = "center";
+  if (sub) { ctx.fillText(label, b.x + b.w / 2, b.y + 10 + off, b.w - 6); ctx.font = "7px monospace"; ctx.fillText(sub, b.x + b.w / 2, b.y + b.h - 4 + off, b.w - 6); }
+  else ctx.fillText(label, b.x + b.w / 2, b.y + b.h / 2 + 3 + off, b.w - 6);
+  ctx.font = f; ctx.textAlign = ta;
+}
+// T71: pencere açılış/kapanış: 120 ms solma ve 10 px kayma (hareketi azalt: anında)
+const OV_ANIM_MS = 120;
+const ovAnim = { t: 0, p: 0 };
+function ovAnimStep() {
+  const now = performance.now(), dt = ovAnim.t ? Math.min(100, Math.max(0, now - ovAnim.t)) : 0, target = overlay.open ? 1 : 0;
+  ovAnim.t = now;
+  if (reducedMotion()) ovAnim.p = target; else ovAnim.p = clamp(ovAnim.p + Math.sign(target - ovAnim.p) * dt / OV_ANIM_MS, 0, 1);
+  return ovAnim.p;
+}
+const ovAnimSnap = () => { ovAnim.p = overlay.open ? 1 : 0; ovAnim.t = 0; };
+function drawOverlayAnimated() {
+  const p = ovAnimStep();
+  if (!overlay.open && p <= 0) return;
+  const e = 1 - (1 - p) * (1 - p); // yavaşlayarak
+  ctx.save(); ctx.globalAlpha = Math.max(0.02, e); ctx.translate(0, Math.round((1 - e) * 10));
+  drawOverlay();
+  ctx.restore();
+}
+
 function drawOverlay() {
   ctx.fillStyle = "rgba(0,0,0,0.55)";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillRect(0, -12, canvas.width, canvas.height + 24); // T71: kayarken üst/alt boşluk kalmasın
   ctx.fillStyle = "#3b2a1a";
   ctx.fillRect(OV.x, OV.y - (OV_TAB.tall ? OV_TAB.strip : 0), OV.w, OV.h + (OV_TAB.tall ? OV_TAB.strip : 0));
   ctx.font = "9px monospace";
   OV_TABS.forEach((name, t) => {
     const r = ovTabRect(t);
-    ctx.fillStyle = overlay.tab === t ? "#2e7d32" : "#5a4630";
+    ctx.fillStyle = overlay.tab === t ? "#2e7d32" : ovHover(r) ? (ovDown ? "#3f3222" : "#6b5a40") : "#5a4630"; // T71: sekme üzerine gelme / basılı
     ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.fillStyle = "#fff"; ctx.font = `${OV_TAB.font}px monospace`;
     const label = ctx.measureText(name).width > r.w - 4 && OV_TAB_SHORT[t] ? OV_TAB_SHORT[t] : name; // sığmıyorsa kısa ad
@@ -84,7 +118,7 @@ function drawOverlay() {
     drawBadge(r, badgeForTab(t));
   });
   ctx.font = OV_TAB.tall ? "14px monospace" : "10px monospace";
-  ctx.fillStyle = "#a33";
+  ctx.fillStyle = ovHover(OV_CLOSE) ? (ovDown ? "#6e1f1f" : "#c44") : "#a33";
   ctx.fillRect(OV_CLOSE.x, OV_CLOSE.y, OV_CLOSE.w, OV_CLOSE.h);
   ctx.fillStyle = "#fff";
   if (OV_TAB.tall) { ctx.textAlign = "center"; ctx.fillText("X", OV_CLOSE.x + OV_CLOSE.w / 2, OV_CLOSE.y + OV_CLOSE.h / 2 + 5); ctx.textAlign = "left"; } else ctx.fillText("X", OV_CLOSE.x + 5, OV_CLOSE.y + 12);
@@ -128,8 +162,7 @@ function drawMergeTab() {
       ctx.fillStyle = good ? "#d8ffc8" : "#ffb4a8"; ctx.fillText(text, x + 15, r.y + 31);
       x += w + 3;
     }
-    ctx.fillStyle = ok ? "#2e7d32" : "#555"; ctx.fillRect(b.x, b.y, b.w, b.h);
-    ctx.fillStyle = ok ? "#fff" : "#aaa"; ctx.textAlign = "center"; ctx.fillText("Birleştir", b.x + b.w / 2, b.y + 16, b.w - 4); ctx.textAlign = "left";
+    ovBtn(b, "Birleştir", ok ? "ok" : "off");
   });
   drawScrollbar(list.length, MERGE_ROWS, overlay.mergeScroll, OV.y + 44, MERGE_ROWS * MERGE_PITCH - 3);
 }
@@ -201,17 +234,8 @@ function drawDepoTab() {
     const mm = marketMult(state, id), trend = mm >= 1.05 ? 1 : mm <= 0.95 ? -1 : 0;
     ctx.fillStyle = feed ? "#e6c36a" : trend > 0 ? "#8bc34a" : trend < 0 ? "#ff8a65" : "#cdbb9a";
     ctx.fillText(feed ? `${id === BARN.feed ? "inek" : "tavuk"} yemi: ${feedReserved(state, id)} ayrıldı` : `${formatNumber(unit)} altın/adet${trend > 0 ? " ▲" : trend < 0 ? " ▼" : ""}`, r.x + 18, r.y + 18 + (DEPO_PITCH - 22) / 2, hb.x - r.x - 22);
-    ctx.fillStyle = held ? "#1f5f99" : "#6b5a40";
-    ctx.fillRect(hb.x, hb.y, hb.w, hb.h);
-    ctx.fillStyle = "#fff";
-    ctx.textAlign = "center";
-    ctx.fillText(held ? "SAKLI" : "Sakla", hb.x + hb.w / 2, hb.y + hb.h / 2 + 3);
-    const can = sellableCountSingle(id) > 0;
-    ctx.fillStyle = can ? "#2e7d32" : "#444";
-    ctx.fillRect(sb.x, sb.y, sb.w, sb.h);
-    ctx.fillStyle = can ? "#fff" : "#888";
-    ctx.fillText("Sat", sb.x + sb.w / 2, sb.y + sb.h / 2 + 3);
-    ctx.textAlign = "left";
+    ovBtn(hb, held ? "SAKLI" : "Sakla", held ? "blue" : "plain");
+    ovBtn(sb, "Sat", sellableCountSingle(id) > 0 ? "ok" : "off");
   });
   ctx.fillStyle = "#ccc";
   if (ids.length > DEPO_ROWS) { ctx.textAlign = "right"; ctx.fillText(`${overlay.depoScroll + 1}-${Math.min(ids.length, overlay.depoScroll + DEPO_ROWS)}/${ids.length} (kaydır)`, OV.x + OV.w - 10, OV.y + OV.h - 8); ctx.textAlign = "left"; }
