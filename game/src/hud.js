@@ -29,7 +29,7 @@ function draw() {
     drawIcon("coin", 6, 3);
     ctx.fillText(formatNumber(state.money), 26, 16);
     ctx.font = "9px monospace";
-    drawIcon("star", 6, 18);
+    drawIconSized("star", 6, 18, 14);
     ctx.fillText("Puan: " + state.skillPoints, 26, 30);
   }
   ctx.font = "10px monospace";

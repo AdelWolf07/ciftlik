@@ -14,7 +14,7 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
 (async () => {
   const browser = await chromium.launch();
   const errors = [];
-  for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+  for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }], ["mobil-dar", { width: 360, height: 740 }]]) {
     const page = await browser.newPage({ viewport: vp });
     page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
     page.on("console", (m) => { if (m.type() === "error") errors.push(`${name} konsol: ${m.text()}`); });
@@ -70,19 +70,33 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
     {
       const hits = await page.evaluate(() => {
         state.guide = 0; state.skillPoints = 12; state.money = 123456; state.boostLeft = 20; welcomeOpen = false;
-        const boxes = { para: MONEY_BOX, mevsim: { ...HUD.season, h: 33 }, ses: soundBtn(), rehber: goalRect(), çip: offlineChipRect(), puan: { x: 6, y: 18, w: 62, h: 16 }, takviye: { ...HUD.boost, h: 13 } };
+        const boxes = { para: MONEY_BOX, mevsim: { ...HUD.season, h: 33 }, ses: soundBtn(), rehber: goalRect(), çip: offlineChipRect(), puan: (() => { ctx.font = "9px monospace"; return { x: 6, y: 18, w: 20 + Math.ceil(ctx.measureText("Puan: " + state.skillPoints).width), h: 14 }; })(), takviye: { ...HUD.boost, h: 13 } };
         const names = Object.keys(boxes).filter((n) => boxes[n]), out = [];
         for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
           const a = boxes[names[i]], b = boxes[names[j]];
           if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) out.push(names[i] + "×" + names[j]);
         }
-        const g = goalRect(); if (g && g.y + g.h > 46) out.push("rehber çatıda");
+        const g = goalRect(); if (g && g.y + g.h > 45) out.push("rehber çatıda");
         return out;
       });
       ok(hits.length === 0, `${name}: üst HUD öğeleri çakışmaz${hits.length ? " (" + hits.join(", ") + ")" : ""}`);
     }
     }
 
+    // T51: çip, puan satırı ve rehber 3 haneli puanda da çakışmaz; sağ şerit öğeleri tuval içinde kalır
+    {
+      const bad = await page.evaluate(() => {
+        state.guide = 0; state.skillPoints = 150; welcomeOpen = false; notice = null; state.boostLeft = 20;
+        const out = [], cw = canvas.width, chh = canvas.height;
+        ctx.font = "9px monospace";
+        const puan = { x: 6, y: 18, w: 20 + Math.ceil(ctx.measureText("Puan: 150").width), h: 14 }, chip = offlineChipRect(), g = goalRect();
+        const hit = (a, b) => a && b && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+        if (LAYOUT.mode === "tall") { if (hit(puan, chip)) out.push("puan×çip"); if (hit(chip, { ...HUD.boost, h: 13 })) out.push("çip×takviye"); if (hit(puan, g)) out.push("puan×rehber"); }
+        for (const [n, r] of Object.entries({ ses: soundBtn(), dişli: gearBtn(), görev: questChipRect(), mevsim: { ...HUD.season, h: 33 }, çip: chip, rehber: g })) if (r && (r.x < 0 || r.y < 0 || r.x + r.w > cw || r.y + r.h > chh)) out.push(n + " kırpılır");
+        return out;
+      });
+      ok(bad.length === 0, `${name}: T51 puan/çip/rehber çakışmaz, şerit öğeleri kırpılmaz${bad.length ? " (" + bad.join(", ") + ")" : ""}`);
+    }
     // T49: üst sol yığın: rehber çubuğu, uyku deposu çipi, pazar etiketi, hava rozeti, takviye ve ayar düğmeleri çakışmaz; bildirimler kuyruğa girer
     {
       const res = await page.evaluate(async () => {
@@ -90,7 +104,7 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
         state.weather = { type: "rain", left: 30 };
         const wide = LAYOUT.mode === "wide";
         const boxes = { para: MONEY_BOX, mevsim: { ...HUD.season, h: 33 }, ses: soundBtn(), dişli: gearBtn(), rehber: goalRect(), çip: offlineChipRect(), pazar: marketLabelRect(), takviye: { ...HUD.boost, h: 13 },
-          puan: wide ? { x: 6, y: 3, w: 112, h: 14 } : { x: 6, y: 18, w: 62, h: 16 }, hava: wide ? { x: 130, y: 3, w: 76, h: 14 } : { x: 94, y: 4, w: 54, h: 14 } };
+          puan: wide ? { x: 6, y: 3, w: 112, h: 14 } : (() => { ctx.font = "9px monospace"; return { x: 6, y: 18, w: 20 + Math.ceil(ctx.measureText("Puan: " + state.skillPoints).width), h: 14 }; })(), hava: wide ? { x: 130, y: 3, w: 76, h: 14 } : { x: 94, y: 4, w: 54, h: 14 } };
         const names = Object.keys(boxes).filter((n) => boxes[n]), out = [];
         for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
           const a = boxes[names[i]], b = boxes[names[j]];

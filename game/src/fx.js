@@ -66,11 +66,11 @@ function goalRect() {
   if (overlay.open || (LAYOUT.mode === "wide" && noticeActive())) return null; // bildirim rehber çubuğunun yerini alır
   ctx.font = "9px monospace";
   const g = guideText(state);
-  if (g) return { x: HUD.goal.x, y: HUD.goal.y, w: Math.min(HUD.goal.w, Math.ceil(ctx.measureText("> " + g).width) + 8), h: LAYOUT.mode === "tall" ? 12 : 14, text: "> " + g, guide: true };
+  if (g) return { x: HUD.goal.x, y: HUD.goal.y, w: Math.min(HUD.goal.w, Math.ceil(ctx.measureText("> " + g).width) + 8), h: LAYOUT.mode === "tall" ? 11 : 14, text: "> " + g, guide: true };
   const n = nextGoal(state);
   if (!n) return null;
   const text = n.ready ? `${n.name} ${formatNumber(n.cost)} · AL!` : `${n.name} ${formatNumber(n.cost)} ${Math.floor(n.progress * 100)}%`;
-  return { x: HUD.goal.x, y: HUD.goal.y, w: Math.min(HUD.goal.w, Math.max(96, Math.ceil(ctx.measureText("» " + text).width) + 8)), h: LAYOUT.mode === "tall" ? 12 : 14, text: "» " + text, guide: false, progress: n.progress, ready: n.ready };
+  return { x: HUD.goal.x, y: HUD.goal.y, w: Math.min(HUD.goal.w, Math.max(96, Math.ceil(ctx.measureText("» " + text).width) + 8)), h: LAYOUT.mode === "tall" ? 11 : 14, text: "» " + text, guide: false, progress: n.progress, ready: n.ready };
 }
 function drawGoal() {
   const r = goalRect();
@@ -81,7 +81,7 @@ function drawGoal() {
     ctx.fillStyle = "rgba(255,255,255,0.15)"; ctx.fillRect(r.x, r.y + r.h - 2, r.w, 2);
     ctx.fillStyle = r.ready ? "#8bc34a" : "#ffb74d"; ctx.fillRect(r.x, r.y + r.h - 2, Math.round(r.w * r.progress), 2);
   }
-  ctx.fillStyle = r.guide ? "#ffd54f" : r.ready ? "#8bc34a" : "#f3e3c0"; ctx.fillText(r.text, r.x + 4, r.y + (r.h === 12 ? 9 : 10), HUD.goal.w - 6);
+  ctx.fillStyle = r.guide ? "#ffd54f" : r.ready ? "#8bc34a" : "#f3e3c0"; ctx.fillText(r.text, r.x + 4, r.y + (r.h === 11 ? 8 : 10), HUD.goal.w - 6);
 }
 
 // Karşılama kartı (T31): yeni oyunda ilk açılışta bir kez; ilk ekimle ya da "Başla" ile kapanır. Çıkış raporuyla birlikte çıkmaz.
@@ -110,7 +110,7 @@ function drawWelcome() {
 // Çevrimdışı depo çubuğu (T37): kapasite (dk) ve 90 dk tavana oranı; 30 dk mavi, uzadıkça mor, tavanda altın. Kapalıyken oynanacak verimli süre ipucunda.
 function offlineChipRect() {
   if (overlay.open || (LAYOUT.mode === "wide" && noticeActive())) return null;
-  return LAYOUT.mode === "wide" ? { x: 4, y: 37, w: 88, h: 8 } : { x: 68, y: 24, w: 27, h: 8 };
+  return LAYOUT.mode === "wide" ? { x: 4, y: 37, w: 88, h: 8 } : { x: 76, y: 20, w: 24, h: 8 }; // dikeyde "Puan: N" metninin sağında, takviye rozetinin (x100) solunda
 }
 function offlineColor(frac) { return frac >= 0.999 ? "#e0b84a" : frac > 0.34 ? "#8e5bd6" : "#4f9ad6"; }
 function drawOfflineChip() {
