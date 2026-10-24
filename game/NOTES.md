@@ -188,3 +188,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Sürükleyerek ekme/hasat izi: geçilen tarlalar altın çerçeve, merkezleri kesikli çizgiyle bağlanır, parmak halkası ve "+N" sayacı (`drawDragTrail`).
 - Rehber çubuğu: ölçümlü test, üç mobil çözünürlükte bina ve etiketleri örtmediğini doğrular.
 - Ekranlar: design/ekran/t61-*.png
+
+## T62: ekran regresyonu genişletme (#171)
+- regres.js: 32 → 69 ekran, 3 çözünürlük (masaüstü, mobil, dar mobil 360x740; dar mobilde 13 kritik ekran). Yeni ekranlar: öğle ışığı, 4 mevsim, ayarlar, erişilebilirlik (büyük yazı + kontrast + renk körü), çevrimdışı dönüş, uzun basış ipucu, gelişmiş bina (yaz/kış), olgun tarlalar. Görevler sekmesi sekme7 olarak zaten vardı.
+- Eşik tablosu (`out/regres-tablo.md`: ekran, fark, eşik, durum) ve fark görselleri; eşik varsayılan %2, ekrana özel `LIMITS`.
+- `--tekrar`: ekranları iki geçişte üretip SHA-1 özetlerini karşılaştırır (belirlenimlilik; 69/69 aynı).
+- README'de güncelleme adımları yazılı. Tüccar penceresi (T55) K59 sonrası eklenecek.
