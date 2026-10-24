@@ -27,7 +27,8 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
 
     // sekmeleri gez (M ile aç, sekme tıkla)
     await page.keyboard.press("m");
-    for (let t = 0; t < 6; t++) {
+    const nTabs = await page.evaluate(() => OV_TABS.length);
+    for (let t = 0; t < nTabs; t++) {
       const rect = await page.evaluate((t) => { const r = ovTabRect(t); const b = document.getElementById("game").getBoundingClientRect(); return { x: b.left + (r.x + r.w / 2) * b.width / canvas.width, y: b.top + (r.y + r.h / 2) * b.height / canvas.height }; }, t);
       await page.mouse.click(rect.x, rect.y);
       await page.waitForTimeout(120);
@@ -45,7 +46,7 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
         overlay.open = false; check(mainTargets());
         overlay.open = true;
         state.inventory = { carrot: 4, tomato: 3 }; state.money = 1e6;
-        for (let t = 0; t < 6; t++) { overlay.tab = t; overlay.farmView = 0; check(overlayTargets()); }
+        for (let t = 0; t < OV_TABS.length; t++) { overlay.tab = t; overlay.farmView = 0; check(overlayTargets()); }
         overlay.tab = 5; overlay.farmView = 1; check(overlayTargets()); overlay.farmView = 0; overlay.open = false;
         return bad;
       });
@@ -59,7 +60,7 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
         ctx.fillText = function (t, ...a) { const m = /(\d+(?:\.\d+)?)px/.exec(ctx.font); if (m && +m[1] * k < 10.9) seen.add(`${ctx.font}`); return orig.call(this, t, ...a); };
         const wait = () => new Promise((r) => setTimeout(r, 80));
         overlay.open = false; await wait();
-        for (let t = 0; t < 6; t++) { overlay.open = true; overlay.tab = t; await wait(); }
+        for (let t = 0; t < OV_TABS.length; t++) { overlay.open = true; overlay.tab = t; await wait(); }
         overlay.open = false; await wait();
         ctx.fillText = orig;
         return [...seen];

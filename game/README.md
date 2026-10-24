@@ -37,6 +37,7 @@ Ajanlar birbirini doğrudan çağırmaz; her şey dosyalar üzerinden akar. İst
 - Duman testi: `node game/tools/test/smoke.js`
 - Kayıt sürümü (`CONFIG.saveVersion`) artınca `tools/test/fixtures/` altına yeni sürümün örnek kaydını ekle; smoke.js hepsini yükleyip alanları ve bozuk kayıt dayanıklılığını denetler.
 - Tarayıcı duman testi (masaüstü + mobil, 5 sekme, B penceresi, tarla tıklama, sürükleyerek ekim/hasat, Q toplama, dokunmatik sürükleme, kare süresi, konsol hataları; Playwright gerekir): `node game/tools/test/ui.js` (ekran görüntüleri `tools/test/out/`, git dışı)
+- Ekran görüntüsü regresyonu: `node game/tools/test/regres.js` (24 ekranı sabit saat/rastgelelikle kaydeder, `design/ekran/regres/` temelleriyle karşılaştırır, fark > %2 ise uyarır; kasıtlı görsel değişiklikte `--guncelle` ile temelleri yenile ve PR'a ekle).
 - Gerçek oyun regresyon testi (sahte saatle 8 dk tıklamalı oynanış: ilk çiftçi ≤ 240 sn, ≥ 100 hasat, kare süresi ≤ 25 ms, konsol hatası yok; ~30 sn): `node game/tools/test/play.js`
 - Denge simülasyonu: `node game/tools/balance/sim.js`
 - Çok tohumlu tur dengesi (medyan, p10/p90; tek tohum kaotik): `bash game/tools/balance/turlar.sh [tur] [tohum]`
