@@ -94,6 +94,7 @@ function draw() {
   drawFestivalWorld();
   drawFountain(); drawVillagers(); // T74: canlı meydan
   drawPlayer();
+  drawAnimalFx(); // T72: baloncuk, kalp, mini kart
   drawDragTrail(); drawParts(); // T57: tarla efektleri (ekme, parıltı, hasat); gün ışığı katmanından önce
   drawSeasonTint(season);
   drawDaylight(); // gün ışığı tonu ve pencere ışıkları: yalnız oyun alanı, HUD ve paneller karartılmaz
@@ -363,8 +364,8 @@ function drawItemCard(a, card) {
   ctx.save();
   ctx.fillStyle = "#2b1d14"; ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2); ctx.fillStyle = "rgba(20,12,6,0.96)"; ctx.fillRect(b.x, b.y, b.w, b.h);
   ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
-  const id = card.ids[0], row = spriteRow(id);
-  if (cropInfo(id) && ready(images.crops) && row < images.crops.naturalHeight / ART) ctx.drawImage(images.crops, 3 * ART, row * ART, ART, ART, b.x + 3, b.y + 2, 12, 12);
+  const id = card.ids[0], row = cropInfo(id) ? spriteRow(id) : -1;
+  if (row >= 0 && ready(images.crops) && row < images.crops.naturalHeight / ART) ctx.drawImage(images.crops, 3 * ART, row * ART, ART, ART, b.x + 3, b.y + 2, 12, 12);
   else drawItemIcon(id, b.x + 3, b.y + 2, 12);
   ctx.font = `${b.fs}px monospace`; ctx.fillStyle = "#ffd54f"; ctx.fillText(card.title, b.x + 18, b.y + 11, b.w - 22);
   ctx.fillStyle = "#fff"; card.lines.forEach((l, i) => ctx.fillText(l, b.x + 5, b.y + 15 + (i + 1) * b.pitch - 2, b.w - 10));

@@ -150,7 +150,7 @@ function drawRoamers(sprite, n, x0, x1, y0, y1, speed) {
   if (!ready(images.animals)) return;
   const now = Date.now() / 1000, row = sprite === "hen" ? 0 : 1;
   for (let k = 0; k < n; k++) {
-    const ph = k * 1.9, x = x0 + ((Math.sin(now * speed + ph) + 1) / 2) * (x1 - x0), y = y0 + ((Math.sin(now * speed * 0.66 + ph * 2) + 1) / 2) * (y1 - y0);
+    const ph = k * 1.9, x = x0 + ((Math.sin(now * speed + ph) + 1) / 2) * (x1 - x0), y = y0 + ((Math.sin(now * speed * 0.66 + ph * 2) + 1) / 2) * (y1 - y0) - animalHop(sprite, k, now); // T72: tıklanınca zıplar
     const m = trackMotion(sprite + k, x, y), grazing = ((now * 0.18 + k * 0.37) % 1) < (row ? 0.4 : 0.25);
     const col = grazing ? 2 + Math.floor(now * (row ? 1.4 : 5) + k) % 2 : m.moving ? Math.floor(m.dist / 3) % 2 : 0, face = m.face;
     ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(Math.round(x) + 4, Math.round(y) + 14, 8, 2);

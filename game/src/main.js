@@ -258,6 +258,8 @@ canvas.addEventListener("click", (e) => {
   const pressed = pickButton(buttons, x, y);
   if (pressed) { pressed.run(); return; }
   if (hit(PLAY, x, y)) {
+    const an = animalAt(x, y); if (an) { animalPoke(an); return; } // T72: hayvana tıkla
+    if (buildingClick(x, y)) return; // T72: ev ve sera Çiftlik sekmesini açar
     // oyun alanına tıklayınca karakter oraya yürür; nesneye tıklandıysa yaklaşınca etkileşir
     const t = targetAt(state, x, y);
     if (t && inReach(state, t)) { actOn(t); return; }
