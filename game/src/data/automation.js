@@ -4,6 +4,7 @@ const HELPERS = {
   farmer: { name: "Çiftçi", desc: "Toplar ve yeniden eker", baseCost: 100, costGrowth: 1.7, interval: 6 },
   seller: { name: "Satıcı", desc: "Depoyu satar (saklananlar hariç)", baseCost: 400, costGrowth: 1.9, interval: 20 },
   fisher: { name: "Balıkçı", desc: "Gölde balık tutar", baseCost: 600, costGrowth: 1.9, interval: 25 },
+  coord: { name: "Koordinatör", desc: "Sipariş, yem ve teslim yönetir", baseCost: 12000, costGrowth: 3, interval: 15 },
   planter: { name: "Ekici", desc: "Boş tarlaya seçili ürünü eker", baseCost: 250, costGrowth: 1.8, interval: 5 },
 };
 // Yardımcı davranış ayarları (state.settings içinde, kayıtlı); her ayarın ilk değeri varsayılandır.
@@ -11,9 +12,11 @@ const HELPER_SETTINGS = {
   plantMode: { values: ["best", "selected"], names: ["En kârlı", "Seçili ürün"], label: "Ekici modu" }, // varsayılan (ilk değer) "En kârlı": seçili ürün havuçta kalınca ekici ve çiftçi kaybettiriyordu
   sellMin: { values: [1, 10, 50], names: ["1+", "10+", "50+"], label: "Satıcı eşiği (depoda en az)" },
   feedFirst: { values: [false, true], names: ["Kapalı", "Açık"], label: "Kümes yem önceliği" },
+  coordOn: { values: [true, false], names: ["Açık", "Kapalı"], label: "Koordinatör" }, // K38: kapalıyken koordinatör hiçbir şeye karışmaz
+  coordFocus: { values: ["orders", "animals", "balanced"], names: ["Sipariş", "Hayvan", "Dengeli"], label: "Koordinatör önceliği" },
 };
 const BEST_CROP_RESERVE = 3; // "en kârlı" mod: parası en az bu kadar tohumluğa yetmiyorsa bir üst ürüne geçmez
-const HELPER_ORDER = ["farmer", "seller", "planter", "fisher"];
+const HELPER_ORDER = ["farmer", "seller", "planter", "fisher", "coord"];
 const FARMER = HELPERS.farmer;
 
 // Sera: seviye başına ürünlerin mevsim çarpanı en az floors[seviye-1] olur (1'den büyük çarpanlar değişmez).

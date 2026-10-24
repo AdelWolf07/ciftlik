@@ -338,9 +338,49 @@ function bestCrop(state) {
 }
 
 // Yardımcıların ekeceği ürünü ayarlara göre seçer: yem önceliği > en kârlı mod > istenen ürün
+// Hayvan yemi ürünü: stok, hayvan başına feedReserve x mult altındaysa ve ekilebiliyorsa o ürün (yoksa null)
+function feedCrop(state, mult) {
+  for (const [n, f, a] of [[state.hens, COOP.feed, COOP.feedReserve], [state.cows, BARN.feed, BARN.feedReserve]])
+    if (n > 0 && (state.inventory[f] || 0) < n * a * mult && canPlant(state, f) && canAffordSeed(state, f)) return f;
+  return null;
+}
+
+// Koordinatör (K38): açık siparişlerin ihtiyacı. Eksik evrimleşmiş ürün için tarif malzemeleri sayılır (süt, balık, yumurta, ürün).
+function coordActive(state) { return helperCount(state, "coord") > 0 && state.settings.coordOn !== false; }
+function coordNeeds(state) {
+  const need = {}, add = (id, n) => { need[id] = (need[id] || 0) + n; };
+  for (const o of state.orders) {
+    if (!o || o.wait !== undefined) continue;
+    for (const id in o.items) {
+      if (!EVOLVED[id]) { add(id, o.items[id]); continue; }
+      const missing = Math.max(0, o.items[id] - (state.inventory[id] || 0)), rec = RECIPES.find((r) => r.output === id);
+      if (missing && rec) for (const m in rec.inputs) add(m, recipeNeed(state, rec, m) * missing);
+    }
+  }
+  return need;
+}
+// Siparişe göre ekilecek ürün: en büyük açık (depo + çanta + büyüyenler sayıldıktan sonra); yoksa null
+function coordCrop(state) {
+  const need = coordNeeds(state);
+  let best = null, bd = 0;
+  for (const id in need) {
+    if (!CROPS[id] || !canPlant(state, id) || !canAffordSeed(state, id)) continue;
+    let have = (state.inventory[id] || 0) + (state.carry[id] || 0);
+    for (const pl of state.plots) if (pl && pl.crop === id) have += cropInfo(id).yield || 1;
+    if (need[id] - have > bd) { bd = need[id] - have; best = id; }
+  }
+  return best;
+}
+function coordReserved(state, id) { return coordActive(state) ? coordNeeds(state)[id] || 0 : 0; }
+
 function helperCrop(state, wanted) {
-  if (state.settings.feedFirst && state.hens > 0 && (state.inventory[COOP.feed] || 0) < state.hens * COOP.feedReserve * 2 && canPlant(state, COOP.feed) && canAffordSeed(state, COOP.feed)) return COOP.feed;
-  if (state.settings.feedFirst && state.cows > 0 && (state.inventory[BARN.feed] || 0) < state.cows * BARN.feedReserve * 2 && canPlant(state, BARN.feed) && canAffordSeed(state, BARN.feed)) return BARN.feed;
+  if (coordActive(state)) {
+    const f = state.settings.coordFocus, o = coordCrop(state);
+    const picks = f === "animals" ? [feedCrop(state, 2), o] : f === "balanced" ? [feedCrop(state, 1), o, feedCrop(state, 2)] : [o, feedCrop(state, 2)];
+    const c = picks.find(Boolean);
+    if (c) return c;
+  }
+  if (state.settings.feedFirst) { const c = feedCrop(state, 2); if (c) return c; }
   if (state.settings.plantMode === "best") { const b = bestCrop(state); if (b) return plantableCrop(state, b); }
   return plantableCrop(state, wanted);
 }
@@ -356,7 +396,9 @@ function helperSettingName(state, key) { const d = HELPER_SETTINGS[key]; return 
 
 const HELPER_WORK = {
   farmer(state) {
-    const i = state.plots.findIndex((p) => p && p.growth >= 1);
+    const need = coordActive(state) ? coordNeeds(state) : null;
+    let i = need ? state.plots.findIndex((p) => p && p.growth >= 1 && need[p.crop]) : -1; // koordinatör: ihtiyaç duyulan ürün önce
+    if (i < 0) i = state.plots.findIndex((p) => p && p.growth >= 1);
     if (i < 0) return false;
     const prev = state.plots[i].crop;
     harvestPlot(state, i);
@@ -366,6 +408,19 @@ const HELPER_WORK = {
       state.plots[i] = { crop, growth: 0 };
     }
     return true;
+  },
+  // Koordinatör: karşılanabilen siparişi teslim eder, değilse siparişteki eksik evrimleşmiş ürünü tarifle üretir
+  coord(state) {
+    if (!coordActive(state)) return false;
+    for (let i = 0; i < state.orders.length; i++) if (canDeliver(state, i)) return deliverOrder(state, i);
+    for (const o of state.orders) {
+      if (!o || o.wait !== undefined) continue;
+      for (const id in o.items) {
+        const rec = EVOLVED[id] && RECIPES.find((r) => r.output === id);
+        if (rec && (state.inventory[id] || 0) < o.items[id] && canCraft(state, rec)) return craft(state, rec);
+      }
+    }
+    return false;
   },
   fisher(state) {
     catchFish(state, pickFish(Math.random, skillSum(state, "luck")));
@@ -682,7 +737,7 @@ function itemInfo(id) {
 // Satılabilir adet: elle saklananlar satılmaz, tavukların yemi (tavuk başına feedReserve) ayrılır
 function sellableCount(state, id) {
   if (state.hold[id]) return 0;
-  return Math.max(0, (state.inventory[id] || 0) - feedReserved(state, id));
+  return Math.max(0, (state.inventory[id] || 0) - feedReserved(state, id) - coordReserved(state, id));
 }
 
 // Gelir çarpanı: satış yetenekleri x Altın Tohum bonusu

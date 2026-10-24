@@ -201,31 +201,31 @@ function drawDepoTab() {
 const sellableCountSingle = (id) => Math.max(0, (state.inventory[id] || 0) - feedReserved(state, id));
 
 // Yardımcılar sekmesi: her satırda simge, ad, hız, açıklama ve satın alma düğmesi
-const ovHelperRow = (i) => ({ x: OV.x + 8, y: OV.y + 28 + i * 45, w: OV.w - 16, h: 41 });
-const ovHelperBtn = (i) => { const r = ovHelperRow(i); return { x: r.x + r.w - OV_WIDE.btn - 6, y: r.y + 8, w: OV_WIDE.btn, h: 24 }; };
-const HELPER_SET_KEYS = ["plantMode", "sellMin", "feedFirst"];
-const HELPER_SET_LABEL = { plantMode: "Ekici modu", sellMin: "Satıcı eşiği", feedFirst: "Kümes yemi önce" };
-const ovHelperSetting = (i) => { const w = Math.floor((OV.w - 16 - 8) / 3); return { x: OV.x + 8 + i * (w + 4), y: OV.y + 206, w, h: OV_TAB.tall ? 30 : 28 }; };
-const HELPER_COLORS = { farmer: "#e0b84a", seller: "#d4572e", planter: "#4caf50", fisher: "#4f9ad6" };
+const ovHelperRow = (i) => ({ x: OV.x + 8, y: OV.y + 27 + i * 36, w: OV.w - 16, h: 33 });
+const ovHelperBtn = (i) => { const r = ovHelperRow(i); return { x: r.x + r.w - OV_WIDE.btn - 6, y: r.y + 4, w: OV_WIDE.btn, h: 24 }; };
+const HELPER_SET_KEYS = ["plantMode", "sellMin", "feedFirst", "coordOn", "coordFocus"];
+const HELPER_SET_LABEL = { plantMode: "Ekici modu", sellMin: "Satıcı eşiği", feedFirst: "Yem önce", coordOn: "Koordinatör", coordFocus: "Öncelik" };
+const ovHelperSetting = (i) => { const w = Math.floor((OV.w - 16 - 16) / 5); return { x: OV.x + 8 + i * (w + 4), y: OV.y + 206, w, h: OV_TAB.tall ? 30 : 28 }; };
+const HELPER_COLORS = { farmer: "#e0b84a", seller: "#d4572e", planter: "#4caf50", fisher: "#4f9ad6", coord: "#8e63c9" };
+const HELPER_ICON = { coord: "orders" }; // simgesi olmayan yardımcılar için ortak simge (tasarımcı özel simge ekleyebilir)
 
 function drawHelperTab() {
   HELPER_ORDER.forEach((id, i) => {
     const r = ovHelperRow(i), b = ovHelperBtn(i), h = HELPERS[id], cost = helperCost(state, id);
     ctx.fillStyle = "#4d3a25";
     ctx.fillRect(r.x, r.y, r.w, r.h);
-    if (ready(images.ui) && UI_ICONS.includes(id)) ctx.drawImage(images.ui, UI_ICONS.indexOf(id) * ART, 0, ART, ART, r.x + 6, r.y + 8, 24, 24);
-    else { ctx.fillStyle = HELPER_COLORS[id]; ctx.fillRect(r.x + 6, r.y + 8, 24, 24); }
+    const icon = HELPER_ICON[id] || id;
+    if (ready(images.ui) && UI_ICONS.includes(icon)) ctx.drawImage(images.ui, UI_ICONS.indexOf(icon) * ART, 0, ART, ART, r.x + 4, r.y + 4, 24, 24);
+    else { ctx.fillStyle = HELPER_COLORS[id]; ctx.fillRect(r.x + 4, r.y + 4, 24, 24); }
     const n = helperCount(state, id), per = h.interval / skillBonus(state, "harvest") / Math.max(1, n);
     ctx.fillStyle = "#fff";
-    ctx.fillText(`${h.name} x${n}`, r.x + 38, r.y + 14);
+    ctx.fillText(`${h.name} x${n}`, r.x + 38, r.y + 13);
     ctx.fillStyle = "#e6c36a";
     ctx.textAlign = "right";
-    ctx.fillText(`${per < 10 ? per.toFixed(1) : Math.round(per)} sn/iş`, b.x - 6, r.y + 14);
+    ctx.fillText(`${per < 10 ? per.toFixed(1) : Math.round(per)} sn/iş`, b.x - 6, r.y + 13);
     ctx.textAlign = "left";
     ctx.fillStyle = "#cdbb9a";
     ctx.fillText(h.desc, r.x + 38, r.y + 26, b.x - r.x - 42);
-    ctx.fillStyle = "#9c8a68";
-    ctx.fillText(n ? `Biri daha: +%${Math.round(100 / n)} hız` : "İlk yardımcı işi başlatır", r.x + 38, r.y + 37, b.x - r.x - 42);
     const afford = state.money >= cost;
     ctx.fillStyle = afford ? "#2e7d32" : "#5a2a2a";
     ctx.fillRect(b.x, b.y, b.w, b.h);
