@@ -12,9 +12,10 @@ const EVOLVED = {
   melon_juice: { name: "Karpuz Suyu", sellPrice: 17000, color: "#f06292" },
   feast: { name: "Büyük Şölen", sellPrice: 22000, color: "#ffb300" },
   wine: { name: "Şarap", sellPrice: 100000, color: "#4a148c" },
+  cheese: { name: "Peynir", sellPrice: 1800, color: "#ffd54f", scaled: true }, // süt gibi satış toplamına göre ölçeklenir (itemPrice)
 };
 // Sıra assets/manifest.json içindeki items.rows ile aynı olmalı.
-const EVOLVED_ORDER = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin", "pickle", "hot_sauce", "meze", "melon_juice", "feast", "wine"];
+const EVOLVED_ORDER = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin", "pickle", "hot_sauce", "meze", "melon_juice", "feast", "wine", "cheese"];
 
 // Ekilebilen evrimleşmişler: tohum = depodan 1 adet kendisi, ekin 2 adet verir (net +1), temel ürününden daha yavaş büyür.
 // Görsel olarak temel ürünün sprite'ı kullanılır. base: temel ürün, slow: büyüme süresi çarpanı.
@@ -38,4 +39,5 @@ const RECIPES = [
   { output: "melon_juice", inputs: { melon: 2, strawberry: 2 } },
   { output: "feast", inputs: { pumpkin: 1, corn: 1, melon: 1 } }, // 3 çeşit malzeme
   { output: "wine", inputs: { grape: 3, apple: 1 } },
+  { output: "cheese", inputs: { milk: 4 } },
 ];

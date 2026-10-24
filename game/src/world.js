@@ -5,6 +5,8 @@ const PLOT = { gap: 4, x: 12, y: 46 };
 let PANEL_X = 262; // dikey (mobil) düzende dışarı alınır, bkz. applyLayout
 const DEPO = { x: 192, y: 50, w: 48, h: 48 }; // depo binası (3x ölçekli 16x16 görsel)
 const COOP_BOX = { x: 192, y: 134, w: 48, h: 48 }; // kümes
+// Ahır: depo ile kümes arasındaki dar şerit; geçici düğme biçiminde (tasarımcı gerçek bir ahır yerleşimi yapabilir)
+const BARN_BOX = { x: 192, y: 109, w: 48, h: 14 };
 const POND = { x: 176, y: 188, w: 72, h: 36 }; // gölet
 const PLAYER_SIZE = 32;
 const REACH = 14; // karakter, hedefin kenarına bu kadar yakınsa etkileşebilir
@@ -30,6 +32,7 @@ function worldTargets(state) {
   list.push({ kind: "depo", i: 0, rect: DEPO });
   list.push({ kind: "pond", i: 0, rect: POND });
   list.push({ kind: "coop", i: 0, rect: COOP_BOX });
+  list.push({ kind: "barn", i: 0, rect: BARN_BOX });
   return list;
 }
 

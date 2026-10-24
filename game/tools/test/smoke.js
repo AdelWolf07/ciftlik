@@ -7,7 +7,7 @@ global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem:
 const dir = path.join(__dirname, "..", "..", "src");
 const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/weather", "data/upgrades", "data/achievements", "data/recipes", "data/orders", "data/skills", "format", "save", "farm", "world", "sound"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const g = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, buyUpgrade, upgradeCost, UPGRADES, weatherMult, tickWeather, WEATHER, sfx, audio, SFX, cropInfo, spriteRow, SELECTABLE_CROPS, EVOLVED_CROPS, rebirth, rebirthGain, canRebirth, prestigeMult, PRESTIGE, buyGreenhouse, greenhouseCost, GREENHOUSE, seasonMultFor, sellableCount, checkAchievements, ACHIEVEMENTS, tickGolden, clickGolden, GOLDEN, nextGoal, exportSave, importSave, itemPrice, fxEvents, plantableCrop, fishingAction, tickFishing, pickFish, FISHING, buyHen, henCost, COOP, canPlant, HELPER_SETTINGS, cycleHelperSetting, helperSettingName, bestCrop, helperCrop, sellMult, MARKET, marketMult, tickMarket, marketHighlight, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkSpent, perkValue, offlineCap, ORDERS, tickOrders, newOrder, orderReward, canDeliver, deliverOrder, buyHelper, helperCost, buyPlot, expansionCost, buySkill, skillAvailable, simulateOffline, plantBlockReason, harvestPoints, inventoryValue, skillSum, SKILL_BRANCHES, carryCount, carryCap, depositCarry, movePlayer, walkToward, nearestTarget, inReach, plotRect, DEPO, PLAY, PLAYER_SIZE, worldTargets, targetAt };")();
+const g = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, buyUpgrade, upgradeCost, UPGRADES, weatherMult, tickWeather, WEATHER, sfx, audio, SFX, cropInfo, spriteRow, SELECTABLE_CROPS, EVOLVED_CROPS, rebirth, rebirthGain, canRebirth, prestigeMult, PRESTIGE, buyGreenhouse, greenhouseCost, GREENHOUSE, seasonMultFor, sellableCount, checkAchievements, ACHIEVEMENTS, tickGolden, clickGolden, GOLDEN, nextGoal, exportSave, importSave, itemPrice, fxEvents, plantableCrop, fishingAction, tickFishing, pickFish, FISHING, buyHen, henCost, COOP, itemInfo, PRODUCE, BARN, buyBarn, buyCow, cowCost, feedReserved, canPlant, HELPER_SETTINGS, cycleHelperSetting, helperSettingName, bestCrop, helperCrop, sellMult, MARKET, marketMult, tickMarket, marketHighlight, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkSpent, perkValue, offlineCap, ORDERS, tickOrders, newOrder, orderReward, canDeliver, deliverOrder, buyHelper, helperCost, buyPlot, expansionCost, buySkill, skillAvailable, simulateOffline, plantBlockReason, harvestPoints, inventoryValue, skillSum, SKILL_BRANCHES, carryCount, carryCap, depositCarry, movePlayer, walkToward, nearestTarget, inReach, plotRect, DEPO, PLAY, PLAYER_SIZE, worldTargets, targetAt };")();
 
 let failed = 0;
 const ok = (cond, msg) => { if (!cond) { failed++; console.log("HATA:", msg); } };
@@ -23,7 +23,7 @@ for (const id of g.CROP_ORDER) {
 eq(Object.keys(g.CROPS).length, g.CROP_ORDER.length, "CROP_ORDER tüm ürünleri kapsıyor");
 for (const r of g.RECIPES) {
   ok(g.EVOLVED[r.output], `tarif çıktısı ${r.output}`);
-  ok(Object.keys(r.inputs).every((i) => g.CROPS[i] || g.EVOLVED[i]), `tarif malzemeleri ${r.output}`);
+  ok(Object.keys(r.inputs).every((i) => g.itemInfo(i)), `tarif malzemeleri ${r.output}`);
 }
 eq(g.EVOLVED_ORDER.length, Object.keys(g.EVOLVED).length, "EVOLVED_ORDER tamam");
 const ids = g.SKILLS.map((s) => s.id);
@@ -438,7 +438,7 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
   for (const season of ["spring", "summer", "autumn", "winter"]) { const st = g.newState(); st.seasonClock = g.SEASONS.findIndex((x) => x.id === season) * 120 + 1; ok(g.CROP_ORDER.filter((id) => g.canPlant(st, id)).length >= 3, season + ": en az 3 ekilebilir ürün"); }
   ok(g.RECIPES.filter((r) => Object.keys(r.inputs).length >= 3).length >= 2, "3 çeşit malzemeli tarifler var");
   for (const r of g.RECIPES) {
-    let v = 0; for (const id in r.inputs) { ok(g.CROPS[id] || g.EVOLVED[id], r.output + " malzemesi geçerli: " + id); v += (g.CROPS[id] || g.EVOLVED[id]).sellPrice * r.inputs[id]; }
+    let v = 0; for (const id in r.inputs) { ok(g.itemInfo(id), r.output + " malzemesi geçerli: " + id); v += g.itemInfo(id).sellPrice * r.inputs[id]; }
     ok(g.EVOLVED[r.output].sellPrice >= v * 2.5 && g.EVOLVED[r.output].sellPrice <= v * 5, r.output + " fiyatı malzemenin 2.5-5 katı (" + (g.EVOLVED[r.output].sellPrice / v).toFixed(1) + "x)");
   }
   for (const id of ["cabbage", "pepper", "melon", "grape"]) { const c = g.CROPS[id]; ok(c.seedCost > 0 && c.sellPrice > c.seedCost && c.growSeconds > 0 && c.color, id + " ürün alanları"); ok(g.spriteRow(id) >= 7, id + " satır >= 7 (görsel T26'da)"); }
@@ -446,6 +446,23 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
   const f = g.newState(); f.inventory = { pumpkin: 1, corn: 1, melon: 1 }; ok(g.craft(f, g.RECIPES.find((r) => r.output === "feast")) && f.inventory.feast === 1 && !f.inventory.melon, "3 malzemeli tarif");
   const sv = g.newState(); sv.inventory = { cabbage: 5, wine: 2, pickle: 1 }; sv.crafted = { wine: 1 }; store[g.CONFIG.saveKey] = JSON.stringify(sv); const ld = g.loadGame(); ok(ld.inventory.cabbage === 5 && ld.inventory.wine === 2 && ld.crafted.wine === 1, "yeni ürünler kayıttan döner");
   ok(!g.cropInfo("wine"), "ekilemeyen tarif ürünü ekin değil");
+}
+{
+  // K27: ahır, inek ve süt
+  const b = g.newState(); ok(!b.barn && b.cows === 0 && g.cowCost(b) === Infinity, "ahırsız inek alınamaz"); ok(!g.buyBarn(b), "parasız ahır alınmaz");
+  b.money = g.BARN.barnCost + 10; ok(g.buyBarn(b) && b.barn && b.money === 10 && !g.buyBarn(b), "ahır bir kez alınır"); eq(g.cowCost(b), g.BARN.cowBase, "ilk inek fiyatı");
+  b.money = 1e6; for (let i = 0; i < 6; i++) g.buyCow(b); eq(b.cows, g.BARN.maxCows, "en çok maxCows inek"); eq(g.cowCost(b), Infinity, "inek dolunca fiyat sonsuz");
+  const c = g.newState(); c.barn = true; c.cows = 2; c.inventory.corn = 1; g.advance(c, g.BARN.milkInterval / 2); eq(c.inventory.milk, 1, "2 inek yarım sürede 1 süt (mısır yendi)"); eq(c.inventory.corn || 0, 0, "1 mısır harcandı"); eq(c.cowFeed, g.BARN.milkPerFeed - 1, "1 mısır milkPerFeed süte yeter");
+  g.advance(c, g.BARN.milkInterval * 10); eq(c.inventory.milk, g.BARN.milkPerFeed, "yem bitince süt durur (1 mısır = " + g.BARN.milkPerFeed + " süt)"); ok(c.cowClock <= g.BARN.milkInterval, "yemsizken saat birikmez");
+  c.inventory.corn = 2; g.advance(c, g.BARN.milkInterval); ok(c.inventory.milk > g.BARN.milkPerFeed, "yem gelince süt devam eder");
+  const r = g.newState(); r.cows = 3; r.barn = true; r.inventory.corn = 10; eq(g.sellableCount(r, "corn"), 10 - 3 * g.BARN.feedReserve, "inek yemi satılmaz (inek başına ayrılır)"); r.hens = 2; r.inventory.carrot = 10; eq(g.sellableCount(r, "carrot"), 10 - 2 * g.COOP.feedReserve, "tavuk yemi hâlâ ayrılır");
+  const ch = g.RECIPES.find((x) => x.output === "cheese"); const m = g.newState(); m.inventory.milk = 4; ok(g.canCraft(m, ch) && g.craft(m, ch) && m.inventory.cheese === 1 && !m.inventory.milk, "süt peynire birleştirilir");
+  const pm = g.newState(); pm.soldTotal = 1e6; ok(g.itemPrice(pm, "milk") > g.PRODUCE.milk.sellPrice * 5 && g.itemPrice(pm, "cheese") > g.EVOLVED.cheese.sellPrice * 5, "süt ve peynir fiyatı satışla ölçeklenir");
+  const o = g.newState(); o.savedAt = 1000; o.barn = true; o.cows = 2; o.inventory.corn = 3; g.simulateOffline(o, 1000 + 3600 * 1000); ok(o.stats.milk >= 8, "çevrimdışıyken inekler süt verir (" + o.stats.milk + ")");
+  const sv = g.newState(); sv.barn = true; sv.cows = 3; sv.cowFeed = 2; sv.stats.milk = 7; store[g.CONFIG.saveKey] = JSON.stringify(sv); const ld = g.loadGame(); ok(ld.barn && ld.cows === 3 && ld.cowFeed === 2 && ld.stats.milk === 7, "ahır ve inekler kayıttan döner");
+  sv.barn = false; store[g.CONFIG.saveKey] = JSON.stringify(sv); eq(g.loadGame().cows, 0, "ahırsız kayıtta inek sıfırlanır"); sv.barn = true; sv.cows = 99; sv.cowFeed = 99; store[g.CONFIG.saveKey] = JSON.stringify(sv); const cl = g.loadGame(); ok(cl.cows === g.BARN.maxCows && cl.cowFeed <= g.BARN.milkPerFeed, "inek ve yem sınırlanır");
+  store[g.CONFIG.saveKey] = JSON.stringify({ version: 18, money: 1, plots: [null], savedAt: 1 }); const mg = g.loadGame(); ok(mg.barn === false && mg.cows === 0 && mg.stats.milk === 0, "v18 kaydı v19'a taşındı");
+  const rb = g.newState(); rb.plots = new Array(16).fill(null); rb.soldTotal = 4e5; rb.barn = true; rb.cows = 2; g.rebirth(rb); ok(!rb.barn && rb.cows === 0, "yeniden doğuşta ahır sıfırlanır");
 }
 store[g.CONFIG.saveKey] = JSON.stringify({ version: 9, money: 5, plots: [null], inventory: { egg: 2 }, seasonClock: 0, farmers: 0, farmerClock: 0, helpers: { seller: 0, planter: 0 }, helperClocks: { seller: 0, planter: 0 }, crafted: {}, hold: {}, skills: {}, skillPoints: 0, harvests: 0, soldTotal: 0, harvestPointsGiven: 0, sellPointsGiven: 0, selectedCrop: "carrot", savedAt: 1, player: { x: 100, y: 100, facing: 1 }, carry: {} });
 { const m = g.loadGame(); ok(m.hens === 0 && m.inventory.egg === 2, "v9 kaydı v10'a taşındı, yumurta korunur"); }

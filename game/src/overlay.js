@@ -167,11 +167,11 @@ function drawDepoTab() {
     ctx.fillRect(r.x, r.y, r.w, r.h);
     drawItemIcon(id, r.x + 1, r.y + 3 + (DEPO_PITCH - 22) / 2, 14);
     const unit = Math.floor(itemPrice(state, id) * sellMult(state));
-    const feed = id === COOP.feed && state.hens > 0;
+    const feed = feedReserved(state, id) > 0;
     ctx.fillStyle = "#fff";
     ctx.fillText(`${itemInfo(id).name} x${formatNumber(state.inventory[id])}`, r.x + 18, r.y + 9 + (DEPO_PITCH - 22) / 2, 96);
     ctx.fillStyle = feed ? "#e6c36a" : "#cdbb9a";
-    ctx.fillText(feed ? `tavuk yemi: ${state.hens * COOP.feedReserve} ayrıldı` : `${formatNumber(unit)} altın/adet`, r.x + 18, r.y + 18 + (DEPO_PITCH - 22) / 2, hb.x - r.x - 22);
+    ctx.fillText(feed ? `${id === BARN.feed ? "inek" : "tavuk"} yemi: ${feedReserved(state, id)} ayrıldı` : `${formatNumber(unit)} altın/adet`, r.x + 18, r.y + 18 + (DEPO_PITCH - 22) / 2, hb.x - r.x - 22);
     ctx.fillStyle = held ? "#1f5f99" : "#6b5a40";
     ctx.fillRect(hb.x, hb.y, hb.w, hb.h);
     ctx.fillStyle = "#fff";
@@ -190,7 +190,7 @@ function drawDepoTab() {
 }
 
 // Elle saklanmış olsa da tek ürün satılabilir mi (tavuk yemi payı hariç)
-const sellableCountSingle = (id) => Math.max(0, (state.inventory[id] || 0) - (id === COOP.feed ? state.hens * COOP.feedReserve : 0));
+const sellableCountSingle = (id) => Math.max(0, (state.inventory[id] || 0) - feedReserved(state, id));
 
 // Yardımcılar sekmesi: her satırda simge, ad, hız, açıklama ve satın alma düğmesi
 const ovHelperRow = (i) => ({ x: OV.x + 8, y: OV.y + 28 + i * 45, w: OV.w - 16, h: 41 });
