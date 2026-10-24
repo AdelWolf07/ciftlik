@@ -288,6 +288,16 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+// Tuvali pencereye sığan en büyük tam sayı katında göster (küçük ekranda kesirli küçült)
+function fitCanvas() {
+  const fit = Math.min(window.innerWidth / canvas.width, window.innerHeight / canvas.height);
+  const k = fit >= 1 ? Math.floor(fit) : fit;
+  canvas.style.width = canvas.width * k + "px";
+  canvas.style.height = canvas.height * k + "px";
+}
+window.addEventListener("resize", fitCanvas);
+fitCanvas();
+
 canvas.addEventListener("click", (e) => {
   const b = canvas.getBoundingClientRect();
   const x = (e.clientX - b.left) * canvas.width / b.width;
