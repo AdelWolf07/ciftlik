@@ -13,5 +13,6 @@ const ACHIEVEMENTS = [
   { id: "fish1", name: "İlk balık", reward: 1, check: (s) => s.stats.fish >= 1 },
   { id: "goldfish", name: "Altın balık", reward: 3, check: (s) => s.stats.goldenFish >= 1 },
   { id: "golden1", name: "Altın Başak", reward: 1, check: (s) => s.stats.golden >= 1 },
+  { id: "orders10", name: "10 sipariş", reward: 2, check: (s) => s.stats.orders >= 10 },
   { id: "recipes", name: "Tüm tarifler", reward: 3, check: (s) => EVOLVED_ORDER.every((id) => s.crafted[id] > 0) },
 ];

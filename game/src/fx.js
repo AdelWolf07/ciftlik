@@ -50,6 +50,7 @@ function drawFx() {
   drawSoundIcon();
   drawWeatherBadge();
   drawAchievements();
+  drawOrders();
   if (awayReport) drawAwayReport();
 }
 
@@ -86,6 +87,11 @@ function fxClick(x, y) {
   if (!overlay.open && hit(soundBtn(), x, y)) { toggleSound(); return true; }
   if (awayReport && hit(AWAY_CLOSE, x, y)) { awayReport = null; return true; }
   if (achOpen) { if (hit(ACH_CLOSE, x, y)) achOpen = false; return true; }
+  if (ordOpen) {
+    if (hit(ORD_CLOSE, x, y)) ordOpen = false;
+    for (let i = 0; i < ORDERS.slots; i++) if (hit(ordBtn(i), x, y) && deliverOrder(state, i)) { sfx("sell", performance.now()); notify("Sipariş teslim edildi", 1500); }
+    return true;
+  }
   return false;
 }
 
@@ -170,4 +176,42 @@ function drawWeatherBadge() {
   ctx.font = "9px monospace"; ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(x, y, wd, 13);
   ctx.fillStyle = WEATHER_COLORS[w.type]; ctx.fillRect(x + 2, y + 2, 4, 9);
   ctx.fillStyle = "#fff"; ctx.fillText(`${WEATHER.types[w.type].name} ${Math.ceil(w.left)}s`, x + 9, y + 10);
+}
+
+// Sipariş penceresi (O tuşu) — geçici basit liste; tasarımcı sipariş tahtasını (T25) bunun yerine koyar
+const ORD_BOX = { x: 48, y: 28, w: 288, h: 150 };
+const ORD_CLOSE = { x: ORD_BOX.x + ORD_BOX.w - 18, y: ORD_BOX.y + 4, w: 14, h: 14 };
+let ordOpen = false;
+function toggleOrders() { ordOpen = !ordOpen; }
+const ordRowY = (i) => ORD_BOX.y + 24 + i * 40;
+const ordBtn = (i) => ({ x: ORD_BOX.x + ORD_BOX.w - 62, y: ordRowY(i) + 12, w: 52, h: 14 });
+
+function drawOrders() {
+  if (!ordOpen) return;
+  const b = ORD_BOX;
+  Object.assign(b, { x: LAYOUT.mode === "tall" ? 2 : 48, w: LAYOUT.mode === "tall" ? 268 : 288 }); Object.assign(ORD_CLOSE, { x: b.x + b.w - 18 });
+  ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#3b2a1a"; ctx.fillRect(b.x, b.y, b.w, b.h);
+  ctx.strokeStyle = "#c9955a"; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+  ctx.font = "10px monospace"; ctx.fillStyle = "#fff"; ctx.fillText("Pazar siparişleri", b.x + 8, b.y + 13);
+  ctx.fillStyle = "#a33"; ctx.fillRect(ORD_CLOSE.x, ORD_CLOSE.y, ORD_CLOSE.w, ORD_CLOSE.h);
+  ctx.fillStyle = "#fff"; ctx.fillText("X", ORD_CLOSE.x + 4, ORD_CLOSE.y + 11);
+  ctx.font = "9px monospace";
+  for (let i = 0; i < ORDERS.slots; i++) {
+    const o = state.orders[i], y = ordRowY(i);
+    ctx.fillStyle = i % 2 ? "#33261a" : "#2d2116"; ctx.fillRect(b.x + 6, y, b.w - 12, 38);
+    if (!o || o.wait !== undefined) { ctx.fillStyle = "#8a7d68"; ctx.fillText("Yeni sipariş bekleniyor...", b.x + 12, y + 22); continue; }
+    const ids = Object.keys(o.items), can = canDeliver(state, i);
+    ids.forEach((id, n) => {
+      const have = Math.min(orderStock(state, id), o.items[id]);
+      ctx.fillStyle = have >= o.items[id] ? "#8bc34a" : "#ff8a65";
+      ctx.fillText(`${itemInfo(id).name} ${have}/${o.items[id]}`, b.x + 12, y + 11 + n * 11);
+    });
+    ctx.fillStyle = "#ffd54f"; ctx.fillText(`${formatNumber(orderReward(state, o))}${o.points ? ` +${o.points}P` : ""}`, b.x + 12, y + 33);
+    const m = Math.floor(o.left / 60), sec = String(Math.floor(o.left % 60)).padStart(2, "0");
+    ctx.fillStyle = "#cdbfa8"; ctx.fillText(`${m}:${sec}`, b.x + b.w - 100, y + 11);
+    const t = ordBtn(i);
+    ctx.fillStyle = can ? "#2e7d32" : "#4a4033"; ctx.fillRect(t.x, t.y, t.w, t.h);
+    ctx.fillStyle = can ? "#fff" : "#8a7d68"; ctx.fillText("Teslim", t.x + 11, t.y + 10);
+  }
 }

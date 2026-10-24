@@ -167,6 +167,7 @@ function actOn(t) {
 function update(dt) {
   advance(state, dt);
   tickGolden(state, dt);
+  tickOrders(state, dt);
   const wnew = tickWeather(state, dt);
   if (wnew) notify(`${WEATHER.types[wnew].name} başladı`, 2500);
   const sid = currentSeason(state).id;
@@ -805,6 +806,7 @@ window.addEventListener("keydown", (e) => {
   }
   else if (k === "x") sellAll(state);
   else if (k === "b") toggleAchievements();
+  else if (k === "o") toggleOrders();
   else if (k === "k") exportSaveUI();
   else if (k === "l") importSaveUI();
   else if (k === "e" || k === " ") { const t = nearestTarget(state); if (t) actOn(t); e.preventDefault(); }
