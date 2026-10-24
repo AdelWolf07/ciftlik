@@ -12,7 +12,7 @@ const EVOLVED = {
   melon_juice: { name: "Karpuz Suyu", sellPrice: 17000, color: "#f06292" },
   feast: { name: "Büyük Şölen", sellPrice: 22000, color: "#ffb300" },
   wine: { name: "Şarap", sellPrice: 100000, color: "#4a148c" },
-  cheese: { name: "Peynir", sellPrice: 1800, color: "#ffd54f", scaled: true }, // süt gibi satış toplamına göre ölçeklenir (itemPrice)
+  cheese: { name: "Peynir", sellPrice: 1500, color: "#ffd54f", scaled: true }, // süt gibi satış toplamına göre ölçeklenir (itemPrice)
 };
 // Sıra assets/manifest.json içindeki items.rows ile aynı olmalı.
 const EVOLVED_ORDER = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin", "pickle", "hot_sauce", "meze", "melon_juice", "feast", "wine", "cheese"];
