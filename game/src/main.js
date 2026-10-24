@@ -74,7 +74,7 @@ function mainTargets() {
   MENU_BTNS.forEach((mb) => out.push({ name: "menü " + mb.name, rect: mb }));
   out.push({ name: "ayarlar", rect: gearBtn() });
   { const qc = questChipRect(); if (qc) out.push({ name: "görev rozeti", rect: qc }); }
-  if (setOpen) { SET_ROWS.forEach((r, i) => out.push({ name: "ayar " + r.name, rect: setRowRect(i) })); out.push({ name: "ayar kapat", rect: SET_CLOSE() }); }
+  if (setOpen) { SET_ROWS.forEach((r, i) => { if (r.stepper) { const st = setStepRects(i); out.push({ name: "ayar " + r.name + " azalt", rect: st.minus }, { name: "ayar " + r.name + " artır", rect: st.plus }); } else out.push({ name: "ayar " + r.name, rect: setRowRect(i) }); }); out.push({ name: "ayar kapat", rect: SET_CLOSE() }); }
   out.push({ name: "hepsini sat", rect: SELL_BTN }, { name: "başarım", rect: ACH_BTN }, { name: "çiftçi al", rect: FARMER_BTN }, { name: "tarla al", rect: EXPAND_BTN }, { name: "sipariş", rect: ORDER_BTN }, { name: "ses", rect: soundBtn() });
   return out;
 }
@@ -167,6 +167,7 @@ canvas.addEventListener("click", (e) => {
   const b = canvas.getBoundingClientRect();
   const x = (e.clientX - b.left) * canvas.width / b.width;
   const y = (e.clientY - b.top) * canvas.height / b.height;
+  if (!hit(PLAY, x, y) || overlay.open || setOpen) sfx("click"); // düğme ve pencere dokunuşları: kısa tık
   if (fxClick(x, y)) return;
   if (overlay.open) { overlayClick(x, y); return; }
   const wide = LAYOUT.mode === "wide";

@@ -116,3 +116,13 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Rehber çubuğu y33, 11 px yüksekliğe indi (alt kenar y44); ev çatılarına değmez.
 - `ui.js`: 360x740 görünümü eklendi; puan metninin ölçülü kutusu ile çip/rehber/takviye çakışması ve sağ şerit öğelerinin (ses, dişli, görev, mevsim) tuval dışına taşmaması test edilir.
 - Görüntüler: design/ekran/t51-*.png
+
+## T52: ses ve müzik (#155)
+- `sound.js` yeniden yazıldı; hâlâ dosyasız (WebAudio). Kablolama: ana kazanç (seviye²) -> efekt kolu + müzik kolu. İlk girdiye (pointerdown/keydown) kadar ses bağlamı yok = sessiz.
+- Efektler: 5 eski + 12 yeni (click, plant, buy, cast, bite, catch, order, cluck, moo, birth, quest, merchant). `merchant` T55 tüccarı için hazır, henüz çağrılmıyor. Efekt tanımında `gap` (ms) çok çiftçide yığılmayı önler; `notes` üçüncü eleman = kayma (glissando); `noise` = filtreli gürültü (sıçrama).
+- Olaylardan ses: `soundWatch(state)` durum farkına bakar (yumurta, süt, balık, olta, hayvan, ekim, satın alma); mantık koduna dokunmaz. `catchUp()` ssonunda `soundWatchReset()` çağrılır, böylece çevrimdışı/arka plan dönüşünde ses çıkmaz.
+- Müzik: 4 ölçülük sakin döngü (pad + bas + seyrek pentatonik çalgı), mevsime göre kök ve dizi; sabit tohumlu üretici (`mrand`). 400 ms'de bir `audioTick` 2 sn ilerisini planlar (≈0,1 ms).
+- Ambiyans: rüzgâr yatağı (mevsime göre seviye), yağmurda yağmur yatağı, bahar/yaz kuş, sonbahar esinti, kışın seyrek çan. Hepsi "Müzik, doğa sesi" kolunda.
+- Sekme gizlenince `AudioContext.suspend()`, dönünce `resume()`.
+- Ayarlar (save v24): `sound` (efekt), `music`, `volume` (0-10). Ayarlar penceresi 6 satır; ses seviyesi satırında [−] %N [+]. HUD simgesi ve N tuşu hepsini susturur/açar.
+- Testler: smoke (efekt sayısı, olay sesleri, gap, v23→v24 göçü, ayar doğrulama), ui.js (gerçek tıklama, kayıt, bağlam, gizli sekme).

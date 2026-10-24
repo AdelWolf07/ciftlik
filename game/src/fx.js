@@ -161,9 +161,10 @@ function drawAwayReport() {
 // Özet kutusu yalnızca kendi X düğmesine tıklanınca kapanır; kutu açıkken oyun girdisi engellenmez. true: tıklama tüketildi
 function fxClick(x, y) {
   if (setOpen) { // ayar penceresi açıkken tıklamaları o tüketir
-    const list = [{ ...SET_CLOSE(), close: true }].concat(SET_ROWS.map((r, i) => ({ ...setRowRect(i), key: r.key })));
+    const list = [{ ...SET_CLOSE(), close: true }];
+    SET_ROWS.forEach((r, i) => { if (r.stepper) { const st = setStepRects(i); list.push({ ...st.minus, step: -1 }, { ...st.plus, step: 1 }); } else list.push({ ...setRowRect(i), key: r.key }); });
     const bt = pickButton(list, x, y);
-    if (bt && bt.close) setOpen = false; else if (bt) toggleSetting(bt.key); else if (!hit(setBox(), x, y)) setOpen = false;
+    if (bt && bt.close) setOpen = false; else if (bt && bt.step) stepVolume(bt.step); else if (bt) toggleSetting(bt.key); else if (!hit(setBox(), x, y)) setOpen = false;
     return true;
   }
   { const qc = questChipRect(); if (qc && pickButton([qc], x, y)) { overlay.open = true; overlay.tab = 7; return true; } }
@@ -177,7 +178,7 @@ function fxClick(x, y) {
     const list = [{ ...ORD_CLOSE, close: true }]; for (let i = 0; i < ORDERS.slots; i++) list.push({ ...ordBtn(i), i });
     const bt = pickButton(list, x, y);
     if (bt && bt.close) ordOpen = false;
-    else if (bt && deliverOrder(state, bt.i)) { sfx("sell", performance.now()); notify("Sipariş teslim edildi", 1500); }
+    else if (bt && deliverOrder(state, bt.i)) { sfx("order"); notify("Sipariş teslim edildi", 1500); }
     return true;
   }
   return false;
@@ -282,16 +283,21 @@ const questHint = () => `Görevler: ${state.quests.map((q) => (q && q.type ? `${
 let setOpen = false;
 const gearBtn = () => (LAYOUT.mode === "tall" ? { x: 250, y: 57, w: 20, h: 20 } : { x: 244, y: 3, w: 14, h: 12 });
 const SET_ROWS = [
-  { key: "sound", name: "Ses", on: "Açık", off: "Kapalı" },
+  { key: "sound", name: "Efekt sesi", on: "Açık", off: "Kapalı" },
+  { key: "music", name: "Müzik, doğa sesi", on: "Açık", off: "Kapalı" },
+  { key: "volume", name: "Ses seviyesi", stepper: true },
   { key: "bigText", name: "Yazı boyutu", on: "Büyük", off: "Normal" },
   { key: "contrast", name: "Yüksek kontrast", on: "Açık", off: "Kapalı" },
   { key: "colorblind", name: "Renk körü yardımı", on: "Açık", off: "Kapalı" },
 ];
-const setBox = () => { const w = Math.min(250, canvas.width - 16), h = 34 + SET_ROWS.length * 30 + 10; return { x: Math.round((canvas.width - w) / 2), y: LAYOUT.mode === "tall" ? 90 : 60, w, h }; };
-const setRowRect = (i) => { const b = setBox(); return { x: b.x + 8, y: b.y + 32 + i * 30, w: b.w - 16, h: 26 }; };
+const SET_PITCH = 26; // 6 satır geniş düzende (272 px yükseklik) pencereye sığar
+const setBox = () => { const w = Math.min(250, canvas.width - 16), h = 34 + SET_ROWS.length * SET_PITCH + 8; return { x: Math.round((canvas.width - w) / 2), y: LAYOUT.mode === "tall" ? 90 : 34, w, h }; };
+const setRowRect = (i) => { const b = setBox(); return { x: b.x + 8, y: b.y + 32 + i * SET_PITCH, w: b.w - 16, h: SET_PITCH - 3 }; };
+const setStepRects = (i) => { const r = setRowRect(i), w = 22, x = r.x + r.w - 66 - 3; return { minus: { x, y: r.y + 1, w, h: r.h - 2 }, plus: { x: x + 66 - w, y: r.y + 1, w, h: r.h - 2 } }; }; // ses seviyesi: [−] değer [+]
 const SET_CLOSE = () => { const b = setBox(); return { x: b.x + b.w - 24, y: b.y + 5, w: 18, h: 18 }; };
 function toggleSetting(key) {
-  if (key === "sound") { toggleSound(); return; }
+  if (key === "sound") { toggleEffects(); return; }
+  if (key === "music") { toggleMusic(); return; }
   state.settings[key] = !state.settings[key];
   saveGame(state);
 }
@@ -309,11 +315,17 @@ function drawSettings() {
   ctx.font = "11px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText("Ayarlar", b.x + 10, b.y + 19);
   ctx.fillStyle = "#a33"; ctx.fillRect(c.x, c.y, c.w, c.h); ctx.fillStyle = "#fff"; ctx.font = "10px monospace"; ctx.textAlign = "center"; ctx.fillText("X", c.x + c.w / 2, c.y + 13); ctx.textAlign = "left";
   SET_ROWS.forEach((r, i) => {
-    const rr = setRowRect(i), on = r.key === "sound" ? state.settings.sound : !!state.settings[r.key], vw = 66;
+    const rr = setRowRect(i), on = !!state.settings[r.key], vw = 66;
     ctx.fillStyle = "#4d3a25"; ctx.fillRect(rr.x, rr.y, rr.w, rr.h);
-    ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(r.name, rr.x + 6, rr.y + 16, rr.w - vw - 14);
+    ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(r.name, rr.x + 6, rr.y + 15, rr.w - vw - 14);
+    if (r.stepper) { // ses seviyesi: [−] %70 [+]
+      const st = setStepRects(i), v = Math.round(state.settings.volume);
+      for (const [rect, sign, dis] of [[st.minus, "-", v <= 0], [st.plus, "+", v >= 10]]) { ctx.fillStyle = dis ? "#3d3226" : "#6b4f2e"; ctx.fillRect(rect.x, rect.y, rect.w, rect.h); ctx.fillStyle = dis ? "#7a6a52" : "#fff"; ctx.font = "11px monospace"; ctx.textAlign = "center"; ctx.fillText(sign, rect.x + rect.w / 2, rect.y + rect.h - 6); }
+      ctx.font = "9px monospace"; ctx.fillStyle = "#ffd54f"; ctx.textAlign = "center"; ctx.fillText(`%${v * 10}`, (st.minus.x + st.minus.w + st.plus.x) / 2, rr.y + 15); ctx.textAlign = "left";
+      return;
+    }
     ctx.fillStyle = on ? "#2e7d32" : "#5a4630"; ctx.fillRect(rr.x + rr.w - vw - 3, rr.y + 3, vw, rr.h - 6);
-    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(on ? r.on : r.off, rr.x + rr.w - vw / 2 - 3, rr.y + 16, vw - 4); ctx.textAlign = "left";
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(on ? r.on : r.off, rr.x + rr.w - vw / 2 - 3, rr.y + 15, vw - 4); ctx.textAlign = "left";
   });
 }
 
@@ -321,7 +333,7 @@ function drawSettings() {
 const soundBtn = () => (LAYOUT.mode === "tall" ? { x: 250, y: 35, w: 20, h: 20 } : { x: 244, y: 17, w: 14, h: 12 });
 function drawSoundIcon() {
   if (overlay.open) return;
-  const b = soundBtn(), on = state.settings.sound;
+  const b = soundBtn(), on = soundOn();
   ctx.fillStyle = "rgba(20,12,6,0.6)"; ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2);
   drawIconSized(on ? "sound_on" : "sound_off", b.x + (b.w - 16) / 2 - 1, b.y + (b.h - 16) / 2 - 2, 16);
 }
