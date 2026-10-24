@@ -187,6 +187,8 @@ function update(dt) {
   tickGolden(state, dt);
   tickOrders(state, dt);
   tickMarket(state, dt);
+  const fest = tickFestival(state, dt);
+  if (fest) { notify(fest === "start" ? "Hasat Festivali başladı! 3 dk: satış x1,5, siparişler x2" : "Hasat Festivali bitti", 3000); sfx("season"); }
   const wnew = tickWeather(state, dt);
   if (wnew) notify(`${WEATHER.types[wnew].name} başladı`, 2500);
   const sid = currentSeason(state).id;
