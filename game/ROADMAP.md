@@ -6,7 +6,7 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - [x] 2. Küçük çiftlik: 3x3 tarla, ekme / büyüme / hasat / satış, ilk 3 ürün (havuç, domates, patates), `src/data/crops` dosyası
 - [x] 3. Piksel görseller v1: palet + ilk 3 ürünün büyüme kareleri + tarla karoları, oyuna bağla
 - [x] 4. Mevsim döngüsü: 4 mevsim, mevsim göstergesi, ürünlere mevsim çarpanı
-- [ ] 5. Çevrimdışı kazanç ve ilk otomasyon (otomatik toplayıcı çiftçi)
+- [x] 5. Çevrimdışı kazanç ve ilk otomasyon (otomatik toplayıcı çiftçi)
 - [ ] 6. Tarla genişletme (satın alınabilir yeni parseller) ve mevsimlik yeni ürünler (çilek, mısır, kabak, elma vb.)
 - [ ] 7. Birleştirme / evrim sistemi: tarif verisi, birleştirme arayüzü, ilk 3-4 evrimleşmiş ürün, Koleksiyon listesi
 - [ ] 8. Yetenek ağacı v1: veri yapısı, çizim, ilk 6 düğüm (büyüme hızı, toplama hızı)
@@ -22,3 +22,4 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - 2026-10-24: Adım 2 tamam. 3x3 tarla, ekme/büyüme/hasat/satış, havuç-domates-patates (src/data/crops.js, src/farm.js). Görseller geçici renkli karelerdir.
 - 2026-10-24: Adım 3 tamam. Palet, 3 ürünün 4 büyüme karesi ve tarla karoları (tools/art/gen_step3.py → assets/), oyuna bağlandı.
 - 2026-10-24: Adım 4 tamam. 4 mevsim (60 sn), mevsim göstergesi, ürün başına mevsim çarpanı (src/data/seasons.js, crops.js). Kayıt v2: tarlalar growth tutar, v1 kayıtları taşınır.
+- 2026-10-24: Adım 5 tamam. Çevrimdışı kazanç (en çok 8 saat, simulateOffline) ve çiftçi otomasyonu (src/data/automation.js, farm.js). Kayıt v3.

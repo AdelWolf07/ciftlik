@@ -11,6 +11,8 @@ const MIGRATIONS = {
       return { crop: p.crop, growth: Math.min((Date.now() - p.plantedAt) / (CROPS[p.crop].growSeconds * 1000), 1) };
     }),
   }),
+  // v2 -> v3: çiftçi otomasyonu
+  2: (s) => ({ ...s, version: 3, farmers: 0, farmerClock: 0 }),
 };
 
 function newState() {
@@ -21,6 +23,8 @@ function newState() {
     plots: new Array(CONFIG.plotCols * CONFIG.plotRows).fill(null),
     inventory: {},
     seasonClock: 0, // oyun içi saniye
+    farmers: 0,
+    farmerClock: 0,
     selectedCrop: CROP_ORDER[0],
     savedAt: Date.now(),
   };

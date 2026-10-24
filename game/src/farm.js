@@ -20,6 +20,52 @@ function advance(state, dt) {
     const c = CROPS[plot.crop];
     plot.growth = Math.min(plot.growth + (dt * c.seasonMult[season]) / c.growSeconds, 1);
   }
+  runFarmers(state, dt);
+}
+
+// Çiftçiler: farmers * dt kadar "çalışma" birikir, her FARMER.interval bir olgun tarla toplanır.
+function runFarmers(state, dt) {
+  if (state.farmers <= 0) return;
+  state.farmerClock += dt * state.farmers;
+  while (state.farmerClock >= FARMER.interval) {
+    const i = state.plots.findIndex((p) => p && p.growth >= 1);
+    if (i < 0) { state.farmerClock = FARMER.interval; return; } // işi yok, bekleme birikmez
+    const crop = state.plots[i].crop;
+    harvestPlot(state, i);
+    if (state.money >= CROPS[crop].seedCost) {
+      state.money -= CROPS[crop].seedCost;
+      state.plots[i] = { crop, growth: 0 };
+    }
+    state.farmerClock -= FARMER.interval;
+  }
+}
+
+function farmerCost(state) {
+  return Math.ceil(FARMER.baseCost * Math.pow(FARMER.costGrowth, state.farmers));
+}
+
+function buyFarmer(state) {
+  const cost = farmerCost(state);
+  if (state.money < cost) return false;
+  state.money -= cost;
+  state.farmers++;
+  return true;
+}
+
+// Çevrimdışı geçen süreyi küçük adımlarla oynat; kazancı döndür (null: anlamlı süre geçmedi)
+function simulateOffline(state, now) {
+  let secs = Math.min((now - state.savedAt) / 1000, CONFIG.maxOfflineSeconds);
+  if (!(secs >= 10)) return null;
+  const before = { money: state.money, inv: { ...state.inventory } };
+  const total = secs;
+  const step = 2;
+  while (secs > 0) { advance(state, Math.min(step, secs)); secs -= step; }
+  const gained = {};
+  for (const id in state.inventory) {
+    const d = state.inventory[id] - (before.inv[id] || 0);
+    if (d > 0) gained[id] = d;
+  }
+  return { seconds: total, gained, moneyDelta: state.money - before.money };
 }
 
 function plantPlot(state, i) {
