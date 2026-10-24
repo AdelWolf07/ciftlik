@@ -35,7 +35,7 @@ images.player.src = "assets/player.png";
 images.world.src = "assets/world.png";
 images.skills.src = "assets/skills.png";
 const WORLD_ICONS = ["depo", "coop", "pond", "tree", "tree_autumn", "tree_winter", "bush", "fence", "tuft", "flower", "stone", "path", "hen"]; // world.png sütun sırası
-const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock"]; // ui.png sütun sırası
+const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy"]; // ui.png sütun sırası
 function drawIcon(name, x, y) {
   if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf(name) * ART, 0, ART, ART, x, y, ART, ART);
 }
@@ -55,7 +55,8 @@ const MENU_BTNS = [
   { name: "Yardımcı", tab: 4, icon: "farmer", x: PANEL_X, y: 207, w: 58, h: 15 },
   { name: "Depo", tab: 2, icon: "bag", x: PANEL_X + 60, y: 207, w: 58, h: 15 },
 ];
-const SELL_BTN = { x: PANEL_X, y: 226, w: 118, h: 20 };
+const SELL_BTN = { x: PANEL_X, y: 226, w: 82, h: 20 };
+const ACH_BTN = { x: PANEL_X + 84, y: 226, w: 34, h: 20 };
 const cropBtn = (k) => ({ x: PANEL_X, y: 36 + k * 17, w: 118, h: 15 });
 
 // Karakter girdisi: basılı tuşlar + tıkla-git hedefi
@@ -384,7 +385,13 @@ function draw() {
   ctx.fillRect(SELL_BTN.x, SELL_BTN.y, SELL_BTN.w, SELL_BTN.h);
   ctx.fillStyle = "#fff";
   drawIcon("bag", SELL_BTN.x + 2, SELL_BTN.y + 2);
-  ctx.fillText("Hepsini sat (X)", SELL_BTN.x + 22, SELL_BTN.y + 14);
+  ctx.font = "9px monospace";
+  ctx.fillText("Hepsini sat", SELL_BTN.x + 22, SELL_BTN.y + 13);
+  ctx.font = "10px monospace";
+  ctx.fillStyle = achOpen ? "#2e7d32" : "#8a5a2b";
+  ctx.fillRect(ACH_BTN.x, ACH_BTN.y, ACH_BTN.w, ACH_BTN.h);
+  drawIconSized("trophy", ACH_BTN.x + 3, ACH_BTN.y + 4, 12);
+  ctx.fillStyle = "#fff"; ctx.fillText("B", ACH_BTN.x + 21, ACH_BTN.y + 14);
   const fc = farmerCost(state), ec = expansionCost(state);
   ctx.fillStyle = state.money >= fc ? "#2e7d32" : "#444";
   ctx.fillRect(FARMER_BTN.x, FARMER_BTN.y, FARMER_BTN.w, FARMER_BTN.h);
@@ -409,7 +416,7 @@ function draw() {
     ctx.fillRect(0, canvas.height - 14, canvas.width, 14);
     ctx.fillStyle = "#fff";
     ctx.font = "9px monospace";
-    const hintText = "WASD yürü · E eylem · X sat · F çiftçi · G tarla · M menü · K/L kayıt · R sıfırla";
+    const hintText = "WASD yürü · E eylem · X sat · M menü · B başarım · K/L kayıt · R sıfırla";
     ctx.fillText(hintText, 6, canvas.height - 6, canvas.width - 12); // maxWidth: taşarsa sıkıştırır
   }
   if (overlay.open) drawOverlay();
@@ -468,6 +475,16 @@ canvas.addEventListener("mousemove", (e) => {
   const b = canvas.getBoundingClientRect();
   mouse.x = (e.clientX - b.left) * canvas.width / b.width; mouse.y = (e.clientY - b.top) * canvas.height / b.height;
 });
+canvas.addEventListener("wheel", (e) => { if (overlay.open && overlay.tab === 2) { scrollDepo(e.deltaY > 0 ? 1 : -1); e.preventDefault(); } }, { passive: false });
+// dokunmatik: Depo listesini parmakla yukarı/aşağı sürükle
+let touchY = null;
+canvas.addEventListener("touchstart", (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+canvas.addEventListener("touchmove", (e) => {
+  if (!overlay.open || overlay.tab !== 2 || touchY === null) return;
+  const dy = e.touches[0].clientY - touchY, step = 14 * canvas.getBoundingClientRect().height / canvas.height;
+  if (Math.abs(dy) >= step) { scrollDepo(dy < 0 ? 1 : -1); touchY = e.touches[0].clientY; }
+  e.preventDefault();
+}, { passive: false });
 canvas.addEventListener("mouseleave", () => { mouse.x = mouse.y = -1; });
 canvas.addEventListener("click", (e) => {
   const b = canvas.getBoundingClientRect();
@@ -477,7 +494,7 @@ canvas.addEventListener("click", (e) => {
   if (overlay.open) { overlayClick(x, y); return; }
   const buttons = CROP_ORDER.map((id, k) => ({ ...cropBtn(k), run: () => { state.selectedCrop = id; } }))
     .concat(MENU_BTNS.map((mb) => ({ ...mb, run: () => { overlay.open = true; overlay.tab = mb.tab; } })),
-      [{ ...SELL_BTN, run: () => sellAll(state) }, { ...FARMER_BTN, run: () => buyFarmer(state) }, { ...EXPAND_BTN, run: () => buyPlot(state) }]);
+      [{ ...SELL_BTN, run: () => sellAll(state) }, { ...ACH_BTN, run: toggleAchievements }, { ...FARMER_BTN, run: () => buyFarmer(state) }, { ...EXPAND_BTN, run: () => buyPlot(state) }]);
   const pressed = pickButton(buttons, x, y);
   if (pressed) { pressed.run(); return; }
   if (hit(PLAY, x, y)) {

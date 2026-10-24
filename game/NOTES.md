@@ -22,6 +22,14 @@ Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltm
 - **K8 ipucu**: alt ipucu çubuğuna "K/L kayıt" eklendi (sığmazsa yazı sıkıştırılır).
 - **T4 gen etiketi**: yetenek düğümünün üstüne gelince (seçiliyken de) yanında "Gen kademe" etiketi çıkar: `design/ekran/t4-gen-etiketi.png`.
 
+## Tasarımcı notları (Saat 4)
+- **T7 olta/balık**: kamış karakterin elinden çıkar, ince misina şamandıraya iner (üstü kırmızı, altı beyaz; balık vurunca sarı + dalga), karakterin başında "!" balonu. Çanta simgesi karakterin sırtında (doluyken kırmızı nokta), sayı panelde.
+- **T8 dünya süsü**: `world.png`'ye ağaç (yaz/sonbahar/kış), çalı, çit, çimen, çiçek, taş, yol, tavuk eklendi. Arka plan mevsim başına bir kez çizilip önbelleğe alınır (karede tek drawImage); kümenin yanında en çok 4 tavuk gezer: `design/ekran/t8-yaz-dunya.png`, `t7-t8-kis-olta-tavuk.png`.
+- **T9 dokunmatik**: ana ekran düğmelerinin tıklama alanı ekranda en az 44 CSS px (görünüm aynı, komşular arasında en yakını seçilir); Depo listesi fare tekerleği ve parmakla kaydırılır; `touch-action: none`, yakınlaştırma kapalı. Sınır: sekme ve düğmeler pencere içinde hâlâ 16-24 mantıksal px (3x ölçekte 48+ px).
+- **Balıkçı simgesi** (`fisher`) ve **kupa** (`trophy`) `ui.png`'de; Yardımcı sekmesi 4 satıra sığacak şekilde sıkılaştırıldı: `design/ekran/yardimci-balikci.png`.
+- **Başarım penceresi** (B ya da kupa düğmesi): kupa simgeli satırlar, ilerleme çubuğu, arka plan kararır: `design/ekran/basarim-penceresi.png`. Alt ipucu: "M menü · B başarım · K/L kayıt".
+- **Altın Başak**: başak çizimi, titreşen çerçeve, parıltılar ve kalan süre çubuğu; pencere açıkken gizlenir.
+
 ## Öneriler
 12 adım tamamlandı; aşağıdakiler yeni özellik fikirleridir, roadmap'e eklenmedi (karar sende).
 
