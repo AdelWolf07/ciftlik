@@ -8,6 +8,8 @@
 | `oyun-kodcu` | Oyun kodunu yazar | `game/src/`, `game/NOTES.md` | `game/research/`, `game/assets/` |
 | `oyun-piksel-sanatci` | Piksel görselleri üretir | `game/assets/`, `game/tools/art/` | `game/NOTES.md` |
 
+**İş takibi:** Yapılacak işler GitHub Issues'ta izlenir (etiketler: `kodcu`, `tasarımcı`, `hata`, `öncelik-yüksek`, `yerleşim`). Başlık görev kodunu içerir (örn. "K43 Sim v6"). Her PR gövdesinde `Closes #N` ile ilgili issue'ya bağlanır. Ayrıntı ve kabul ölçütleri `game/research/gorev-listesi.md` ve `game/design/yerlesim-plani.md` içindedir.
+
 ## Klasör yapısı
 ```
 game/
