@@ -792,6 +792,76 @@ def icon_coord():
     return outline(i)
 
 
+def item_milk():
+    """Süt şişesi: beyaz süt, mavi kapak ve etiket."""
+    i = blank(); px = i.load()
+    rect(i, 5, 6, 10, 14, "snow"); rect(i, 5, 6, 5, 14, "egg"); rect(i, 10, 6, 10, 14, "snowShade")
+    rect(i, 6, 3, 9, 5, "snow"); rect(i, 6, 2, 9, 2, "waterLight")
+    rect(i, 6, 9, 9, 11, "waterLight"); px[7, 10] = px[8, 10] = RGB["water"]
+    return outline(i)
+
+
+def item_cheese():
+    """Peynir dilimi: sarı kama, üst yüzü açık, delikler."""
+    i = blank(); px = i.load()
+    poly(i, [(2, 12), (13, 12), (13, 6), (2, 9)], "corn")
+    rect(i, 2, 9, 13, 9, "cornLight"); rect(i, 2, 12, 13, 12, "cornDark"); rect(i, 13, 6, 13, 12, "cornDark")
+    for p in ((5, 10), (9, 11), (11, 8), (4, 11)):
+        px[p] = RGB["cornDark"]
+    return outline(i)
+
+
+def item_fruit(kind):
+    """Bahçe meyveleri: elma, armut, kiraz, şeftali (palet renkleriyle)."""
+    i = blank(); px = i.load()
+    if kind == "apple":
+        blob(i, 8, 9, 5, 4.7, "tomato"); px[8, 3] = px[8, 4] = RGB["woodDark"]; rect(i, 9, 2, 11, 3, "leaf")
+    elif kind == "pear":
+        blob(i, 8, 11, 4.5, 3.8, "springGrass"); blob(i, 8, 6.5, 3, 3.2, "springGrass"); px[8, 2] = px[8, 3] = RGB["woodDark"]; px[10, 3] = RGB["leaf"]
+    elif kind == "cherry":
+        blob(i, 5, 11, 3, 3, "tomato"); blob(i, 11, 11, 3, 3, "tomato"); px[4, 10] = px[10, 10] = RGB["pinkLight"]
+        for p in ((5, 8), (6, 6), (7, 4), (8, 3), (11, 8), (10, 6), (9, 4)):
+            px[p] = RGB["leafDark"]
+        rect(i, 8, 2, 10, 3, "leaf")
+    else:  # peach
+        blob(i, 8, 9, 5, 4.7, "pink"); rect(i, 8, 5, 8, 12, "pinkDark"); px[8, 3] = RGB["woodDark"]; rect(i, 9, 2, 11, 3, "leaf")
+    return i if kind == "cherry" else outline(i)
+
+
+def orchard_tree(kind, stage):
+    """Bahçe ağacı (16x16): 0 fidan, 1 genç, 2 olgun (meyvesiz), 3 meyveli. Tür: apple, pear, cherry, peach."""
+    i = blank(); px = i.load(); d = ImageDraw.Draw(i)
+    crown = {"apple": ("leaf", "leafLight"), "pear": ("leafLight", "grassLight"), "cherry": ("leafDark", "leaf"), "peach": ("grassDark", "leafLight")}[kind]
+    fruit = {"apple": "tomato", "pear": "corn", "cherry": "redDark", "peach": "pink"}[kind]
+    if stage == 0:
+        rect(i, 8, 9, 8, 14, "woodDark"); blob(i, 6, 8, 2, 1.5, "leaf"); blob(i, 10, 7, 2, 1.5, "leaf")
+        return i
+    if stage == 1:
+        rect(i, 7, 8, 8, 14, "woodDark"); rect(i, 7, 8, 7, 14, "wood")
+        d.ellipse([3, 2, 12, 9], fill=RGB[crown[0]]); d.ellipse([4, 3, 7, 5], fill=RGB[crown[1]])
+        return outline(i)
+    rect(i, 7, 9, 8, 14, "woodDark"); rect(i, 7, 9, 7, 14, "wood")
+    d.ellipse([1, 0, 14, 10], fill=RGB[crown[0]]); d.ellipse([3, 1, 8, 5], fill=RGB[crown[1]]); rect(i, 4, 9, 11, 9, "leafDark")
+    if stage == 2:
+        for p in ((5, 4), (10, 3), (8, 6)):
+            px[p] = RGB["flower"]
+        return outline(i)
+    for p in ((4, 5), (10, 3), (8, 7), (11, 6), (6, 2)):  # meyveler: 2 px'lik nokta + parlak vurgu
+        px[p] = RGB[fruit]; px[p[0] + 1, p[1]] = RGB[fruit]; px[p[0], p[1] + 1] = RGB[fruit]
+    px[4, 5] = px[10, 3] = px[8, 7] = RGB["snow"]
+    return outline(i)
+
+
+def icon_festival():
+    """Festival rozeti: renkli bayrak dizisi ve altın yıldız."""
+    i = blank(); px = i.load()
+    rect(i, 1, 3, 14, 3, "woodDark")
+    for x0, c in ((2, "tomato"), (6, "corn"), (10, "waterLight")):
+        poly(i, [(x0, 4), (x0 + 3, 4), (x0 + 1, 8)], c)
+    blob(i, 8, 12, 3, 3, "corn"); px[8, 10] = px[8, 14] = px[6, 12] = px[10, 12] = RGB["cornLight"]
+    return outline(i)
+
+
 def icon_sound(on):
     """Hoparlör: gövde ve koni; açıkta ses dalgaları, kapalıda kırmızı çarpı."""
     i = blank(); px = i.load()
@@ -1110,17 +1180,24 @@ def main():
             sheet.paste(fr, (k * S, r * S))
     sheet.save(os.path.join(ASSETS, "crops.png"))
     tiles().save(os.path.join(ASSETS, "tiles.png"))
-    evolved = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin", "egg", "sardine", "carp", "trout", "goldfish", "pickle", "hot_sauce", "meze", "melon_juice", "feast", "wine"]
+    evolved = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin", "egg", "sardine", "carp", "trout", "goldfish", "milk", "pickle", "hot_sauce", "meze", "melon_juice", "feast", "wine", "cheese", "fruit_apple", "fruit_pear", "fruit_cherry", "fruit_peach"]  # ITEM_ROWS (overlay.js) ile aynı sıra
     item_makers = [item_fire_tomato, item_golden_potato, item_sweet_apple, item_royal_pumpkin, item_egg,
                    lambda: fish("silver", "silverDark"), lambda: fish("carrot", "carrotDark"),
                    lambda: fish("pink", "pinkDark"), lambda: fish("gold", "goldDark", "corn"),
-                   item_pickle, item_hot_sauce, item_meze, item_melon_juice, item_feast, item_wine]
+                   item_milk, item_pickle, item_hot_sauce, item_meze, item_melon_juice, item_feast, item_wine, item_cheese,
+                   lambda: item_fruit("apple"), lambda: item_fruit("pear"), lambda: item_fruit("cherry"), lambda: item_fruit("peach")]
     items = Image.new("RGBA", (S, S * len(evolved)), (0, 0, 0, 0))
     for r, mk in enumerate(item_makers):
         items.paste(mk(), (0, r * S))
     items.save(os.path.join(ASSETS, "items.png"))
-    ui_names = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training", "orders", "coord"]
-    ui_makers = [icon_coin, icon_star, icon_bag, icon_merge, icon_spring, icon_summer, icon_autumn, icon_winter, icon_farmer, icon_seller, icon_planter, icon_lock, icon_fisher, icon_trophy, icon_rain, icon_drought, icon_frost, icon_greenhouse, icon_seed, lambda: icon_sound(True), lambda: icon_sound(False), icon_fertilizer, icon_stall, icon_training, icon_orders, icon_coord]
+    orch_kinds = ["apple", "pear", "cherry", "peach"]
+    orch = Image.new("RGBA", (S * 4, S * len(orch_kinds)), (0, 0, 0, 0))
+    for r, kd in enumerate(orch_kinds):
+        for k in range(4):
+            orch.paste(orchard_tree(kd, k), (k * S, r * S))
+    orch.save(os.path.join(ASSETS, "orchard.png"))
+    ui_names = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training", "orders", "coord", "festival"]
+    ui_makers = [icon_coin, icon_star, icon_bag, icon_merge, icon_spring, icon_summer, icon_autumn, icon_winter, icon_farmer, icon_seller, icon_planter, icon_lock, icon_fisher, icon_trophy, icon_rain, icon_drought, icon_frost, icon_greenhouse, icon_seed, lambda: icon_sound(True), lambda: icon_sound(False), icon_fertilizer, icon_stall, icon_training, icon_orders, icon_coord, icon_festival]
     ui = Image.new("RGBA", (S * len(ui_names), S), (0, 0, 0, 0))
     for k, mk in enumerate(ui_makers):
         ui.paste(mk(), (k * S, 0))
@@ -1146,6 +1223,8 @@ def main():
                   "description": "Satır = ürün (rows sırası), sütun = büyüme: 0 filiz, 1 genç, 2 büyük, 3 olgun"},
         "items": {"file": "items.png", "frameSize": S, "frames": 1, "rows": evolved,
                   "description": "Satır = evrimleşmiş ürün (rows sırası), tek kare"},
+        "orchard": {"file": "orchard.png", "frameSize": S, "frames": 4, "rows": orch_kinds,
+                    "description": "Bahçe ağaçları: satır = tür (rows sırası), sütun = 0 fidan, 1 genç, 2 olgun, 3 meyveli"},
         "ui": {"file": "ui.png", "frameSize": S, "frames": len(ui_names), "columns": ui_names,
                "description": "Tek satır simge: sütun sırası columns"},
         "skills": {"file": "skills.png", "frameSize": 8, "frames": len(SKILL_ICON_NAMES), "columns": SKILL_ICON_NAMES,

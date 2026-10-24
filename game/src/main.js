@@ -36,7 +36,7 @@ let resetArmedUntil = 0; // R'ye ikinci basış bu zamana kadar sıfırlar
 
 // Görseller (assets/manifest.json'daki düzene göre). Yüklenemezse geçici renkli kareler çizilir.
 const ART = 16;
-const images = { crops: new Image(), tiles: new Image(), items: new Image(), ui: new Image(), seasons: new Image(), player: new Image(), world: new Image(), skills: new Image() };
+const images = { crops: new Image(), tiles: new Image(), items: new Image(), ui: new Image(), seasons: new Image(), player: new Image(), world: new Image(), skills: new Image(), orchard: new Image() };
 images.crops.src = "assets/crops.png";
 images.tiles.src = "assets/tiles.png";
 images.items.src = "assets/items.png";
@@ -45,8 +45,9 @@ images.seasons.src = "assets/seasons.png";
 images.player.src = "assets/player.png";
 images.world.src = "assets/world.png";
 images.skills.src = "assets/skills.png";
+images.orchard.src = "assets/orchard.png";
 const WORLD_ICONS = ["depo", "coop", "pond", "tree", "tree_autumn", "tree_winter", "bush", "fence", "tuft", "flower", "stone", "path", "hen", "cobble", "brick", "furrow", "fence_v", "fence_post", "fountain", "lamp", "pot_flower", "hedge", "house", "greenhouse", "barn", "cow", "board", "stall", "tall_grass"]; // world.png sütun sırası
-const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training", "orders", "coord"]; // ui.png sütun sırası
+const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training", "orders", "coord", "festival"]; // ui.png sütun sırası
 function drawIcon(name, x, y) {
   if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf(name) * ART, 0, ART, ART, x, y, ART, ART);
 }
@@ -521,6 +522,43 @@ function drawCropField(frame, row, r) {
   o.forEach(([dx, dy]) => ctx.drawImage(images.crops, sx, sy, ART, ART, r.x + dx, r.y + dy, ART, ART));
 }
 const CROP_FIELD = [[[8, 3], [8, 14]], [[1, 1], [15, 1], [8, 13]], [[0, 0], [16, 0], [0, 12], [16, 12]], [[0, 0], [16, 0], [0, 12], [16, 12]]]; // kare başına bitki konumları (filiz az, olgun dolu)
+// T41: Hasat Festivali görselleri (K46): bayrak dizisi, konfeti, sıcak ton, HUD rozeti, tezgâh/pano etiketleri ve açılış başlığı
+const FEST_COLORS = ["#e74c3c", "#f4d03f", "#5b9bd5", "#7bc74d", "#f6a5c0", "#e8731a"];
+function festivalLeft() { return state.festival ? Math.max(0, state.festival.left) : 0; }
+function drawFestivalWorld() {
+  if (!state.festival) return;
+  const t = Date.now() / 1000;
+  ctx.fillStyle = "rgba(255,214,120,0.07)"; ctx.fillRect(PLAY.x, PLAY.y, PLAY.w, PLAY.h); // sıcak ton
+  // bayrak dizisi: evlerin üstünde sarkan ip, renkli üçgen bayraklar rüzgârda hafif sallanır
+  const y0 = 44, n = 21;
+  ctx.strokeStyle = "#2b1d14"; ctx.lineWidth = 1; ctx.beginPath();
+  for (let x = 0; x <= PLAY.w; x += 4) { const y = y0 + Math.sin(x / PLAY.w * Math.PI) * 5; if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); } ctx.stroke();
+  for (let k = 0; k < n; k++) {
+    const x = 6 + k * 12, y = y0 + Math.sin(x / PLAY.w * Math.PI) * 5, sw = Math.round(Math.sin(t * 3 + k) * 1);
+    ctx.fillStyle = FEST_COLORS[k % FEST_COLORS.length]; ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y); ctx.lineTo(x + sw, y + 7); ctx.closePath(); ctx.fill();
+  }
+  // konfeti: zamandan hesaplanan düşen küçük kareler
+  for (let k = 0; k < 28; k++) {
+    const sp = 14 + (k * 7) % 11, ph = (t * sp / PLAY.h + k * 0.137) % 1, x = (k * 53 + Math.sin(t * 2 + k) * 6 + 400) % PLAY.w, y = PLAY.y + ph * PLAY.h;
+    ctx.fillStyle = FEST_COLORS[k % FEST_COLORS.length]; ctx.fillRect(Math.round(x), Math.round(y), 2, 2);
+  }
+}
+function drawFestivalHud() {
+  if (!state.festival || overlay.open) return;
+  const left = Math.ceil(festivalLeft()), tall = LAYOUT.mode === "tall", bx = tall ? 90 : 130, by = tall ? 4 : 3, bw = tall ? 54 : 76;
+  const pulse = Math.floor(Date.now() / 500) % 2 === 0;
+  ctx.fillStyle = pulse ? "rgba(122,59,36,0.9)" : "rgba(160,90,40,0.9)"; ctx.fillRect(bx, by, bw, 14);
+  drawIconSized("festival", bx + 1, by, 14);
+  ctx.font = "9px monospace"; ctx.fillStyle = "#ffe082";
+  const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+  ctx.fillText(tall ? clock : `Festival ${clock}`, bx + 17, by + 10, bw - 19);
+  if (tall) return;
+  // geniş düzende meydan: tezgâh ve panoda çarpan etiketleri
+  const tag = (b, txt) => { ctx.font = "8px monospace"; const w = Math.ceil(ctx.measureText(txt).width) + 6, x = b.x + (b.w - w) / 2, y = b.y - 10; ctx.fillStyle = "#2b1d14"; ctx.fillRect(x - 1, y - 1, w + 2, 12); ctx.fillStyle = "#e53935"; ctx.fillRect(x, y, w, 10); ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(txt, x + w / 2, y + 8); ctx.textAlign = "left"; };
+  tag(STALL_BOX, `x${FESTIVAL.sellMult}`.replace(".", ",")); tag(BOARD_BOX, `x${FESTIVAL.orderMult}`);
+  const a = state.festival.left > FESTIVAL.duration - 5 ? 1 : 0; // açılış başlığı: ilk 5 sn
+  if (a) { ctx.font = "12px monospace"; ctx.textAlign = "center"; const txt = "HASAT FESTİVALİ"; ctx.fillStyle = "rgba(20,12,6,0.8)"; ctx.fillRect(PLAY.w / 2 - 66, 105, 132, 16); ctx.fillStyle = "#ffe082"; ctx.fillText(txt, PLAY.w / 2, 117); ctx.textAlign = "left"; }
+}
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const season = currentSeason(state);
@@ -605,10 +643,12 @@ function draw() {
   drawCows();
   drawHelpers();
   drawAmbient(season);
+  drawFestivalWorld();
   drawPlayer();
 
   drawSeasonFx(season);
   drawHudBadges(textColor);
+  drawFestivalHud();
   if (UI.panelBack) { ctx.fillStyle = "rgba(20,12,6,0.6)"; ctx.fillRect(0, UI.panelBack.y, canvas.width, canvas.height - UI.panelBack.y); }
   drawHotbar();
   drawInventoryGrid();
@@ -762,6 +802,7 @@ function hintAreas() {
   if (!overlay.open) {
     if (!tall) out.push({ ...BOARD_BOX, text: "Sipariş panosu (O): teslim edilecek siparişler" }, { ...STALL_BOX, text: "Tezgâh (X): satılabilir her şeyi sat" });
     { const t1 = feedGaugeText(COOP_BOX, state.hens, COOP.feed, COOP.feedReserve, "Tavuk"), t2 = state.barn ? feedGaugeText(BARN_BOX, state.cows, BARN.feed, BARN.feedReserve, "İnek") : null; if (t1) out.push(t1); if (t2) out.push(t2); }
+    if (state.festival) out.push({ x: tall ? 90 : 130, y: tall ? 4 : 3, w: tall ? 54 : 76, h: 14, text: `Hasat Festivali: satış x${FESTIVAL.sellMult}, sipariş x${FESTIVAL.orderMult}, Altın Başak x${FESTIVAL.goldenRate}` });
     out.push({ ...soundBtn(), text: `Ses ${state.settings.sound ? "açık" : "kapalı"} (N)` });
     const oc = offlineChipRect(); if (oc) out.push({ ...oc, text: offlineHint() });
     const ml = marketLabelRect(); if (ml) out.push({ ...ml, text: `Pazar: ${itemInfo(ml.id).name} ${ml.up ? "talebi yüksek, satış fiyatı" : "talebi düşük, satış fiyatı"} ${ml.text.split(" ").pop()}` });
