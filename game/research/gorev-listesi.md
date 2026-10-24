@@ -209,3 +209,53 @@ Cookie Clicker, Egg Inc., Adventure Capitalist, Idle Farming Empire gibi örnekl
 
 ## Bir sonraki kontrol
 Saat 4 sonunda: K30-K37 ve T28-T34'ü aynı yöntemle (gerçek oyun testi, sim `--turlar 5`, ekran görüntüleri, mobil ölçüm) doğrula.
+
+
+---
+
+# BEŞİNCİ DENETİM (2026-10-24 ~16:00, K20-K40 ve T21-T36 sonrası, main ae8d649)
+
+Yöntem: Playwright (1152x816 ve 390x844); `smoke.js`, `ui.js`, `play.js` geçti, konsol temiz; `sim.js 20000 --turlar 5`; v10, v13, v16, v17, v18, v19 kayıtları yüklenip göç denendi; 9 saatlik çevrimdışı; ağır durum (16 tarla, tüm yardımcılar, ahır, sera 3) performans ölçümü; Çiftlik/Yardımcı sekmeleri masaüstü ve mobil.
+
+## Doğrulanan
+- **Kayıt göçleri:** v10, v13, v16, v17, v18, v19 → v20 temiz (para, tarla, çiftçi, tavuk korunur, 44 alan, NaN yok).
+- **Performans:** ağır durumda 60 kare/sn, en uzun kare 21 ms; `play.js` ortalama kare 2,2 ms; ilk çiftçi 129. sn'de; 480 sn'de 239 hasat.
+- **Prestij:** `--turlar 5`: 95 / 53 / 46 / 36 / 28 dk, durgunluk uyarısı 0; Koordinatör, ayar düğmeleri, sipariş düğmesi ve rozeti, ürün seçici fiyat/mevsim rozetleri, ana HUD temiz.
+
+## Yeni bulgular (kanıtlı)
+1. **Çevrimdışı dönüşte para KAYBEDİLİYOR (hata).** Elma ekili 16 tarla, 8 çiftçi, 1 ekici, 30 dk çevrimdışı: orta durumda −14.850, zengin durumda −23.925 para, hiç ürün toplanmadı (ekici yoksa fark 0). Sebep: yardımcılar çevrimdışıyken uzun büyüyen ve pahalı tohumlu ürünü (%30 verimle 900 sn'lik elma bitmeden) yeniden ekip tohum parasını harcıyor. Oyuncu dönünce daha fakir.
+2. **Sim yumurta ve tavuğu kaybetti:** `sim.js` 6 tavukla "yumurta 0, gelir payı %0.0" veriyor (K23'te %5-8 idi); oyunda tavuk yumurtluyor (elle test: 120 sn'de 12 yumurta), yani ya sim politikası ya da gerçek yem akışı bozuk. Ekici varsayılanı "En kârlı" havuç ekmediği için tavuk yemi tükeniyor olabilir: oyunda tavuk/inek yemi bitince uyarı ve görsel işaret yok, oyuncu yumurtanın neden durduğunu anlayamaz.
+3. **Sim siparişleri, Koordinatör'ü ve (kısmen) kalıcı yükseltmeleri modellemiyor:** `sim.js` içinde sipariş teslimi ve Koordinatör yok (grep: yalnızca dosya listesinde), bu yüzden gelir payı ve tur süreleri gerçeği yansıtmıyor; süt/peynir payı %31 (K27 hedefi %8-18).
+4. **Eski kayıt testi elle:** göç bu denetimde elle sınandı; `smoke.js`'te sabit eski sürüm dosyaları ve yeni alanları (siparişler, ahır, inek, Koordinatör, kalıcı yükseltmeler) kapsayan bozuk kayıt testi yok. Kayıt sürümü 20'ye çıktı ve her saat artıyor.
+5. **Uzun vade:** Altın Tohum her turda 11 → 20 → 38 → 68 → 94 artıyor, gelir çarpanı 5. turda yaklaşık x12 (1+0.05x231); tur süresi her turda düşüyor (28 dk), tabanı yok. 8-10. turda oyun anlamsızlaşır; harcama kalemi (Tohum harca) sınırlı.
+6. **İçerik kıtlığı sürüyor:** 3 saat sonrası yeni açılan bir şey yok (11 ürün, 10 tarif, 2 hayvan, 19 yetenek); tur 2'den sonra yeni hedef ancak aynı şeyin hızlanması. Zamana bağlı, oyuncuyu geri çağıran etkinlik yok; çevrimdışı %30/30 dk tavan olduğu için çevrimiçi kalmanın da bir "festival" gibi ödülü olmalı.
+7. **Ahır ve inekler dünyada görünmüyor (tasarım):** ahırın görseli yok, yalnızca "Ahır x4" etiketi var; etiket DEPO ve "Tavuk 6" etiketleriyle yığılıyor ve gezen yardımcı sprite'ı etiketi örtüyor.
+8. **Mobil ikincil yazılar hâlâ küçük:** 390x844'te Çiftlik sekmesindeki açıklama satırları ("Sıfırlanır: ...", "Alınca: ...") ~7-8 CSS px, sekme "Koleks." kısaltıldı; yönlendirme çubuğu ("> Ürün büyüyor, bekle") ilk tarla sırasını örtüyor. T29 hedefi (≥ 11 px) ikincil metinlerde tutmuyor.
+9. **Erişilebilirlik:** olgun/hazır yalnızca renk ve altın çerçeve; yazı boyutu ayarı ve yüksek kontrast yok; yalnızca parçacık/ses ayarı var.
+10. **Büyük dosyalar:** `main.js` 63 KB, `overlay.js` 36 KB, `farm.js` 39 KB; değişikliklerin çakışma riski ve gözden geçirme zorluğu artıyor (bakım, acil değil).
+
+## Araştırma notu (genel bilgiden)
+Egg Inc., Idle Farming Empire, Kittens Game ve AdVenture serisi gibi oyunlarda 2-6. saat için: (a) çok yıllık/yavaş yatırım nesneleri (meyve bahçesi/ağaç), (b) zamanlı etkinlik/festival ve haftalık görevler, (c) prestij çarpanının log ya da azalan getiri ile sınırlanması, (d) çevrimdışı hesabın "zararsız" olması (asla geriye gitmez), (e) hayvan/ürün zincirinde net hata/uyarı göstergeleri kullanılır.
+
+## SAAT 5 PLANI (T34, T36, T37 ve devam eden K işleri tekrarlanmaz)
+
+### KODCU (öncelik sırasıyla)
+- **K41 Çevrimdışı zararı gider (hata, önce bunu).** Çevrimdışı oynatmada yardımcılar (çiftçi/ekici/Koordinatör) yalnızca kalan çevrimdışı süre içinde bitebilecek ürünü eker (kalan efektif süre ≥ büyüme süresi / mevsim çarpanı), aksi hâlde en uygun daha kısa ürünü seçer ya da ekmeden bekler; çevrimdışı boyunca net para asla düşmez (başlangıçtan düşük bitmez). Kabul: `smoke.js` testleri bu denetimdeki 3 senaryo (orta, zengin, ekici yok) için `moneyDelta >= 0`; 8 saat/30 dk/90 dk tavan testlerinde de; çevrimiçi davranış değişmez; çevrimdışı özeti "tohum harcaması" satırını gösterir.
+- **K42 Hayvan yem akışı ve uyarısı.** Tavuk/inek yemi (havuç/mısır) stoku `reserve x hayvan` altına inince (1) oyun içi uyarı (bildirim bir kez ve her 5 dk'da bir en çok), (2) Ekici "En kârlı" modu yem ürününü de eker (stok eşiğinin altındaysa, mevsimi uygunsa), (3) Koordinatör yem önceliği bunu ilk sıraya koyar. Kabul: `smoke.js`: 3 tavuk + ekici En kârlı + 600 sn → yumurta > 0 ve yem stoku hiçbir zaman 0'da kalıcı kalmaz; mevsim dışı yem ürününde net uyarı metni; arayüz T39 yapar.
+- **K43 Sim v6 ve sim/oyun uyumu.** `sim.js`: sipariş teslimi (stoktan, Koordinatör varsa otomatik), Koordinatör alımı, hayvan yemi ekimi (K42 kuralıyla), kalıcı yükseltme (Tohum harca) alımı; "yumurta 0" sorununu çöz; gelir payı çıktısına sipariş payı ekle. Kabul: `sim.js 20000 --turlar 5` çıktısında yumurta payı ≥ %2, süt/peynir payı ≤ %20 (denge dosyasında ayarlanır), sipariş payı raporlanır, tur süreleri hâlâ hedefte (tek tek ±%15), sim ile `play.js` ilk saat toplam değeri ±%25.
+- **K44 Kayıt göç ve bozuk kayıt test seti.** `tools/test/fixtures/` altında save-v10, v14, v17, v19 sabit dosyaları; `smoke.js` her birini yükleyip v20'ye göçü, korunan alanları (para, tarla, çiftçi, tavuk, yetenek) ve NaN yokluğunu sınar; 300 rastgele bozuk kayıt testine yeni alanlar (siparişler, ahır/inek, Koordinatör, kalıcı yükseltmeler, çevrimdışı çubuğu) eklenir. Kabul: dosyalar eksiksiz, test 10 sn altında; bir sonraki kayıt sürümü artışında fixture eklenmesi README'de kural olarak yazılır.
+- **K45 Prestij uzun vade dengesi.** `--turlar 8`: tur başına tohum kazancı azalan getiriyle (örn. kareköke ek yumuşatma ya da çarpan tavanı) sınırlanır, gelir çarpanı 8. turda ≤ x30, tur süreleri 20-30 dk tabanında durur (28 dk altına inmez), "Tohum harca" listesine en az 4 yeni kalıcı yükseltme (ör. tur başı otomatik ilk 3 çiftçi, çevrimdışı tavan +30 dk, sipariş yenilenme hızı, festival süresi) eklenir. Kabul: sim `--turlar 8` çıktısında süreler tabana yaklaşır, uyarı yok; eski kayıtlarda tohum/çarpan kaybolmaz (göç testi).
+- **K46 Hasat Festivali (zamanlı etkinlik).** Çevrimiçi her 20-25 dk'da bir 3 dk'lık festival (Altın Başak sıklığı x3, satış x1.5, siparişler çift ödül; çevrimdışı çalışmaz, kaydedilmez, hava olayıyla çakışmaz); bildirim ve geri sayım için durum alanı (arayüzü T41 yapar). Kabul: `smoke.js` testi (süre, çarpan, çevrimdışı sızmama); sim ve `play.js` ilk saati ±%5 oynatır (ilk festival 20. dk'dan sonra).
+- **K47 Meyve bahçesi (çok yıllık ağaç).** 4 ağaç slotu (elma, armut, kiraz, şeftali ya da mevcut ürünler), dikim pahalı (örn. 20K+) ve olgunlaşması uzun (15-30 dk), sonra her 90-120 sn bir meyve verir (sonsuz, mevsime bağlı hız), kış yavaşlar; ağaç yeteneği/başarımı; sim'e dahil. Kabul: `smoke.js` testleri (dikim/olgunlaşma/meyve/mevsim); bahçe gelirinin payı %5-12; kayıt sürümü artar ve göç testi (K44) geçer; yeni görselleri T41 yapar (geçici renkli karelerle çalışır).
+- (yedek) **K48 Ekran görüntüsü regresyonu.** `ui.js` her sekmeyi/pencereyi 1152x816 ve 390x844'te kaydeder; bir önceki temel görüntüyle piksel farkı > %2 ise uyarır (kasıtlı değişiklikte `--guncelle`). Kabul: 12+ ekranda çalışır, `design/ekran/regres/` altında, CI olmadan elle.
+- (yedek) **K49 Büyük dosyaları böl.** `main.js` (çizim, girdi, rehber/hedef, ses) ve `overlay.js` (her sekme ayrı dosya) davranış değişmeden bölünür. Kabul: `smoke.js`, `ui.js`, `play.js` geçer; K48 görüntüleri farksız; `index.html` betik sırası belgeli.
+
+### TASARIMCI
+- **T38 Ahır ve inek dünyada, yapı yerleşimi.** Ahır binası (world.png), 1-4 inek sprite'ı (mevsime göre), 4 yapı (Depo, Kümes, Ahır, Gölet) için çakışmasız yerleşim ve etiket düzeni; yardımcı sprite'ları etiketi örtmesin. Kabul: 4 yapının etiketi hiçbir durumda üst üste binmez (16 tarla + 8 yardımcı); önce/sonra görüntüsü NOTES'ta.
+- **T39 Hayvan yem göstergesi.** Kümes ve ahırın üstünde yem çubuğu ya da boş yemlik/uyarı simgesi (K42 durumu: yem yok), tavuk/inek sayısı ve üretim hızı ipucu. Kabul: yem bitince 2 metreden fark edilir; kış/yaz zeminlerinde ve mobilde okunur.
+- **T40 Mobil ikincil metin ve rehber çubuğu (T29 düzeltmesi).** Tüm ikincil/açıklama satırları (Çiftlik, Yardımcı, Sipariş, Birleştir) 390x844'te ≥ 11 CSS px (satırlar kısaltılır ya da çok satıra bölünür); "Koleks." gibi kısaltmalar simgeyle değiştirilir; yönlendirme çubuğu tarlaları örtmez (HUD'a oturur ya da alta alınır). Kabul: `ui.js` mobil ölçümü ikincil metni (≥ 11 px, çizilen boyut x ölçek) kontrol eder; Çiftlik ve Yardımcı sekmesi görüntüsü NOTES'ta.
+- **T41 Festival ve bahçe görselleri (K46, K47).** Festival bandı/bayrak ve ışık süsü, HUD'da festival geri sayım rozeti; 4 ağaç türü x 4 büyüme aşaması ve meyve simgeleri, bahçe slot çerçevesi. Kabul: palet dışında renk yok; festival sırasında 6+ yeni görsel öğe; `gen_assets.py` ve manifest güncel; mobil düzende sığar.
+- **T42 Erişilebilirlik ayarları.** Ayarlar penceresinde "Yazı boyutu: normal/büyük", "Yüksek kontrast", "Hazır tarlayı şekille göster (renk körü)" (olgun tarlada renkten bağımsız ✓ simgesi/desen); parçacık ve ses ayarlarıyla aynı panelde. Kabul: büyük yazıda hiçbir pencere taşmaz; ayar kayıtta tutulur (K ile, kayıt alanı yeni sürüm).
+
+## Bir sonraki kontrol
+Saat 5 sonunda: K41-K47 ve T38-T42'yi aynı yöntemle doğrula (özellikle çevrimdışı net para, sim yumurta/sipariş payı, fixture göçleri, `--turlar 8`).
