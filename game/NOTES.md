@@ -107,3 +107,6 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 
 ## T50 (tasarımcı): çevrimdışı dönüş penceresi
 - Pencere K55 alanlarını gösterir: "Para farkı" (tohum gideri içinde, ayrı satır), "Stoğa eklenen değer", çizgiyle ayrılmış "Net kazanç" (= para farkı + stok değeri; pozitifse yeşil). Satıcı yardımcısı yokken stok değeri varsa "Satıcı yok: ürünler depoda bekliyor, satınca paraya döner." açıklaması çıkar. Toplanan ürünler tek satırda, depo doluluk çubuğu ve "Depo doldu" uyarısı ayrı satırlarda (artık üst üste binmez). Kutu 240x160. `ui.js` iki düzende, büyük yazıda da metnin kutudan taşmadığını ve net kazancın açıklandığını ölçer. Görüntüler: `design/ekran/t50-*.png`.
+
+## K49: dosya bölme
+`main.js` artık dört dosya (`core.js` tuval/A11Y/bildirim/düzen/update, `scene.js` dünya çizimi, `hud.js` draw ve arayüz, `main.js` frame/girdi/başlatma); `overlay.js` dört dosya (`overlay.js`, `overlay-farm.js`, `overlay-skills.js`, `overlay-click.js`). Yukarıdaki tablolarda "main.js" geçen yerler bu dosyaların birini ifade eder. Düz betikler olduğu için global paylaşım değişmedi; yükleme sırası index.html'dedir ve bozulmamalıdır.
