@@ -215,3 +215,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Kışın gölet donar (`scene.js` `drawPond`, yalnız palet renkleri).
 - Ayarlar > "Hareketi azalt" (`settings.reduceMotion`, sürüm artışı yok; sistem "hareketi azalt"ı da sayılır): `reducedMotion()` T65/T68 de bunu kullanmalı. Geniş düzende ayar satır aralığı 22 (10 satır).
 - Sınama: ui.js T64 bloğu, regres 72 ekran güncellendi.
+
+## T65: para ve satış geri bildirimi
+- `fx.js` `sellFx`: satışta depodan para sayacına uçan sikkeler (karede ≤12, havuz bütçesi 60 içinde); sayaç sikkeler inene dek bekler (`moneyHold`), sonra akıcı sayar (`stepMoney`, `shownMoney()` HUD'da kullanılır) ve kısa büyüyüp parlar (`moneyPop`).
+- Sipariş teslimi: "✓ TESLİM" damgası (1,1 sn) ve ≤16 konfeti. Yumurta ve süt toplanınca (`fxPush({kind:"collect"})`, farm.js) ürün envanter yuvasına uçar.
+- "Hareketi azalt" (T64 ayarı): sikke, konfeti ve uçuş yok, sayaç anında güncellenir, damga sabit görünür.
+- Sınama: ui.js T65 bloğu.

@@ -57,6 +57,46 @@ function fxWatch() {
   });
   fxPrev = cur;
 }
+// T65: para ve satış geri bildirimi. Sikkeler satış yerinden sayaca uçar (karede en çok 12; havuz bütçesi PART_MAX), sayaç sikkeler inince akıcı sayar ve sıçrar,
+// sipariş teslimi damga ve konfeti verir, yumurta/süt envanter yuvasına uçar. "Hareketi azalt" açıkken yalnız sayaç anında güncellenir ve damga sabit görünür.
+let coinLeft = 12, moneyShown = null, moneyHold = 0, moneyPop = 0, moneyLand = false;
+const stamp = { age: -1 };
+const STAMP_LIFE = 1.1, COIN_LIFE = 0.55;
+const shownMoney = () => (moneyShown === null ? state.money : moneyShown);
+const moneyTarget = () => ({ x: MONEY_BOX.x + 10, y: MONEY_BOX.y + MONEY_BOX.h / 2 });
+const freeParts = () => Math.max(0, PART_MAX - parts.length);
+function sellFx(e) {
+  if (reducedMotion()) { moneyShown = null; if (e.order) stamp.age = 0; return; }
+  const want = Math.min(12, 3 + 2 * Math.floor(Math.log10(Math.max(10, e.amount)))), n = Math.min(want, coinLeft, Math.max(3, freeParts()));
+  const sx = DEPO.x + DEPO.w / 2, sy = DEPO.y + DEPO.h / 2, tg = moneyTarget();
+  for (let k = 0; k < n; k++) addPart({ kind: "coin", x: sx + rnd(-8, 8), y: sy + rnd(-4, 4), tx: tg.x, ty: tg.y, age: -k * 0.035, life: COIN_LIFE, size: 5 });
+  coinLeft -= n; moneyHold = Math.max(moneyHold, COIN_LIFE + n * 0.035); moneyLand = true;
+  if (e.order) {
+    stamp.age = 0;
+    const m = Math.min(16, freeParts()), W = LAYOUT.mode === "wide" ? PANEL_X : canvas.width, cc = ["#e53935", "#ffc107", "#4fc3f7", "#7bc74d", "#f6a5c0"];
+    for (let k = 0; k < m; k++) addPart({ kind: "dot", x: W / 2 + rnd(-30, 30), y: PLAY.y + 70, vx: rnd(-60, 60), vy: -rnd(60, 130), g: 220, life: rnd(0.8, 1.2), size: 2, color: cc[k % 5] });
+  }
+}
+function collectFx(e) {
+  if (reducedMotion() || parts.filter((p) => p.kind === "fly").length >= 8) return;
+  const src = e.id === "milk" ? BARN_BOX : COOP_BOX, ids = invIds(), rs = invRects(), r = rs[Math.max(0, ids.indexOf(e.id))] || rs[0];
+  addPart({ kind: "fly", x: src.x + src.w / 2, y: src.y + src.h / 2, tx: r.x + r.w / 2, ty: r.y + r.h / 2, life: 0.6, id: e.id, size: 8 });
+}
+function stepMoney(dt) {
+  if (moneyShown === null || reducedMotion() || state.money < moneyShown) { moneyShown = state.money; moneyHold = 0; }
+  else if (moneyHold > 0) { moneyHold -= dt; if (moneyHold <= 0 && moneyLand) { moneyLand = false; moneyPop = 0.3; } }
+  else if (state.money > moneyShown) { const d = state.money - moneyShown; moneyShown = d < 1 ? state.money : Math.min(state.money, moneyShown + d * Math.min(1, dt * 7)); }
+  moneyPop = Math.max(0, moneyPop - dt);
+  if (stamp.age >= 0) { stamp.age += dt; if (stamp.age > STAMP_LIFE) stamp.age = -1; }
+}
+function drawStamp() {
+  if (stamp.age < 0) return;
+  const t = stamp.age / STAMP_LIFE, rm = reducedMotion(), s = rm ? 1 : t < 0.15 ? 1.7 - 0.7 * (t / 0.15) : 1, W = LAYOUT.mode === "wide" ? PANEL_X : canvas.width;
+  ctx.save(); ctx.globalAlpha = t > 0.8 ? 1 - (t - 0.8) * 5 : 1; ctx.translate(Math.round(W / 2), PLAY.y + 74); if (!rm) ctx.rotate(-0.12); ctx.scale(s, s);
+  ctx.fillStyle = "#2b1d14"; ctx.fillRect(-44, -12, 88, 24); ctx.fillStyle = "#e53935"; ctx.fillRect(-42, -10, 84, 20); ctx.fillStyle = "#fff8e1"; ctx.fillRect(-40, -8, 80, 16);
+  ctx.fillStyle = "#c62828"; ctx.font = "10px monospace"; ctx.textAlign = "center"; ctx.fillText("✓ TESLİM", 0, 4); ctx.textAlign = "left";
+  ctx.restore();
+}
 function stepParts(dt) {
   for (let i = parts.length - 1; i >= 0; i--) {
     const p = parts[i]; p.age += dt;
@@ -74,6 +114,12 @@ function drawParts() {
     else if (p.kind === "star") { ctx.globalAlpha = Math.sin(k * Math.PI); ctx.fillStyle = p.color; ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); }
     else if (p.kind === "ring") { const g = Math.round(k * 5); ctx.globalAlpha = 0.8 * (1 - k); ctx.strokeStyle = p.color; ctx.lineWidth = 1; ctx.strokeRect(p.x - g + 0.5, p.y - g + 0.5, p.w + 2 * g - 1, p.h + 2 * g - 1); }
     else if (p.kind === "mound") { const w = Math.round(10 + k * 12); ctx.globalAlpha = 1 - k; ctx.fillStyle = "#6b4220"; ctx.fillRect(x - (w >> 1), y - 1 - Math.round(Math.sin(k * Math.PI) * 3), w, 4); ctx.fillStyle = p.color; ctx.fillRect(x - (w >> 1) + 1, y - Math.round(Math.sin(k * Math.PI) * 3), w - 2, 2); }
+    else if (p.kind === "coin") { // sikke: yay çizerek sayaca uçar, dönerken eni değişir
+      if (p.age < 0) continue;
+      const e = k * k * (3 - 2 * k), cx = p.x + (p.tx - p.x) * e, cy = p.y + (p.ty - p.y) * e - Math.sin(k * Math.PI) * 18, w = Math.max(1, Math.round(5 * Math.abs(Math.cos(p.age * 16))));
+      ctx.globalAlpha = 1; ctx.fillStyle = "#2b1d14"; ctx.fillRect(Math.round(cx - w / 2) - 1, Math.round(cy) - 3, w + 2, 7);
+      ctx.fillStyle = "#ffc107"; ctx.fillRect(Math.round(cx - w / 2), Math.round(cy) - 2, w, 5); if (w > 2) { ctx.fillStyle = "#fff59d"; ctx.fillRect(Math.round(cx - w / 2), Math.round(cy) - 2, 1, 5); }
+    }
     else if (p.kind === "fly") { // yay çizerek uçan ürün: başta hızlı yükselir, sonda küçülür
       const e = k * k * (3 - 2 * k), fx = p.x + (p.tx - p.x) * e, fy = p.y + (p.ty - p.y) * e - Math.sin(k * Math.PI) * 14, sz = Math.round(8 - k * 3);
       ctx.globalAlpha = k > 0.85 ? (1 - k) / 0.15 : 1;
@@ -84,7 +130,7 @@ function drawParts() {
 }
 
 function stepFx(dt) {
-  harvestFxLeft = 6;
+  harvestFxLeft = 6; coinLeft = 12;
   for (const e of fxEvents.splice(0)) {
     if (e.kind === "harvest") {
       harvestFx(e);
@@ -93,11 +139,11 @@ function stepFx(dt) {
       sfx("harvest");
     } else if (e.kind === "sell") {
       addFloater(DEPO.x + DEPO.w / 2, DEPO.y, "+" + formatNumber(e.amount), "#ffd54f");
-      moneyGlow = 0.6;
+      moneyGlow = 0.6; sellFx(e);
       sfx("sell");
-    }
+    } else if (e.kind === "collect") collectFx(e);
   }
-  fxWatch(); stepParts(dt);
+  fxWatch(); stepParts(dt); stepMoney(dt);
   for (const f of floaters) f.age += dt;
   for (let i = floaters.length - 1; i >= 0; i--) if (floaters[i].age >= FX.life) floaters.splice(i, 1);
   moneyGlow = Math.max(0, moneyGlow - dt);
@@ -118,6 +164,7 @@ function drawFx() {
   }
   ctx.globalAlpha = 1;
   ctx.textAlign = "left";
+  drawStamp();
   drawGolden();
   drawGoal();
   drawSoundIcon();
