@@ -1,4 +1,9 @@
 // Ana betik 3/4 (K49): draw() ve ekran arayüzü (hava, rozetler, ipucu, hotbar, depo ızgarası, seçici).
+// T65: sikkeler inince para yazısı kısa büyür ve parlar (ctx.save açar; çağıran restore eder)
+function moneyPopBegin(ax, ay, left) {
+  ctx.save(); if (moneyPop <= 0) return;
+  const s = 1 + (moneyPop / 0.3) * 0.2; ctx.translate(ax, ay); ctx.scale(s, s); ctx.translate(-ax, -ay); ctx.fillStyle = "#fff59d";
+}
 function draw() {
   A11Y.big = !!state.settings.bigText; A11Y.contrast = !!state.settings.contrast;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -22,13 +27,13 @@ function draw() {
     ctx.fillStyle = "rgba(20,12,6,0.6)"; ctx.fillRect(MONEY_BOX.x, MONEY_BOX.y, MONEY_BOX.w, MONEY_BOX.h);
     drawIconSized("coin", MONEY_BOX.x + 2, MONEY_BOX.y, 16);
     ctx.fillStyle = textColor === "#fff" ? "#ffe082" : "#fff"; ctx.font = "12px monospace"; ctx.textAlign = "right";
-    ctx.fillText(formatNumber(state.money), MONEY_BOX.x + MONEY_BOX.w - 5, MONEY_BOX.y + 12, MONEY_BOX.w - 24); ctx.textAlign = "left";
+    moneyPopBegin(MONEY_BOX.x + MONEY_BOX.w - 5, MONEY_BOX.y + 12); ctx.fillText(formatNumber(shownMoney()), MONEY_BOX.x + MONEY_BOX.w - 5, MONEY_BOX.y + 12, MONEY_BOX.w - 24); ctx.restore(); ctx.textAlign = "left";
     ctx.fillStyle = textColor; ctx.font = "9px monospace";
     drawIcon("star", 6, 3);
     ctx.fillText("Yetenek puanı: " + state.skillPoints, 26, 15);
   } else {
     drawIcon("coin", 6, 3);
-    ctx.fillText(formatNumber(state.money), 26, 16);
+    moneyPopBegin(26, 16, true); ctx.fillText(formatNumber(shownMoney()), 26, 16); ctx.restore();
     ctx.font = "9px monospace";
     drawIconSized("star", 6, 18, 14);
     ctx.fillText("Puan: " + state.skillPoints, 26, 30);

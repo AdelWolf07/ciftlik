@@ -181,7 +181,7 @@ function runCoop(state, dt) {
     state.inventory[COOP.feed]--;
     if (state.inventory[COOP.feed] <= 0) delete state.inventory[COOP.feed];
     state.inventory.egg = (state.inventory.egg || 0) + 1;
-    state.stats.eggs++;
+    state.stats.eggs++; fxPush({ kind: "collect", id: "egg" });
     state.henClock -= COOP.layInterval;
   }
 }
@@ -294,7 +294,7 @@ function runBarn(state, dt) {
     }
     state.cowFeed--;
     state.inventory.milk = (state.inventory.milk || 0) + 1;
-    state.stats.milk++;
+    state.stats.milk++; fxPush({ kind: "collect", id: "milk" });
     state.cowClock -= BARN.milkInterval;
   }
 }

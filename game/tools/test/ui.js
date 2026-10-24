@@ -642,6 +642,41 @@ function t63Check() {
       ok(r.setFits && r.hasRow, `${name}: ayarlar kutusu (10 satır) tuvale sığar ve "Hareketi azalt" satırı var`);
     }
 
+    { // T65: para ve satış geri bildirimi (uçan sikkeler, akıcı sayaç ve sıçrama, sipariş damgası ve konfeti, yumurta/süt uçuşu, hareketi azalt, bütçe)
+      const r = await page.evaluate(() => {
+        const o = {}, rm0 = state.settings.reduceMotion, m0 = state.money;
+        const step = (n, dt = 0.016) => { for (let i = 0; i < n; i++) stepFx(dt); };
+        state.settings.reduceMotion = false; parts.length = 0; moneyShown = null; stepFx(0.016); moneyHold = 0; moneyPop = 0; stamp.age = -1;
+        state.money += 5000; fxPush({ kind: "sell", amount: 5000 }); stepFx(0.016);
+        o.coins = parts.filter((p) => p.kind === "coin").length; o.heldShown = shownMoney() < state.money;
+        step(40); o.midShown = shownMoney(); step(60); o.pop = moneyPop > 0 || moneyShown < state.money; step(120); o.endShown = Math.abs(shownMoney() - state.money) < 1;
+        // çok satıcı: aynı karede 10 satış olayı da 12 sikkeyi geçmez; havuz 60'ı aşmaz
+        parts.length = 0; for (let i = 0; i < 10; i++) fxPush({ kind: "sell", amount: 1e6 }); stepFx(0.016);
+        o.coinsMany = parts.filter((p) => p.kind === "coin").length; o.total = parts.length;
+        // sipariş: damga ve konfeti
+        parts.length = 0; state.money += 300; fxPush({ kind: "sell", amount: 300, order: true }); stepFx(0.016);
+        o.stamp = stamp.age >= 0; o.confetti = parts.filter((p) => p.kind === "dot").length; o.totalOrder = parts.length;
+        // çizim hatasız ve damga çizilir
+        const t = []; const of = ctx.fillText.bind(ctx); ctx.fillText = (s, ...a) => { t.push(String(s)); return of(s, ...a); }; draw(); drawFx(); ctx.fillText = of; o.stampDrawn = t.some((s) => /TESLİM/.test(s));
+        // yumurta ve süt: envantere uçar
+        parts.length = 0; fxPush({ kind: "collect", id: "egg" }); fxPush({ kind: "collect", id: "milk" }); stepFx(0.016); o.fly = parts.filter((p) => p.kind === "fly").length; for (let i = 0; i < 20; i++) { stepFx(0.016); draw(); drawFx(); drawParts(); }
+        // hareketi azalt: sikke, konfeti, uçuş yok; sayaç anında; damga sabit
+        state.settings.reduceMotion = true; parts.length = 0; stamp.age = -1; state.money += 777; fxPush({ kind: "sell", amount: 777, order: true }); fxPush({ kind: "collect", id: "egg" }); stepFx(0.016);
+        o.rmParts = parts.length; o.rmShown = Math.abs(shownMoney() - state.money) < 1; o.rmStamp = stamp.age >= 0;
+        state.settings.reduceMotion = rm0; state.money = m0; parts.length = 0; moneyShown = null; stamp.age = -1; stepFx(0.016);
+        // 100 sahne karesi çizim süresi
+        const t0 = performance.now(); for (let i = 0; i < 60; i++) draw(); o.ms = (performance.now() - t0) / 60;
+        return o;
+      });
+      ok(r.coins >= 3 && r.coins <= 12 && r.heldShown, `${name}: satışta sikkeler uçar (${r.coins} ≤ 12) ve sayaç sikkeler inene dek bekler`);
+      ok(r.midShown > 0 && r.endShown, `${name}: sayaç akıcı sayar ve hedefe oturur`);
+      ok(r.coinsMany <= 12 && r.total <= 60, `${name}: çok satışta sikke ${r.coinsMany} ≤ 12, toplam parçacık ${r.total} ≤ 60`);
+      ok(r.stamp && r.confetti >= 8 && r.totalOrder <= 60 && r.stampDrawn, `${name}: sipariş teslimi damga ve konfeti verir (${r.confetti} konfeti)`);
+      ok(r.fly === 2, `${name}: yumurta ve süt envantere uçar (${r.fly})`);
+      ok(r.rmParts === 0 && r.rmShown && r.rmStamp, `${name}: hareketi azaltta sikke ve konfeti yok, sayaç anında, damga durur`);
+      ok(r.ms < 25, `${name}: çizim süresi ${r.ms.toFixed(1)} ms ≤ 25`);
+    }
+
     // kare süresi (60 kare)
     const avg = await page.evaluate(() => new Promise((res) => { let n = 0, t0 = performance.now(); const f = () => { if (++n === 60) res((performance.now() - t0) / 60); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
     ok(avg < 40, `${name}: ortalama kare süresi ${avg.toFixed(1)} ms`);
