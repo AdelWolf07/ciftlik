@@ -915,6 +915,81 @@ function tickFestival(state, dt, rng = Math.random) {
   return "start";
 }
 
+// Gezgin tüccar (K59). state.trader = null | { left, offers: [{ type, give: {id: n}, get: {id: n}, pay, done }] }, state.traderClock: sonraki gelişe kalan süre (yalnızca çevrimiçi azalır)
+const traderGap = (rng) => TRADER.minGap + rng() * (TRADER.maxGap - TRADER.minGap);
+const unitValue = (state, id) => itemPrice(state, id) * sellMult(state);
+// Tüccarın takasta verebileceği nadir ürünler: nadir balıklar, meyveler ve henüz o kadar kolay yapılamayan evrimleşmiş ürünler
+const traderPrizes = () => Object.keys(RARE_FISH).concat(Object.keys(FRUITS), EVOLVED_ORDER.filter((id) => id !== "cheese"));
+function traderGiveable(state) { // oyuncunun elindeki satılabilir ürünler; yoksa açılmış ekinler
+  const have = Object.keys(state.inventory).filter((id) => itemInfo(id) && sellableCount(state, id) >= 2);
+  if (have.length) return have;
+  return Object.keys(ORDERS.crops).filter((id) => ORDERS.crops[id][1] <= state.soldTotal && CROPS[id]);
+}
+function newTraderOffers(state, rng = Math.random) {
+  const n = TRADER.offers[0] + Math.floor(rng() * (TRADER.offers[1] - TRADER.offers[0] + 1)), offers = [], used = new Set();
+  const target = Math.max(TRADER.targetMin, state.soldTotal * TRADER.targetRate);
+  const pick = (list) => list[Math.floor(rng() * list.length)];
+  const between = (r) => r[0] + rng() * (r[1] - r[0]);
+  const qtyFor = (id, value, cap) => Math.max(1, Math.min(cap || Infinity, Math.round(value / unitValue(state, id))));
+  const types = ["swap", "buy", "recipe"];
+  for (let i = 0; i < n * 3 && offers.length < n; i++) {
+    const type = types[offers.length % 3 === 2 && !offers.some((o) => o.type === "recipe") ? 2 : Math.floor(rng() * 2)];
+    const gives = traderGiveable(state).filter((id) => !used.has(id));
+    if (!gives.length && type !== "recipe") continue;
+    if (type === "swap") {
+      const g = pick(gives), gq = qtyFor(g, target * between([0.8, 1.2]), Math.max(2, sellableCount(state, g) || 99)), gv = gq * unitValue(state, g), rate = between(TRADER.swapRate);
+      const prizes = traderPrizes().filter((id) => itemInfo(id) && id !== g && unitValue(state, id) <= gv * rate && unitValue(state, id) >= gv * rate / 12); // en az 1, en çok ~12 adet
+      if (!prizes.length) continue;
+      const prize = pick(prizes), pq = Math.max(1, Math.floor(gv * rate / unitValue(state, prize)));
+      used.add(g); offers.push({ type, give: { [g]: gq }, get: { [prize]: pq }, done: false });
+    } else if (type === "buy") {
+      const g = pick(gives), gq = qtyFor(g, target * between([0.8, 1.4]), Math.max(2, sellableCount(state, g) || 99));
+      used.add(g); offers.push({ type, give: { [g]: gq }, pay: Math.floor(gq * unitValue(state, g) * between(TRADER.buyPremium)), done: false });
+    } else {
+      const open = RECIPES.filter((r) => !state.crafted[r.output] && ORDERS.evolved[r.output] && ORDERS.evolved[r.output][1] <= state.soldTotal);
+      if (!open.length) continue;
+      const rec = pick(open), give = {};
+      for (const m in rec.inputs) give[m] = Math.max(1, Math.ceil(rec.inputs[m] * TRADER.recipeDiscount));
+      offers.push({ type, give, get: { [rec.output]: 1 }, done: false });
+    }
+  }
+  return offers;
+}
+// Çevrimiçi her karede: "arrive" / "leave" / null. Teklif çıkmazsa tüccar gelmez (sayaç yeniden kurulur)
+function tickTrader(state, dt, rng = Math.random) {
+  if (state.trader) {
+    state.trader.left -= dt;
+    if (state.trader.left > 0) return null;
+    state.trader = null; state.traderClock = traderGap(rng);
+    return "leave";
+  }
+  if (state.soldTotal < TRADER.minSold) return null;
+  state.traderClock -= dt;
+  if (state.traderClock > 0) return null;
+  const offers = newTraderOffers(state, rng);
+  if (!offers.length) { state.traderClock = 60; return null; }
+  state.trader = { left: TRADER.stay, offers };
+  return "arrive";
+}
+const hasItems = (state, give) => Object.keys(give).every((id) => sellableCount(state, id) >= give[id]);
+function canAcceptOffer(state, i) {
+  const o = state.trader && state.trader.offers[i];
+  return !!o && !o.done && hasItems(state, o.give);
+}
+// Teklifi kabul eder: verilenler depodan düşer, alınanlar depoya girer / para yatar; true döner
+function acceptOffer(state, i) {
+  if (!canAcceptOffer(state, i)) return false;
+  const o = state.trader.offers[i];
+  for (const id in o.give) { state.inventory[id] -= o.give[id]; if (state.inventory[id] <= 0) delete state.inventory[id]; }
+  if (o.type === "buy") { state.money += o.pay; state.soldTotal += o.pay; fxPush({ kind: "sell", amount: o.pay }); }
+  else for (const id in o.get) {
+    state.inventory[id] = (state.inventory[id] || 0) + o.get[id];
+    if (o.type === "recipe") state.crafted[id] = (state.crafted[id] || 0) + 1;
+  }
+  o.done = true; state.stats.trades++;
+  return true;
+}
+
 // Şimdi yeniden doğulursa kazanılacak Altın Tohum (0: henüz yok)
 function tourSold(state) { return Math.max(0, state.soldTotal - state.prestige.soldAtLast); }
 function rebirthMinSold(state) {
