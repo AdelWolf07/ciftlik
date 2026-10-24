@@ -3,7 +3,7 @@ const FX = { maxFloaters: 20, life: 1.0, rise: 18 };
 const floaters = []; // { x, y, text, color, age }
 let moneyGlow = 0; // saniye
 let welcomeOpen = null; // karşılama kartı: null henüz karar verilmedi, true açık, false kapalı
-let awayReport = null; // { seconds, gained, moneyDelta, capped }
+let awayReport = null; // { seconds, gained, moneyDelta, seedSpent, stockGain, netValue (= moneyDelta + stockGain), capped }
 const AWAY_BOX = { x: 72, y: 70, w: 240, h: 132 };
 const AWAY_CLOSE = { x: AWAY_BOX.x + AWAY_BOX.w - 18, y: AWAY_BOX.y + 4, w: 14, h: 14 };
 

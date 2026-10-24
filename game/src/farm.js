@@ -726,7 +726,8 @@ function simulateOffline(state, now) {
   state.market = market;
   fxEvents.length = 0; // oynatılan geçmişin geri bildirimi gösterilmez
   questSync(state);
-  return { seconds: total, rate, cap: offlineCap(state), fill: Math.min(1, ((now - state.savedAt) / 1000) / offlineCap(state)), gained, moneyDelta: state.money - before.money, spent, worthDelta: state.money + inventoryValue(state) - worth0, capped };
+  const stockGain = inventoryValue(state) - (worth0 - before.money), moneyDelta = state.money - before.money; // K55: para farkı ve satılmamış stok değeri ayrı; netValue = para farkı + stok değeri
+  return { seconds: total, rate, cap: offlineCap(state), fill: Math.min(1, ((now - state.savedAt) / 1000) / offlineCap(state)), gained, moneyDelta, spent, seedSpent: spent, stockGain, netValue: moneyDelta + stockGain, worthDelta: state.money + inventoryValue(state) - worth0, capped };
 }
 
 function canPlant(state, id) {
