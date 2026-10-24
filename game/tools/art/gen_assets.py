@@ -1191,8 +1191,17 @@ def deco_hedge():
     return outline(i)
 
 
-def world_house():
-    """Çiftlik evi: iki katlı tahta ev, koyu kırmızı çatı, pencere, kapı ve baca."""
+def recolor(img, src, dst):
+    px = img.load()
+    for y in range(S):
+        for x in range(S):
+            if px[x, y][:3] == RGB[src] and px[x, y][3] > 0:
+                px[x, y] = RGB[dst]
+
+
+def world_house(stage=0):
+    """Çiftlik evi: iki katlı tahta ev, koyu kırmızı çatı, pencere, kapı ve baca.
+    stage 1 (T59): panjur ve çiçek sandığı; stage 2: malikâne (taş kaide, mavi kiremit çatı, altın şerit, ikinci baca, ışıklı pencere)."""
     i = blank()
     rect(i, 1, 7, 14, 14, "wood"); rect(i, 1, 7, 14, 8, "woodLight")
     for x in range(2, 14, 2):
@@ -1202,11 +1211,26 @@ def world_house():
     rect(i, 6, 10, 9, 14, "woodDark"); i.load()[8, 12] = RGB["corn"]              # kapı
     rect(i, 2, 10, 4, 12, "waterLight"); rect(i, 3, 10, 3, 12, "woodDark")        # pencere
     rect(i, 11, 10, 13, 12, "waterLight"); rect(i, 12, 10, 12, 12, "woodDark")
+    px = i.load()
+    if stage >= 1:
+        for x in (1, 5, 10, 14):
+            rect(i, x, 10, x, 12, "leaf")
+        rect(i, 2, 13, 4, 13, "pink"); rect(i, 11, 13, 13, 13, "tomatoLight")
+    if stage >= 2:
+        poly(i, [(0, 7), (8, 0), (15, 7)], "shirtDark"); rect(i, 2, 4, 13, 7, "shirtDark"); rect(i, 5, 2, 10, 3, "shirt")
+        rect(i, 0, 7, 15, 7, "corn")                                              # altın saçak
+        rect(i, 11, 0, 12, 3, "silverDark"); rect(i, 3, 1, 4, 4, "silverDark")      # iki baca
+        rect(i, 1, 12, 14, 14, "silver"); rect(i, 1, 12, 14, 12, "silverDark")       # taş kaide
+        rect(i, 6, 10, 9, 14, "woodDark"); px[8, 12] = RGB["corn"]
+        rect(i, 2, 10, 4, 12, "cornLight"); rect(i, 3, 10, 3, 12, "woodDark")
+        rect(i, 11, 10, 13, 12, "cornLight"); rect(i, 12, 10, 12, 12, "woodDark")
+        for x in (1, 5, 10, 14):
+            rect(i, x, 10, x, 11, "leaf")
     return outline(i)
 
 
-def world_greenhouse():
-    """Sera: tahta çerçeveli cam duvar ve eğik cam çatı, içinde yeşil fide."""
+def world_greenhouse(stage=0):
+    """Sera: tahta çerçeveli cam duvar ve eğik cam çatı, içinde yeşil fide. stage 1: domates ve havalandırma; stage 2: altın çerçeve ve çiçek."""
     i = blank()
     poly(i, [(0, 6), (3, 2), (12, 2), (15, 6)], "ice"); rect(i, 0, 6, 15, 14, "waterLight")
     rect(i, 0, 6, 15, 6, "woodDark"); rect(i, 0, 14, 15, 14, "woodDark")
@@ -1216,11 +1240,20 @@ def world_greenhouse():
     for x in (2, 7, 12):
         rect(i, x, 10, x + 1, 13, "leaf"); rect(i, x, 9, x, 9, "leafLight")
     rect(i, 1, 7, 3, 8, "flower"); rect(i, 6, 7, 8, 8, "flower")
+    px = i.load()
+    if stage >= 1:
+        for x in (2, 7, 12):
+            px[x, 11] = RGB["tomato"]; px[x + 1, 12] = RGB["tomato"]
+        rect(i, 6, 1, 9, 1, "woodDark")
+    if stage >= 2:
+        recolor(i, "woodDark", "goldDark"); rect(i, 5, 0, 10, 0, "gold")
+        for x, y in ((4, 7), (9, 7), (13, 9)):
+            px[x, y] = RGB["pink"]
     return outline(i)
 
 
-def world_barn():
-    """Ahır: kırmızı tahta duvar, beyaz çarpı çerçeveli büyük kapı, kırma çatı."""
+def world_barn(stage=0):
+    """Ahır: kırmızı tahta duvar, beyaz çarpı çerçeveli büyük kapı, kırma çatı. stage 1: saman balyaları; stage 2: yel değirmeni ve altın pencere."""
     i = blank()
     rect(i, 1, 6, 14, 14, "red"); rect(i, 1, 6, 14, 7, "tomato")
     for x in range(2, 14, 2):
@@ -1230,6 +1263,11 @@ def world_barn():
     for k in range(7):
         i.load()[4 + k, 8 + k if 8 + k <= 14 else 14] = RGB["red"]; i.load()[11 - k, 8 + k if 8 + k <= 14 else 14] = RGB["red"]
     rect(i, 7, 3, 8, 4, "corn")                                                  # çatı penceresi
+    if stage >= 1:
+        rect(i, 0, 12, 2, 14, "corn"); rect(i, 0, 14, 2, 14, "cornDark"); rect(i, 13, 12, 15, 14, "corn"); rect(i, 13, 14, 15, 14, "cornDark")
+    if stage >= 2:
+        rect(i, 7, 0, 8, 0, "silverDark"); i.load()[6, 0] = RGB["gold"]; i.load()[9, 0] = RGB["gold"]
+        rect(i, 6, 3, 9, 4, "cornLight"); recolor(i, "wood", "woodLight")
     return outline(i)
 
 
@@ -1387,6 +1425,35 @@ def deco_step():
     return outline(i)
 
 
+def depo_fill(n):
+    """Depo doluluğu (T59), depo karesinin üstüne biner: 1 tek kasa, 2 üst üste kasalar, 3 kasalar ve çuval yığını."""
+    i = blank()
+    def crate(x0, y0):
+        rect(i, x0, y0, x0 + 4, y0 + 3, "woodLight"); rect(i, x0, y0 + 3, x0 + 4, y0 + 3, "woodDark"); rect(i, x0 + 2, y0, x0 + 2, y0 + 3, "woodDark")
+    def sack(x0, y0):
+        ImageDraw.Draw(i).ellipse([x0, y0 + 1, x0 + 4, y0 + 5], fill=RGB["potatoLight"]); rect(i, x0 + 1, y0, x0 + 3, y0, "potatoDark"); rect(i, x0 + 1, y0 + 5, x0 + 3, y0 + 5, "potatoDark")
+    crate(0, 12)
+    if n >= 2:
+        crate(0, 8); crate(5, 12)
+    if n >= 3:
+        crate(1, 4); sack(9, 10); sack(12, 10); sack(10, 6)
+    return outline(i)
+
+
+def snow_cap(base):
+    """Kış çatı karı (T59): binanın üst kenarındaki her sütunda dış çizginin altına kar ve gölge pikseli; yalnız bu pikseller, kalanı saydam."""
+    out = blank(); src = base.load(); dst = out.load()
+    for x in range(S):
+        top = next((y for y in range(S) if src[x, y][3] > 0), None)
+        if top is None:
+            continue
+        for k, c in ((1, "snow"), (2, "snowShade")):
+            y = top + k
+            if y < S and src[x, y][3] > 0 and src[x, y][:3] != RGB["outline"]:
+                dst[x, y] = RGB[c]
+    return out
+
+
 def world_depo():
     """Depo binası: tahta kulübe, kapı ve yanında sandık."""
     i = blank()
@@ -1400,8 +1467,8 @@ def world_depo():
     return outline(i)
 
 
-def world_coop():
-    """Kümes: kırmızı çatılı tahta kulübe, kapı ve yanında tavuk."""
+def world_coop(stage=0):
+    """Kümes: kırmızı çatılı tahta kulübe, kapı ve yanında tavuk. stage 1: saman ve yumurta tabelası; stage 2: rüzgâr gülü ve çit."""
     i = blank()
     rect(i, 1, 7, 11, 14, "wood"); rect(i, 1, 7, 11, 8, "woodLight")
     for x in range(2, 11, 2):
@@ -1410,6 +1477,11 @@ def world_coop():
     rect(i, 4, 10, 7, 14, "woodDark"); i.load()[6, 12] = RGB["corn"]
     rect(i, 12, 11, 14, 13, "flower"); i.load()[14, 10] = RGB["red"]; i.load()[13, 10] = RGB["red"]  # tavuk (gövde, ibik)
     rect(i, 12, 14, 12, 15, "corn"); rect(i, 14, 14, 14, 15, "corn")
+    if stage >= 1:
+        rect(i, 0, 14, 2, 15, "corn"); rect(i, 8, 9, 10, 10, "egg")
+    if stage >= 2:
+        rect(i, 6, 0, 6, 2, "woodDark"); i.load()[5, 1] = RGB["gold"]; i.load()[7, 1] = RGB["gold"]
+        rect(i, 0, 11, 0, 14, "woodDark"); rect(i, 12, 8, 12, 9, "woodDark")
     return outline(i)
 
 
@@ -1488,12 +1560,22 @@ def main():
     chars = chars_sheet(); chars.save(os.path.join(ASSETS, "chars.png"))
     animals_sheet().save(os.path.join(ASSETS, "animals.png"))
     world_names = ["depo", "coop", "pond", "tree", "tree_autumn", "tree_winter", "bush", "fence", "tuft", "flower", "stone", "path", "hen", "cobble", "brick", "furrow", "fence_v", "fence_post", "fountain", "lamp", "pot_flower", "hedge", "house", "greenhouse", "barn", "cow", "board", "stall", "tall_grass", "reed", "lily", "rocks", "flower_bed", "leaf_pile", "snow_mound", "dirt", "step"]
+    # T59: bina aşamaları, depo doluluğu ve kış çatı karı (sona eklenir; sıra WORLD_ICONS ile aynı)
+    stage_sprites = [("house2", lambda: world_house(1)), ("house3", lambda: world_house(2)), ("greenhouse2", lambda: world_greenhouse(1)), ("greenhouse3", lambda: world_greenhouse(2)),
+                     ("coop2", lambda: world_coop(1)), ("coop3", lambda: world_coop(2)), ("barn2", lambda: world_barn(1)), ("barn3", lambda: world_barn(2)),
+                     ("depo_fill1", lambda: depo_fill(1)), ("depo_fill2", lambda: depo_fill(2)), ("depo_fill3", lambda: depo_fill(3))]
+    snow_of = {"house": world_house(0), "house2": world_house(1), "house3": world_house(2), "greenhouse": world_greenhouse(0), "greenhouse2": world_greenhouse(1), "greenhouse3": world_greenhouse(2),
+               "depo": world_depo(), "coop": world_coop(0), "coop2": world_coop(1), "coop3": world_coop(2), "barn": world_barn(0), "barn2": world_barn(1), "barn3": world_barn(2)}
+    world_names += [n for n, _ in stage_sprites] + ["snow_" + n for n in snow_of]
     wd = Image.new("RGBA", (S * len(world_names), S), (0, 0, 0, 0))
     wd.paste(world_depo(), (0, 0)); wd.paste(world_coop(), (S, 0)); wd.paste(world_pond(), (2 * S, 0))
     for k, mk in enumerate([lambda: deco_tree("leaf", "leafLight", "leafDark"), lambda: deco_tree("carrot", "carrotLight", "carrotDark"),
                             lambda: deco_tree("leafDark", "leaf", "outline", True), deco_bush, deco_fence, deco_tuft, deco_flower,
                             deco_stone, deco_path, deco_hen, tile_cobble, tile_brick, tile_furrow, deco_fence_v, deco_fence_post, world_fountain, deco_lamp, deco_pot_flower, deco_hedge, world_house, world_greenhouse, world_barn, world_cow, world_board, world_stall, deco_tall_grass, deco_reed, deco_lily, deco_rocks, deco_flower_bed, deco_leaf_pile, deco_snow_mound, tile_dirt, deco_step]):
         wd.paste(mk(), ((3 + k) * S, 0))
+    extra = [mk() for _, mk in stage_sprites] + [snow_cap(img) for img in snow_of.values()]
+    for k, img in enumerate(extra):
+        wd.paste(img, ((37 + k) * S, 0))
     wd.save(os.path.join(ASSETS, "world.png"))
     manifest = {
         "crops": {"file": "crops.png", "frameSize": S, "frames": 4, "rows": crops,

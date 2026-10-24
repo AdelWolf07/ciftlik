@@ -2,6 +2,15 @@
 
 // Dünya süsü: mevsim başına bir kez çizilen sabit arka plan (çim, yol, çit, ağaç, çalı, gölge); her karede tek drawImage
 const bgCache = {};
+// T59: bina aşamaları durumdan türer (kayıtta ek alan yok): ev tarla sayısına ve doğuşa, sera seviyeye, kümes/ahır hayvan sayısına, depo doluluğa bağlı
+const houseStage = (st) => (st.plots.length >= EXPANSION.maxPlots || st.prestige.count > 0 ? 2 : st.plots.length >= 12 ? 1 : 0);
+const coopStage = (st) => (st.hens >= COOP.maxHens ? 2 : st.hens >= 3 ? 1 : 0);
+const barnStage = (st) => (st.cows >= BARN.maxCows ? 2 : st.cows >= 2 ? 1 : 0);
+const stageName = (base, n) => (n > 0 ? base + (n + 1) : base);
+const depoFill = (st) => { let n = 0; for (const k in st.inventory) n += st.inventory[k] || 0; return n >= 150 ? 3 : n >= 30 ? 2 : n > 0 ? 1 : 0; };
+const isWinter = () => currentSeason(state).id === "winter";
+// Kış çatı karı: bina karesinin üstüne yalnız kar pikselleri çizen kapak (world.png "snow_<bina>")
+const snowCap = (g, name, b) => { if (isWinter() && ready(images.world)) g.drawImage(images.world, WORLD_ICONS.indexOf("snow_" + name) * ART, 0, ART, ART, b.x, b.y, b.w, b.h); };
 const worldSprite = (g, name, x, y, w = ART, h = ART) => g.drawImage(images.world, WORLD_ICONS.indexOf(name) * ART, 0, ART, ART, x, y, w, h);
 // T58: çim karosu varyasyonu: seasons.png satır 0 (düz) ile 2-4 (benek düzenleri); konumdan türer, her açılışta aynı
 const GRASS_ROWS = [0, 0, 2, 0, 3, 0, 4, 0, 2, 3];
@@ -30,7 +39,9 @@ function buildBackground(seasonCol, seasonId) {
   // gölgeler (bina altı)
   g.fillStyle = "rgba(0,0,0,0.18)";
   [HOUSE, SERA, DEPO, COOP_BOX, BARN_BOX].forEach((b) => { g.beginPath(); g.ellipse(b.x + b.w / 2 + 3, b.y + b.h - 2, b.w / 2, 4, 0, 0, Math.PI * 2); g.fill(); });
-  worldSprite(g, "house", HOUSE.x, HOUSE.y, HOUSE.w, HOUSE.h);
+  const hn = stageName("house", houseStage(state));
+  worldSprite(g, hn, HOUSE.x, HOUSE.y, HOUSE.w, HOUSE.h);
+  if (seasonId === "winter") worldSprite(g, "snow_" + hn, HOUSE.x, HOUSE.y, HOUSE.w, HOUSE.h);
   // T58: ev önü: kapıdan taş patikaya toprak yol, basamak, iki yanda çiçek öbeği ve kaya (bina altı boş kalmasın); mevsime göre çiçek yerine yaprak/kar
   for (let y = HOUSE.y + HOUSE.h - 2; y < PATH_Y; y += 8) tile("dirt", 0, 0, ART, Math.min(8, PATH_Y - y), HOUSE.x + 20, y);
   worldSprite(g, "step", HOUSE.x + 20, HOUSE.y + HOUSE.h - 8);
@@ -68,8 +79,9 @@ function buildBackground(seasonCol, seasonId) {
 
 function drawBackground(seasonCol, season) {
   if (!ready(images.seasons) || !ready(images.world)) return false;
-  if (!bgCache[season.id]) bgCache[season.id] = buildBackground(seasonCol, season.id);
-  ctx.drawImage(bgCache[season.id], 0, 0);
+  const st = houseStage(state), e = bgCache[season.id]; // ev aşaması değişince arka plan yeniden kurulur
+  if (!e || e.stage !== st) bgCache[season.id] = { stage: st, c: buildBackground(seasonCol, season.id) };
+  ctx.drawImage(bgCache[season.id].c, 0, 0);
   return true;
 }
 
@@ -151,6 +163,27 @@ function drawRoamers(sprite, n, x0, x1, y0, y1, speed) {
 function drawHens() { if (ready(images.animals)) drawRoamers("hen", Math.min(state.hens, 4), 134, 186, 102, 108, 0.35); }
 function drawCows() { if (ready(images.animals) && state.barn) drawRoamers("cow", Math.min(state.cows, 4), 196, 232, 102, 108, 0.22); }
 
+// T59: kapı önü hayvanları: n tane, x0'dan başlayarak; durur, ara sıra yem/ot yer (animals.png satır 0 tavuk, 1 inek; sütun 0 duruş, 2-3 yemleme)
+function doorAnimals(row, n, x0, y0, gap) {
+  if (!ready(images.animals)) return;
+  const now = Date.now() / 1000;
+  for (let k = 0; k < n; k++) {
+    const eating = ((now * 0.2 + k * 0.45) % 1) < (row ? 0.45 : 0.3), col = eating ? 2 + Math.floor(now * (row ? 1.4 : 5) + k) % 2 : 0, x = x0 + k * gap;
+    ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(x + 4, y0 + 14, 8, 2);
+    ctx.drawImage(images.animals, col * ART, row * ART, ART, ART, x, y0, ART, ART);
+  }
+}
+// Evin bacasından duman: her baca için üç yumuşak tütün, rüzgârla sağa kayar; kışın daha yoğun. Konum zamandan hesaplanır, durum saklanmaz.
+function drawChimneySmoke() {
+  const now = Date.now() / 1000, winter = isWinter(), stack = houseStage(state) >= 2 ? [[34, 0], [11, 0]] : [[35, 0]];
+  stack.forEach(([dx, dy], c) => {
+    for (let k = 0; k < 3; k++) {
+      const t = (now * 0.35 + k / 3 + c * 0.2) % 1, sz = 2 + Math.round(t * 3), x = HOUSE.x + dx + Math.round(t * 7 + Math.sin(now + k * 2 + c) * 1.5), y = HOUSE.y + dy - 2 - Math.round(t * 16);
+      ctx.fillStyle = `rgba(243,234,210,${((winter ? 0.75 : 0.5) * (1 - t)).toFixed(3)})`; ctx.fillRect(x, y, sz, sz);
+    }
+  });
+}
+
 // Bina altı etiketi (tek satır, bina genişliğinde): yığılmaz, en çok bina genişliği + 4 px
 function buildingLabel(b, text, fill) {
   ctx.font = "8px monospace";
@@ -160,9 +193,10 @@ function buildingLabel(b, text, fill) {
 }
 function drawWorld(seasonCol) {
   const sprite = (name, b, alpha = 1) => { if (ready(images.world)) { ctx.globalAlpha = alpha; ctx.drawImage(images.world, WORLD_ICONS.indexOf(name) * ART, 0, ART, ART, b.x, b.y, b.w, b.h); ctx.globalAlpha = 1; } };
-  if (state.greenhouse > 0) { sprite("greenhouse", SERA); buildingLabel(SERA, `Sera sv${state.greenhouse}`); }
+  drawChimneySmoke();
+  if (state.greenhouse > 0) { const gn = stageName("greenhouse", Math.min(2, state.greenhouse - 1)); sprite(gn, SERA); snowCap(ctx, gn, SERA); buildingLabel(SERA, `Sera sv${state.greenhouse}`); }
   else { sprite("hedge", { x: SERA.x + 4, y: SERA.y + 24, w: 20, h: 20 }); sprite("hedge", { x: SERA.x + 26, y: SERA.y + 24, w: 20, h: 20 }); sprite("pot_flower", { x: SERA.x + 16, y: SERA.y + 12, w: 16, h: 16 }); }
-  if (ready(images.world)) sprite("depo", DEPO);
+  if (ready(images.world)) { sprite("depo", DEPO); const f = depoFill(state); if (f) sprite("depo_fill" + f, DEPO); snowCap(ctx, "depo", DEPO); }
   else { ctx.fillStyle = "#a8723a"; ctx.fillRect(DEPO.x, DEPO.y, DEPO.w, DEPO.h); }
   buildingLabel(DEPO, "DEPO");
   drawCoop();
@@ -233,7 +267,8 @@ function feedGauge(b, n, id, per) {
 const feedGaugeText = (b, n, id, per, label) => { if (n <= 0) return null; const stock = state.inventory[id] || 0; return { ...b, text: `${label} yemi (${cropInfo(id).name}): ${stock}/${n * per}${stock < n * per ? " azalıyor" : ""}` }; };
 function drawBarn() {
   const b = BARN_BOX;
-  if (ready(images.world)) { ctx.globalAlpha = state.barn ? 1 : 0.5; ctx.drawImage(images.world, WORLD_ICONS.indexOf("barn") * ART, 0, ART, ART, b.x, b.y, b.w, b.h); ctx.globalAlpha = 1; }
+  const bn = stageName("barn", barnStage(state));
+  if (ready(images.world)) { ctx.globalAlpha = state.barn ? 1 : 0.5; ctx.drawImage(images.world, WORLD_ICONS.indexOf(bn) * ART, 0, ART, ART, b.x, b.y, b.w, b.h); snowCap(ctx, bn, b); ctx.globalAlpha = 1; if (state.barn) doorAnimals(1, Math.min(2, state.cows), b.x + 14, b.y + 24, 17); }
   else { ctx.fillStyle = state.barn ? "#7a3b24" : "#4a4033"; ctx.fillRect(b.x, b.y + 8, b.w, b.h - 8); }
   const cc = cowCost(state);
   buildingLabel(b, !state.barn ? `Ahır ${formatNumber(BARN.barnCost)}` : cc === Infinity ? `İnek x${state.cows}` : `+İnek ${formatNumber(cc)}`, state.barn ? "rgba(122,59,36,0.8)" : "rgba(0,0,0,0.55)");
@@ -242,7 +277,8 @@ function drawBarn() {
 
 function drawCoop() {
   const c = COOP_BOX;
-  if (ready(images.world)) ctx.drawImage(images.world, WORLD_ICONS.indexOf("coop") * ART, 0, ART, ART, c.x, c.y, c.w, c.h);
+  const cn = stageName("coop", coopStage(state));
+  if (ready(images.world)) { ctx.drawImage(images.world, WORLD_ICONS.indexOf(cn) * ART, 0, ART, ART, c.x, c.y, c.w, c.h); snowCap(ctx, cn, c); doorAnimals(0, state.hens >= 4 ? 2 : state.hens >= 2 ? 1 : 0, c.x + 12, c.y + 30, 12); }
   else { ctx.fillStyle = "#8a5a2b"; ctx.fillRect(c.x, c.y + 8, c.w, c.h - 8); }
   const hc = henCost(state);
   buildingLabel(c, hc === Infinity ? `Tavuk x${state.hens}` : `+Tavuk ${formatNumber(hc)}`, "rgba(0,0,0,0.55)");
