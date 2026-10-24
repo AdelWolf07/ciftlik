@@ -577,10 +577,10 @@ const SET_ROWS = [
   { key: "reduceMotion", name: "Hareketi azalt", on: "Açık", off: "Kapalı" },
   { key: "haptic", name: "Dokunma titreşimi", on: "Açık", off: "Kapalı" },
   { key: "tutorial", name: "Öğreticiyi tekrarla", action: true, on: "Başlat" },
-  { key: "fullscreen", name: "Tam ekran (F)", action: true, on: "Aç/Kapat" },
+  { key: "fullscreen", name: "Tam ekran (V)", action: true, on: "Aç/Kapat" },
 ];
 // T76: tam ekran satırı yalnız geniş düzende (dokunmatik dikey ekranda yer yok, tam ekran gereksiz)
-function syncSetRows(tall) { const i = SET_ROWS.findIndex((r) => r.key === "fullscreen"); if (tall && i >= 0) SET_ROWS.splice(i, 1); else if (!tall && i < 0) SET_ROWS.push({ key: "fullscreen", name: "Tam ekran (F)", action: true, on: "Aç/Kapat" }); }
+function syncSetRows(tall) { const i = SET_ROWS.findIndex((r) => r.key === "fullscreen"); if (tall && i >= 0) SET_ROWS.splice(i, 1); else if (!tall && i < 0) SET_ROWS.push({ key: "fullscreen", name: "Tam ekran (V)", action: true, on: "Aç/Kapat" }); }
 // T61: dikeyde (mobil) satır aralığı 34 (>= 44 CSS px), geniş düzende 26; 10 satır 272 px yüksekliğe sığar
 const setPitch = () => (LAYOUT.mode === "tall" ? 34 : 20);
 const setBox = () => { const w = Math.min(250, canvas.width - 16), h = 34 + SET_ROWS.length * setPitch() + 8; return { x: Math.round((canvas.width - w) / 2), y: LAYOUT.mode === "tall" ? 60 : 8, w, h }; };
