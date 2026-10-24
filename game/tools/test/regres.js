@@ -1,16 +1,22 @@
 // Ekran görüntüsü regresyonu (K48): sabit saat ve sabit rastgelelikle belirli ekranları kaydeder, bir önceki temel görüntüyle karşılaştırır.
 // Çalıştır: node game/tools/test/regres.js            (fark > %2 ise uyarır, çıkış kodu 1; temel görüntü yoksa oluşturur)
 //           node game/tools/test/regres.js --guncelle (kasıtlı görsel değişiklikte temelleri yeniler)
-// Temeller: game/design/ekran/regres/ (masaustu-*.png, mobil-*.png); fark görüntüleri tools/test/out/regres-fark/ içine yazılır. CI yoktur, elle çalıştırılır.
+//           node game/tools/test/regres.js --tekrar   (T62: kareleri iki kez üretir; baytlar aynı değilse belirlenimsiz sayılır)
+// Temeller: game/design/ekran/regres/ (masaustu-*.png, mobil-*.png, mobil-dar-*.png); fark görüntüleri tools/test/out/regres-fark/, eşik tablosu tools/test/out/regres-tablo.md içine yazılır. CI yoktur, elle çalıştırılır.
+// Nasıl güncellenir: kasıtlı görsel değişiklikten sonra --guncelle çalıştırın, değişen PNG'lere design/ekran/regres/ altında bakıp (git diff) commit edin; ayrıntı README.md "Ekran regresyonu".
 // Karşılaştırma tarayıcı içinde yapılır (ek paket gerekmez): kanal başına 24'ten fazla fark eden piksel "farklı" sayılır.
 const path = require("path");
+const crypto = require("crypto");
 const fs = require("fs");
 const { chromium } = require("playwright");
 
 const page_url = "file://" + path.join(__dirname, "..", "..", "index.html");
 const BASE = path.join(__dirname, "..", "..", "design", "ekran", "regres");
 const DIFF = path.join(__dirname, "out", "regres-fark");
-const LIMIT = 0.02; // en çok %2 piksel farkı
+const LIMIT = 0.02; // varsayılan eşik: en çok %2 piksel farkı
+const LIMITS = {}; // ekrana özel eşik: { "mobil-ipucu-hotbar.png": 0.03 } (varsayılan LIMIT)
+const limitFor = (file) => LIMITS[file] || LIMIT;
+const repeat = process.argv.includes("--tekrar");
 const update = process.argv.includes("--guncelle");
 fs.mkdirSync(BASE, { recursive: true }); fs.mkdirSync(DIFF, { recursive: true });
 let failed = 0;
@@ -29,13 +35,19 @@ function setup() {
   state.achievements = { harvest1: true, harvest100: true, egg1: true }; state.player.x = 120; state.player.y = 200; state.player.facing = 1;
   state.weather = null; state.weatherClock = 1e6; state.boostLeft = 0; state.golden = null; state.goldenClock = 1e6; state.market = null; state.marketClock = 1e6; state.festival = null; state.festivalClock = 1e6; state.fishing = null;
   state.selectedCrop = "tomato"; state.guide = 99; walkTarget = null; overlay.open = false; achOpen = false; ordOpen = false;
+  setOpen = false; awayReport = null; state.settings.bigText = false; state.settings.contrast = false; state.settings.colorblind = false; hintTouch.until = 0; mouse.x = -1; mouse.y = -1; // T62: yeni ekranlar için de temiz durum
 }
 
-(async () => {
-  const browser = await chromium.launch();
-  const errors = [];
-  const screens = [], made = [], bad = [];
-  for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+// Ekran listesi: [etiket, hazırlık işlevi, bağımsız değişken]. Tam liste masaüstü ve mobilde, dar mobilde (360x740) kritik alt küme.
+const DAYS = [["isik-sabah", 0.3], ["isik-ogle", 0.45], ["isik-aksam", 0.7], ["isik-gece", 0.9]]; // T53: gün ışığı evreleri (sabah uzun sol gölge, öğle yok, akşam turuncu, gece pencere ışığı)
+const SEASONS_SHOT = [["mevsim-ilkbahar", 0], ["mevsim-yaz", 1], ["mevsim-sonbahar", 2], ["mevsim-kis", 3]];
+const NARROW = new Set(["oyun", "sekme2", "sekme3", "sekme5", "sekme7", "siparis", "ayarlar", "erisilebilirlik", "cevrimdisi", "ipucu-hotbar", "isik-gece", "mevsim-kis", "bina-gelismis"]);
+const VIEWPORTS = [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }], ["mobil-dar", { width: 360, height: 740 }]];
+
+// Tek geçiş: tüm ekranları üretir; { screens, made, bad, rows, hashes, errors } döner
+async function pass(browser, mode) {
+  const errors = [], screens = [], made = [], bad = [], rows = [], hashes = {};
+  for (const [name, vp] of VIEWPORTS) {
     const page = await browser.newPage({ viewport: vp });
     page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
     page.on("console", (m) => { if (m.type() === "error") errors.push(`${name} konsol: ${m.text()}`); });
@@ -49,13 +61,16 @@ function setup() {
     await page.clock.pauseAt(Date.parse("2026-01-01T12:00:30Z")); // zaman yalnızca runFor ile ilerler (bire bir aynı kareler)
     await page.clock.runFor(800);
     await page.evaluate(setup);
+    const narrow = name === "mobil-dar";
     const shot = async (label, extra, arg) => { // her ekran temiz bir durumdan başlar (simülasyon sapması birikmesin)
+      if (narrow && !NARROW.has(label)) return;
       await page.evaluate(setup);
       if (extra) await page.evaluate(extra, arg);
       await page.clock.runFor(100);
       const file = `${name}-${label}.png`, p = path.join(BASE, file), buf = await page.locator("#game").screenshot();
-      screens.push(file);
-      if (update || !fs.existsSync(p)) { fs.writeFileSync(p, buf); made.push(file); return; }
+      screens.push(file); hashes[file] = crypto.createHash("sha1").update(buf).digest("hex");
+      if (mode === "tekrar") return; // ikinci geçiş yalnız özet karşılaştırır
+      if (update || !fs.existsSync(p)) { fs.writeFileSync(p, buf); made.push(file); rows.push({ file, ratio: 0, limit: limitFor(file), state: update ? "güncellendi" : "yeni" }); return; }
       const r = await page.evaluate(async ([a, b]) => {
         const load = (u) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.src = u; });
         const [x, y] = await Promise.all([load(a), load(b)]);
@@ -70,24 +85,49 @@ function setup() {
         g.putImageData(out, 0, 0);
         return { ratio: n / (d1.length / 4), diff: n ? c.toDataURL("image/png") : null };
       }, ["data:image/png;base64," + fs.readFileSync(p).toString("base64"), "data:image/png;base64," + buf.toString("base64")]);
-      if (r.size) { bad.push(`${file}: boyut değişti`); return; }
-      if (r.ratio > LIMIT) { bad.push(`${file}: %${(r.ratio * 100).toFixed(1)} fark`); fs.writeFileSync(path.join(DIFF, file), Buffer.from(r.diff.split(",")[1], "base64")); fs.writeFileSync(path.join(DIFF, file.replace(".png", "-yeni.png")), buf); }
+      if (r.size) { bad.push(`${file}: boyut değişti`); rows.push({ file, ratio: 1, limit: limitFor(file), state: "boyut değişti" }); return; }
+      const fail = r.ratio > limitFor(file);
+      rows.push({ file, ratio: r.ratio, limit: limitFor(file), state: fail ? "FARKLI" : "aynı" });
+      if (fail) { bad.push(`${file}: %${(r.ratio * 100).toFixed(1)} fark`); fs.writeFileSync(path.join(DIFF, file), Buffer.from(r.diff.split(",")[1], "base64")); fs.writeFileSync(path.join(DIFF, file.replace(".png", "-yeni.png")), buf); }
     };
 
     await shot("oyun");
-    const tabs = await page.evaluate(() => OV_TABS.length);
+    const tabs = await page.evaluate(() => OV_TABS.length); // son sekme: Görevler
     for (let t = 0; t < tabs; t++) await shot(`sekme${t}`, (t) => { overlay.open = true; overlay.tab = t; overlay.farmView = 0; }, t);
     await shot("tohum-harca", () => { overlay.open = true; overlay.tab = 5; overlay.farmView = 1; overlay.perkScroll = 0; });
     await shot("basarim", () => { achOpen = true; });
     await shot("siparis", () => { ordOpen = true; });
     await shot("hava-festival", () => { state.weather = { type: "drought", left: 60 }; state.festival = { left: 90 }; });
-    for (const [lbl, ph] of [["isik-sabah", 0.3], ["isik-aksam", 0.7], ["isik-gece", 0.9]]) await shot(lbl, (ph) => { state.seasonClock = ph * CONFIG.seasonSeconds; }, ph); // T53: gün ışığı evreleri (sabah uzun sol gölge, akşam turuncu, gece pencere ışığı)
+    for (const [lbl, ph] of DAYS) await shot(lbl, (ph) => { state.seasonClock = ph * CONFIG.seasonSeconds; }, ph);
+    for (const [lbl, k] of SEASONS_SHOT) await shot(lbl, (k) => { state.seasonClock = k * CONFIG.seasonSeconds + 30; }, k); // T62: dört mevsim (ilkbahar, yaz, sonbahar, kış)
+    await shot("ayarlar", () => { setOpen = true; }); // T52/T61: ses, titreşim, gün ışığı, yazı ayarları
+    await shot("erisilebilirlik", () => { state.settings.bigText = true; state.settings.contrast = true; state.settings.colorblind = true; state.plots[3] = { crop: "carrot", growth: 1 }; }); // T42: büyük yazı + yüksek kontrast + renk körü
+    await shot("cevrimdisi", () => { awayReport = { seconds: 5400, rate: 0.3, gained: { carrot: 30, tomato: 12, egg: 6 }, moneyDelta: 12400, seedSpent: 800, stockGain: 5200, netValue: 17600, capped: false }; }); // çevrimdışı dönüş penceresi
+    await shot("ipucu-hotbar", () => { const r = hotbarRects()[1]; mouse.x = r.x + r.w / 2; mouse.y = r.y + r.h / 2; hintTouch.until = Date.now() + 60000; }); // T61: uzun basış ipucu
+    await shot("bina-gelismis", () => { state.plots = new Array(16).fill(null); state.hens = 6; state.cows = 4; state.greenhouse = 3; state.inventory = { carrot: 300, tomato: 40 }; }); // T59: en gelişmiş ev, sera, kümes, ahır ve dolu depo
+    await shot("bina-kis", () => { state.plots = new Array(16).fill(null); state.hens = 6; state.cows = 4; state.greenhouse = 3; state.inventory = { carrot: 300 }; state.seasonClock = 3 * CONFIG.seasonSeconds + 30; }); // T59: kış çatı karı ve baca dumanı
+    await shot("tarla-olgun", () => { state.plots = state.plots.map((p) => (p ? { crop: p.crop, growth: 1 } : p)); state.settings.colorblind = false; }); // T57/T60: olgun tarlalar (sıra sıra mini bitkiler, nabız)
     await page.close();
   }
-  ok(errors.length === 0, "konsolda hata yok" + (errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""));
-  if (made.length) console.log(`${update ? "güncellendi" : "yeni temel"} (${made.length}): ${made.join(", ")}`);
-  ok(screens.length >= 12, `${screens.length} ekran (>= 12)`);
-  ok(bad.length === 0, bad.length ? `görüntü farkı: ${bad.join("; ")} (fark: tools/test/out/regres-fark/; kasıtlıysa --guncelle)` : `tüm ekranlar temelle aynı (<= %${LIMIT * 100})`);
+  return { screens, made, bad, rows, hashes, errors };
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const a = await pass(browser, "karsilastir");
+  ok(a.errors.length === 0, "konsolda hata yok" + (a.errors.length ? ": " + a.errors.slice(0, 3).join(" | ") : ""));
+  if (a.made.length) console.log(`${update ? "güncellendi" : "yeni temel"} (${a.made.length}): ${a.made.join(", ")}`);
+  ok(a.screens.length >= 60, `${a.screens.length} ekran (>= 60: 3 çözünürlük, tüm sekmeler, ışık, mevsim, ayar, erişilebilirlik, çevrimdışı)`);
+  // eşik tablosu: her ekranın fark oranı, eşiği ve durumu
+  const tbl = ["| ekran | fark | eşik | durum |", "|---|---|---|---|", ...a.rows.map((r) => `| ${r.file} | %${(r.ratio * 100).toFixed(2)} | %${(r.limit * 100).toFixed(1)} | ${r.state} |`)].join("\n");
+  fs.writeFileSync(path.join(__dirname, "out", "regres-tablo.md"), tbl + "\n");
+  const worst = a.rows.reduce((m, r) => (r.ratio > m.ratio ? r : m), { ratio: 0, file: "-" });
+  console.log(`eşik tablosu: tools/test/out/regres-tablo.md (en büyük fark: ${worst.file} %${(worst.ratio * 100).toFixed(2)})`);
+  ok(a.bad.length === 0, a.bad.length ? `görüntü farkı: ${a.bad.join("; ")} (fark: tools/test/out/regres-fark/; kasıtlıysa --guncelle)` : `tüm ekranlar temelle aynı (<= %${LIMIT * 100})`);
+  if (repeat) { // belirlenimlilik: ikinci geçişin her kare özeti ilkiyle aynı olmalı
+    const b = await pass(browser, "tekrar"), diff = Object.keys(a.hashes).filter((f) => a.hashes[f] !== b.hashes[f]);
+    ok(diff.length === 0 && Object.keys(b.hashes).length === Object.keys(a.hashes).length, diff.length ? `iki geçiş farklı: ${diff.slice(0, 5).join(", ")}${diff.length > 5 ? " ..." : ""}` : `iki ardışık geçiş birebir aynı (${Object.keys(a.hashes).length} ekran)`);
+  }
   await browser.close();
   console.log(failed ? `${failed} hata` : "ekran regresyonu temiz");
   process.exit(failed ? 1 : 0);
