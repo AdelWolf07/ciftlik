@@ -35,9 +35,12 @@ images.player.src = "assets/player.png";
 images.world.src = "assets/world.png";
 images.skills.src = "assets/skills.png";
 const WORLD_ICONS = ["depo", "coop", "pond"]; // world.png sütun sırası
-const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter"]; // ui.png sütun sırası
+const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock"]; // ui.png sütun sırası
 function drawIcon(name, x, y) {
   if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf(name) * ART, 0, ART, ART, x, y, ART, ART);
+}
+function drawIconSized(name, x, y, size) {
+  if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf(name) * ART, 0, ART, ART, x, y, size, size);
 }
 ctx.imageSmoothingEnabled = false;
 const ready = (img) => img.complete && img.naturalWidth > 0;
@@ -45,8 +48,14 @@ const ready = (img) => img.complete && img.naturalWidth > 0;
 // Düğmeler (dünya yerleşimi world.js içinde)
 const FARMER_BTN = { x: PLOT.x, y: 232, w: 100, h: 20 };
 const EXPAND_BTN = { x: PLOT.x + 104, y: 232, w: 64, h: 20 };
-const MERGE_BTN = { x: PANEL_X, y: 190, w: 118, h: 18 };
-const SELL_BTN = { x: PANEL_X, y: 212, w: 118, h: 20 };
+// Pencere düğmeleri (2x2): tıklayınca ilgili sekmeye doğrudan gider
+const MENU_BTNS = [
+  { name: "Birleştir", tab: 0, icon: "merge", x: PANEL_X, y: 190, w: 58, h: 15 },
+  { name: "Yetenek", tab: 3, icon: "star", x: PANEL_X + 60, y: 190, w: 58, h: 15 },
+  { name: "Yardımcı", tab: 4, icon: "farmer", x: PANEL_X, y: 207, w: 58, h: 15 },
+  { name: "Depo", tab: 2, icon: "bag", x: PANEL_X + 60, y: 207, w: 58, h: 15 },
+];
+const SELL_BTN = { x: PANEL_X, y: 226, w: 118, h: 20 };
 const cropBtn = (k) => ({ x: PANEL_X, y: 36 + k * 17, w: 118, h: 15 });
 
 // Karakter girdisi: basılı tuşlar + tıkla-git hedefi
@@ -247,15 +256,22 @@ function draw() {
   ctx.font = "10px monospace";
   CROP_ORDER.forEach((id, k) => {
     const b = cropBtn(k), c = CROPS[id], ok = canPlant(state, id);
-    ctx.fillStyle = state.selectedCrop === id ? "#2e7d32" : "#444";
+    const sel = state.selectedCrop === id, seasonLocked = !!c.plantSeasons && !c.plantSeasons.includes(currentSeason(state).id);
+    ctx.fillStyle = sel ? "#2e7d32" : "#444";
     ctx.fillRect(b.x, b.y, b.w, b.h);
+    if (sel) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1); }
     ctx.globalAlpha = ok ? 1 : 0.4;
     if (ready(images.crops)) ctx.drawImage(images.crops, 3 * ART, k * ART, ART, ART, b.x + 1, b.y - 1, 16, 16);
     else { ctx.fillStyle = c.color; ctx.fillRect(b.x + 3, b.y + 2, 10, 10); }
     ctx.fillStyle = "#fff";
     ctx.fillText(`${c.name} ${formatNumber(c.seedCost)}`, b.x + 20, b.y + 11);
     ctx.textAlign = "right";
-    ctx.fillText("x" + c.seasonMult[currentSeason(state).id], b.x + b.w - 3, b.y + 11);
+    if (seasonLocked) {
+      // mevsim dışı: kilit + ekilebildiği mevsim simgeleri (soluk değil, okunur kalsın)
+      ctx.globalAlpha = 1;
+      c.plantSeasons.forEach((sid, n) => drawIconSized(sid, b.x + b.w - 12 - n * 11, b.y + 2, 11));
+      drawIconSized("lock", b.x + b.w - 12 - c.plantSeasons.length * 11, b.y + 2, 11);
+    } else ctx.fillText("x" + c.seasonMult[currentSeason(state).id], b.x + b.w - 3, b.y + 11);
     ctx.textAlign = "left";
     ctx.globalAlpha = 1;
   });
@@ -272,11 +288,15 @@ function draw() {
   ctx.fillStyle = full ? "#ff8a80" : "#fff";
   ctx.fillText(`Çanta: ${carryCount(state)}/${carryCap(state)}`, PANEL_X + 16, 185);
   ctx.font = "10px monospace";
-  ctx.fillStyle = "#6a3fa0";
-  ctx.fillRect(MERGE_BTN.x, MERGE_BTN.y, MERGE_BTN.w, MERGE_BTN.h);
-  ctx.fillStyle = "#fff";
-  drawIcon("merge", MERGE_BTN.x + 1, MERGE_BTN.y + 1);
-  ctx.fillText("Pencere (M)", MERGE_BTN.x + 22, MERGE_BTN.y + 13);
+  ctx.font = "8px monospace";
+  MENU_BTNS.forEach((mb) => {
+    ctx.fillStyle = "#6a3fa0";
+    ctx.fillRect(mb.x, mb.y, mb.w, mb.h);
+    if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf(mb.icon) * ART, 0, ART, ART, mb.x + 2, mb.y + 3, 10, 10);
+    ctx.fillStyle = "#fff";
+    ctx.fillText(mb.name, mb.x + 14, mb.y + 11);
+  });
+  ctx.font = "10px monospace";
   ctx.fillStyle = "#b8860b";
   ctx.fillRect(SELL_BTN.x, SELL_BTN.y, SELL_BTN.w, SELL_BTN.h);
   ctx.fillStyle = "#fff";
@@ -331,6 +351,12 @@ function fitCanvas() {
 window.addEventListener("resize", fitCanvas);
 fitCanvas();
 
+const mouse = { x: -1, y: -1 }; // mantıksal tuval koordinatı (gezinme ipuçları için)
+canvas.addEventListener("mousemove", (e) => {
+  const b = canvas.getBoundingClientRect();
+  mouse.x = (e.clientX - b.left) * canvas.width / b.width; mouse.y = (e.clientY - b.top) * canvas.height / b.height;
+});
+canvas.addEventListener("mouseleave", () => { mouse.x = mouse.y = -1; });
 canvas.addEventListener("click", (e) => {
   const b = canvas.getBoundingClientRect();
   const x = (e.clientX - b.left) * canvas.width / b.width;
@@ -339,7 +365,7 @@ canvas.addEventListener("click", (e) => {
   if (overlay.open) { overlayClick(x, y); return; }
   CROP_ORDER.forEach((id, k) => { if (hit(cropBtn(k), x, y)) state.selectedCrop = id; });
   if (hit(SELL_BTN, x, y)) sellAll(state);
-  if (hit(MERGE_BTN, x, y)) overlay.open = true;
+  MENU_BTNS.forEach((mb) => { if (hit(mb, x, y)) { overlay.open = true; overlay.tab = mb.tab; } });
   if (hit(FARMER_BTN, x, y)) buyFarmer(state);
   if (hit(EXPAND_BTN, x, y)) buyPlot(state);
   if (hit(PLAY, x, y)) {

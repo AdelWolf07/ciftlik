@@ -402,6 +402,15 @@ def skill_icon(name):
     return i
 
 
+def icon_lock():
+    """Kilit: gümüş gövde, anahtar deliği, üstte kanca (mevsim dışı ürün)."""
+    i = blank(); px = i.load()
+    rect(i, 5, 2, 10, 3, "silver"); rect(i, 5, 4, 6, 6, "silver"); rect(i, 9, 4, 10, 6, "silver")
+    rect(i, 3, 7, 12, 14, "gold"); rect(i, 3, 7, 12, 8, "corn"); rect(i, 3, 14, 12, 14, "goldDark")
+    rect(i, 7, 10, 8, 12, "outline")
+    return outline(i)
+
+
 def icon_spring():
     i = blank()
     for cx, cy in ((8, 4.5), (11.5, 7.5), (10, 11.5), (6, 11.5), (4.5, 7.5)):
@@ -541,8 +550,8 @@ def main():
     for r, mk in enumerate(item_makers):
         items.paste(mk(), (0, r * S))
     items.save(os.path.join(ASSETS, "items.png"))
-    ui_names = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter"]
-    ui_makers = [icon_coin, icon_star, icon_bag, icon_merge, icon_spring, icon_summer, icon_autumn, icon_winter, icon_farmer, icon_seller, icon_planter]
+    ui_names = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock"]
+    ui_makers = [icon_coin, icon_star, icon_bag, icon_merge, icon_spring, icon_summer, icon_autumn, icon_winter, icon_farmer, icon_seller, icon_planter, icon_lock]
     ui = Image.new("RGBA", (S * len(ui_names), S), (0, 0, 0, 0))
     for k, mk in enumerate(ui_makers):
         ui.paste(mk(), (k * S, 0))
