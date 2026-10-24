@@ -189,6 +189,19 @@ function buyHelper(state, id) {
 const farmerCost = (state) => helperCost(state, "farmer");
 const buyFarmer = (state) => buyHelper(state, "farmer");
 
+// İlk dakika rehberi: sıradaki hedefin tek satırlık metni; rehber bittiyse null (kayıt gerekmez, durumdan türetilir)
+function nextGoal(state) {
+  if (state.farmers >= 3 || state.harvests >= 20) return null;
+  const crop = CROPS[state.selectedCrop];
+  if (carryCount(state) > 0) return "Çantadakini depoya bırak";
+  if (state.plots.some((p) => p && p.growth >= 1)) return "Olgun tarlayı topla";
+  if (inventoryValue(state) > 0) return "Ürünü sat (X)";
+  if (state.money >= farmerCost(state)) return "Çiftçi al (F)";
+  if (state.plots.some((p) => p)) return "Ürün büyüyor, bekle";
+  if (state.money >= crop.seedCost) return `Boş tarlaya ${crop.name.toLowerCase()} ek`;
+  return `Çiftçi için ${formatNumber(farmerCost(state))} para biriktir`;
+}
+
 function expansionCost(state) {
   if (state.plots.length >= EXPANSION.maxPlots) return Infinity;
   const base = EXPANSION.baseCost * Math.pow(EXPANSION.costGrowth, state.plots.length - EXPANSION.startPlots);

@@ -7,7 +7,7 @@ global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem:
 const dir = path.join(__dirname, "..", "..", "src");
 const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/recipes", "data/skills", "format", "save", "farm", "world"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const g = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, itemPrice, fxEvents, plantableCrop, fishingAction, tickFishing, pickFish, FISHING, buyHen, henCost, COOP, buyHelper, helperCost, buyPlot, expansionCost, buySkill, skillAvailable, simulateOffline, plantBlockReason, harvestPoints, inventoryValue, skillSum, SKILL_BRANCHES, carryCount, carryCap, depositCarry, movePlayer, walkToward, nearestTarget, inReach, plotRect, DEPO, PLAY, PLAYER_SIZE, worldTargets, targetAt };")();
+const g = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, nextGoal, exportSave, importSave, itemPrice, fxEvents, plantableCrop, fishingAction, tickFishing, pickFish, FISHING, buyHen, henCost, COOP, buyHelper, helperCost, buyPlot, expansionCost, buySkill, skillAvailable, simulateOffline, plantBlockReason, harvestPoints, inventoryValue, skillSum, SKILL_BRANCHES, carryCount, carryCap, depositCarry, movePlayer, walkToward, nearestTarget, inReach, plotRect, DEPO, PLAY, PLAYER_SIZE, worldTargets, targetAt };")();
 
 let failed = 0;
 const ok = (cond, msg) => { if (!cond) { failed++; console.log("HATA:", msg); } };
@@ -183,6 +183,26 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
   ok(g.itemPrice(q, "egg") === 8 && g.itemPrice(q, "carrot") === 3, "yeni oyunda yumurta taban fiyatta");
   q.soldTotal = 1e6; ok(g.itemPrice(q, "egg") > 8 * 5, "satış arttıkça yumurta fiyatı ölçeklenir");
   ok(g.itemPrice(q, "carrot") === 3, "ekin fiyatı ölçeklenmez");
+}
+{
+  // K8: dışa/içe aktarma
+  const x = g.newState(); x.money = 1234; x.farmers = 2; x.inventory = { egg: 3 }; x.skills = { core: true }; x.hens = 2;
+  const txt = g.exportSave(x), y = g.importSave(txt);
+  ok(y && y.money === 1234 && y.farmers === 2 && y.inventory.egg === 3 && y.skills.core && y.hens === 2, "dışa aktarılan kayıt aynen içe aktarılır");
+  ok(g.importSave("bozuk metin") === null && g.importSave(txt.slice(0, 30)) === null && g.importSave("") === null, "bozuk metin reddedilir");
+  ok(g.importSave("CIFTLIK1:" + Buffer.from(JSON.stringify({ version: 999 })).toString("base64")) === null, "gelecek sürüm reddedilir");
+  ok(g.importSave("CIFTLIK1:" + Buffer.from("{}").toString("base64")) === null, "sürümsüz kayıt reddedilir");
+  // K7: rehber sırası
+  const n = g.newState(); n.money = 10;
+  const seq = [];
+  const rec = () => { const t = g.nextGoal(n); if (t && seq[seq.length - 1] !== t) seq.push(t); };
+  rec(); g.plantPlot(n, 0); rec();
+  n.plots[0].growth = 1; rec(); g.harvestPlot(n, 0, true); rec(); n.inventory = { carrot: 1 }; n.carry = {}; rec();
+  g.sellAll(n); n.money = 150; rec(); g.buyFarmer(n); rec();
+  if (seq.length !== 7) console.log(seq);
+  eq(seq.length, 7, "rehber 7 farklı aşamadan geçer"); ok(/ek$/.test(seq[0]) && seq[1].includes("büyüyor") && seq[2].includes("topla"), "rehber sırası: ek, bekle, topla");
+  n.farmers = 3; eq(g.nextGoal(n), null, "3. çiftçiden sonra rehber görünmez");
+  const old = g.newState(); old.harvests = 50; eq(g.nextGoal(old), null, "kayıtlı (ilerlemiş) oyunda rehber yok");
 }
 store[g.CONFIG.saveKey] = JSON.stringify({ version: 9, money: 5, plots: [null], inventory: { egg: 2 }, seasonClock: 0, farmers: 0, farmerClock: 0, helpers: { seller: 0, planter: 0 }, helperClocks: { seller: 0, planter: 0 }, crafted: {}, hold: {}, skills: {}, skillPoints: 0, harvests: 0, soldTotal: 0, harvestPointsGiven: 0, sellPointsGiven: 0, selectedCrop: "carrot", savedAt: 1, player: { x: 100, y: 100, facing: 1 }, carry: {} });
 { const m = g.loadGame(); ok(m.hens === 0 && m.inventory.egg === 2, "v9 kaydı v10'a taşındı, yumurta korunur"); }
