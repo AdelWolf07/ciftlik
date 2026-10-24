@@ -41,7 +41,7 @@ function setup() {
 // Ekran listesi: [etiket, hazırlık işlevi, bağımsız değişken]. Tam liste masaüstü ve mobilde, dar mobilde (360x740) kritik alt küme.
 const DAYS = [["isik-sabah", 0.3], ["isik-ogle", 0.45], ["isik-aksam", 0.7], ["isik-gece", 0.9]]; // T53: gün ışığı evreleri (sabah uzun sol gölge, öğle yok, akşam turuncu, gece pencere ışığı)
 const SEASONS_SHOT = [["mevsim-ilkbahar", 0], ["mevsim-yaz", 1], ["mevsim-sonbahar", 2], ["mevsim-kis", 3]];
-const NARROW = new Set(["oyun", "sekme2", "sekme3", "sekme5", "sekme7", "siparis", "ayarlar", "erisilebilirlik", "cevrimdisi", "ipucu-hotbar", "ogretici", "isik-gece", "mevsim-kis", "bina-gelismis"]);
+const NARROW = new Set(["oyun", "sekme2", "sekme3", "sekme5", "sekme7", "siparis", "ayarlar", "erisilebilirlik", "cevrimdisi", "ipucu-hotbar", "bos-depo", "bos-gorev", "ogretici", "isik-gece", "mevsim-kis", "bina-gelismis"]);
 const BIG = new Set(["oyun", "ayarlar"]); // T76: büyük ekranlarda yalnız oyun ve ayarlar
 const VIEWPORTS = [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }], ["mobil-dar", { width: 360, height: 740 }], ["fhd", { width: 1920, height: 1080 }], ["qhd", { width: 2560, height: 1440 }], ["uhd4k", { width: 3840, height: 2160 }]];
 
@@ -96,6 +96,8 @@ async function pass(browser, mode) {
     await shot("oyun");
     const tabs = await page.evaluate(() => OV_TABS.length); // son sekme: Görevler
     for (let t = 0; t < tabs; t++) await shot(`sekme${t}`, (t) => { overlay.open = true; overlay.tab = t; overlay.farmView = 0; }, t);
+    await shot("bos-depo", () => { state.inventory = {}; state.carry = {}; overlay.open = true; overlay.tab = 2; }); // T77
+    await shot("bos-gorev", () => { state.quests = [{ wait: 14 }, { wait: 5 }, { type: "harvest", target: 30, progress: 8, seen: state.harvests, left: 900 }]; overlay.open = true; overlay.tab = 7; });
     await shot("tohum-harca", () => { overlay.open = true; overlay.tab = 5; overlay.farmView = 1; overlay.perkScroll = 0; });
     await shot("basarim", () => { achOpen = true; });
     await shot("siparis", () => { ordOpen = true; });

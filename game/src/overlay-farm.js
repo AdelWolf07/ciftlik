@@ -75,6 +75,16 @@ function drawOrchardTab() {
   });
 }
 
+// T77: boş durumlar: küçük saat simgesi (pikselle çizilir) ve mm:ss biçimi
+const mmss = (t) => `${Math.floor(Math.max(0, t) / 60)}:${String(Math.floor(Math.max(0, t) % 60)).padStart(2, "0")}`;
+function drawClockIcon(x, y, size, hand) { // size px kare; hand: 0..1 ibre turu (hareketi azalt: sabit)
+  const c = size / 2, u = size / 12;
+  ctx.fillStyle = "#e6c36a"; ctx.fillRect(x + u * 2, y, u * 8, size); ctx.fillRect(x, y + u * 2, size, u * 8);
+  ctx.fillStyle = "#33261a"; ctx.fillRect(x + u * 2, y + u * 2, u * 8, u * 8);
+  ctx.fillStyle = "#fff"; ctx.fillRect(x + c - u * 0.5, y + u * 3, u, u * 3.5); // akrep
+  const a = hand * Math.PI * 2, hx = Math.round(Math.sin(a) * u * 3), hy = Math.round(-Math.cos(a) * u * 3);
+  ctx.fillStyle = "#ffd54f"; ctx.fillRect(x + c + hx - u * 0.5, y + c + hy - u * 0.5, u, u); // yelkovan ucu
+}
 // Görevler sekmesi (K52): 3 görev, ilerleme çubuğu ve kalan süre (geçici düz arayüz; tasarımcı yeniden çizebilir)
 const ovQuestRow = (i) => ({ x: OV.x + 8, y: OV.y + 34 + i * 48, w: OV.w - 16, h: 44 });
 function drawQuestTab() {
@@ -83,7 +93,14 @@ function drawQuestTab() {
     const r = ovQuestRow(i), q = state.quests[i];
     ctx.fillStyle = "#4d3a25"; ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.fillStyle = "#33261a"; ctx.fillRect(r.x + 4, r.y + 6, 32, 32);
-    if (!q || !q.type) { ctx.fillStyle = "#8a7d68"; ctx.fillText("Yeni görev geliyor...", r.x + 44, r.y + 26); continue; }
+    if (!q || !q.type) { // T77: yeni görev gelene kadar saat, geri sayım (gerçek veri: q.wait) ve ilerleme çubuğu
+      const w = q && q.wait !== undefined ? Math.max(0, q.wait) : 0;
+      drawClockIcon(r.x + 8, r.y + 10, 24, reducedMotion() ? 0.25 : (w % 60) / 60);
+      ctx.fillStyle = "#cdbb9a"; ctx.fillText(q && q.wait !== undefined ? `Yeni görev geliyor: ${mmss(w)}` : "Yeni görev geliyor...", r.x + 44, r.y + 17, r.w - 52);
+      ctx.fillStyle = "#2a1f14"; ctx.fillRect(r.x + 44, r.y + 26, r.w - 52, 4); ctx.fillStyle = "#6b5a40"; ctx.fillRect(r.x + 44, r.y + 26, Math.round((r.w - 52) * (1 - w / QUESTS.refillSeconds)), 4);
+      ctx.fillStyle = "#8a7d68"; ctx.fillText("Bu arada hasat et, sat, sipariş teslim et", r.x + 44, r.y + 40, r.w - 52);
+      continue;
+    }
     const t = QUESTS.types[q.type], f = Math.min(1, q.progress / q.target), rw = 74;
     drawQuestIcon(q.type, r.x + 8, r.y + 10, 24);
     ctx.fillStyle = "#fff"; ctx.fillText(`${t.name}: ${t.label(q.target)}`, r.x + 44, r.y + 15, r.w - 48 - rw);

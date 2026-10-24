@@ -270,3 +270,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Tam ekran: `F` tuşu veya Ayarlar'da "Tam ekran (F)" satırı (`toggleFullscreen`, main.js). Satır yalnız geniş düzende (`syncSetRows`, dikeyde yer yok). Geniş ayar penceresi satır aralığı 22 → 20 (11 satır 272 px'e sığar).
 - Boyutlanma yalnız CSS ölçeğini değiştirir; oyun durumu etkilenmez.
 - Sınama: ui.js T76 bloğu (1920x1080, 2560x1440, 3840x2160, 1366x768, 1024x768, 2560x1080, 900x900: tam sayı ölçek, merkez tıklama geri dönüşümü, gerçek fare tıklaması, yeniden boyutlandırma, kare ≤ 25 ms). regres.js: fhd, qhd, uhd4k (oyun, ayarlar).
+
+## T77: boş durumlar
+- Görevler: bekleyen kutuda saat simgesi, `Yeni görev geliyor: m:ss` (gerçek veri `state.quests[i].wait`), `QUESTS.refillSeconds`'a göre dolan çubuk ve ipucu satırı. Hareketi azalt: ibre sabit. Sipariş panosunun geri sayımı zaten vardı.
+- Depo boşken ortalı kutu: çanta simgesi ve "olgun ürünü topla, çantan dolunca depoya git" ipucu.
+- Yardımcı sekmesinde kilitli kart yok (hepsi satın alınabilir); "Al" düğmesinde eksik tutar T71'de.
+- regres.js: bos-depo, bos-gorev (masaüstü, mobil, mobil-dar). ui.js T77 bloğu.

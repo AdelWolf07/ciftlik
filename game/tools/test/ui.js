@@ -940,6 +940,24 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T77: boş durumlar: görev geri sayımı gerçek veriden, boş depo ipucu, taşma yok
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+      const r = await page.evaluate(() => {
+        welcomeOpen = false; state.guide = 99; state.inventory = {}; state.carry = {}; state.quests = [{ wait: 83 }, { wait: 5 }, { wait: 0 }]; overlay.open = true;
+        const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); };
+        overlay.tab = 7; draw(); const q = texts.splice(0);
+        overlay.tab = 2; draw(); const d = texts.splice(0);
+        ctx.fillText = ft;
+        return { q, d, hasMs: typeof mmss === "function" ? mmss(83) : null };
+      });
+      ok(r.hasMs === "1:23" && r.q.some((t) => t.includes("Yeni görev geliyor: 1:23")) && r.q.some((t) => t.includes("0:05")), `${name}: boş görev kutuları gerçek geri sayımı gösterir (1:23, 0:05)`);
+      ok(r.d.some((t) => t.includes("Depo boş")) && r.d.some((t) => /çantan dolunca|olgun ürünü topla/.test(t)), `${name}: boş depoda ne yapılacağı yazar`);
+      await page.close();
+    }
+  }
   { // T61: index.html güvenli alan ve viewport-fit desteği
     const html = fs.readFileSync(path.join(__dirname, "..", "..", "index.html"), "utf8");
     ok(/viewport-fit=cover/.test(html) && /env\(safe-area-inset-top/.test(html) && /env\(safe-area-inset-bottom/.test(html), "index.html: viewport-fit=cover ve safe-area-inset dolgusu var");
