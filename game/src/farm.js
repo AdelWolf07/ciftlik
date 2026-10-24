@@ -88,7 +88,7 @@ function canAffordSeed(state, id) {
 function payForSeed(state, id) {
   const c = cropInfo(id);
   if (c.evolved) { state.inventory[id]--; if (state.inventory[id] <= 0) delete state.inventory[id]; }
-  else state.money -= c.seedCost;
+  else { state.money -= c.seedCost; if (state._offline) state._offline.spent += c.seedCost; }
 }
 
 function seasonMultFor(state, cropId, season) {
@@ -644,7 +644,9 @@ function simulateOffline(state, now) {
   secs *= rate; // verim: geçen sürenin yalnızca rate kadarı oynatılır
   const step = 2;
   const market = state.market; state.market = null; // çevrimdışıyken ortalama talep (1) alınır
-  while (secs > 0) { advance(state, Math.min(step, secs)); secs -= step; }
+  const worth0 = state.money + inventoryValue(state);
+  state._offline = { left: secs, spent: 0 };
+  try { while (secs > 0) { state._offline.left = secs; advance(state, Math.min(step, secs)); secs -= step; } } finally { var spent = state._offline.spent; delete state._offline; }
   const gained = {};
   for (const id in state.inventory) {
     const d = state.inventory[id] - (before.inv[id] || 0);
@@ -652,12 +654,25 @@ function simulateOffline(state, now) {
   }
   state.market = market;
   fxEvents.length = 0; // oynatılan geçmişin geri bildirimi gösterilmez
-  return { seconds: total, rate, cap: offlineCap(state), fill: Math.min(1, ((now - state.savedAt) / 1000) / offlineCap(state)), gained, moneyDelta: state.money - before.money, capped };
+  return { seconds: total, rate, cap: offlineCap(state), fill: Math.min(1, ((now - state.savedAt) / 1000) / offlineCap(state)), gained, moneyDelta: state.money - before.money, spent, worthDelta: state.money + inventoryValue(state) - worth0, capped };
 }
 
 function canPlant(state, id) {
   const c = cropInfo(id);
-  return !!c && (!c.plantSeasons || c.plantSeasons.includes(currentSeason(state).id));
+  if (!c || (c.plantSeasons && !c.plantSeasons.includes(currentSeason(state).id))) return false;
+  return !state._offline || offlineFits(state, id); // çevrimdışı oynatmada yalnızca kalan sürede bitebilecek ürün ekilir (K41)
+}
+// Çevrimdışı: ürün kalan efektif sürede olgunlaşıp hasat edilebilir mi? Mevsim geçişleri ileri doğru hesaplanır (yetenek çarpanı dahil, hava yok sayılır).
+function offlineFits(state, id) {
+  const c = cropInfo(id), left = state._offline.left - HELPERS.farmer.interval; // hasat payı
+  let clock = state.seasonClock, t = 0, progress = 0;
+  while (t < left && progress < 1) {
+    const season = SEASONS[Math.floor(clock / CONFIG.seasonSeconds) % SEASONS.length].id;
+    const span = Math.min(left - t, CONFIG.seasonSeconds - (clock % CONFIG.seasonSeconds));
+    const rate = seasonMultFor(state, id, season) * (skillBonus(state, "growth") + skillSum(state, season));
+    progress += (span * rate) / c.growSeconds; t += span; clock += span;
+  }
+  return progress >= 1;
 }
 
 // Ekilemeyen tarlada kullanıcıya gösterilecek sebep (null: sebep yok ya da tarla dolu)
