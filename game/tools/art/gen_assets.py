@@ -627,6 +627,18 @@ def icon_training():
     return outline(i)
 
 
+def icon_orders():
+    """Sipariş panosu: tahta, kâğıt, satırlar ve altın."""
+    i = blank()
+    rect(i, 3, 2, 12, 14, "woodDark"); rect(i, 4, 3, 11, 13, "wood")
+    rect(i, 4, 4, 11, 13, "egg"); rect(i, 4, 13, 11, 13, "eggDark")
+    for y in (6, 8, 10):
+        rect(i, 5, y, 8 if y < 10 else 7, y, "silverDark")
+    rect(i, 6, 1, 9, 2, "silver"); rect(i, 7, 1, 8, 1, "silverDark")
+    rect(i, 10, 10, 12, 12, "gold"); rect(i, 11, 11, 11, 11, "goldDark")
+    return outline(i)
+
+
 def icon_sound(on):
     """Hoparlör: gövde ve koni; açıkta ses dalgaları, kapalıda kırmızı çarpı."""
     i = blank(); px = i.load()
@@ -779,8 +791,8 @@ def main():
     for r, mk in enumerate(item_makers):
         items.paste(mk(), (0, r * S))
     items.save(os.path.join(ASSETS, "items.png"))
-    ui_names = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training"]
-    ui_makers = [icon_coin, icon_star, icon_bag, icon_merge, icon_spring, icon_summer, icon_autumn, icon_winter, icon_farmer, icon_seller, icon_planter, icon_lock, icon_fisher, icon_trophy, icon_rain, icon_drought, icon_frost, icon_greenhouse, icon_seed, lambda: icon_sound(True), lambda: icon_sound(False), icon_fertilizer, icon_stall, icon_training]
+    ui_names = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training", "orders"]
+    ui_makers = [icon_coin, icon_star, icon_bag, icon_merge, icon_spring, icon_summer, icon_autumn, icon_winter, icon_farmer, icon_seller, icon_planter, icon_lock, icon_fisher, icon_trophy, icon_rain, icon_drought, icon_frost, icon_greenhouse, icon_seed, lambda: icon_sound(True), lambda: icon_sound(False), icon_fertilizer, icon_stall, icon_training, icon_orders]
     ui = Image.new("RGBA", (S * len(ui_names), S), (0, 0, 0, 0))
     for k, mk in enumerate(ui_makers):
         ui.paste(mk(), (k * S, 0))

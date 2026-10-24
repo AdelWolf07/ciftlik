@@ -89,8 +89,11 @@ function fxClick(x, y) {
   if (awayReport && hit(AWAY_CLOSE, x, y)) { awayReport = null; return true; }
   if (achOpen) { if (hit(ACH_CLOSE, x, y)) achOpen = false; return true; }
   if (ordOpen) {
-    if (hit(ORD_CLOSE, x, y)) ordOpen = false;
-    for (let i = 0; i < ORDERS.slots; i++) if (hit(ordBtn(i), x, y) && deliverOrder(state, i)) { sfx("sell", performance.now()); notify("Sipariş teslim edildi", 1500); }
+    layoutOrders();
+    const list = [{ ...ORD_CLOSE, close: true }]; for (let i = 0; i < ORDERS.slots; i++) list.push({ ...ordBtn(i), i });
+    const bt = pickButton(list, x, y);
+    if (bt && bt.close) ordOpen = false;
+    else if (bt && deliverOrder(state, bt.i)) { sfx("sell", performance.now()); notify("Sipariş teslim edildi", 1500); }
     return true;
   }
   return false;
@@ -179,44 +182,69 @@ function drawWeatherBadge() {
   ctx.fillStyle = "#fff"; ctx.fillText(`${WEATHER.types[w.type].name} ${Math.ceil(w.left)}s`, x + 9, y + 10);
 }
 
-// Sipariş penceresi (O tuşu) — geçici basit liste; tasarımcı sipariş tahtasını (T25) bunun yerine koyar
-const ORD_BOX = { x: 48, y: 28, w: 288, h: 150 };
-const ORD_CLOSE = { x: ORD_BOX.x + ORD_BOX.w - 18, y: ORD_BOX.y + 4, w: 14, h: 14 };
+// Sipariş panosu (O tuşu ya da ana ekrandaki "Sipariş" düğmesi): 3 satır; istenen ürün simgeleri (elde/gereken), ödül, kalan süre çubuğu, Teslim et
+const ORD_BOX = { x: 48, y: 28, w: 288, h: 182 };
+const ORD_CLOSE = { x: ORD_BOX.x + ORD_BOX.w - 20, y: ORD_BOX.y + 3, w: 16, h: 16 };
 let ordOpen = false;
 function toggleOrders() { ordOpen = !ordOpen; }
-const ordRowY = (i) => ORD_BOX.y + 24 + i * 40;
-const ordBtn = (i) => ({ x: ORD_BOX.x + ORD_BOX.w - 62, y: ordRowY(i) + 12, w: 52, h: 14 });
+const orderReadyCount = () => { let n = 0; for (let i = 0; i < ORDERS.slots; i++) if (canDeliver(state, i)) n++; return n; };
+const ordRowY = (i) => ORD_BOX.y + 24 + i * 52;
+const ordRow = (i) => ({ x: ORD_BOX.x + 6, y: ordRowY(i), w: ORD_BOX.w - 12, h: 48 });
+const ordBtn = (i) => { const r = ordRow(i); return { x: r.x + r.w - 72, y: r.y + 6, w: 64, h: 26 }; };
+function layoutOrders() {
+  const tall = LAYOUT.mode === "tall";
+  Object.assign(ORD_BOX, { x: tall ? 2 : 48, w: tall ? 268 : 288, y: tall ? 62 : 28 });
+  Object.assign(ORD_CLOSE, tall ? { x: ORD_BOX.x + ORD_BOX.w - 32, y: ORD_BOX.y + 1, w: 30, h: 22 } : { x: ORD_BOX.x + ORD_BOX.w - 20, y: ORD_BOX.y + 3, w: 16, h: 16 });
+}
 
 function drawOrders() {
   if (!ordOpen) return;
-  const b = ORD_BOX;
-  Object.assign(b, { x: LAYOUT.mode === "tall" ? 2 : 48, w: LAYOUT.mode === "tall" ? 268 : 288 }); Object.assign(ORD_CLOSE, { x: b.x + b.w - 18 });
+  layoutOrders();
+  const b = ORD_BOX, ready = orderReadyCount();
   ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = "#3b2a1a"; ctx.fillRect(b.x, b.y, b.w, b.h);
   ctx.strokeStyle = "#c9955a"; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
-  ctx.font = "10px monospace"; ctx.fillStyle = "#fff"; ctx.fillText("Pazar siparişleri", b.x + 8, b.y + 13);
+  drawIconSized("orders", b.x + 6, b.y + 4, 16);
+  ctx.font = "10px monospace"; ctx.fillStyle = "#fff"; ctx.fillText("Pazar siparişleri", b.x + 26, b.y + 15);
+  ctx.font = "9px monospace"; ctx.fillStyle = ready ? "#8bc34a" : "#8a7d68";
+  ctx.textAlign = "right";
+  ctx.fillText(ready ? (LAYOUT.mode === "tall" ? `${ready} hazır` : `${ready} teslim edilebilir`) : (LAYOUT.mode === "tall" ? "hazır yok" : "teslim edilebilir yok"), ORD_CLOSE.x - 6, b.y + 15);
+  ctx.textAlign = "left";
   ctx.fillStyle = "#a33"; ctx.fillRect(ORD_CLOSE.x, ORD_CLOSE.y, ORD_CLOSE.w, ORD_CLOSE.h);
-  ctx.fillStyle = "#fff"; ctx.fillText("X", ORD_CLOSE.x + 4, ORD_CLOSE.y + 11);
-  ctx.font = "9px monospace";
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("X", ORD_CLOSE.x + ORD_CLOSE.w / 2, ORD_CLOSE.y + ORD_CLOSE.h / 2 + 3); ctx.textAlign = "left";
+  const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
   for (let i = 0; i < ORDERS.slots; i++) {
-    const o = state.orders[i], y = ordRowY(i);
-    ctx.fillStyle = i % 2 ? "#33261a" : "#2d2116"; ctx.fillRect(b.x + 6, y, b.w - 12, 38);
-    if (!o || o.wait !== undefined) { ctx.fillStyle = "#8a7d68"; ctx.fillText("Yeni sipariş bekleniyor...", b.x + 12, y + 22); continue; }
-    const ids = Object.keys(o.items), can = canDeliver(state, i);
-    ids.forEach((id, n) => {
-      const have = Math.min(orderStock(state, id), o.items[id]);
-      ctx.fillStyle = have >= o.items[id] ? "#8bc34a" : "#ff8a65";
-      ctx.fillText(`${itemInfo(id).name} ${have}/${o.items[id]}`, b.x + 12, y + 11 + n * 11);
-    });
-    ctx.fillStyle = "#ffd54f"; ctx.fillText(`${formatNumber(orderReward(state, o))}${o.points ? ` +${o.points}P` : ""}`, b.x + 12, y + 33);
-    const m = Math.floor(o.left / 60), sec = String(Math.floor(o.left % 60)).padStart(2, "0");
-    ctx.fillStyle = "#cdbfa8"; ctx.fillText(`${m}:${sec}`, b.x + b.w - 100, y + 11);
+    const o = state.orders[i], r = ordRow(i), can = canDeliver(state, i);
+    ctx.fillStyle = can ? "#3f4a25" : "#33261a"; ctx.fillRect(r.x, r.y, r.w, r.h);
+    if (can) { ctx.fillStyle = "#8bc34a"; ctx.fillRect(r.x, r.y, 3, r.h); }
+    if (!o || o.wait !== undefined) { // yeni sipariş gelene kadar
+      ctx.fillStyle = "#8a7d68"; ctx.fillText(`Yeni sipariş geliyor... ${fmt(Math.max(0, o ? o.wait : 0))}`, r.x + 12, r.y + 21);
+      ctx.fillStyle = "#2a1f14"; ctx.fillRect(r.x + 8, r.y + 33, r.w - 16, 4);
+      ctx.fillStyle = "#6b5a40"; ctx.fillRect(r.x + 8, r.y + 33, (r.w - 16) * (1 - Math.max(0, o ? o.wait : 0) / ORDERS.refillSeconds), 4);
+      continue;
+    }
+    let x = r.x + 8;
+    for (const id in o.items) { // istenen ürün: simge + elde/gereken (karşılanan yeşil, eksik kırmızı)
+      const have = Math.min(orderStock(state, id), o.items[id]), good = have >= o.items[id], text = `${formatNumber(have)}/${o.items[id]}`;
+      ctx.font = "9px monospace";
+      const w = 18 + Math.ceil(ctx.measureText(text).width) + 5;
+      ctx.fillStyle = good ? "rgba(70,150,60,0.55)" : "rgba(170,60,50,0.55)"; ctx.fillRect(x, r.y + 5, w, 20);
+      drawItemIcon(id, x + 2, r.y + 7, 16);
+      ctx.fillStyle = good ? "#d8ffc8" : "#ffb4a8"; ctx.fillText(text, x + 20, r.y + 19);
+      x += w + 4;
+    }
+    ctx.font = "9px monospace";
+    drawIconSized("coin", r.x + 8, r.y + 27, 12);
+    ctx.fillStyle = "#ffd54f"; ctx.fillText(`${formatNumber(orderReward(state, o))}${o.points ? `  +${o.points} puan` : ""}`, r.x + 22, r.y + 37);
+    const frac = clamp(o.left / 360, 0, 1), col = o.left < 60 ? "#e53935" : o.left < 120 ? "#ffb300" : "#7cb342";
+    ctx.fillStyle = "#2a1f14"; ctx.fillRect(r.x + 8, r.y + 41, r.w - 88, 4);
+    ctx.fillStyle = col; ctx.fillRect(r.x + 8, r.y + 41, (r.w - 88) * frac, 4);
     const t = ordBtn(i);
     ctx.fillStyle = can ? "#2e7d32" : "#4a4033"; ctx.fillRect(t.x, t.y, t.w, t.h);
-    ctx.fillStyle = can ? "#fff" : "#8a7d68"; ctx.fillText("Teslim", t.x + 11, t.y + 10);
+    ctx.fillStyle = can ? "#fff" : "#8a7d68"; ctx.textAlign = "center"; ctx.fillText("Teslim et", t.x + t.w / 2, t.y + t.h / 2 + 3, t.w - 4);
+    ctx.fillStyle = o.left < 60 ? "#ff8a80" : "#cdbfa8"; ctx.fillText(fmt(o.left), t.x + t.w / 2, r.y + 43); ctx.textAlign = "left";
   }
 }
-
 
 // Pazar etiketi (kısa): "Domates +32%"; geniş düzende hava rozetinin solunda (98,34), dikeyde hedef metninin sağında; ayrıntı ipucunda
 function marketLabelRect() {

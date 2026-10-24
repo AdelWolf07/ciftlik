@@ -34,7 +34,7 @@
   "ui": {
     "file": "ui.png",
     "frameSize": 16,
-    "frames": 24,
+    "frames": 25,
     "columns": [
       "coin",
       "star",
@@ -59,7 +59,8 @@
       "sound_off",
       "fertilizer",
       "stall",
-      "training"
+      "training",
+      "orders"
     ],
     "description": "Tek satır simge: sütun sırası columns"
   },

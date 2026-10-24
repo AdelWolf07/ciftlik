@@ -195,6 +195,9 @@ const sellableCountSingle = (id) => Math.max(0, (state.inventory[id] || 0) - (id
 // Yardımcılar sekmesi: her satırda simge, ad, hız, açıklama ve satın alma düğmesi
 const ovHelperRow = (i) => ({ x: OV.x + 8, y: OV.y + 28 + i * 45, w: OV.w - 16, h: 41 });
 const ovHelperBtn = (i) => { const r = ovHelperRow(i); return { x: r.x + r.w - OV_WIDE.btn - 6, y: r.y + 8, w: OV_WIDE.btn, h: 24 }; };
+const HELPER_SET_KEYS = ["plantMode", "sellMin", "feedFirst"];
+const HELPER_SET_LABEL = { plantMode: "Ekici modu", sellMin: "Satıcı eşiği", feedFirst: "Kümes yemi önce" };
+const ovHelperSetting = (i) => { const w = Math.floor((OV.w - 16 - 8) / 3); return { x: OV.x + 8 + i * (w + 4), y: OV.y + 206, w, h: OV_TAB.tall ? 30 : 28 }; };
 const HELPER_COLORS = { farmer: "#e0b84a", seller: "#d4572e", planter: "#4caf50", fisher: "#4f9ad6" };
 
 function drawHelperTab() {
@@ -220,6 +223,16 @@ function drawHelperTab() {
     ctx.fillRect(b.x, b.y, b.w, b.h);
     ctx.fillStyle = afford ? "#fff" : "#ff9a8a";
     ctx.fillText(`Al ${formatNumber(cost)}`, b.x + 6, b.y + 16, b.w - 8);
+  });
+  HELPER_SET_KEYS.forEach((key, i) => { // davranış ayarları: dokununca sıradaki değer
+    const b = ovHelperSetting(i);
+    ctx.fillStyle = "#5a4630"; ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = "#2a1f14"; ctx.fillRect(b.x, b.y + b.h - 3, b.w, 3);
+    ctx.fillStyle = "#cdbb9a"; ctx.font = "7px monospace"; ctx.textAlign = "center";
+    ctx.fillText(HELPER_SET_LABEL[key], b.x + b.w / 2, b.y + 9, b.w - 4);
+    ctx.fillStyle = "#fff"; ctx.font = "9px monospace";
+    ctx.fillText(helperSettingName(state, key), b.x + b.w / 2, b.y + b.h - 8, b.w - 4);
+    ctx.textAlign = "left";
   });
 }
 
@@ -457,7 +470,10 @@ function overlayClick(x, y) {
     const list = mergeList(), b = pickButton(list.map((rec, i) => ({ ...ovCraftBtn(i), rec, vis: mergeVisible(i) })).filter((r) => r.vis).concat([{ ...ovMergeFilter(), filter: true }]), x, y);
     if (b && b.filter) { overlay.mergeOnly = !overlay.mergeOnly; overlay.mergeScroll = 0; } else if (b) craft(state, b.rec);
   }
-  else if (overlay.tab === 4) { const b = pickButton(HELPER_ORDER.map((id, i) => ({ ...ovHelperBtn(i), id })), x, y); if (b) buyHelper(state, b.id); }
+  else if (overlay.tab === 4) {
+    const b = pickButton(HELPER_ORDER.map((id, i) => ({ ...ovHelperBtn(i), id })).concat(HELPER_SET_KEYS.map((key, i) => ({ ...ovHelperSetting(i), key }))), x, y);
+    if (b && b.key) cycleHelperSetting(state, b.key); else if (b) buyHelper(state, b.id);
+  }
   else if (overlay.tab === 5) {
     if (overlay.farmView === 1) {
       const b = pickButton(PERK_ORDER.map((id, i) => ({ ...ovPerkBtn(i), perk: id })).concat([{ ...ovPerkBack(), back: true }]), x, y);
@@ -486,7 +502,7 @@ function overlayTargets() {
   if (overlay.tab === 0) mergeList().forEach((rec, i) => { if (mergeVisible(i)) add("birleştir " + rec.output, ovCraftBtn(i)); });
   else if (overlay.tab === 2) depoIds().forEach((id, i) => { if (depoVisible(i)) { add("sakla " + id, ovDepoHold(i)); add("sat " + id, ovDepoSell(i)); } });
   else if (overlay.tab === 3) { SKILLS.forEach((sk) => add("yetenek " + sk.id, skillRect(sk), 32)); add("yetenek al", SK_BUY); }
-  else if (overlay.tab === 4) HELPER_ORDER.forEach((id, i) => add("yardımcı " + id, ovHelperBtn(i)));
+  else if (overlay.tab === 4) { HELPER_ORDER.forEach((id, i) => add("yardımcı " + id, ovHelperBtn(i))); HELPER_SET_KEYS.forEach((key, i) => add("ayar " + key, ovHelperSetting(i))); }
   else if (overlay.tab === 5) {
     if (overlay.farmView === 1) { PERK_ORDER.forEach((id, i) => add("tohum " + id, ovPerkBtn(i), 26)); add("geri", ovPerkBack(), 24); }
     else { UPGRADE_ORDER.forEach((id, i) => add("yatırım " + id, ovUpgradeBtn(i))); add("sera", ovFarmGHBtn()); add("yeniden doğ", ovRebirthBtn()); add("tohum harca", ovPerkOpenBtn()); }
