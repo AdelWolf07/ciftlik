@@ -16,6 +16,10 @@ const PRODUCE = {
   goldfish: { name: "Altın balık", sellPrice: 200, color: "#ffc107" },
 };
 
+// Yumurta ve balık fiyatı satış toplamıyla büyür: çarpan = max(1, sqrt(toplam satış) / divisor).
+// Böylece geç oyunda tavuk ve balık anlamsızlaşmaz (sim.js ile gelirin ~%5-15'i hedeflenir).
+const PRODUCE_SCALE = { divisor: 140 };
+
 // Balık tutma: oltayı at, rastgele bir süre sonra balık yemler, biteWindow saniye içinde çekersen tutarsın.
 const FISHING = {
   waitMin: 2,
