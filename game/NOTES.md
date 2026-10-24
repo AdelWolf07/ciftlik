@@ -110,3 +110,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 
 ## K49: dosya bölme
 `main.js` artık dört dosya (`core.js` tuval/A11Y/bildirim/düzen/update, `scene.js` dünya çizimi, `hud.js` draw ve arayüz, `main.js` frame/girdi/başlatma); `overlay.js` dört dosya (`overlay.js`, `overlay-farm.js`, `overlay-skills.js`, `overlay-click.js`). Yukarıdaki tablolarda "main.js" geçen yerler bu dosyaların birini ifade eder. Düz betikler olduğu için global paylaşım değişmedi; yükleme sırası index.html'dedir ve bozulmamalıdır.
+
+## T51: mobil sol üst çakışması (#154)
+- Dikeyde uyku deposu çipi "Puan: N" metninin sağına (x76,y20, 24x8) alındı; 3 haneli puanda bile takviye rozetiyle (x100) çakışmaz. Yıldız simgesi 14 px'e indi.
+- Rehber çubuğu y33, 11 px yüksekliğe indi (alt kenar y44); ev çatılarına değmez.
+- `ui.js`: 360x740 görünümü eklendi; puan metninin ölçülü kutusu ile çip/rehber/takviye çakışması ve sağ şerit öğelerinin (ses, dişli, görev, mevsim) tuval dışına taşmaması test edilir.
+- Görüntüler: design/ekran/t51-*.png
