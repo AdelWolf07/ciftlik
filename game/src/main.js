@@ -35,7 +35,7 @@ images.seasons.src = "assets/seasons.png";
 images.player.src = "assets/player.png";
 images.world.src = "assets/world.png";
 const WORLD_ICONS = ["depo", "coop", "pond"]; // world.png sütun sırası
-const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter"]; // ui.png sütun sırası
+const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter"]; // ui.png sütun sırası
 function drawIcon(name, x, y) {
   if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf(name) * ART, 0, ART, ART, x, y, ART, ART);
 }
@@ -43,8 +43,8 @@ ctx.imageSmoothingEnabled = false;
 const ready = (img) => img.complete && img.naturalWidth > 0;
 
 // Düğmeler (dünya yerleşimi world.js içinde)
-const FARMER_BTN = { x: PLOT.x, y: 232, w: 86, h: 20 };
-const EXPAND_BTN = { x: PLOT.x + 90, y: 232, w: 80, h: 20 };
+const FARMER_BTN = { x: PLOT.x, y: 232, w: 100, h: 20 };
+const EXPAND_BTN = { x: PLOT.x + 104, y: 232, w: 64, h: 20 };
 const MERGE_BTN = { x: PANEL_X, y: 190, w: 118, h: 18 };
 const SELL_BTN = { x: PANEL_X, y: 212, w: 118, h: 20 };
 const cropBtn = (k) => ({ x: PANEL_X, y: 36 + k * 17, w: 118, h: 15 });
@@ -133,8 +133,10 @@ function drawPond() {
     if (bite) { ctx.fillStyle = "#fff"; ctx.font = "9px monospace"; ctx.fillText("!", p.x + 34, p.y + 10); }
   }
   ctx.font = "9px monospace";
-  ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(p.x, p.y + p.h, p.w, 0);
-  ctx.fillStyle = "#fff"; ctx.fillText("GÖLET", p.x + 2, p.y - 2);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#1f4f7f"; ctx.fillText("GÖLET", p.x + p.w / 2 + 1, p.y + p.h - 7);
+  ctx.fillStyle = "#fff"; ctx.fillText("GÖLET", p.x + p.w / 2, p.y + p.h - 8);
+  ctx.textAlign = "left";
 }
 
 function drawCoop() {
@@ -143,10 +145,12 @@ function drawCoop() {
   else { ctx.fillStyle = "#8a5a2b"; ctx.fillRect(c.x, c.y + 8, c.w, c.h - 8); }
   ctx.font = "9px monospace";
   ctx.fillStyle = "#fff"; ctx.fillText(`x${state.hens}`, c.x + 34, c.y + c.h - 3);
-  ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(c.x, c.y - 11, c.w, 11);
-  const hc = henCost(state);
-  ctx.fillStyle = "#fff";
-  ctx.fillText(hc === Infinity ? `Tavuk ${state.hens}` : `+Tavuk ${formatNumber(hc)}`, c.x + 2, c.y - 2);
+  const hc = henCost(state), label = hc === Infinity ? `Tavuk ${state.hens}` : `+Tavuk ${formatNumber(hc)}`;
+  const lw = Math.max(c.w, Math.ceil(ctx.measureText(label).width) + 6), lx = c.x + (c.w - lw) / 2;
+  ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(lx, c.y - 11, lw, 11);
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+  ctx.fillText(label, c.x + c.w / 2, c.y - 2);
+  ctx.textAlign = "left";
 }
 
 function drawPlayer() {
@@ -158,16 +162,6 @@ function drawPlayer() {
     else ctx.drawImage(images.player, f * ART, 0, ART, ART, x, y, PLAYER_SIZE, PLAYER_SIZE);
     ctx.restore();
   } else { ctx.fillStyle = "#3f6fb5"; ctx.fillRect(x + 8, y + 4, 16, 24); }
-  const n = carryCount(state);
-  if (n) {
-    ctx.font = "9px monospace";
-    ctx.fillStyle = "rgba(0,0,0,0.6)";
-    ctx.fillRect(x + 2, y - 10, 28, 11);
-    ctx.fillStyle = n >= carryCap(state) ? "#ff8a80" : "#fff";
-    ctx.textAlign = "center";
-    ctx.fillText(`${n}/${carryCap(state)}`, x + 16, y - 1);
-    ctx.textAlign = "left";
-  }
 }
 
 function draw() {
@@ -243,11 +237,17 @@ function draw() {
   });
 
   ctx.fillStyle = "rgba(0,0,0,0.5)";
-  ctx.fillRect(PANEL_X, 158, 118, 28);
+  ctx.fillRect(PANEL_X, 157, 118, 31);
   ctx.fillStyle = "#fff";
   const held = Object.values(state.inventory).reduce((a, b) => a + b, 0);
-  ctx.fillText(`Depo: ${formatNumber(held)} ürün (${formatNumber(inventoryValue(state))})`, PANEL_X + 3, 170);
-  ctx.fillText(`Çanta: ${carryCount(state)}/${carryCap(state)}`, PANEL_X + 3, 182);
+  ctx.font = "9px monospace";
+  ctx.fillText(`Depo: ${formatNumber(held)} ürün`, PANEL_X + 3, 166);
+  ctx.fillText(`Değer: ${formatNumber(inventoryValue(state))}`, PANEL_X + 3, 175);
+  const full = carryCount(state) >= carryCap(state);
+  if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf("bag") * ART, 0, ART, ART, PANEL_X + 3, 177, 10, 10);
+  ctx.fillStyle = full ? "#ff8a80" : "#fff";
+  ctx.fillText(`Çanta: ${carryCount(state)}/${carryCap(state)}`, PANEL_X + 16, 185);
+  ctx.font = "10px monospace";
   ctx.fillStyle = "#6a3fa0";
   ctx.fillRect(MERGE_BTN.x, MERGE_BTN.y, MERGE_BTN.w, MERGE_BTN.h);
   ctx.fillStyle = "#fff";
@@ -264,18 +264,25 @@ function draw() {
   ctx.fillStyle = state.money >= ec ? "#2e7d32" : "#444";
   ctx.fillRect(EXPAND_BTN.x, EXPAND_BTN.y, EXPAND_BTN.w, EXPAND_BTN.h);
   ctx.fillStyle = "#fff";
-  ctx.fillText(`Çiftçi ${formatNumber(fc)} x${state.farmers}`, FARMER_BTN.x + 4, FARMER_BTN.y + 14);
+  ctx.font = "9px monospace";
+  drawIcon("farmer", FARMER_BTN.x + 2, FARMER_BTN.y + 2);
+  ctx.fillText(`Çiftçi ${formatNumber(fc)} x${state.farmers}`, FARMER_BTN.x + 20, FARMER_BTN.y + 14);
   ctx.fillText(ec === Infinity ? "Tarla: maks" : `+Tarla ${formatNumber(ec)}`, EXPAND_BTN.x + 4, EXPAND_BTN.y + 14);
+  ctx.font = "10px monospace";
   if (notice && Date.now() < notice.until) {
     ctx.fillStyle = "rgba(0,0,0,0.6)";
     ctx.fillRect(0, canvas.height - 14, canvas.width, 14);
     ctx.fillStyle = "#ffd54f";
-    ctx.fillText(notice.text, 6, canvas.height - 4);
+    ctx.font = "9px monospace";
+    let nt = notice.text;
+    while (nt.length > 4 && ctx.measureText(nt).width > canvas.width - 12) nt = nt.slice(0, -2).replace(/[,\s]+$/, "") + "…"; // taşmasın
+    ctx.fillText(nt, 6, canvas.height - 4);
   } else {
     ctx.fillStyle = "rgba(0,0,0,0.5)";
     ctx.fillRect(0, canvas.height - 14, canvas.width, 14);
     ctx.fillStyle = "#fff";
-    ctx.fillText("WASD yürü  E eylem  X sat  F çiftçi  G tarla  M pencere  R sıfırla", 8, canvas.height - 6);
+    ctx.font = "9px monospace";
+    ctx.fillText("WASD yürü  E eylem  X sat  F çiftçi  G tarla  M menü  R sıfırla", 6, canvas.height - 6);
   }
   if (overlay.open) drawOverlay();
 }

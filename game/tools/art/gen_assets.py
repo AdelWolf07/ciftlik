@@ -335,6 +335,40 @@ def icon_merge():
     return outline(i)
 
 
+def icon_farmer():
+    """Çiftçi: hasır şapkalı baş ve omuzda orak."""
+    i = blank(); px = i.load()
+    rect(i, 5, 2, 10, 3, "corn"); rect(i, 3, 4, 12, 4, "cornDark")        # şapka
+    rect(i, 5, 5, 10, 9, "skin"); rect(i, 5, 9, 10, 9, "skinDark")
+    px[6, 6] = px[9, 6] = RGB["outline"]; px[7, 8] = px[8, 8] = RGB["skinDark"]
+    rect(i, 3, 10, 12, 15, "shirt"); rect(i, 3, 10, 3, 15, "shirtLight"); rect(i, 12, 10, 12, 15, "shirtDark")
+    rect(i, 6, 10, 9, 12, "woodDark")                                       # tulum askısı
+    return outline(i)
+
+
+def icon_seller():
+    """Satıcı: kırmızı kasketli baş ve elde altın para."""
+    i = blank(); px = i.load()
+    rect(i, 4, 2, 10, 3, "red"); rect(i, 4, 4, 12, 4, "redDark")           # kasket
+    rect(i, 5, 5, 10, 9, "skin"); rect(i, 5, 9, 10, 9, "skinDark")
+    px[6, 6] = px[9, 6] = RGB["outline"]; px[7, 8] = px[8, 8] = RGB["skinDark"]
+    rect(i, 2, 10, 9, 15, "carrot"); rect(i, 2, 10, 2, 15, "carrotLight"); rect(i, 9, 10, 9, 15, "carrotDark")
+    blob(i, 12, 12, 2.5, 2.5, "corn"); px[12, 11] = px[12, 13] = RGB["cornDark"]
+    return outline(i)
+
+
+def icon_planter():
+    """Ekici: yeşil eldiven (kolsuz bluz) ve elinde filiz."""
+    i = blank(); px = i.load()
+    rect(i, 4, 2, 9, 3, "leafDark"); rect(i, 3, 4, 10, 4, "leafDark")      # yeşil bere
+    rect(i, 4, 5, 9, 9, "skin"); rect(i, 4, 9, 9, 9, "skinDark")
+    px[5, 6] = px[8, 6] = RGB["outline"]; px[6, 8] = px[7, 8] = RGB["skinDark"]
+    rect(i, 2, 10, 9, 15, "leaf"); rect(i, 2, 10, 2, 15, "leafLight"); rect(i, 9, 10, 9, 15, "leafDark")
+    rect(i, 12, 9, 12, 13, "leafDark"); rect(i, 10, 7, 11, 8, "leafLight"); rect(i, 13, 7, 14, 8, "leaf")  # filiz
+    rect(i, 11, 14, 14, 15, "soil")
+    return outline(i)
+
+
 def icon_spring():
     i = blank()
     for cx, cy in ((8, 4.5), (11.5, 7.5), (10, 11.5), (6, 11.5), (4.5, 7.5)):
@@ -474,8 +508,8 @@ def main():
     for r, mk in enumerate(item_makers):
         items.paste(mk(), (0, r * S))
     items.save(os.path.join(ASSETS, "items.png"))
-    ui_names = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter"]
-    ui_makers = [icon_coin, icon_star, icon_bag, icon_merge, icon_spring, icon_summer, icon_autumn, icon_winter]
+    ui_names = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter"]
+    ui_makers = [icon_coin, icon_star, icon_bag, icon_merge, icon_spring, icon_summer, icon_autumn, icon_winter, icon_farmer, icon_seller, icon_planter]
     ui = Image.new("RGBA", (S * len(ui_names), S), (0, 0, 0, 0))
     for k, mk in enumerate(ui_makers):
         ui.paste(mk(), (k * S, 0))

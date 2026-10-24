@@ -8,6 +8,10 @@
 
 Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltmesi ve T2 yardımcı simgeleri. Ayrıntı: `game/research/gorev-listesi.md`. Saat 2: T3, T4.
 
+## Tasarımcı notları (Saat 1)
+- **T1 metin taşması**: 16 tarla + 123.5M para + kış durumunda ölçüldü. Önce: `design/ekran/t1-once.png`, sonra: `design/ekran/t1-sonra.png`. Değişenler: alt ipucu 9px ve kısaltıldı (bildirimler sığmazsa "…" ile kısalır), Depo kutusu üç satır (Depo / Değer / Çanta), GÖLET etiketi göletin içinde, kümes etiketi ortalı ve genişleyebilir, karakter üstündeki çanta rozeti kaldırıldı (çanta sayısı panelde, doluyken kırmızı), Çiftçi/Tarla düğmeleri 9px ve genişletildi.
+- **T2 yardımcı simgeleri**: `ui.png` sütunları `farmer`, `seller`, `planter` eklendi (16x16, yalnızca palet renkleri; `gen_assets.py` ile üretilir). Yardımcı sekmesinde 24x24, alt Çiftçi düğmesinde 16x16 kullanılıyor: `design/ekran/t2-yardimci.png`.
+
 ## Öneriler
 12 adım tamamlandı; aşağıdakiler yeni özellik fikirleridir, roadmap'e eklenmedi (karar sende).
 

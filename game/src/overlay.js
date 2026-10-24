@@ -114,8 +114,8 @@ function drawHelperTab() {
     const r = ovHelperRow(i), b = ovHelperBtn(i), h = HELPERS[id], cost = helperCost(state, id);
     ctx.fillStyle = "#4d3a25";
     ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.fillStyle = HELPER_COLORS[id];
-    ctx.fillRect(r.x + 6, r.y + 8, 24, 24);
+    if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf(id) * ART, 0, ART, ART, r.x + 6, r.y + 8, 24, 24);
+    else { ctx.fillStyle = HELPER_COLORS[id]; ctx.fillRect(r.x + 6, r.y + 8, 24, 24); }
     ctx.fillStyle = "#fff";
     ctx.fillText(`${h.name} x${helperCount(state, id)}`, r.x + 38, r.y + 15);
     ctx.fillStyle = "#cdbb9a";
