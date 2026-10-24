@@ -86,7 +86,7 @@ function drawBackground(seasonCol, season) {
 }
 
 // T56: hareketli karakterler. chars.png: satır = rol, sütun = CHAR_COLS; sağa bakar (sola bakarken yatay çevrilir).
-const CHAR_ROWS = ["farmer", "planter", "seller", "fisher", "coord"];
+const CHAR_ROWS = ["farmer", "planter", "seller", "fisher", "coord", "trader"];
 const CHAR_COLS = ["down0", "down1", "down2", "down3", "up0", "up1", "up2", "up3", "side0", "side1", "side2", "side3", "dig0", "dig1", "pull0", "pull1", "give0", "give1", "fish0", "fish1"];
 const STRIDE_PX = 4.5; // yürüme karesi: bu kadar yolda bir kare ilerler (hızla orantılı: ayaklar kaymaz)
 const motion = {}; // key -> { x, y, dist, dir, face, moving }: önceki konumdan hız, yön ve katedilen yol
@@ -374,7 +374,7 @@ function drawPlayer() {
 // T43/T60: tarla içi bitki yoğunluğu. Sıra ürünleri (havuç, domates, patates, çilek, biber) 4x3 küçük bitki (8x8), uzun ürünler (mısır, üzüm, elma) 4x2 ince bitki (8x16),
 // yayılan ürünler (kabak, kavun, lahana) 2-4 büyük bitki. Doluluk büyümeyle artar; olgunlukta ızgara tam dolu; gövdenin üst yarısı rüzgârla hafifçe sallanır.
 // Küçük bitki görselleri assets/cropmini.png (gen_assets.py, manifest kinds); satır = ürünün büyük sprite satırı.
-const CROP_KIND = { carrot: "sq", tomato: "sq", potato: "sq", strawberry: "sq", pepper: "sq", corn: "tall", grape: "tall", apple: "tall" };
+const CROP_KIND = { carrot: "sq", tomato: "sq", potato: "sq", strawberry: "sq", pepper: "sq", corn: "tall", grape: "tall", apple: "tall", lavender: "tall", saffron: "sq" };
 const MINI_FILL = { sq: [[0, 2, 5, 7, 8, 10], [0, 2, 3, 4, 5, 7, 8, 9, 10], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]], tall: [[0, 2, 5, 7], [0, 1, 3, 4, 6, 7], [0, 1, 2, 3, 4, 5, 6, 7], [0, 1, 2, 3, 4, 5, 6, 7]] };
 function drawCropField(frame, row, r, id, plotIdx) {
   const sx = frame * ART, sy = row * ART, big = r.w > 40, kind = CROP_KIND[id];

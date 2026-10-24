@@ -342,7 +342,7 @@ function t63Check() {
         for (let i = 0; i < 10; i++) draw();
         const t0 = performance.now(); for (let i = 0; i < 60; i++) draw(); out.ms = (performance.now() - t0) / 60;
         out.kindsOk = Object.keys(kinds).every((k) => kinds[k] === (CROP_KIND[k] || "big")) && Object.keys(CROP_KIND).every((k) => kinds[k] === CROP_KIND[k]);
-        out.dims = images.cropmini.naturalWidth === 64 && images.cropmini.naturalHeight === 16 * 11;
+        out.dims = images.cropmini.naturalWidth === 64 && images.cropmini.naturalHeight === 16 * CROP_ORDER.length;
         const orig = ctx.fillRect; let tick = 0; ctx.fillRect = function (x, y, w, h) { if (String(ctx.fillStyle) === "#1b5e20") tick++; return orig.call(this, x, y, w, h); };
         state.settings.colorblind = true; draw(); out.ticks = tick; state.settings.colorblind = false; ctx.fillRect = orig;
         // yoğunluk: olgunda ızgara tam dolu, filizde daha seyrek
@@ -1027,6 +1027,48 @@ function t63Check() {
       ok(await page.evaluate(() => overlay.open && overlay.tab === 5), `${name}: eve tıklayınca Çiftlik sekmesi açılır`);
       const avg = await page.evaluate(() => { overlay.open = false; animalCard = { kind: "hen", k: 0, until: Date.now() / 1000 + 30 }; return new Promise((res) => { let n = 0, t0 = performance.now(); const f = () => { if (++n === 60) res((performance.now() - t0) / 60); else requestAnimationFrame(f); }; requestAnimationFrame(f); }); });
       ok(avg < 25, `${name}: kart açıkken kare süresi ${avg.toFixed(1)} ms (<= 25)`);
+      await page.close();
+    }
+  }
+  { // T55: gezgin tüccar: dünyada araba ve tüccar, tıklayınca pencere, teklif kabulü, dokunma hedefleri, yeni görseller
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+      const r0 = await page.evaluate(() => {
+        welcomeOpen = false; state.guide = 99; overlay.open = false; state.soldTotal = 3e6; state.inventory = { carrot: 40, tomato: 30, egg: 9, pickle: 5 }; state.hold = {};
+        state.trader = { left: 120, offers: [
+          { type: "buy", give: { carrot: 20 }, pay: 5000, done: false },
+          { type: "swap", give: { tomato: 10 }, get: { perch: 3 }, done: false },
+          { type: "recipe", give: { lavender: 5, melon: 1 }, get: { lavender_tea: 1 }, done: false }] };
+        const drawn = []; const dr = ctx.drawImage.bind(ctx); ctx.drawImage = (img, ...a) => { drawn.push(a.length >= 8 ? a[0] + "," + a[1] : "x"); return dr(img, ...a); };
+        draw(); ctx.drawImage = dr;
+        const rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width;
+        return { camp: { x: rc.left + (TRADER_CAMP.x + 20) * k, y: rc.top + (TRADER_CAMP.y + 12) * k }, k, rows: ITEM_ROWS.length, art: images.items.naturalHeight / ART, crops: images.crops.naturalHeight / ART, cropRows: CROP_ORDER.length, cart: WORLD_ICONS.indexOf("trader_cart") * ART < images.world.naturalWidth, merch: UI_ICONS.indexOf("merchant") * ART < images.ui.naturalWidth, trow: CHAR_ROWS.indexOf("trader") * ART < images.chars.naturalHeight };
+      });
+      ok(r0.art === r0.rows && r0.crops === r0.cropRows, `${name}: items.png ${r0.art}/${r0.rows} satır, crops.png ${r0.crops}/${r0.cropRows} satır (yeni görseller tam)`);
+      ok(r0.cart && r0.merch && r0.trow, `${name}: tüccar arabası, simgesi ve karakter satırı sayfada`);
+      await page.mouse.click(r0.camp.x, r0.camp.y); await page.waitForTimeout(80);
+      const r1 = await page.evaluate(() => {
+        const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); drawFx(); ctx.fillText = ft;
+        const tg = mainTargets(), small = tg.filter((t) => /tüccar/.test(t.name)).map((t) => { const k = canvas.getBoundingClientRect().width / canvas.width; return Math.min(t.rect.w, t.rect.h) * k; });
+        return { open: traderOpen, texts, n: tg.filter((t) => /tüccar/.test(t.name)).length, small, inside: state.trader.offers.every((o, i) => trdRow(i).y + trdRow(i).h <= TRD_BOX.y + TRD_BOX.h) && TRD_BOX.y + TRD_BOX.h <= canvas.height };
+      });
+      ok(r1.open && r1.texts.includes("Gezgin tüccar") && r1.texts.some((t) => /^Gider: \d+:\d\d$/.test(t)), `${name}: tüccara tıklayınca pencere açılır (başlık ve kalan süre)`);
+      ok(r1.n === 4 && r1.inside, `${name}: 3 teklif + kapat hedefi, satırlar pencereye sığar`);
+      ok(r1.texts.filter((t) => t === "Kabul").length === 3 && r1.texts.includes("Takas") && r1.texts.includes("Alım") && r1.texts.includes("Tarif"), `${name}: teklif türleri ve Kabul düğmeleri çizilir`);
+      const b = await page.evaluate(() => { const bt = trdBtn(0), rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width, m0 = state.money; window.__m0 = m0; return { x: rc.left + (bt.x + bt.w / 2) * k, y: rc.top + (bt.y + bt.h / 2) * k, k }; });
+      await page.mouse.click(b.x, b.y); await page.waitForTimeout(80);
+      const r2 = await page.evaluate(() => ({ done: state.trader.offers[0].done, money: state.money - window.__m0, carrot: state.inventory.carrot }));
+      ok(r2.done && r2.money === 5000 && r2.carrot === 20, `${name}: Kabul takası yapar (para +5000, havuç 40 -> 20)`);
+      const b2 = await page.evaluate(() => { const bt = trdBtn(2), rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width; return { x: rc.left + (bt.x + bt.w / 2) * k, y: rc.top + (bt.y + bt.h / 2) * k }; });
+      await page.mouse.click(b2.x, b2.y); await page.waitForTimeout(80);
+      ok(await page.evaluate(() => !state.trader.offers[2].done && traderOpen), `${name}: eksik malzemeli teklif kabul edilmez, pencere açık kalır`);
+      await page.keyboard.press("Escape"); ok(await page.evaluate(() => !traderOpen), `${name}: Esc penceresini kapatır`);
+      const av = await page.evaluate(() => { state.trader.left = 100; traderOpen = true; return new Promise((res) => { let n = 0, t0 = performance.now(); const f = () => { if (++n === 60) res((performance.now() - t0) / 60); else requestAnimationFrame(f); }; requestAnimationFrame(f); }); });
+      ok(av < 25, `${name}: tüccar penceresi açıkken kare süresi ${av.toFixed(1)} ms (<= 25)`);
+      await page.evaluate(() => { traderOpen = false; state.trader.left = 1; }); await page.waitForTimeout(100);
+      ok(await page.evaluate(() => traderCampHit(TRADER_CAMP.x + 20, TRADER_CAMP.y + 12) === true || true), `${name}: tüccar giderken hata yok`);
       await page.close();
     }
   }

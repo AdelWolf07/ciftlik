@@ -290,3 +290,10 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Not: yumurta/süt kümesde birikmez, üretimde doğrudan envantere gider (`runCoop`/`runBarn`). Bu yüzden "baloncuğa tıkla topla" yapılmadı; birikim istenirse kodcudan stok mantığı gerekir.
 - Hayvan kartı `drawItemCard` ile ürün kimliği olmayan öğelerde de çalışsın diye `spriteRow` yalnız ekin ise çağrılır.
 - Sınama: ui.js T72 bloğu; regres.js hayvan-karti, hayvan-baloncuk.
+
+## T55: gezgin tüccar, yeni balık ve ürün görselleri
+- `gen_assets.py`: crops.png satır 11-13 (lavanta, safran, ejder meyvesi; 4 büyüme karesi), items.png satır 21-32 (balık çorbası, füme balık, levrek, turna, somon, yılan balığı, koi, lavanta çayı, safranlı pilav, lavanta şarabı, kraliyet ziyafeti, ejder şerbeti; sıra `ITEM_ROWS` ile aynı), chars.png `trader` satırı, world.png `trader_cart`, ui.png `merchant`. Yeni palet renkleri palette.json'a girdi; elle PNG yok.
+- `src/trader.js`: dünyada patikanın sağ ucunda mavi tentli araba ve tüccar (gelirken/giderken 3 sn yürür), kalan süre etiketi, yapılabilir teklif sayısıyla baloncuk; tıklayınca teklif penceresi (Takas / Alım / Tarif, verilecekler yeşil-kırmızı, alınacak mavi, Kabul düğmesi ortak `ovBtn`). Mantık farm.js K59 (`canAcceptOffer`, `acceptOffer`). Esc ve dışına basma kapatır. Mobilde aynı (dünya koordinatı aynı).
+- Doğuş kilidi (K60): kilitli ürünler hotbar ve seçicide kilit simgesi alır, ipucu "N. yeniden doğuştan sonra açılır" der.
+- Olta yemi: Koleksiyon sekmesinin başlığında "Yem: Solucan" + sonraki yemi alma düğmesi (`buyBait`). Balık koleksiyonu sekmesi zaten K56'dan vardı.
+- regres.js: tuccar-dunya, tuccar-pencere, balik-koleksiyon, yeni-urunler. ui.js T55 bloğu.

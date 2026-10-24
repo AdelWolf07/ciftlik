@@ -89,6 +89,7 @@ function draw() {
   drawWorld(seasonCol);
   drawHens();
   drawCows();
+  drawTraderCamp(); // T55: gezgin tüccar
   drawHelpers();
   drawAmbient(season);
   drawFestivalWorld();
@@ -320,6 +321,7 @@ function hintAreas() {
       const hb = hotbarRects(), season = currentSeason(state).id;
       hotbarEntries().forEach((id, i) => {
         const c = cropInfo(id), m = c.evolved ? 1 : c.seasonMult[season], locked = !!c.plantSeasons && !c.plantSeasons.includes(season);
+        if (!cropUnlocked(state, id)) { out.push({ ...hb[i], card: id, text: `${c.name}: ${c.unlockRebirth}. yeniden doğuştan sonra açılır` }); return; } // T55: doğuş kilidi
         out.push({ ...hb[i], card: id, text: c.evolved ? `${c.name}: ${state.inventory[id] || 0} adet, ekim için 1 harcanır` : `${c.name}: tohum ${formatNumber(c.seedCost)}, ${c.growSeconds} sn${locked ? ", bu mevsim ekilmez" : m !== 1 ? `, bu mevsim x${m}` : ""}` });
       });
       const ir = invRects(), iids = invIds();
@@ -504,7 +506,7 @@ function drawHotbar() {
   const rects = hotbarRects(), ids = hotbarEntries(), tall = LAYOUT.mode === "tall", season = currentSeason(state).id, sz = tall ? 16 : 14;
   ids.forEach((id, i) => {
     const r = rects[i], c = cropInfo(id), ok = canPlant(state, id) && canAffordSeedOrFree(id), sel = state.selectedCrop === id;
-    const locked = !!c.plantSeasons && !c.plantSeasons.includes(season), mult = c.evolved ? 1 : c.seasonMult[season], key = SELECT_KEYS[SELECTABLE_CROPS.indexOf(id)] || "";
+    const locked = (!!c.plantSeasons && !c.plantSeasons.includes(season)) || !cropUnlocked(state, id), mult = c.evolved ? 1 : c.seasonMult[season], key = SELECT_KEYS[SELECTABLE_CROPS.indexOf(id)] || "";
     ctx.fillStyle = sel ? "#2e7d32" : "#3b3b3b"; ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.strokeStyle = sel ? "#fff" : "#1d1d1d"; ctx.lineWidth = 1; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
     ctx.globalAlpha = ok ? 1 : 0.4;
@@ -578,7 +580,7 @@ function drawSelector() {
     const b = rects[i];
     if (!b) return;
     const id = e.id, c = cropInfo(id), ok = canPlant(state, id) && canAffordSeedOrFree(id), row = spriteRow(id), key = SELECT_KEYS[SELECTABLE_CROPS.indexOf(id)] || "";
-    const sel = state.selectedCrop === id, seasonLocked = !!c.plantSeasons && !c.plantSeasons.includes(season);
+    const sel = state.selectedCrop === id, seasonLocked = (!!c.plantSeasons && !c.plantSeasons.includes(season)) || !cropUnlocked(state, id);
     ctx.fillStyle = sel ? "#2e7d32" : "#444";
     ctx.fillRect(b.x, b.y, b.w, b.h);
     if (sel) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1); }
@@ -610,7 +612,7 @@ function drawSelector() {
     const c = cropInfo(state.selectedCrop), y = L.y + height - SEL_STRIP + 1, locked = !!c.plantSeasons && !c.plantSeasons.includes(season);
     ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(L.x, y, L.w, SEL_STRIP - 1);
     ctx.fillStyle = "#ffd54f"; ctx.font = "7px monospace";
-    const txt = locked ? `${c.name}: yalnız ${c.plantSeasons.map((sid) => SEASON_NAME[sid] || sid).join("/")}` : c.evolved ? `${c.name}: elde ${formatNumber(state.inventory[state.selectedCrop] || 0)}` : `${c.name}: tohum ${formatNumber(c.seedCost)} · mevsim x${c.seasonMult[season]}`;
+    const txt = !cropUnlocked(state, state.selectedCrop) ? `${c.name}: ${c.unlockRebirth}. doğuştan sonra açılır` : locked ? `${c.name}: yalnız ${c.plantSeasons.map((sid) => SEASON_NAME[sid] || sid).join("/")}` : c.evolved ? `${c.name}: elde ${formatNumber(state.inventory[state.selectedCrop] || 0)}` : `${c.name}: tohum ${formatNumber(c.seedCost)} · mevsim x${c.seasonMult[season]}`;
     ctx.fillText(txt, L.x + 3, y + 7, L.w - 6);
     const rows = Math.ceil(entries.length / 2);
     if (rows > UI.rowsVisible) { // kaydırma çubuğu
