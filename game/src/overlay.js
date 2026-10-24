@@ -38,7 +38,7 @@ const depoVisible = (i) => i >= overlay.depoScroll && i < overlay.depoScroll + D
 function scrollDepo(d) { overlay.depoScroll = clamp(overlay.depoScroll + d, 0, Math.max(0, depoIds().length - DEPO_ROWS)); }
 const overlay = { open: false, tab: 0, depoScroll: 0, mergeScroll: 0, collScroll: 0, perkScroll: 0, mergeOnly: false, farmView: 0 }; // farmView: 0 çiftlik, 1 Altın Tohum yükseltmeleri
 
-const ITEM_ROWS = EVOLVED_ORDER.slice(0, 4).concat(Object.keys(PRODUCE), EVOLVED_ORDER.slice(4, 11), Object.keys(FRUITS), EVOLVED_ORDER.slice(11), Object.keys(RARE_FISH)); // items.png satır sırası: ilk 4 evrimleşmiş, yumurta/balıklar, sonra K26 tarif ürünleri (T26 görselleri sona ekler)
+const ITEM_ROWS = EVOLVED_ORDER.slice(0, 4).concat(Object.keys(PRODUCE), EVOLVED_ORDER.slice(4, 11), Object.keys(FRUITS), EVOLVED_ORDER.slice(11, 13), Object.keys(RARE_FISH), EVOLVED_ORDER.slice(13)); // items.png satır sırası: ilk 4 evrimleşmiş, yumurta/balıklar, sonra K26 tarif ürünleri (T26 görselleri sona ekler)
 const hasArt = (img, row) => row >= 0 && ready(img) && (row + 1) * ART <= img.naturalHeight;
 const depoIds = () => CROP_ORDER.concat(EVOLVED_ORDER, Object.keys(PRODUCE), Object.keys(FRUITS), Object.keys(RARE_FISH)).filter((id) => state.inventory[id] > 0);
 

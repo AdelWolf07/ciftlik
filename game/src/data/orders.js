@@ -14,7 +14,7 @@ const ORDERS = {
   // ürün: [istenen adet, açılma için gereken toplam satış]
   crops: {
     carrot: [20, 0], tomato: [12, 300], potato: [10, 3000], strawberry: [10, 20000],
-    corn: [8, 80000], pumpkin: [8, 300000], apple: [6, 1000000],
+    corn: [8, 80000], pumpkin: [8, 300000], apple: [6, 1000000], lavender: [4, 5000000], saffron: [3, 40000000], dragonfruit: [2, 300000000],
     cabbage: [14, 2000], pepper: [10, 10000], melon: [8, 150000], grape: [6, 500000],
   },
   // K56: balık siparişi: balık: [istenen adet, açılma için gereken toplam satış]; yalnızca balık tutmaya başlamış oyuncuya (fishOrderAfter balık ya da balıkçı) çıkar
@@ -22,7 +22,7 @@ const ORDERS = {
   fishChance: 0.15, fishOrderAfter: 5,
   // evrimleşmiş ürün: [istenen adet, açılma için gereken toplam satış] (yetenek puanı verir)
   evolved: { fire_tomato: [1, 2000], golden_potato: [1, 30000], sweet_apple: [1, 600000], royal_pumpkin: [1, 600000],
-    pickle: [1, 5000], hot_sauce: [1, 10000], meze: [1, 20000], melon_juice: [1, 150000], feast: [1, 300000], wine: [1, 1500000], fish_soup: [1, 40000], smoked_fish: [1, 500000] },
+    pickle: [1, 5000], hot_sauce: [1, 10000], meze: [1, 20000], melon_juice: [1, 150000], feast: [1, 300000], wine: [1, 1500000], fish_soup: [1, 40000], smoked_fish: [1, 500000], lavender_tea: [1, 8000000], saffron_rice: [1, 50000000], lavender_wine: [1, 20000000], royal_banquet: [1, 80000000], dragon_sorbet: [1, 400000000] },
 };
 
 // Günlük görevler (K52): 3 aktif görev, hiçbiri aynı türde olmaz; yalnızca çevrimiçi ilerler. Tamamlanınca ödül (yetenek puanı) bir kez verilir, kısa beklemeden sonra yenisi gelir;

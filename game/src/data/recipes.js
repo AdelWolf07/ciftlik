@@ -13,12 +13,18 @@ const EVOLVED = {
   feast: { name: "Büyük Şölen", sellPrice: 22000, color: "#ffb300" },
   wine: { name: "Şarap", sellPrice: 100000, color: "#4a148c" },
   cheese: { name: "Peynir", sellPrice: 1500, color: "#ffd54f", scaled: true }, // süt gibi satış toplamına göre ölçeklenir (itemPrice)
+  // K60: doğuşa bağlı ürünlerin tarifleri (fiyatlar malzeme değerinin 2.5-5 katı)
+  lavender_tea: { name: "Lavanta Çayı", sellPrice: 90000, color: "#b39ddb" },
+  saffron_rice: { name: "Safranlı Pilav", sellPrice: 110000, color: "#ffb300" },
+  lavender_wine: { name: "Lavanta Şarabı", sellPrice: 340000, color: "#6a1b9a" },
+  royal_banquet: { name: "Kraliyet Ziyafeti", sellPrice: 420000, color: "#d4af37" },
+  dragon_sorbet: { name: "Ejder Şerbeti", sellPrice: 320000, color: "#f06292" },
   // K56: balık tarifleri (satış toplamıyla ölçeklenir). Görselleri henüz yok: renkli kare; ITEM_ROWS'ta sonda.
   fish_soup: { name: "Balık Çorbası", sellPrice: 900, color: "#e0a458", scaled: true },
   smoked_fish: { name: "Füme Balık", sellPrice: 2100, color: "#a1633a", scaled: true },
 };
 // Sıra assets/manifest.json içindeki items.rows ile aynı olmalı.
-const EVOLVED_ORDER = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin", "pickle", "hot_sauce", "meze", "melon_juice", "feast", "wine", "cheese", "fish_soup", "smoked_fish"];
+const EVOLVED_ORDER = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin", "pickle", "hot_sauce", "meze", "melon_juice", "feast", "wine", "cheese", "fish_soup", "smoked_fish", "lavender_tea", "saffron_rice", "lavender_wine", "royal_banquet", "dragon_sorbet"];
 
 // Ekilebilen evrimleşmişler: tohum = depodan 1 adet kendisi, ekin 2 adet verir (net +1), temel ürününden daha yavaş büyür.
 // Görsel olarak temel ürünün sprite'ı kullanılır. base: temel ürün, slow: büyüme süresi çarpanı.
@@ -45,4 +51,9 @@ const RECIPES = [
   { output: "cheese", inputs: { milk: 4 } },
   { output: "fish_soup", inputs: { sardine: 8, carp: 3, potato: 2 } },
   { output: "smoked_fish", inputs: { trout: 2, salmon: 1 } },
+  { output: "lavender_tea", inputs: { lavender: 2, melon: 1 } },
+  { output: "saffron_rice", inputs: { saffron: 1, corn: 2, pepper: 1 } },
+  { output: "lavender_wine", inputs: { wine: 1, lavender: 2 } },
+  { output: "royal_banquet", inputs: { feast: 1, wine: 1, saffron: 1 } },
+  { output: "dragon_sorbet", inputs: { dragonfruit: 1, melon_juice: 1, strawberry: 2 } },
 ];
