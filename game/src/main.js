@@ -37,7 +37,7 @@ images.player.src = "assets/player.png";
 images.world.src = "assets/world.png";
 images.skills.src = "assets/skills.png";
 const WORLD_ICONS = ["depo", "coop", "pond", "tree", "tree_autumn", "tree_winter", "bush", "fence", "tuft", "flower", "stone", "path", "hen"]; // world.png sütun sırası
-const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training"]; // ui.png sütun sırası
+const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training", "orders"]; // ui.png sütun sırası
 function drawIcon(name, x, y) {
   if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf(name) * ART, 0, ART, ART, x, y, ART, ART);
 }
@@ -50,6 +50,7 @@ const ready = (img) => img.complete && img.naturalWidth > 0;
 // Düğmeler (dünya yerleşimi world.js içinde). Panel konumları applyLayout ile geniş ya da dikey düzene göre atanır.
 const FARMER_BTN = { x: PLOT.x, y: 232, w: 100, h: 20 };
 const EXPAND_BTN = { x: PLOT.x + 104, y: 232, w: 64, h: 20 };
+const ORDER_BTN = { x: 184, y: 232, w: 72, h: 20 };
 // Pencere düğmeleri: tıklayınca ilgili sekmeye doğrudan gider
 const MENU_BTNS = [
   { name: "Birleştir", tab: 0, icon: "merge", x: 0, y: 0, w: 58, h: 15 },
@@ -107,15 +108,15 @@ function applyLayout(mode) {
   const entries = selectorEntries();
   if (!tall) {
     canvas.width = 384; canvas.height = 272; PANEL_X = 262;
-    Object.assign(FARMER_BTN, { y: 232, h: 20 }); Object.assign(EXPAND_BTN, { y: 232, h: 20 });
+    Object.assign(FARMER_BTN, { y: 232, h: 20 }); Object.assign(EXPAND_BTN, { y: 232, h: 20 }); Object.assign(ORDER_BTN, { x: 184, y: 232, w: 68, h: 20 });
     Object.assign(HUD.goal, { x: 98, y: 4, w: 158 }); Object.assign(HUD.boost, { x: 98, y: 20, w: 100 }); Object.assign(HUD.season, { x: 262, y: 1 });
     Object.assign(UI.list, { x: 262, y: 36, w: 118 }); UI.rowsVisible = 6; UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
     Object.assign(UI.depo, { x: 262, y: 157, w: 118, h: 31 });
     MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 262 + (i % 2) * 60, y: 190 + Math.floor(i / 2) * 17, w: 58, h: 15 }));
     Object.assign(SELL_BTN, { x: 262, y: 226, w: 82, h: 20 }); Object.assign(ACH_BTN, { x: 346, y: 226, w: 34, h: 20 });
-    UI.panelBack = null; UI.hint = "WASD yürü · E eylem · X sat · M menü · B başarım · N ses · K/L kayıt · R sıfırla";
+    UI.panelBack = null; UI.hint = "WASD yürü · E eylem · X sat · M menü · B başarım · O sipariş · N ses · K/L kayıt";
   } else {
-    Object.assign(FARMER_BTN, { y: 229, h: 26 }); Object.assign(EXPAND_BTN, { y: 229, h: 26 });
+    Object.assign(FARMER_BTN, { y: 229, h: 26 }); Object.assign(EXPAND_BTN, { y: 229, h: 26 }); Object.assign(ORDER_BTN, { x: 178, y: 229, w: 90, h: 26 });
     PANEL_X = 10000; // dünya arka planı panel için yer ayırmasın
     Object.assign(HUD.goal, { x: 4, y: 36, w: 246 }); Object.assign(HUD.boost, { x: 88, y: 20, w: 58 }); Object.assign(HUD.season, { x: 150, y: 1 });
     Object.assign(UI.list, { x: 4, y: 258, w: 264 }); UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
@@ -517,6 +518,13 @@ function draw() {
   drawIcon("farmer", FARMER_BTN.x + 2, FARMER_BTN.y + (FARMER_BTN.h - 16) / 2);
   ctx.fillText(`Çiftçi ${formatNumber(fc)} x${state.farmers}`, FARMER_BTN.x + 20, FARMER_BTN.y + FARMER_BTN.h / 2 + 4);
   ctx.fillText(ec === Infinity ? "Tarla: maks" : `+Tarla ${formatNumber(ec)}`, EXPAND_BTN.x + 4, EXPAND_BTN.y + EXPAND_BTN.h / 2 + 4);
+  const ready_n = orderReadyCount();
+  ctx.fillStyle = ordOpen ? "#2e7d32" : ready_n ? "#8a5a1b" : "#444";
+  ctx.fillRect(ORDER_BTN.x, ORDER_BTN.y, ORDER_BTN.w, ORDER_BTN.h);
+  ctx.fillStyle = "#fff";
+  drawIconSized("orders", ORDER_BTN.x + 2, ORDER_BTN.y + (ORDER_BTN.h - 16) / 2, 16);
+  ctx.fillText("Sipariş", ORDER_BTN.x + 20, ORDER_BTN.y + ORDER_BTN.h / 2 + 4, ORDER_BTN.w - 22);
+  drawBadge(ORDER_BTN, ready_n);
   ctx.font = "10px monospace";
   if (notice && Date.now() < notice.until) {
     ctx.fillStyle = "rgba(0,0,0,0.6)";
@@ -786,7 +794,7 @@ function mainTargets() {
   selectorTabs().forEach((t) => out.push({ name: "seçici " + t.name, rect: t }));
   e.forEach((x, i) => { if (rects[i]) out.push({ name: "ürün " + x.id, rect: rects[i] }); });
   MENU_BTNS.forEach((mb) => out.push({ name: "menü " + mb.name, rect: mb }));
-  out.push({ name: "hepsini sat", rect: SELL_BTN }, { name: "başarım", rect: ACH_BTN }, { name: "çiftçi al", rect: FARMER_BTN }, { name: "tarla al", rect: EXPAND_BTN }, { name: "ses", rect: soundBtn() });
+  out.push({ name: "hepsini sat", rect: SELL_BTN }, { name: "başarım", rect: ACH_BTN }, { name: "çiftçi al", rect: FARMER_BTN }, { name: "tarla al", rect: EXPAND_BTN }, { name: "sipariş", rect: ORDER_BTN }, { name: "ses", rect: soundBtn() });
   return out;
 }
 const mouse = { x: -1, y: -1 }; // mantıksal tuval koordinatı (gezinme ipuçları için)
@@ -821,7 +829,7 @@ canvas.addEventListener("click", (e) => {
   if (overlay.open) { overlayClick(x, y); return; }
   const buttons = selectorTabs().map((t) => ({ ...t, run: () => { selGroup = t.g; cropScroll = 0; } })).concat((() => { const e = selectorEntries(), { rects } = selectorRects(e); return e.map((x, i) => (x.id && rects[i] ? { ...rects[i], run: () => selectCrop(x.id) } : null)).filter(Boolean); })())
     .concat(MENU_BTNS.map((mb) => ({ ...mb, run: () => { overlay.open = true; overlay.tab = mb.tab; } })),
-      [{ ...SELL_BTN, run: () => sellAll(state) }, { ...ACH_BTN, run: toggleAchievements }, { ...FARMER_BTN, run: () => buyFarmer(state) }, { ...EXPAND_BTN, run: () => buyPlot(state) }]);
+      [{ ...SELL_BTN, run: () => sellAll(state) }, { ...ACH_BTN, run: toggleAchievements }, { ...FARMER_BTN, run: () => buyFarmer(state) }, { ...EXPAND_BTN, run: () => buyPlot(state) }, { ...ORDER_BTN, run: toggleOrders }]);
   const pressed = pickButton(buttons, x, y);
   if (pressed) { pressed.run(); return; }
   if (hit(PLAY, x, y)) {
