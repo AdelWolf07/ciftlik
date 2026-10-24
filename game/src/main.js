@@ -644,6 +644,7 @@ function hintAreas() {
   const sb = HUD.season, tall = LAYOUT.mode === "tall", w = weatherNow(), out = [];
   if (!overlay.open) {
     out.push({ ...soundBtn(), text: `Ses ${state.settings.sound ? "açık" : "kapalı"} (N)` });
+    const oc = offlineChipRect(); if (oc) out.push({ ...oc, text: offlineHint() });
     const ml = marketLabelRect(); if (ml) out.push({ ...ml, text: `Pazar: ${itemInfo(ml.id).name} ${ml.up ? "talebi yüksek, satış fiyatı" : "talebi düşük, satış fiyatı"} ${ml.text.split(" ").pop()}` });
     if (w) { const bx = tall ? 90 : 176, by = tall ? 4 : 34; out.push({ x: bx, y: by, w: tall ? 54 : 76, h: 14, text: `${WEATHER_NAMES[w.type]}: ürünler x${WEATHER.types[w.type].mult} hızda büyür, ${Math.ceil(w.left)} sn` }); }
     if (state.greenhouse > 0) out.push({ x: sb.x + sb.w - 15, y: sb.y + 1, w: 14, h: 16, text: `Sera sv${state.greenhouse}: mevsim cezası azalır` });

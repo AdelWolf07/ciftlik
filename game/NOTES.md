@@ -17,6 +17,11 @@ Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltm
 - Dünyada gezen figür: depo ile kümes arasındaki patikada yukarı aşağı yürür; dünyadaki yardımcı üst sınırı 4'ten 5'e çıktı (sıra: çiftçi, ekici, satıcı, balıkçı, koordinatör, kalan yer fazladan çiftçi).
 - Ekran: `design/ekran/t36_dunya.png`, `t36_yardimci.png`, `t36t_yardimci.png`.
 
+## Tasarımcı notları (T37: çevrimdışı depo çubuğu)
+- HUD çipi (`drawOfflineChip`, fx.js): geniş düzende yetenek puanının altında "Uyku deposu 30 dk" (88x8), dikeyde puan satırının sağında "30 dk" (27x8). Doluluk = kapasite / 90 dk tavan; renk: 30 dk mavi, uzadıkça mor, tavanda altın. İpucu (fare üstü / uzun basış): "Çevrimdışı depo 30 dk, verim %30 (en çok 90 dk)".
+- Açılış özeti: alt kısımda "Depo %N · M dk" çubuğu (yokluk/kapasite); doluysa altın renk ve altında "Depo doldu (en çok N dk)".
+- Ekran: `design/ekran/t37_hud30.png`, `t37_ozet.png`, `t37_hud90.png`, `t37t_*`. Yetenek açıklamalarının sığması (Hasat dalı "depo +10 dk") ayrıca kontrol edilecek.
+
 ## Öneriler
 İlk 10 öneri uygulandı (evrimleşmiş ekim, satıcı, başarımlar, prestij, yeni ürünler, hava, ses, mobil, dışa/içe aktarma, denge simi). Güncel fikirler (roadmap'e eklenmedi, karar sefer'de):
 
