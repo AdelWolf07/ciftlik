@@ -8,6 +8,18 @@ const COOP = {
   feedReserve: 3, // satış, tavuk başına bu kadar yem havucunu satmadan bırakır
 };
 
+// Ahır ve inek (K27): ahır büyük bir yatırımdır, inekler mısırla beslenir (1 mısır = milkPerFeed süt) ve süt bırakır. Süt peynire birleştirilir (RECIPES).
+const BARN = {
+  barnCost: 15000,
+  cowBase: 1500,
+  cowGrowth: 1.8, // her yeni inek bir öncekinin 1.8 katı
+  maxCows: 4,
+  milkInterval: 60, // bir ineğin iki sütü arası (saniye)
+  feed: "corn",
+  feedReserve: 2, // satış, inek başına bu kadar mısırı satmadan bırakır
+  milkPerFeed: 4, // 1 mısır kaç süte yeter
+};
+
 // Ürün olmayan satılabilir şeyler (itemInfo bunlara da bakar)
 const PRODUCE = {
   egg: { name: "Yumurta", sellPrice: 8, color: "#f3ead2" },
@@ -15,6 +27,7 @@ const PRODUCE = {
   carp: { name: "Sazan", sellPrice: 18, color: "#c98a3a" },
   trout: { name: "Alabalık", sellPrice: 45, color: "#d9728a" },
   goldfish: { name: "Altın balık", sellPrice: 200, color: "#ffc107" },
+  milk: { name: "Süt", sellPrice: 150, color: "#f5f5f5" }, // inek (BARN); görseli items.png'de goldfish'ten sonra
 };
 
 // Yumurta ve balık fiyatı satış toplamıyla büyür: çarpan = max(1, sqrt(toplam satış) / divisor).

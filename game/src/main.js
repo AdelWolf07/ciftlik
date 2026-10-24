@@ -170,6 +170,11 @@ function actOn(t) {
     if (henCost(state) === Infinity) notify("Kümes dolu");
     else if (!buyHen(state)) notify(`Tavuk için ${formatNumber(henCost(state))} para gerek`);
     else notify("Tavuk alındı! Depodaki havuçla beslenir", 2000);
+  } else if (t.kind === "barn") {
+    if (!state.barn) { if (buyBarn(state)) notify("Ahır alındı! İnekler mısırla beslenir", 2500); else notify(`Ahır için ${formatNumber(BARN.barnCost)} para gerek`); }
+    else if (cowCost(state) === Infinity) notify("Ahır dolu");
+    else if (!buyCow(state)) notify(`İnek için ${formatNumber(cowCost(state))} para gerek`);
+    else notify("İnek alındı! Depodaki mısırla beslenir", 2000);
   } else if (t.kind === "depo") {
     const n = depositCarry(state);
     if (n) notify(`Depoya ${n} ürün bırakıldı`, 1500);
@@ -313,6 +318,7 @@ function drawWorld(seasonCol) {
   ctx.fillStyle = "#fff";
   ctx.fillText("DEPO", DEPO.x + 12, DEPO.y + DEPO.h + 9);
   drawCoop();
+  drawBarn();
   drawPond();
 }
 
@@ -346,6 +352,17 @@ function drawPond() {
   ctx.textAlign = "center";
   ctx.fillStyle = "#1f4f7f"; ctx.fillText("GÖLET", p.x + p.w / 2 + 1, p.y + p.h - 7);
   ctx.fillStyle = "#fff"; ctx.fillText("GÖLET", p.x + p.w / 2, p.y + p.h - 8);
+  ctx.textAlign = "left";
+}
+
+// Geçici ahır düğmesi: ahır yokken fiyat, varken inek sayısı ve sonraki inek fiyatı (gerçek görsel/yerleşim tasarımcıdan)
+function drawBarn() {
+  const b = BARN_BOX;
+  ctx.fillStyle = state.barn ? "#7a3b24" : "#4a4033"; ctx.fillRect(b.x, b.y, b.w, b.h);
+  ctx.strokeStyle = "#c9955a"; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+  ctx.font = "8px monospace"; ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+  const cc = cowCost(state);
+  ctx.fillText(!state.barn ? `Ahır ${formatNumber(BARN.barnCost)}` : cc === Infinity ? `Ahır x${state.cows}` : `+İnek ${formatNumber(cc)} x${state.cows}`, b.x + b.w / 2, b.y + 10, b.w - 4);
   ctx.textAlign = "left";
 }
 
