@@ -651,7 +651,7 @@ function hintAreas() {
     const ml = marketLabelRect(); if (ml) out.push({ ...ml, text: `Pazar: ${itemInfo(ml.id).name} ${ml.up ? "talebi yüksek, satış fiyatı" : "talebi düşük, satış fiyatı"} ${ml.text.split(" ").pop()}` });
     if (w) { const bx = tall ? 90 : 176, by = tall ? 4 : 34; out.push({ x: bx, y: by, w: tall ? 54 : 76, h: 14, text: `${WEATHER_NAMES[w.type]}: ürünler x${WEATHER.types[w.type].mult} hızda büyür, ${Math.ceil(w.left)} sn` }); }
     if (state.greenhouse > 0) out.push({ x: sb.x + sb.w - 15, y: sb.y + 1, w: 14, h: 16, text: `Sera sv${state.greenhouse}: mevsim cezası azalır` });
-    if (state.prestige && state.prestige.seeds > 0) out.push({ x: sb.x + sb.w - 45, y: sb.y + 1, w: 30, h: 14, text: `Altın Tohum ${state.prestige.seeds}: gelir +%${Math.round(state.prestige.seeds * PRESTIGE.bonusPerSeed * 100)}` });
+    if (state.prestige && state.prestige.seeds > 0) out.push({ x: sb.x + sb.w - 45, y: sb.y + 1, w: 30, h: 14, text: `Altın Tohum ${state.prestige.seeds}: gelir +%${Math.round((prestigeMult(state) - 1) * 100)}` });
     out.push({ x: sb.x, y: sb.y, w: sb.w - 46, h: sb.h, text: "Mevsim ürün büyümesini değiştirir" });
   }
   return out;
@@ -827,7 +827,7 @@ function frame(now) {
 function rebirthUI() {
   if (!canRebirth(state)) { notify(`Yeniden doğuş için ${EXPANSION.maxPlots} tarla ve ${formatNumber(rebirthMinSold(state))} satış gerek (bu tur ${formatNumber(tourSold(state))})`, 3500); return; }
   const gain = rebirthGain(state);
-  const msg = `Yeniden doğ: para, tarla, çiftçi, yardımcı, tavuk ve sera sıfırlanır.\nYetenekler, başarımlar ve koleksiyon kalır.\n+${gain} Altın Tohum (toplam ${state.prestige.seeds + gain}, gelir x${(1 + PRESTIGE.bonusPerSeed * (state.prestige.seeds + gain)).toFixed(2)}). Devam?`;
+  const msg = `Yeniden doğ: para, tarla, çiftçi, yardımcı, tavuk ve sera sıfırlanır.\nYetenekler, başarımlar ve koleksiyon kalır.\n+${gain} Altın Tohum (toplam ${state.prestige.seeds + gain}, gelir x${seedMult(state.prestige.seeds + gain).toFixed(2)}). Devam?`;
   if (!window.confirm(msg)) return;
   rebirth(state); saveGame(state); overlay.open = false; notify(`Yeniden doğdun! +${gain} Altın Tohum`, 3500);
 }

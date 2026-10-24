@@ -31,18 +31,22 @@ const GREENHOUSE = {
 // Toplam tohum (gelir çarpanı) harcamayla azalmaz; harcanabilir = toplam - harcanan.
 const PERKS = {
   startMoney: { name: "Başlangıç parası", costs: [1, 2, 4, 7], values: [300, 3000, 30000, 300000], desc: (v) => `Yeni turda ${v} para ile başla` },
-  startFarmer: { name: "Hazır çiftçi", costs: [3], values: [1], desc: () => "Yeni turda 1 çiftçiyle başla" },
+  startFarmer: { name: "Hazır çiftçi", costs: [3, 9], values: [1, 3], desc: (v) => `Yeni turda ${v} çiftçiyle başla` },
   offline: { name: "Uzun uyku", costs: [3, 6], values: [15, 30], desc: (v) => `Çevrimdışı depo +${v} dk` }, // dakika; toplam en çok CONFIG.maxOfflineCap
   weather: { name: "Hava kalkanı", costs: [4], values: [0.25], desc: () => "Hava cezası -%25 (seraya ek)" },
   plots: { name: "Geniş arazi", costs: [2, 3, 5], values: [1, 2, 3], desc: (v) => `+${v} başlangıç tarlası` },
   discount: { name: "Yatırım indirimi", costs: [3, 5, 8], values: [0.1, 0.2, 0.3], desc: (v) => `Yatırımlar -%${Math.round(v * 100)}` },
+  orders: { name: "Sipariş ustası", costs: [4, 8], values: [0.4, 0.7], desc: (v) => `Sipariş -%${Math.round(v * 100)} sürede yenilenir, ödül +%${Math.round(v * 25)}` },
+  golden: { name: "Altın göz", costs: [4, 8], values: [0.25, 0.5], desc: (v) => `Altın Başak +%${Math.round(v * 100)} sık çıkar` },
+  hands: { name: "Hızlı eller", costs: [5, 10, 15], values: [0.1, 0.2, 0.3], desc: (v) => `Yardımcılar +%${Math.round(v * 100)} hızlı` },
   gain: { name: "Bereket", costs: [2, 3, 5, 8, 12], values: [0.1, 0.2, 0.3, 0.4, 0.5], desc: (v) => `Yeniden doğuş kazancı +%${Math.round(v * 100)}` },
 };
-const PERK_ORDER = ["startMoney", "startFarmer", "plots", "gain", "discount", "offline", "weather"];
+const PERK_ORDER = ["startMoney", "startFarmer", "plots", "gain", "discount", "offline", "weather", "orders", "golden", "hands"];
 
 // Yeniden doğuş (K35): tur başına satış `sold` ise gereken en az minSold * tourGrowth^tur; kazanç = floor(sqrt(sold / divisor) * (1 + tourBonus * tur)).
 // Tur arttıkça hem eşik hem tohum kazancı yükselir; Altın Tohum geliri hızlandırdığı için tur süreleri kısalır.
-const PRESTIGE = { minSold: 1300000, divisor: 10000, bonusPerSeed: 0.05, tourGrowth: 1.75, tourBonus: 0.25 };
+// K45: gelir çarpanı için etkin tohum = seed (knee'ye kadar), sonrası knee + (seed - knee)^softPow (azalan getiri; 8. turda çarpan ~x30'u geçmez).
+const PRESTIGE = { minSold: 1300000, divisor: 10000, bonusPerSeed: 0.05, tourGrowth: 1.75, tourBonus: 0.25, knee: 150, softPow: 0.9 };
 
 // Tarla genişletme: başlangıçta startPlots tarla var, her satın alma bir tarla ekler.
 const EXPANSION = {

@@ -121,7 +121,7 @@ if (stagnation.length) console.log("  (not: tek turda 2 saatten sonra gelir sabi
 console.log(`gelir payı: ekin ${pct(income.crop)}  yumurta ${pct(income.egg)}  balık ${pct(income.fish)}  süt/peynir ${pct(income.cow)}  sipariş ${pct(income.order)} (siparişler ${s.stats.orders} adet; hayvan+balık ${pct(income.egg + income.fish + income.cow)}, inek ${pct(income.cow)})`);
 
 function buyPerks() { // harcanabilir tohumları öncelik sırasıyla yükseltmelere ver (NOPERKS=1: karşılaştırma)
-  const pri = ["startMoney", "gain", "plots", "startFarmer", "discount", "weather", "offline"];
+  const pri = ["startMoney", "gain", "plots", "startFarmer", "discount", "weather", "offline", "orders", "hands", "golden"];
   for (let again = true; again;) { again = false; for (const id of pri) if (api.buyPerk(s, id)) { again = true; break; } }
   s.money = Math.max(s.money, api.perkValue(s, "startMoney")); s.farmers = api.perkValue(s, "startFarmer");
   while (s.plots.length < 9 + api.perkValue(s, "plots")) s.plots.push(null);

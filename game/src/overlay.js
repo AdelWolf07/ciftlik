@@ -24,9 +24,10 @@ function scrollOverlay(d) {
   if (overlay.tab === 2) scrollDepo(d);
   else if (overlay.tab === 0) overlay.mergeScroll = clamp(overlay.mergeScroll + d, 0, Math.max(0, mergeList().length - MERGE_ROWS));
   else if (overlay.tab === 1) overlay.collScroll = clamp(overlay.collScroll + d, 0, Math.max(0, EVOLVED_ORDER.length - COLL_ROWS));
+  else if (overlay.tab === 5) overlay.perkScroll = clamp(overlay.perkScroll + d, 0, Math.max(0, PERK_ORDER.length - PERK_ROWS));
 }
-const overlayScrolls = () => overlay.tab <= 2;
-const overlayScrollStep = () => (overlay.tab === 0 ? MERGE_PITCH : overlay.tab === 1 ? COLL_PITCH : DEPO_PITCH);
+const overlayScrolls = () => overlay.tab <= 2 || (overlay.tab === 5 && overlay.farmView === 1);
+const overlayScrollStep = () => (overlay.tab === 0 ? MERGE_PITCH : overlay.tab === 1 ? COLL_PITCH : overlay.tab === 5 ? PERK_PITCH : DEPO_PITCH);
 const ovCraftBtn = (i) => { const r = ovRecipeRow(i); return { x: r.x + r.w - OV_WIDE.cell - 6, y: r.y + 8, w: OV_WIDE.cell, h: 25 }; };
 let DEPO_ROWS = 12; // pencereye sığan satır; fazlası kaydırılır (fare tekerleği ya da listeyi sürükle)
 let DEPO_PITCH = 22, DEPO_BTN = { h: 14, dy: 3 }; // dikeyde satırlar ve düğmeler büyür
@@ -35,7 +36,7 @@ const ovDepoHold = (i) => { const r = ovDepoRow(i); return { x: r.x + r.w - 76, 
 const ovDepoSell = (i) => { const r = ovDepoRow(i); return { x: r.x + r.w - 33, y: r.y + DEPO_BTN.dy, w: 31, h: DEPO_BTN.h }; };
 const depoVisible = (i) => i >= overlay.depoScroll && i < overlay.depoScroll + DEPO_ROWS;
 function scrollDepo(d) { overlay.depoScroll = clamp(overlay.depoScroll + d, 0, Math.max(0, depoIds().length - DEPO_ROWS)); }
-const overlay = { open: false, tab: 0, depoScroll: 0, mergeScroll: 0, collScroll: 0, mergeOnly: false, farmView: 0 }; // farmView: 0 çiftlik, 1 Altın Tohum yükseltmeleri
+const overlay = { open: false, tab: 0, depoScroll: 0, mergeScroll: 0, collScroll: 0, perkScroll: 0, mergeOnly: false, farmView: 0 }; // farmView: 0 çiftlik, 1 Altın Tohum yükseltmeleri
 
 const ITEM_ROWS = EVOLVED_ORDER.slice(0, 4).concat(Object.keys(PRODUCE), EVOLVED_ORDER.slice(4)); // items.png satır sırası: ilk 4 evrimleşmiş, yumurta/balıklar, sonra K26 tarif ürünleri (T26 görselleri sona ekler)
 const hasArt = (img, row) => row >= 0 && ready(img) && (row + 1) * ART <= img.naturalHeight;
@@ -253,7 +254,10 @@ const ovRebirthPanel = () => ({ x: OV.x + 8, y: OV.y + 62 + 3 * 30 + 2, w: OV.w 
 const ovRebirthBtn = () => { const r = ovRebirthPanel(); return { x: r.x + 6, y: r.y + r.h - 24, w: Math.round((r.w - 12) * 0.6) - 2, h: 20 }; };
 const ovPerkOpenBtn = () => { const r = ovRebirthPanel(), b = ovRebirthBtn(); return { x: b.x + b.w + 4, y: b.y, w: r.x + r.w - 6 - (b.x + b.w + 4), h: 20 }; };
 const ovPerkBack = () => ({ x: OV.x + OV.w - 58, y: OV.y + 25, w: 50, h: 18 });
-const ovPerkRow = (i) => ({ x: OV.x + 8, y: OV.y + 46 + i * 25, w: OV.w - 16, h: 23 });
+const PERK_PITCH = 25;
+let PERK_ROWS = 7; // pencereye sığan yükseltme satırı; fazlası kaydırılır (applyOverlayLayout)
+const ovPerkRow = (i) => ({ x: OV.x + 8, y: OV.y + 46 + (i - overlay.perkScroll) * PERK_PITCH, w: OV.w - 16, h: 23 });
+const perkVisible = (i) => i >= overlay.perkScroll && i < overlay.perkScroll + PERK_ROWS;
 const ovPerkBtn = (i) => { const r = ovPerkRow(i); return { x: r.x + r.w - OV_WIDE.btn + 14, y: r.y + 2, w: OV_WIDE.btn - 20, h: 19 }; };
 
 function drawBuyBtn(b, label, afford, maxed) {
@@ -293,10 +297,10 @@ function drawFarmTab() {
   ctx.fillStyle = can ? "#b8860b" : "#6b5a40"; ctx.fillRect(p.x, p.y, p.w, 2);
   drawIconSized("seed", p.x + 5, p.y + 5, 14);
   ctx.fillStyle = "#fff";
-  ctx.fillText(`Yeniden Doğuş: ${seeds} Altın Tohum (gelir x${(1 + PRESTIGE.bonusPerSeed * seeds).toFixed(2)})`, p.x + 24, p.y + 14, p.w - 28);
+  ctx.fillText(`Yeniden Doğuş: ${seeds} Altın Tohum (gelir x${seedMult(seeds).toFixed(2)})`, p.x + 24, p.y + 14, p.w - 28);
   ctx.fillStyle = "#e6c36a";
   const soldNow = tourSold(state), soldNeed = rebirthMinSold(state);
-  ctx.fillText(can ? `Şimdi: +${gain} tohum, gelir x${(1 + PRESTIGE.bonusPerSeed * (seeds + gain)).toFixed(2)}` : `Gerek: ${state.plots.length}/${EXPANSION.maxPlots} tarla, satış ${formatNumber(Math.min(soldNow, soldNeed))}/${formatNumber(soldNeed)}`, p.x + 6, p.y + 27, p.w - 12);
+  ctx.fillText(can ? `Şimdi: +${gain} tohum, gelir x${seedMult(seeds + gain).toFixed(2)}` : `Gerek: ${state.plots.length}/${EXPANSION.maxPlots} tarla, satış ${formatNumber(Math.min(soldNow, soldNeed))}/${formatNumber(soldNeed)}`, p.x + 6, p.y + 27, p.w - 12);
   ctx.fillStyle = "#cdbb9a";
   ctx.fillText("Sıfırlanır: para, tarla, çiftçi, yardımcı, tavuk, sera, yatırım", p.x + 6, p.y + 40, p.w - 12);
   ctx.fillText("Kalır: yetenek, başarım, koleksiyon, Altın Tohum", p.x + 6, p.y + 51, p.w - 12);
@@ -318,7 +322,9 @@ function drawPerkView() {
   ctx.fillText(`Altın Tohum: ${av} harcanabilir`, OV.x + 26, OV.y + 38, bk.x - OV.x - 30);
   ctx.fillStyle = "#6b5a40"; ctx.fillRect(bk.x, bk.y, bk.w, bk.h);
   ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("< Geri", bk.x + bk.w / 2, bk.y + 12); ctx.textAlign = "left";
+  overlay.perkScroll = clamp(overlay.perkScroll, 0, Math.max(0, PERK_ORDER.length - PERK_ROWS));
   PERK_ORDER.forEach((id, i) => {
+    if (!perkVisible(i)) return;
     const p = PERKS[id], l = perkLevel(state, id), r = ovPerkRow(i), b = ovPerkBtn(i), cost = perkCost(state, id), can = cost <= av;
     ctx.fillStyle = "#4d3a25"; ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.fillStyle = "#fff"; ctx.fillText(p.name, r.x + 5, r.y + 10, b.x - r.x - 40);
@@ -328,6 +334,7 @@ function drawPerkView() {
     ctx.fillStyle = cost === Infinity ? "#8a7d68" : can ? "#fff" : "#ff9a8a"; ctx.textAlign = "center";
     ctx.fillText(cost === Infinity ? "Maks" : `Al ${cost}`, b.x + b.w / 2, b.y + 12, b.w - 4); ctx.textAlign = "left";
   });
+  drawScrollbar(PERK_ORDER.length, PERK_ROWS, overlay.perkScroll, OV.y + 46, PERK_ROWS * PERK_PITCH - 2);
 }
 const UPGRADE_ICONS = { growth: "fertilizer", sell: "stall", harvest: "training" };
 const UPGRADE_EFFECT = { growth: "Büyüme hızı", sell: "Satış geliri", harvest: "Yardımcı hızı" };
@@ -356,7 +363,7 @@ function applyOverlayLayout(tall, canvasH) {
   Object.assign(OV_CLOSE, tall ? { x: OV.x + OV.w - 32, y: OV.y - OV_TAB.strip + 2, w: 30, h: Math.min(30, OV_TAB.h) } : { x: OV.x + OV.w - 22, y: OV.y + 6, w: 16, h: 16 });
   Object.assign(SK_BAR, { x: OV.x + 8, y: OV.y + OV.h - 42, w: OV.w - 16 });
   Object.assign(SK_BUY, tall ? { x: SK_BAR.x + SK_BAR.w - 56, y: SK_BAR.y + 2, w: 52, h: 24 } : { x: SK_BAR.x + SK_BAR.w - 50, y: SK_BAR.y + 3, w: 46, h: 16 });
-  DEPO_ROWS = Math.max(6, Math.floor((OV.h - 62) / DEPO_PITCH));
+  DEPO_ROWS = Math.max(6, Math.floor((OV.h - 62) / DEPO_PITCH)); PERK_ROWS = Math.max(4, Math.floor((OV.h - 48) / PERK_PITCH));
   MERGE_ROWS = Math.max(3, Math.floor((OV.h - 48) / MERGE_PITCH)); COLL_ROWS = Math.max(3, Math.floor((OV.h - 50) / COLL_PITCH));
 }
 overlay.skillSel = "core";
@@ -487,7 +494,7 @@ function overlayClick(x, y) {
   }
   else if (overlay.tab === 5) {
     if (overlay.farmView === 1) {
-      const b = pickButton(PERK_ORDER.map((id, i) => ({ ...ovPerkBtn(i), perk: id })).concat([{ ...ovPerkBack(), back: true }]), x, y);
+      const b = pickButton(PERK_ORDER.map((id, i) => ({ ...ovPerkBtn(i), perk: id })).filter((x, i) => perkVisible(i)).concat([{ ...ovPerkBack(), back: true }]), x, y);
       if (b && b.back) overlay.farmView = 0; else if (b && buyPerk(state, b.perk)) { sfx("achievement", performance.now()); notify(`${PERKS[b.perk].name} alındı`, 1500); }
       return true;
     }
@@ -515,7 +522,7 @@ function overlayTargets() {
   else if (overlay.tab === 3) { SKILLS.forEach((sk) => add("yetenek " + sk.id, skillRect(sk), 32)); add("yetenek al", SK_BUY); }
   else if (overlay.tab === 4) { HELPER_ORDER.forEach((id, i) => add("yardımcı " + id, ovHelperBtn(i))); HELPER_SET_KEYS.forEach((key, i) => add("ayar " + key, ovHelperSetting(i))); }
   else if (overlay.tab === 5) {
-    if (overlay.farmView === 1) { PERK_ORDER.forEach((id, i) => add("tohum " + id, ovPerkBtn(i), 26)); add("geri", ovPerkBack(), 24); }
+    if (overlay.farmView === 1) { PERK_ORDER.forEach((id, i) => { if (perkVisible(i)) add("tohum " + id, ovPerkBtn(i), 26); }); add("geri", ovPerkBack(), 24); }
     else { UPGRADE_ORDER.forEach((id, i) => add("yatırım " + id, ovUpgradeBtn(i))); add("sera", ovFarmGHBtn()); add("yeniden doğ", ovRebirthBtn()); add("tohum harca", ovPerkOpenBtn()); }
   }
   return out;
