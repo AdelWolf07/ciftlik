@@ -5,7 +5,15 @@ const MIGRATIONS = {
 };
 
 function newState() {
-  return { version: CONFIG.saveVersion, money: CONFIG.startMoney, savedAt: Date.now() };
+  return {
+    version: CONFIG.saveVersion,
+    money: CONFIG.startMoney,
+    // plots[i] = null (boş) ya da { crop, plantedAt } (ms)
+    plots: new Array(CONFIG.plotCols * CONFIG.plotRows).fill(null),
+    inventory: {},
+    selectedCrop: CROP_ORDER[0],
+    savedAt: Date.now(),
+  };
 }
 
 function saveGame(state) {
