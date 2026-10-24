@@ -118,12 +118,21 @@ function plantPlot(state, i) {
   return true;
 }
 
+// h hasatta toplam kaç yetenek puanı kazanılmış olur
+function harvestPoints(h) {
+  let n = 0, need = CONFIG.harvestPointBase;
+  while (h >= need) { h -= need; need += CONFIG.harvestPointStep; n++; }
+  return n;
+}
+
 function harvestPlot(state, i) {
   const plot = state.plots[i];
   if (!plot || plotProgress(plot) < 1) return false;
   state.inventory[plot.crop] = (state.inventory[plot.crop] || 0) + 1;
   state.harvests++;
-  if (state.harvests % CONFIG.harvestsPerPoint === 0) state.skillPoints++;
+  const earned = harvestPoints(state.harvests);
+  state.skillPoints += earned - state.harvestPointsGiven;
+  state.harvestPointsGiven = earned;
   state.plots[i] = null;
   return true;
 }

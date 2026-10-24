@@ -151,7 +151,14 @@ function drawSkillTab() {
     }
   }
   ctx.fillStyle = "#ccc";
-  ctx.fillText(`Puan: ${CONFIG.harvestsPerPoint} hasat ya da ${formatNumber(CONFIG.sellPerPoint)} satış`, OV.x + 10, OV.y + OV.h - 6);
+  ctx.fillText(`Sonraki puan: ${nextPointHarvests(state)} hasat (ya da satış)`, OV.x + 10, OV.y + OV.h - 6);
+}
+
+// Bir sonraki hasat puanına kaç hasat kaldı (satıştan da puan gelir)
+function nextPointHarvests(st) {
+  let h = st.harvests + 1;
+  while (harvestPoints(h) <= st.harvestPointsGiven) h++;
+  return h - st.harvests;
 }
 
 // Pencere açıkken tıklamayı o işler; true döner

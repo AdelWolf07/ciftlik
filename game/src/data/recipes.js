@@ -1,10 +1,10 @@
 // Evrimleşmiş ürünler ve birleştirme tarifleri. Evrimleşmiş ürünler ekilmez, yalnızca depoda tutulur,
 // daha pahalıya satılır ve başka tariflerde malzeme olabilir.
 const EVOLVED = {
-  fire_tomato: { name: "Ateş Domatesi", sellPrice: 90, color: "#ff4500" },
-  golden_potato: { name: "Altın Patates", sellPrice: 900, color: "#f4d03f" },
-  sweet_apple: { name: "Şeker Elma", sellPrice: 5500, color: "#ff7b9c" },
-  royal_pumpkin: { name: "Kral Kabağı", sellPrice: 4500, color: "#e8731a" },
+  fire_tomato: { name: "Ateş Domatesi", sellPrice: 160, color: "#ff4500" },
+  golden_potato: { name: "Altın Patates", sellPrice: 4500, color: "#f4d03f" },
+  sweet_apple: { name: "Şeker Elma", sellPrice: 40000, color: "#ff7b9c" },
+  royal_pumpkin: { name: "Kral Kabağı", sellPrice: 26000, color: "#e8731a" },
 };
 // Sıra assets/manifest.json içindeki items.rows ile aynı olmalı.
 const EVOLVED_ORDER = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin"];
