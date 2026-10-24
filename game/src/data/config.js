@@ -4,7 +4,8 @@ const CONFIG = {
   saveVersion: 20,
   autosaveSeconds: 10,
   startMoney: 10,
-  maxOfflineSeconds: 8 * 3600, // çevrimdışı kazanç üst sınırı
+  maxOfflineSeconds: 30 * 60, // çevrimdışı kazanç deposu (bar) tabanı: 30 dk; yetenek ve Uzun uyku ile uzar
+  maxOfflineCap: 90 * 60, // deponun en çok ulaşabileceği süre: 90 dk
   offlineRate: 0.3, // çevrimdışı verim: geçen sürenin yalnızca %30'u oynatılır (ekim, hasat, yardımcılar, hayvanlar)
   // yetenek puanı: n. puan için hasat sayısı = harvestPointBase + harvestPointStep * (n-1) (giderek zorlaşır)
   harvestPointBase: 8,

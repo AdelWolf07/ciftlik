@@ -35,7 +35,10 @@ function buyPerk(state, id) {
   state.perks[id] = perkLevel(state, id) + 1;
   return true;
 }
-function offlineCap(state) { return CONFIG.maxOfflineSeconds + 3600 * perkValue(state, "offline"); }
+// Çevrimdışı kazanç deposu (bar) süresi: taban 30 dk + Hasat dalı yetenekleri (offline, sn) + Uzun uyku (dk), en çok 90 dk
+function offlineCap(state) { return Math.min(CONFIG.maxOfflineCap, CONFIG.maxOfflineSeconds + skillSum(state, "offline") + 60 * perkValue(state, "offline")); }
+// Bar: kapasite (sn), dolunca verilecek oynatma süresi (verimle) ve yokluk süresinin dolu oranı (0-1)
+function offlineBar(state, away = 0) { const cap = offlineCap(state); return { cap, effective: cap * CONFIG.offlineRate, rate: CONFIG.offlineRate, fill: Math.min(1, Math.max(0, away) / cap) }; }
 
 function buyUpgrade(state, id) {
   const cost = upgradeCost(state, id);
@@ -623,7 +626,7 @@ function simulateOffline(state, now) {
   }
   state.market = market;
   fxEvents.length = 0; // oynatılan geçmişin geri bildirimi gösterilmez
-  return { seconds: total, rate, gained, moneyDelta: state.money - before.money, capped };
+  return { seconds: total, rate, cap: offlineCap(state), fill: Math.min(1, ((now - state.savedAt) / 1000) / offlineCap(state)), gained, moneyDelta: state.money - before.money, capped };
 }
 
 function canPlant(state, id) {
