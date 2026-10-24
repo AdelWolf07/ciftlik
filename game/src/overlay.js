@@ -1,9 +1,10 @@
 // Birleştirme / Koleksiyon / Depo penceresi. main.js'teki ctx, state, images, hit, ART'ı kullanır.
 const OV = { x: 24, y: 20, w: 336, h: 236 };
 const OV_TABS = ["Birleştir", "Koleksiyon", "Depo", "Yetenek", "Yardımcı", "Çiftlik"];
-const OV_TAB = { pitch: 51, w: 49, font: 8 };
-const ovTabRect = (t) => ({ x: OV.x + 4 + t * OV_TAB.pitch, y: OV.y + 6, w: OV_TAB.w, h: 16 });
+const OV_TAB = { pitch: 51, w: 49, font: 8, h: 16, dy: 6, tall: false }; // dikeyde sekmeler pencerenin üstündeki şeritte, büyük ve simgeli
+const ovTabRect = (t) => ({ x: OV.x + (OV_TAB.tall ? 2 : 4) + t * OV_TAB.pitch, y: OV.y + OV_TAB.dy, w: OV_TAB.w, h: OV_TAB.h });
 const OV_CLOSE = { x: OV.x + OV.w - 22, y: OV.y + 6, w: 16, h: 16 };
+const OV_TAB_ICONS = ["merge", "trophy", "bag", "star", "farmer", "greenhouse"];
 const OV_WIDE = { cell: 62, btn: 76 }; // düğme genişlikleri; dikey düzende daralır
 const MERGE_PITCH = 44, COLL_PITCH = 40;
 let MERGE_ROWS = 4, COLL_ROWS = 4; // pencereye sığan satır; fazlası kaydırılır
@@ -22,10 +23,10 @@ const overlayScrolls = () => overlay.tab <= 2;
 const overlayScrollStep = () => (overlay.tab === 0 ? MERGE_PITCH : overlay.tab === 1 ? COLL_PITCH : DEPO_PITCH);
 const ovCraftBtn = (i) => { const r = ovRecipeRow(i); return { x: r.x + r.w - OV_WIDE.cell - 6, y: r.y + 8, w: OV_WIDE.cell, h: 25 }; };
 let DEPO_ROWS = 12; // pencereye sığan satır; fazlası kaydırılır (fare tekerleği ya da listeyi sürükle)
-const DEPO_PITCH = 22;
-const ovDepoRow = (i) => ({ x: OV.x + 8, y: OV.y + 42 + (i - overlay.depoScroll) * DEPO_PITCH, w: OV.w - 16, h: 20 });
-const ovDepoHold = (i) => { const r = ovDepoRow(i); return { x: r.x + r.w - 76, y: r.y + 3, w: 40, h: 14 }; };
-const ovDepoSell = (i) => { const r = ovDepoRow(i); return { x: r.x + r.w - 33, y: r.y + 3, w: 31, h: 14 }; };
+let DEPO_PITCH = 22, DEPO_BTN = { h: 14, dy: 3 }; // dikeyde satırlar ve düğmeler büyür
+const ovDepoRow = (i) => ({ x: OV.x + 8, y: OV.y + 42 + (i - overlay.depoScroll) * DEPO_PITCH, w: OV.w - 16, h: DEPO_PITCH - 2 });
+const ovDepoHold = (i) => { const r = ovDepoRow(i); return { x: r.x + r.w - 76, y: r.y + DEPO_BTN.dy, w: 40, h: DEPO_BTN.h }; };
+const ovDepoSell = (i) => { const r = ovDepoRow(i); return { x: r.x + r.w - 33, y: r.y + DEPO_BTN.dy, w: 31, h: DEPO_BTN.h }; };
 const depoVisible = (i) => i >= overlay.depoScroll && i < overlay.depoScroll + DEPO_ROWS;
 function scrollDepo(d) { overlay.depoScroll = clamp(overlay.depoScroll + d, 0, Math.max(0, depoIds().length - DEPO_ROWS)); }
 const overlay = { open: false, tab: 0, depoScroll: 0, mergeScroll: 0, collScroll: 0, mergeOnly: false, farmView: 0 }; // farmView: 0 çiftlik, 1 Altın Tohum yükseltmeleri
@@ -61,21 +62,23 @@ function drawOverlay() {
   ctx.fillStyle = "rgba(0,0,0,0.55)";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = "#3b2a1a";
-  ctx.fillRect(OV.x, OV.y, OV.w, OV.h);
+  ctx.fillRect(OV.x, OV.y + (OV_TAB.tall ? OV_TAB.dy - 2 : 0), OV.w, OV.h - (OV_TAB.tall ? OV_TAB.dy - 2 : 0));
   ctx.font = "9px monospace";
   OV_TABS.forEach((name, t) => {
     const r = ovTabRect(t);
     ctx.fillStyle = overlay.tab === t ? "#2e7d32" : "#5a4630";
     ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.fillStyle = "#fff"; ctx.font = `${OV_TAB.font}px monospace`;
-    ctx.fillText(name, r.x + 3, r.y + 11, r.w - 4);
+    if (OV_TAB.tall) { drawIconSized(OV_TAB_ICONS[t], r.x + (r.w - 12) / 2, r.y + 3, 12); ctx.textAlign = "center"; ctx.fillText(name, r.x + r.w / 2, r.y + 25, r.w - 2); ctx.textAlign = "left"; }
+    else ctx.fillText(name, r.x + 3, r.y + 11, r.w - 4);
     drawBadge(r, badgeForTab(t));
   });
-  ctx.font = "10px monospace";
+  ctx.font = OV_TAB.tall ? "14px monospace" : "10px monospace";
   ctx.fillStyle = "#a33";
   ctx.fillRect(OV_CLOSE.x, OV_CLOSE.y, OV_CLOSE.w, OV_CLOSE.h);
   ctx.fillStyle = "#fff";
-  ctx.fillText("X", OV_CLOSE.x + 5, OV_CLOSE.y + 12);
+  if (OV_TAB.tall) { ctx.textAlign = "center"; ctx.fillText("X", OV_CLOSE.x + OV_CLOSE.w / 2, OV_CLOSE.y + 20); ctx.textAlign = "left"; } else ctx.fillText("X", OV_CLOSE.x + 5, OV_CLOSE.y + 12);
+  ctx.font = "9px monospace";
 
   if (overlay.tab === 0) drawMergeTab();
   else if (overlay.tab === 1) drawCollectionTab();
@@ -161,23 +164,23 @@ function drawDepoTab() {
     const r = ovDepoRow(i), hb = ovDepoHold(i), sb = ovDepoSell(i), held = state.hold[id];
     ctx.fillStyle = held ? "#2c4a6b" : "#4d3a25";
     ctx.fillRect(r.x, r.y, r.w, r.h);
-    drawItemIcon(id, r.x + 1, r.y + 3, 14);
+    drawItemIcon(id, r.x + 1, r.y + 3 + (DEPO_PITCH - 22) / 2, 14);
     const unit = Math.floor(itemPrice(state, id) * sellMult(state));
     const feed = id === COOP.feed && state.hens > 0;
     ctx.fillStyle = "#fff";
-    ctx.fillText(`${itemInfo(id).name} x${formatNumber(state.inventory[id])}`, r.x + 18, r.y + 9, 96);
+    ctx.fillText(`${itemInfo(id).name} x${formatNumber(state.inventory[id])}`, r.x + 18, r.y + 9 + (DEPO_PITCH - 22) / 2, 96);
     ctx.fillStyle = feed ? "#e6c36a" : "#cdbb9a";
-    ctx.fillText(feed ? `tavuk yemi: ${state.hens * COOP.feedReserve} ayrıldı` : `${formatNumber(unit)} altın/adet`, r.x + 18, r.y + 18, hb.x - r.x - 22);
+    ctx.fillText(feed ? `tavuk yemi: ${state.hens * COOP.feedReserve} ayrıldı` : `${formatNumber(unit)} altın/adet`, r.x + 18, r.y + 18 + (DEPO_PITCH - 22) / 2, hb.x - r.x - 22);
     ctx.fillStyle = held ? "#1f5f99" : "#6b5a40";
     ctx.fillRect(hb.x, hb.y, hb.w, hb.h);
     ctx.fillStyle = "#fff";
     ctx.textAlign = "center";
-    ctx.fillText(held ? "SAKLI" : "Sakla", hb.x + hb.w / 2, hb.y + 10);
+    ctx.fillText(held ? "SAKLI" : "Sakla", hb.x + hb.w / 2, hb.y + hb.h / 2 + 3);
     const can = sellableCountSingle(id) > 0;
     ctx.fillStyle = can ? "#2e7d32" : "#444";
     ctx.fillRect(sb.x, sb.y, sb.w, sb.h);
     ctx.fillStyle = can ? "#fff" : "#888";
-    ctx.fillText("Sat", sb.x + sb.w / 2, sb.y + 10);
+    ctx.fillText("Sat", sb.x + sb.w / 2, sb.y + sb.h / 2 + 3);
     ctx.textAlign = "left";
   });
   ctx.fillStyle = "#ccc";
@@ -227,9 +230,9 @@ const ovUpgradeBtn = (i) => { const r = ovUpgradeRow(i); return { x: r.x + r.w -
 const ovRebirthPanel = () => ({ x: OV.x + 8, y: OV.y + 62 + 3 * 30 + 2, w: OV.w - 16, h: OV.h - (62 + 3 * 30 + 2) - 6 });
 const ovRebirthBtn = () => { const r = ovRebirthPanel(); return { x: r.x + 6, y: r.y + r.h - 24, w: Math.round((r.w - 12) * 0.6) - 2, h: 20 }; };
 const ovPerkOpenBtn = () => { const r = ovRebirthPanel(), b = ovRebirthBtn(); return { x: b.x + b.w + 4, y: b.y, w: r.x + r.w - 6 - (b.x + b.w + 4), h: 20 }; };
-const ovPerkBack = () => ({ x: OV.x + OV.w - 58, y: OV.y + 28, w: 50, h: 14 });
+const ovPerkBack = () => ({ x: OV.x + OV.w - 58, y: OV.y + 25, w: 50, h: 18 });
 const ovPerkRow = (i) => ({ x: OV.x + 8, y: OV.y + 46 + i * 25, w: OV.w - 16, h: 23 });
-const ovPerkBtn = (i) => { const r = ovPerkRow(i); return { x: r.x + r.w - OV_WIDE.btn + 14, y: r.y + 3, w: OV_WIDE.btn - 20, h: 17 }; };
+const ovPerkBtn = (i) => { const r = ovPerkRow(i); return { x: r.x + r.w - OV_WIDE.btn + 14, y: r.y + 2, w: OV_WIDE.btn - 20, h: 19 }; };
 
 function drawBuyBtn(b, label, afford, maxed) {
   ctx.fillStyle = maxed ? "#444" : afford ? "#2e7d32" : "#5a2a2a";
@@ -292,7 +295,7 @@ function drawPerkView() {
   drawIconSized("seed", OV.x + 8, OV.y + 27, 14);
   ctx.fillText(`Altın Tohum: ${av} harcanabilir`, OV.x + 26, OV.y + 38, bk.x - OV.x - 30);
   ctx.fillStyle = "#6b5a40"; ctx.fillRect(bk.x, bk.y, bk.w, bk.h);
-  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("< Geri", bk.x + bk.w / 2, bk.y + 10); ctx.textAlign = "left";
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("< Geri", bk.x + bk.w / 2, bk.y + 12); ctx.textAlign = "left";
   PERK_ORDER.forEach((id, i) => {
     const p = PERKS[id], l = perkLevel(state, id), r = ovPerkRow(i), b = ovPerkBtn(i), cost = perkCost(state, id), can = cost <= av;
     ctx.fillStyle = "#4d3a25"; ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -308,7 +311,7 @@ const UPGRADE_ICONS = { growth: "fertilizer", sell: "stall", harvest: "training"
 const UPGRADE_EFFECT = { growth: "Büyüme hızı", sell: "Satış geliri", harvest: "Yardımcı hızı" };
 
 // Yetenek ağacı: çekirdek ortada, 6 gen halka biçiminde; düğüme tıkla = seç, "AL" = satın al
-const SK_NODE = 18;
+let SK_NODE = 18;
 const SK_RX = [42, 84, 126], SK_RY = [20, 40, 60];
 let SK_CY = 100; // halkanın OV.y'ye göre merkezi
 const SK_BAR = { x: OV.x + 8, y: OV.y + OV.h - 42, w: OV.w - 16, h: 38 };
@@ -317,17 +320,17 @@ const SK_BUY = { x: SK_BAR.x + SK_BAR.w - 50, y: SK_BAR.y + 3, w: 46, h: 16 };
 // Düzen değişince (geniş / dikey) pencere ölçüleri yeniden hesaplanır
 function applyOverlayLayout(tall, canvasH) {
   if (tall) {
-    Object.assign(OV, { x: 2, y: 28, w: 268, h: Math.min(canvasH - 28 - 18, 300) });
-    OV_TAB.pitch = 40; OV_TAB.w = 38; OV_TAB.font = 7; OV_WIDE.cell = 54; OV_WIDE.btn = 56;
-    SK_RX.splice(0, 3, 38, 76, 114); SK_RY.splice(0, 3, 26, 52, 78); SK_CY = 112;
+    Object.assign(OV, { x: 2, y: 62, w: 268, h: Math.min(canvasH - 62 - 14, 292) });
+    Object.assign(OV_TAB, { pitch: 39, w: 37, font: 7, h: 30, dy: -32, tall: true }); OV_WIDE.cell = 54; OV_WIDE.btn = 56;
+    SK_RX.splice(0, 3, 38, 76, 114); SK_RY.splice(0, 3, 28, 56, 84); SK_CY = 112; SK_NODE = 24; DEPO_PITCH = 30; DEPO_BTN = { h: 22, dy: 4 };
   } else {
     Object.assign(OV, { x: 24, y: 20, w: 336, h: 236 });
-    OV_TAB.pitch = 51; OV_TAB.w = 49; OV_TAB.font = 8; OV_WIDE.cell = 62; OV_WIDE.btn = 76;
-    SK_RX.splice(0, 3, 42, 84, 126); SK_RY.splice(0, 3, 20, 40, 60); SK_CY = 100;
+    Object.assign(OV_TAB, { pitch: 51, w: 49, font: 8, h: 16, dy: 6, tall: false }); OV_WIDE.cell = 62; OV_WIDE.btn = 76;
+    SK_RX.splice(0, 3, 42, 84, 126); SK_RY.splice(0, 3, 20, 40, 60); SK_CY = 100; SK_NODE = 18; DEPO_PITCH = 22; DEPO_BTN = { h: 14, dy: 3 };
   }
-  Object.assign(OV_CLOSE, { x: OV.x + OV.w - (tall ? 19 : 22), y: OV.y + 6 });
+  Object.assign(OV_CLOSE, tall ? { x: OV.x + OV.w - 32, y: OV.y - 32, w: 30, h: 30 } : { x: OV.x + OV.w - 22, y: OV.y + 6, w: 16, h: 16 });
   Object.assign(SK_BAR, { x: OV.x + 8, y: OV.y + OV.h - 42, w: OV.w - 16 });
-  Object.assign(SK_BUY, { x: SK_BAR.x + SK_BAR.w - 50, y: SK_BAR.y + 3 });
+  Object.assign(SK_BUY, tall ? { x: SK_BAR.x + SK_BAR.w - 56, y: SK_BAR.y + 2, w: 52, h: 24 } : { x: SK_BAR.x + SK_BAR.w - 50, y: SK_BAR.y + 3, w: 46, h: 16 });
   DEPO_ROWS = Math.max(6, Math.floor((OV.h - 62) / DEPO_PITCH));
   MERGE_ROWS = Math.max(3, Math.floor((OV.h - 48) / MERGE_PITCH)); COLL_ROWS = Math.max(3, Math.floor((OV.h - 50) / COLL_PITCH));
 }
@@ -396,7 +399,7 @@ function drawSkillTab() {
     ctx.lineWidth = overlay.skillSel === sk.id || owned ? 2 : 1;
     ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
     ctx.globalAlpha = owned || avail ? 1 : 0.3;
-    drawSkillIcon(sk, r.x + 1, r.y + 1, 16);
+    drawSkillIcon(sk, r.x + (r.w - 16) / 2, r.y + (r.h - 16) / 2, 16);
     ctx.globalAlpha = 1;
   }
   // toplam bonus özeti (açılmış genlerden), çubuğun hemen üstünde
@@ -473,4 +476,19 @@ function overlayClick(x, y) {
     if (n && n.buy) buySkill(state, skillById(overlay.skillSel)); else if (n) overlay.skillSel = n.sk.id;
   }
   return true;
+}
+
+// Dokunmatik denetimi için: açık pencerenin tıklanabilir görünür dikdörtgenleri ({ad, rect, en az CSS px}); hit alanı pickButton ile ayrıca 44 CSS px'e genişler
+function overlayTargets() {
+  const out = OV_TABS.map((n, t) => ({ name: "sekme " + n, rect: ovTabRect(t), min: 36 })).concat([{ name: "kapat", rect: OV_CLOSE, min: 36 }]);
+  const add = (name, rect, min = 28) => out.push({ name, rect, min });
+  if (overlay.tab === 0) mergeList().forEach((rec, i) => { if (mergeVisible(i)) add("birleştir " + rec.output, ovCraftBtn(i)); });
+  else if (overlay.tab === 2) depoIds().forEach((id, i) => { if (depoVisible(i)) { add("sakla " + id, ovDepoHold(i)); add("sat " + id, ovDepoSell(i)); } });
+  else if (overlay.tab === 3) { SKILLS.forEach((sk) => add("yetenek " + sk.id, skillRect(sk), 32)); add("yetenek al", SK_BUY); }
+  else if (overlay.tab === 4) HELPER_ORDER.forEach((id, i) => add("yardımcı " + id, ovHelperBtn(i)));
+  else if (overlay.tab === 5) {
+    if (overlay.farmView === 1) { PERK_ORDER.forEach((id, i) => add("tohum " + id, ovPerkBtn(i), 26)); add("geri", ovPerkBack(), 24); }
+    else { UPGRADE_ORDER.forEach((id, i) => add("yatırım " + id, ovUpgradeBtn(i))); add("sera", ovFarmGHBtn()); add("yeniden doğ", ovRebirthBtn()); add("tohum harca", ovPerkOpenBtn()); }
+  }
+  return out;
 }

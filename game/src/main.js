@@ -72,21 +72,21 @@ const SEL_TABS = ["Ekin", "Evrim"];
 const selGroupOf = (id) => (cropInfo(id).evolved ? 1 : 0);
 function selectorEntries() { return SELECTABLE_CROPS.filter((id) => selGroupOf(id) === selGroup).map((id) => ({ id })); }
 function selectorTabs() {
-  const L = UI.list, tall = LAYOUT.mode === "tall", w = (L.w - 2) / 2, h = tall ? 18 : 12;
+  const L = UI.list, tall = LAYOUT.mode === "tall", w = (L.w - 2) / 2, h = tall ? 24 : 12;
   return SEL_TABS.map((name, g) => ({ x: L.x + g * (w + 2), y: L.y, w, h, g, name }));
 }
 const SEL_ROW = 16, SEL_STRIP = 11; // geniş düzende satır adımı ve alt bilgi şeridi yüksekliği
 function selectorRects(entries) {
-  const L = UI.list, rects = [], tall = LAYOUT.mode === "tall", top = L.y + (tall ? 20 : 13), cw = (L.w - 2) / 2;
+  const L = UI.list, rects = [], tall = LAYOUT.mode === "tall", top = L.y + (tall ? 26 : 13), cw = (L.w - 2) / 2;
   if (!tall) {
     const rows = Math.ceil(entries.length / 2);
     cropScroll = clamp(cropScroll, 0, Math.max(0, rows - UI.rowsVisible));
     entries.forEach((e, i) => { const r = Math.floor(i / 2) - cropScroll; rects.push(r >= 0 && r < UI.rowsVisible ? { x: L.x + (i % 2) * (cw + 2), y: top + r * SEL_ROW, w: cw, h: 15 } : null); });
     return { rects, height: top - L.y + UI.rowsVisible * SEL_ROW + SEL_STRIP };
   }
-  entries.forEach((e, i) => rects.push({ x: L.x + (i % 2) * (cw + 2), y: top + Math.floor(i / 2) * 22, w: cw, h: 20 }));
+  entries.forEach((e, i) => rects.push({ x: L.x + (i % 2) * (cw + 2), y: top + Math.floor(i / 2) * 28, w: cw, h: 26 }));
   const maxRows = Math.max(...SEL_TABS.map((_, g) => Math.ceil(SELECTABLE_CROPS.filter((id) => selGroupOf(id) === g).length / 2))); // iki sekme de aynı yüksekliği kullanır
-  return { rects, height: top - L.y + maxRows * 22 };
+  return { rects, height: top - L.y + maxRows * 28 };
 }
 const canAffordSeedOrFree = (id) => !cropInfo(id).evolved || canAffordSeed(state, id); // evrimleşmişte stok yoksa soluk
 const cropBtn = (k) => { const e = selectorEntries(); const i = e.findIndex((x) => x.id === CROP_ORDER[k]); return selectorRects(e).rects[i]; };
@@ -107,6 +107,7 @@ function applyLayout(mode) {
   const entries = selectorEntries();
   if (!tall) {
     canvas.width = 384; canvas.height = 272; PANEL_X = 262;
+    Object.assign(FARMER_BTN, { y: 232, h: 20 }); Object.assign(EXPAND_BTN, { y: 232, h: 20 });
     Object.assign(HUD.goal, { x: 98, y: 4, w: 158 }); Object.assign(HUD.boost, { x: 98, y: 20, w: 100 }); Object.assign(HUD.season, { x: 262, y: 1 });
     Object.assign(UI.list, { x: 262, y: 36, w: 118 }); UI.rowsVisible = 6; UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
     Object.assign(UI.depo, { x: 262, y: 157, w: 118, h: 31 });
@@ -114,14 +115,15 @@ function applyLayout(mode) {
     Object.assign(SELL_BTN, { x: 262, y: 226, w: 82, h: 20 }); Object.assign(ACH_BTN, { x: 346, y: 226, w: 34, h: 20 });
     UI.panelBack = null; UI.hint = "WASD yürü · E eylem · X sat · M menü · B başarım · N ses · K/L kayıt · R sıfırla";
   } else {
+    Object.assign(FARMER_BTN, { y: 229, h: 26 }); Object.assign(EXPAND_BTN, { y: 229, h: 26 });
     PANEL_X = 10000; // dünya arka planı panel için yer ayırmasın
     Object.assign(HUD.goal, { x: 4, y: 36, w: 246 }); Object.assign(HUD.boost, { x: 88, y: 20, w: 58 }); Object.assign(HUD.season, { x: 150, y: 1 });
     Object.assign(UI.list, { x: 4, y: 258, w: 264 }); UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
     const listH = selectorRects(entries).height, yD = 258 + listH + 4, yM = yD + 35;
     Object.assign(UI.depo, { x: 4, y: yD, w: 130, h: 31 });
     Object.assign(SELL_BTN, { x: 138, y: yD, w: 86, h: 31 }); Object.assign(ACH_BTN, { x: 226, y: yD, w: 42, h: 31 });
-    MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 4 + i * 67, y: yM, w: 64, h: 24 }));
-    canvas.width = 272; canvas.height = yM + 24 + 6 + 14;
+    MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 4 + i * 67, y: yM, w: 64, h: 30 }));
+    canvas.width = 272; canvas.height = yM + 30 + 6 + 14;
     UI.panelBack = { y: 228 }; UI.hint = "Dokun: tarla, düğme ve menüler";
   }
   ctx.imageSmoothingEnabled = false;
@@ -511,9 +513,9 @@ function draw() {
   ctx.fillRect(EXPAND_BTN.x, EXPAND_BTN.y, EXPAND_BTN.w, EXPAND_BTN.h);
   ctx.fillStyle = "#fff";
   ctx.font = "9px monospace";
-  drawIcon("farmer", FARMER_BTN.x + 2, FARMER_BTN.y + 2);
-  ctx.fillText(`Çiftçi ${formatNumber(fc)} x${state.farmers}`, FARMER_BTN.x + 20, FARMER_BTN.y + 14);
-  ctx.fillText(ec === Infinity ? "Tarla: maks" : `+Tarla ${formatNumber(ec)}`, EXPAND_BTN.x + 4, EXPAND_BTN.y + 14);
+  drawIcon("farmer", FARMER_BTN.x + 2, FARMER_BTN.y + (FARMER_BTN.h - 16) / 2);
+  ctx.fillText(`Çiftçi ${formatNumber(fc)} x${state.farmers}`, FARMER_BTN.x + 20, FARMER_BTN.y + FARMER_BTN.h / 2 + 4);
+  ctx.fillText(ec === Infinity ? "Tarla: maks" : `+Tarla ${formatNumber(ec)}`, EXPAND_BTN.x + 4, EXPAND_BTN.y + EXPAND_BTN.h / 2 + 4);
   ctx.font = "10px monospace";
   if (notice && Date.now() < notice.until) {
     ctx.fillStyle = "rgba(0,0,0,0.6)";
@@ -775,6 +777,15 @@ function pickButton(list, x, y) {
     if (d < bd) { bd = d; best = b; }
   }
   return best;
+}
+// Ana ekranın tıklanabilir görünür dikdörtgenleri (dokunmatik denetimi için; hit alanı pickButton ile 44 CSS px'e genişler)
+function mainTargets() {
+  const e = selectorEntries(), { rects } = selectorRects(e), out = [];
+  selectorTabs().forEach((t) => out.push({ name: "seçici " + t.name, rect: t }));
+  e.forEach((x, i) => { if (rects[i]) out.push({ name: "ürün " + x.id, rect: rects[i] }); });
+  MENU_BTNS.forEach((mb) => out.push({ name: "menü " + mb.name, rect: mb }));
+  out.push({ name: "hepsini sat", rect: SELL_BTN }, { name: "başarım", rect: ACH_BTN }, { name: "çiftçi al", rect: FARMER_BTN }, { name: "tarla al", rect: EXPAND_BTN }, { name: "ses", rect: soundBtn() });
+  return out;
 }
 const mouse = { x: -1, y: -1 }; // mantıksal tuval koordinatı (gezinme ipuçları için)
 canvas.addEventListener("mousemove", (e) => {
