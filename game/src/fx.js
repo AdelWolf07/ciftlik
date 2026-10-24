@@ -97,6 +97,31 @@ function drawStamp() {
   ctx.fillStyle = "#c62828"; ctx.font = "10px monospace"; ctx.textAlign = "center"; ctx.fillText("✓ TESLİM", 0, 4); ctx.textAlign = "left";
   ctx.restore();
 }
+// T68: Yeniden Doğuş sinematiği (3 sn; "hareketi azalt" açıkken 1,4 sn sade kart). Oyun durumu önce değişir, sinematik yalnız görsel kaplamadır; tık ya da tuş atlar.
+const cine = { age: -1, gain: 0 };
+const CINE_LIFE = 3, CINE_LIFE_RM = 1.4;
+const cineActive = () => cine.age >= 0;
+function cineStart(gain) { cine.age = 0; cine.gain = gain; }
+function cineSkip() { cine.age = -1; }
+function stepCine(dt) { if (cine.age >= 0) { cine.age += dt; if (cine.age >= (reducedMotion() ? CINE_LIFE_RM : CINE_LIFE)) cine.age = -1; } }
+function drawCine() {
+  if (cine.age < 0) return;
+  const rm = reducedMotion(), life = rm ? CINE_LIFE_RM : CINE_LIFE, t = cine.age / life, W = canvas.width, H = canvas.height, cx = Math.round(W / 2), cy = Math.round(H / 2) - 24;
+  const a = t < 0.25 ? t / 0.25 : t > 0.8 ? (1 - t) / 0.2 : 1; // solma, bekleme, açılma
+  ctx.save();
+  ctx.fillStyle = `rgba(43,29,20,${(0.94 * a).toFixed(3)})`; ctx.fillRect(0, 0, W, H);
+  if (!rm) { // tohum parlaması: genişleyen altın halkalar ve yükselen kıvılcımlar
+    const g = Math.max(0, Math.min(1, (t - 0.15) / 0.5));
+    for (let k = 0; k < 4; k++) { const ph = (g * 1.4 + k * 0.25) % 1, sz = Math.round(10 + ph * 70); ctx.strokeStyle = k % 2 ? "#ffc107" : "#fff59d"; ctx.globalAlpha = a * (1 - ph) * g; ctx.lineWidth = 2; ctx.strokeRect(cx - (sz >> 1), cy - (sz >> 1), sz, sz); }
+    ctx.globalAlpha = a; ctx.fillStyle = "#2b1d14"; ctx.fillRect(cx - 5, cy - 5, 10, 10); ctx.fillStyle = "#ffc107"; ctx.fillRect(cx - 4, cy - 4, 8, 8); ctx.fillStyle = "#fff59d"; ctx.fillRect(cx - 3, cy - 3, 3, 3);
+    for (let k = 0; k < 12; k++) { const ph = (cine.age * 0.5 + k / 12) % 1, x = cx + Math.round(Math.sin(k * 2.1) * (14 + ph * 40)), y = cy + 10 - Math.round(ph * 70); ctx.globalAlpha = a * (1 - ph) * g; ctx.fillStyle = k % 2 ? "#fff59d" : "#ffc107"; ctx.fillRect(x, y, 2, 2); }
+  } else { ctx.globalAlpha = a; ctx.fillStyle = "#ffc107"; ctx.fillRect(cx - 4, cy - 4, 8, 8); }
+  ctx.globalAlpha = a * (rm ? 1 : Math.max(0, Math.min(1, (t - 0.3) / 0.15))); ctx.textAlign = "center";
+  ctx.font = "14px monospace"; ctx.fillStyle = "#ffe082"; ctx.fillText("YENİ DÖNGÜ", cx, cy + 40, W - 16);
+  ctx.font = "10px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(`+${cine.gain} Altın Tohum`, cx, cy + 56, W - 16);
+  ctx.font = "8px monospace"; ctx.fillStyle = "#c9955a"; ctx.fillText("Geçmek için dokun", cx, H - 14, W - 16);
+  ctx.restore();
+}
 function stepParts(dt) {
   for (let i = parts.length - 1; i >= 0; i--) {
     const p = parts[i]; p.age += dt;
@@ -144,7 +169,7 @@ function stepFx(dt) {
       sfx("sell");
     } else if (e.kind === "collect") collectFx(e);
   }
-  fxWatch(); stepParts(dt); stepMoney(dt);
+  fxWatch(); stepParts(dt); stepMoney(dt); stepCine(dt);
   for (const f of floaters) f.age += dt;
   for (let i = floaters.length - 1; i >= 0; i--) if (floaters[i].age >= FX.life) floaters.splice(i, 1);
   moneyGlow = Math.max(0, moneyGlow - dt);
@@ -180,6 +205,7 @@ function drawFx() {
   else drawWelcome();
   drawTutorial();
   drawSettings();
+  drawCine();
 }
 
 // Hedef çubuğu: rehber adımı varsa tek satır (tıklayınca / H ile atlanır); rehber yoksa K33 sonraki hedefi (en ucuz alım) ilerleme çubuğuyla gösterir
@@ -385,6 +411,12 @@ function drawGolden() {
   if (g && state.plots[g.i] && !overlay.open) {
     const r = plotRect(state, g.i), t = Date.now() / 1000, pulse = 0.5 + 0.5 * Math.sin(t * 8), u = r.w >= 48 ? 3 : 2;
     const cx = Math.round(r.x + r.w / 2), cy = Math.round(r.y + r.h / 2);
+    { // T68: ışık huzmesi: gökyüzünden başağa inen üç kuşak (hareketi azaltta sabit)
+      const pa = reducedMotion() ? 0.5 : pulse, top = PLAY.y, bw = [r.w * 0.9, r.w * 0.55, r.w * 0.25];
+      ctx.save(); ctx.beginPath(); ctx.rect(0, top, PLAY.w, cy - top); ctx.clip();
+      bw.forEach((w, k) => { ctx.fillStyle = `rgba(251,232,138,${((0.05 + k * 0.05) * (0.6 + 0.4 * pa)).toFixed(3)})`; ctx.fillRect(Math.round(cx - w / 2), top, Math.round(w), cy - top); });
+      ctx.restore();
+    }
     ctx.fillStyle = `rgba(255, 224, 80, ${0.22 + 0.25 * pulse})`; ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.strokeStyle = pulse > 0.5 ? "#fff59d" : "#ffc107"; ctx.lineWidth = 2; ctx.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
     // başak: gövde ve üç çift tane (koyu kenarlı, altın dolgu)

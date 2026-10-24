@@ -132,10 +132,11 @@ function scheduleBar(t, season) {
   for (const iv of [0, minor ? 3 : 4, 7]) tone("sine", semi(root, iv), t, len + 0.6, 0.016, 1.0, out); // pad
   tone("sine", root / 2, t, len, 0.03, 0.15, out); // bas
   const slots = new Set();
-  while (slots.size < m.pluck) slots.add(Math.floor(mrand() * 8));
+  const fest = typeof state !== "undefined" && !!state.festival; // T68: festivalde daha canlı: üç nota daha, tiz oktav
+  while (slots.size < m.pluck + (fest ? 3 : 0)) slots.add(Math.floor(mrand() * 8));
   for (const s of slots) { // çalgı: sekizlik ızgarada seyrek notalar
     const deg = m.scale[Math.floor(mrand() * m.scale.length)] + (mrand() < 0.35 ? 12 : 0);
-    tone(season === "winter" ? "sine" : "triangle", semi(m.root * 2, deg), t + s * BEAT / 2, season === "winter" ? 2.2 : 1.3, 0.02, 0.01, out);
+    tone(season === "winter" && !fest ? "sine" : "triangle", semi(m.root * (fest ? 4 : 2), deg), t + s * BEAT / 2, season === "winter" ? 2.2 : 1.3, 0.02, 0.01, out);
   }
   audio.bars++;
 }

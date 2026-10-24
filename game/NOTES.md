@@ -227,3 +227,10 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - `hud.js` `hintAreas` girişlerindeki `card: id` kartı açar: hotbar yuvası, envanter yuvası ve açık seçicideki her ürün. Masaüstünde üzerine gelme, mobilde uzun basış (3,5 sn). `itemCardBox` kartı yazıdan ölçer, tuvale sığdırır (altta yer yoksa üstte).
 - "…+N" yuvası mevcut seçiciyi açar (gruplu sekmeler); seçicideki her ürün de kart verir.
 - Sınama: smoke itemCard, ui.js T67 bloğu (tüm ürün türleri, hover, uzun basış).
+
+## T68: sahne anları
+- Yeniden Doğuş sinematiği (`fx.js` `cineStart/drawCine`): oyun durumu önce değişir, 3 sn'lik kaplama yalnız görsel (ekran solar, altın halkalar ve kıvılcımla tohum parlaması, "YENİ DÖNGÜ" ve kazanılan tohum). Tık ya da tuş atlar. "Hareketi azalt": halkasız sade kart, 1,4 sn.
+- Festival (`scene.js` `drawFestivalWorld`): bayraklara ek olarak ipte sarkan fenerler (akşam parlar) ve patikada üç yemek masası; konfeti hareketi azaltta kapalı. Müzik (`sound.js` `scheduleBar`): festivalde üç nota daha ve tiz oktav.
+- Altın Başak: gökyüzünden başağa inen üç kuşaklı ışık huzmesi (`drawGolden`); hareketi azaltta sabit.
+- Sezon bandı T64'te yapıldı.
+- Sınama: ui.js T68 bloğu.

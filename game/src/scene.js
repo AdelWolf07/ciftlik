@@ -409,8 +409,22 @@ function drawFestivalWorld() {
     const x = 6 + k * 12, y = y0 + Math.sin(x / PLAY.w * Math.PI) * 5, sw = Math.round(Math.sin(t * 3 + k) * 1);
     ctx.fillStyle = FEST_COLORS[k % FEST_COLORS.length]; ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y); ctx.lineTo(x + sw, y + 7); ctx.closePath(); ctx.fill();
   }
+  // T68: fenerler ipten sarkar (akşam parlar), patikada yemek masaları (örtü, ekmek, meyve)
+  const night = typeof nightFactor === "function" ? nightFactor(dayPhase(state)) : 0;
+  for (let k = 0; k < 6; k++) {
+    const x = 20 + k * 40, y = y0 + Math.sin(x / PLAY.w * Math.PI) * 5 + 1, sway = reducedMotion() ? 0 : Math.round(Math.sin(t * 1.6 + k));
+    if (night > 0.05) { ctx.fillStyle = `rgba(251,232,138,${(0.18 * night).toFixed(3)})`; ctx.fillRect(x - 7 + sway, y - 2, 15, 18); }
+    ctx.fillStyle = "#2b1d14"; ctx.fillRect(x + sway, y, 1, 3); ctx.fillRect(x - 2 + sway, y + 3, 5, 8);
+    ctx.fillStyle = k % 2 ? "#e53935" : "#f59a4a"; ctx.fillRect(x - 1 + sway, y + 4, 3, 6); ctx.fillStyle = "#fbe88a"; ctx.fillRect(x + sway, y + 6, 1, 2);
+  }
+  for (const tx of [30, 150, 214]) {
+    const ty = PATH_Y + 3;
+    ctx.fillStyle = "#2b1d14"; ctx.fillRect(tx - 1, ty - 1, 24, 11); ctx.fillStyle = "#8b5a2b"; ctx.fillRect(tx, ty + 6, 22, 3); // masa ve ayak
+    ctx.fillStyle = "#f2f7fa"; ctx.fillRect(tx, ty, 22, 6); ctx.fillStyle = "#e53935"; for (let q = 0; q < 22; q += 4) ctx.fillRect(tx + q, ty + 4, 2, 2); // örtü
+    ctx.fillStyle = "#c9955a"; ctx.fillRect(tx + 2, ty - 2, 6, 3); ctx.fillStyle = "#e53935"; ctx.fillRect(tx + 11, ty - 2, 3, 3); ctx.fillStyle = "#f4d03f"; ctx.fillRect(tx + 16, ty - 2, 3, 3); // ekmek, elma, armut
+  }
   // konfeti: zamandan hesaplanan düşen küçük kareler
-  for (let k = 0; k < 28; k++) {
+  for (let k = 0; k < (reducedMotion() ? 0 : 28); k++) {
     const sp = 14 + (k * 7) % 11, ph = (t * sp / PLAY.h + k * 0.137) % 1, x = (k * 53 + Math.sin(t * 2 + k) * 6 + 400) % PLAY.w, y = PLAY.y + ph * PLAY.h;
     ctx.fillStyle = FEST_COLORS[k % FEST_COLORS.length]; ctx.fillRect(Math.round(x), Math.round(y), 2, 2);
   }

@@ -16,7 +16,7 @@ function rebirthUI() {
   const gain = rebirthGain(state);
   const msg = `Yeniden doğ: para, tarla, çiftçi, yardımcı, tavuk ve sera sıfırlanır.\nYetenekler, başarımlar ve koleksiyon kalır.\n+${gain} Altın Tohum (toplam ${state.prestige.seeds + gain}, gelir x${seedMult(state.prestige.seeds + gain).toFixed(2)}). Devam?`;
   if (!window.confirm(msg)) return;
-  rebirth(state); saveGame(state); overlay.open = false; notify(`Yeniden doğdun! +${gain} Altın Tohum`, 3500);
+  rebirth(state); saveGame(state); overlay.open = false; notify(`Yeniden doğdun! +${gain} Altın Tohum`, 3500); cineStart(gain); // T68: sinematik yalnız görsel
 }
 
 // Kayıt yedeği: K metni panoya kopyalar (olmazsa kutuda gösterir), L yapıştırılan metni yükler
@@ -204,6 +204,7 @@ function harvestAllInReach() {
 }
 canvas.addEventListener("mouseleave", () => { mouse.x = mouse.y = -1; });
 canvas.addEventListener("click", (e) => {
+  if (cineActive()) { cineSkip(); return; } // T68: sinematik tıkla atlanır
   if (drag.suppress) { drag.suppress = false; return; }
   const b = canvas.getBoundingClientRect();
   const x = (e.clientX - b.left) * canvas.width / b.width;
@@ -255,6 +256,7 @@ window.addEventListener("keyup", (e) => keysDown.delete(e.key.toLowerCase()));
 window.addEventListener("blur", () => keysDown.clear());
 window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
+  if (cineActive()) { cineSkip(); return; } // T68
   if (k.startsWith("arrow")) e.preventDefault(); // sayfa kaymasın
   if (e.shiftKey && (k === "arrowleft" || k === "arrowright") && !overlay.open) { cycleCrop(k === "arrowright" ? 1 : -1); return; } // T54: Shift+ok ürün değiştirir, yürütmez
   if (achOpen && (k === "arrowup" || k === "arrowdown")) { scrollAch(k === "arrowdown" ? 1 : -1); return; }

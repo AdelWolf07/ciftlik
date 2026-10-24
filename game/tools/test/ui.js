@@ -720,6 +720,39 @@ function t63Check() {
       ok(!r.tall || r.long !== "yok", `${name}: uzun basış ürün kartını açar (${r.long})`);
     }
 
+    { // T68: sahne anları: Yeniden Doğuş sinematiği (atlanır, hareketi azaltta sade), festival süsleri, Altın Başak huzmesi
+      const r = await page.evaluate(() => {
+        const o = {}, rm0 = state.settings.reduceMotion, sv = { f: state.festival, g: state.golden, money: state.money };
+        const spy = (fn) => { const calls = [], orig = ctx.fillRect.bind(ctx), os = ctx.strokeRect.bind(ctx), ot = ctx.fillText.bind(ctx); ctx.fillRect = (x, y, w, h) => { calls.push({ k: "f", x, y, w, h, c: String(ctx.fillStyle) }); return orig(x, y, w, h); }; ctx.strokeRect = (x, y, w, h) => { calls.push({ k: "s", x, y, w, h, c: String(ctx.strokeStyle) }); return os(x, y, w, h); }; ctx.fillText = (s, x, y, mw) => { calls.push({ k: "t", s: String(s) }); return ot(s, x, y, mw); }; try { fn(); } finally { ctx.fillRect = orig; ctx.strokeRect = os; ctx.fillText = ot; } return calls; };
+        const frame = () => { draw(); drawFx(); };
+        state.settings.reduceMotion = false; welcomeOpen = false;
+        // sinematik: oyun durumu bozulmaz, metin çıkar, halkalar çizilir, tık atlar, kendiliğinden biter
+        cineSkip(); cineStart(7); stepCine(1.2); const money0 = state.money, plots0 = state.plots.length;
+        let c = spy(frame); o.cineText = c.some((q) => q.k === "t" && q.s === "YENİ DÖNGÜ") && c.some((q) => q.k === "t" && q.s === "+7 Altın Tohum"); o.rings = c.filter((q) => q.k === "s" && /^#(ffc107|fff59d)$/i.test(q.c)).length;
+        o.stateOk = state.money === money0 && state.plots.length === plots0;
+        canvas.dispatchEvent(new MouseEvent("click", { clientX: 5, clientY: 5, bubbles: true })); o.skipped = !cineActive();
+        cineStart(3); stepCine(3.05); o.ended = !cineActive();
+        // hareketi azalt: halka yok, metin var, 1,4 sn'de biter
+        state.settings.reduceMotion = true; cineStart(4); stepCine(0.6); c = spy(frame); o.rmRings = c.filter((q) => q.k === "s" && /^#(ffc107|fff59d)$/i.test(q.c)).length; o.rmText = c.some((q) => q.k === "t" && q.s === "YENİ DÖNGÜ"); stepCine(0.9); o.rmEnded = !cineActive(); state.settings.reduceMotion = false;
+        // festival: masalar, fenerler; konfeti hareketi azaltta yok
+        state.festival = { left: 100 }; c = spy(frame); o.tables = c.filter((q) => q.k === "f" && q.w === 22 && q.h === 6 && q.c === "#f2f7fa").length; o.lanterns = c.filter((q) => q.k === "f" && q.w === 5 && q.h === 8 && q.c === "#2b1d14").length;
+        const conf = (rm) => { state.settings.reduceMotion = rm; return spy(frame).filter((q) => q.k === "f" && q.w === 2 && q.h === 2 && /^#(e74c3c|f4d03f|5b9bd5|7bc74d|f6a5c0|e8731a)$/i.test(q.c)).length; }; o.confNormal = conf(false); o.confRm = conf(true); state.settings.reduceMotion = false;
+        // altın başak: ışık huzmesi (3 kuşak), hareketi azaltta da çizilir
+        state.festival = null; const gi = Math.max(0, state.plots.findIndex(Boolean)); if (!state.plots[gi]) state.plots[gi] = { crop: "carrot", growth: 0.5 }; state.golden = { i: gi, left: 20 }; overlay.open = false; c = spy(frame); o.beam = c.filter((q) => q.k === "f" && /^rgba\(251, ?232, ?138/.test(q.c)).length; state.settings.reduceMotion = true; o.beamRm = spy(frame).filter((q) => q.k === "f" && /^rgba\(251, ?232, ?138/.test(q.c)).length; state.settings.reduceMotion = false;
+        // kare süresi: festival + huzme + sinematik birlikte
+        state.festival = { left: 100 }; cineStart(9); stepCine(1.5); const t0 = performance.now(); for (let i = 0; i < 40; i++) frame(); o.ms = (performance.now() - t0) / 40;
+        cineSkip(); state.festival = sv.f; state.golden = sv.g; state.settings.reduceMotion = rm0; state.money = sv.money;
+        return o;
+      });
+      ok(r.cineText && r.rings >= 3 && r.stateOk, `${name}: Yeniden Doğuş sinematiği yazı ve tohum parlaması çizer, oyun durumu bozulmaz (${r.rings} halka)`);
+      ok(r.skipped && r.ended, `${name}: sinematik tıkla atlanır ve 3 sn'de kendiliğinden biter`);
+      ok(r.rmRings === 0 && r.rmText && r.rmEnded, `${name}: hareketi azaltta sinematik sade kart (halkasız, 1,4 sn)`);
+      ok(r.tables === 3 && r.lanterns >= 4, `${name}: festivalde masalar (${r.tables}) ve fenerler (${r.lanterns}) çizilir`);
+      ok(r.confNormal > 0 && r.confRm === 0, `${name}: festival konfetisi hareketi azaltta kapalı (${r.confNormal}/${r.confRm})`);
+      ok(r.beam === 3 && r.beamRm === 3, `${name}: Altın Başak ışık huzmesi (3 kuşak) hareketi azaltta da var (${r.beam}/${r.beamRm})`);
+      ok(r.ms < 25, `${name}: festival, huzme ve sinematik birlikte kare ${r.ms.toFixed(1)} ms ≤ 25`);
+    }
+
     // kare süresi (60 kare)
     const avg = await page.evaluate(() => new Promise((res) => { let n = 0, t0 = performance.now(); const f = () => { if (++n === 60) res((performance.now() - t0) / 60); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
     ok(avg < 40, `${name}: ortalama kare süresi ${avg.toFixed(1)} ms`);
