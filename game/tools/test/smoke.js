@@ -800,6 +800,8 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
   store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, tutorial: { step: 99, done: "x", manual: 1 } }); { const o = g.loadGame(); ok(o.tutorial.step === 6 && o.tutorial.done === true && o.tutorial.manual === false, "bozuk öğretici alanı temizlenir"); }
   // yeniden doğuş öğreticiyi yeniden başlatmaz
   const rb = g.newState(); rb.tutorial = { step: 6, done: true, manual: false }; rb.plots = new Array(g.EXPANSION.maxPlots).fill(null); rb.soldTotal = g.rebirthMinSold(rb) + 1e6; g.rebirth(rb); ok(rb.tutorial.done, "doğuştan sonra öğretici tekrar çıkmaz");
+}
+
 // K59: gezgin tüccar
 {
   const rng = () => { rng.s = (rng.s * 1664525 + 1013904223) % 4294967296; return rng.s / 4294967296; }; rng.s = 99;
