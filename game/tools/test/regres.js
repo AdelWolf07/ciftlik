@@ -2,7 +2,7 @@
 // Çalıştır: node game/tools/test/regres.js            (fark > %2 ise uyarır, çıkış kodu 1; temel görüntü yoksa oluşturur)
 //           node game/tools/test/regres.js --guncelle (kasıtlı görsel değişiklikte temelleri yeniler)
 //           node game/tools/test/regres.js --tekrar   (T62: kareleri iki kez üretir; baytlar aynı değilse belirlenimsiz sayılır)
-// Temeller: game/design/ekran/regres/ (masaustu-*.png, mobil-*.png, mobil-dar-*.png); fark görüntüleri tools/test/out/regres-fark/, eşik tablosu tools/test/out/regres-tablo.md içine yazılır. CI yoktur, elle çalıştırılır.
+// Temeller: game/design/ekran/regres/ (masaustu-*.png, mobil-*.png, mobil-dar-*.png); fark görüntüleri tools/test/out/regres-fark/, eşik tablosu tools/test/out/regres-tablo.md içine yazılır.
 // Nasıl güncellenir: kasıtlı görsel değişiklikten sonra --guncelle çalıştırın, değişen PNG'lere design/ekran/regres/ altında bakıp (git diff) commit edin; ayrıntı README.md "Ekran regresyonu".
 // Karşılaştırma tarayıcı içinde yapılır (ek paket gerekmez): kanal başına 24'ten fazla fark eden piksel "farklı" sayılır.
 const path = require("path");
