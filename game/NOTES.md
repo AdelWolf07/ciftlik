@@ -282,3 +282,11 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Parası yetmeyen düğmede ikinci satırda `eksik 3.2K` yazar (Altın Tohum için tohum cinsinden). Sekmeler ve X düğmesi de hover/basılı renk alır; `ovDown` main.js'te fare/dokunma ile tutulur.
 - Açılış/kapanış: `drawOverlayAnimated` 120 ms solma ve 10 px kayma; "Hareketi azalt" açıksa anında. regres.js `ovAnimSnap()` ile animasyonu bitmiş yakalar.
 - Bilinen: `play.js` "ilk çiftçi alınamadı" hatası main'de de var (K60 sonrası denge), T71'den bağımsız.
+
+## T72: tıklanabilir dünya
+- `src/animals.js`: tavuk ve inek tıklanınca zıplar (0,45 sn, hareketi azalt: yok), kalp çıkar, `cluck`/`moo` sesi, mini kart (`drawItemCard` bileşeni: yem stoğu, sonraki yumurta/süt süresi, toplam). Hayvan konumu zamandan hesaplanır (`roamerXY`, scene.js ile ortak), hareket halindeyken de tıklanır; dokunma alanı `pickButton` ile ≥ 44 CSS px.
+- Baloncuklar: yumurta/süt yeni çıkınca 1,2 sn ürün baloncuğu; yem bitip üretim beklerken kırmızı uyarı baloncuğu (yem simgesi + !).
+- Ev ve seraya tıklayınca Çiftlik sekmesi açılır. Kümes ve ahıra tıklama eskisi gibi hayvan satın alır; depo ve tezgâh davranışı değişmedi.
+- Not: yumurta/süt kümesde birikmez, üretimde doğrudan envantere gider (`runCoop`/`runBarn`). Bu yüzden "baloncuğa tıkla topla" yapılmadı; birikim istenirse kodcudan stok mantığı gerekir.
+- Hayvan kartı `drawItemCard` ile ürün kimliği olmayan öğelerde de çalışsın diye `spriteRow` yalnız ekin ise çağrılır.
+- Sınama: ui.js T72 bloğu; regres.js hayvan-karti, hayvan-baloncuk.

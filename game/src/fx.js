@@ -200,7 +200,7 @@ function drawFx() {
   drawMarketLabel();
   drawAchievements();
   drawOrders();
-  drawTooltip();
+  drawAnimalCard(); drawTooltip(); // T72
   if (awayReport) drawAwayReport();
   else drawWelcome();
   drawTutorial();

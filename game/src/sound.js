@@ -9,6 +9,8 @@ const SFX = {
   golden: { notes: [[1047, 0.07], [1319, 0.07], [1568, 0.16]], type: "sine", vol: 0.08, gap: 0 },
   season: { notes: [[392, 0.18], [523, 0.28]], type: "sine", vol: 0.06, gap: 0 },
   // T52: yeni efektler
+  cluck: { notes: [[820, 0.04, 1100], [900, 0.05, 700], [1000, 0.04, 1250]], type: "square", vol: 0.04, gap: 150 }, // T72: tavuk
+  moo: { notes: [[150, 0.22, 120], [110, 0.3, 90]], type: "sawtooth", vol: 0.05, gap: 400 }, // T72: inek
   click: { notes: [[1400, 0.025]], type: "square", vol: 0.025, gap: 40 },
   plant: { notes: [[300, 0.05, 220], [200, 0.05]], type: "triangle", vol: 0.05, gap: 60 },
   buy: { notes: [[523, 0.06], [659, 0.06], [880, 0.1]], type: "triangle", vol: 0.06, gap: 150 },
