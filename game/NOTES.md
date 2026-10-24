@@ -87,6 +87,11 @@ Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltm
 - Ana ekranda yeni "Sipariş" düğmesi (geniş: 184,232; dikey: 178,229, 90x26) ve teslim edilebilir sayısı rozeti; mobilde de açılır. Yeni simge `orders` (UI_ICONS sonu). Alt ipucu satırına "O sipariş" eklendi ("R sıfırla" çıkarıldı).
 - Ekran: `design/ekran/t25_ana.png`, `t25_pano.png`, `t25t_ana.png`, `t25t_pano.png`.
 
+## Tasarımcı notları (T26: yeni ürün ve tarif ürünü görselleri)
+- `crops.png` 11 satır: lahana, biber, karpuz, üzüm eklendi (her biri 4 büyüme karesi; genç kare ürüne özel: lahana geniş yaprak, biber kırmızı nokta, karpuz yatay asma + sarı çiçek, üzüm çit direği). `items.png` 15 satır: egg/balıklardan sonra turşu, acı sos, meze, karpuz suyu, şölen, şarap (`ITEM_ROWS` sırası). Palet dışı renk yok; sıra `CROP_ORDER`/`EVOLVED_ORDER` ile aynı, manifest üretiliyor.
+- İnek/ahır/süt/peynir görselleri K27 kimlikleri gelince eklenecek.
+- Ekran: `design/ekran/t26_sheet.png` (8x büyütülmüş), `t26_ana.png`, `t26_depo.png`, `t26_koleksiyon.png`.
+
 ## Öneriler
 12 adım tamamlandı; aşağıdakiler yeni özellik fikirleridir, roadmap'e eklenmedi (karar sende).
 
