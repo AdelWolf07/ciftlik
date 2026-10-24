@@ -309,14 +309,29 @@ function drawPlayer() {
   }
 }
 
-// T43: tarla içi bitki yoğunluğu: 16 px'lik tek sprite 32 px'lik tarlada 4 küçük bitki olarak (üstte 2, altta kaydırılmış 2) sıralanır; boş toprak çizgileri arkada kalır
-function drawCropField(frame, row, r) {
-  const sx = frame * ART, sy = row * ART, big = r.w > 40;
-  if (big) { ctx.drawImage(images.crops, sx, sy, ART, ART, r.x, r.y, r.w, r.h); return; } // büyük (eski/özel) tarla boyutu tek bitki
-  const o = CROP_FIELD[frame];
-  o.forEach(([dx, dy]) => ctx.drawImage(images.crops, sx, sy, ART, ART, r.x + dx, r.y + dy, ART, ART));
+// T43/T60: tarla içi bitki yoğunluğu. Sıra ürünleri (havuç, domates, patates, çilek, biber) 4x3 küçük bitki (8x8), uzun ürünler (mısır, üzüm, elma) 4x2 ince bitki (8x16),
+// yayılan ürünler (kabak, kavun, lahana) 2-4 büyük bitki. Doluluk büyümeyle artar; olgunlukta ızgara tam dolu; gövdenin üst yarısı rüzgârla hafifçe sallanır.
+// Küçük bitki görselleri assets/cropmini.png (gen_assets.py, manifest kinds); satır = ürünün büyük sprite satırı.
+const CROP_KIND = { carrot: "sq", tomato: "sq", potato: "sq", strawberry: "sq", pepper: "sq", corn: "tall", grape: "tall", apple: "tall" };
+const MINI_FILL = { sq: [[0, 2, 5, 7, 8, 10], [0, 2, 3, 4, 5, 7, 8, 9, 10], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]], tall: [[0, 2, 5, 7], [0, 1, 3, 4, 6, 7], [0, 1, 2, 3, 4, 5, 6, 7], [0, 1, 2, 3, 4, 5, 6, 7]] };
+function drawCropField(frame, row, r, id, plotIdx) {
+  const sx = frame * ART, sy = row * ART, big = r.w > 40, kind = CROP_KIND[id];
+  if (big || !kind || !ready(images.cropmini)) { drawCropBig(frame, row, r); return; } // büyük (eski/özel) tarla boyutu ve yayılan ürünler
+  const tall = kind === "tall", w = 8, h = tall ? 16 : 8, cols = 4, sheetX = (tall ? 32 : 0) + frame * 8, sheetY = row * 16, half = h >> 1, t = Date.now() / 1000;
+  for (const k of MINI_FILL[kind][frame]) {
+    const c = k % cols, rr = Math.floor(k / cols), hash = (plotIdx * 7 + k * 5) % 4;
+    const x = r.x + c * 8, y = r.y + (tall ? rr * 11 : 1 + rr * 8 + (hash === 0 ? 1 : 0));
+    const sway = frame > 0 && !REDUCE_MOTION && Math.sin(t * 1.7 + c * 0.9 + rr * 0.55 + plotIdx * 1.3) > 0.5 ? 1 : 0;
+    ctx.drawImage(images.cropmini, sheetX, sheetY, w, half, x + sway, y, w, half);          // üst yarı: sallanır
+    ctx.drawImage(images.cropmini, sheetX, sheetY + half, w, h - half, x, y + half, w, h - half);
+  }
 }
-const CROP_FIELD = [[[8, 3], [8, 14]], [[1, 1], [15, 1], [8, 13]], [[0, 0], [16, 0], [0, 12], [16, 12]], [[0, 0], [16, 0], [0, 12], [16, 12]]]; // kare başına bitki konumları (filiz az, olgun dolu)
+function drawCropBig(frame, row, r) {
+  const sx = frame * ART, sy = row * ART;
+  if (r.w > 40) { ctx.drawImage(images.crops, sx, sy, ART, ART, r.x, r.y, r.w, r.h); return; }
+  CROP_FIELD[frame].forEach(([dx, dy]) => ctx.drawImage(images.crops, sx, sy, ART, ART, r.x + dx, r.y + dy, ART, ART));
+}
+const CROP_FIELD = [[[8, 3], [8, 14]], [[1, 1], [15, 1], [8, 13]], [[0, 0], [16, 0], [0, 12], [16, 12]], [[0, 0], [16, 0], [0, 12], [16, 12]]]; // yayılan ürünler: kare başına bitki konumları (filiz az, olgun dolu)
 // T41: Hasat Festivali görselleri (K46): bayrak dizisi, konfeti, sıcak ton, HUD rozeti, tezgâh/pano etiketleri ve açılış başlığı
 const FEST_COLORS = ["#e74c3c", "#f4d03f", "#5b9bd5", "#7bc74d", "#f6a5c0", "#e8731a"];
 function festivalLeft() { return state.festival ? Math.max(0, state.festival.left) : 0; }

@@ -18,6 +18,38 @@
     ],
     "description": "Satır = ürün (rows sırası), sütun = büyüme: 0 filiz, 1 genç, 2 büyük, 3 olgun"
   },
+  "cropmini": {
+    "file": "cropmini.png",
+    "frameSize": 8,
+    "frames": 4,
+    "rows": [
+      "carrot",
+      "tomato",
+      "potato",
+      "strawberry",
+      "corn",
+      "pumpkin",
+      "apple",
+      "cabbage",
+      "pepper",
+      "melon",
+      "grape"
+    ],
+    "kinds": {
+      "carrot": "sq",
+      "tomato": "sq",
+      "potato": "sq",
+      "strawberry": "sq",
+      "pepper": "sq",
+      "corn": "tall",
+      "grape": "tall",
+      "apple": "tall",
+      "pumpkin": "big",
+      "melon": "big",
+      "cabbage": "big"
+    },
+    "description": "T60: satır = ürün (crops sırası, satır yüksekliği 16); x 0-31: 8x8 küçük bitki (4 büyüme karesi), x 32-63: 8x16 uzun bitki; kinds: sq / tall / big (yayılan: büyük kare)"
+  },
   "items": {
     "file": "items.png",
     "frameSize": 16,

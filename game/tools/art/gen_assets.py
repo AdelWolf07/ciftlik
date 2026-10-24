@@ -1062,6 +1062,38 @@ def chars_sheet():
 
 
 
+# T60: tarla içi yoğun bitki sırası için küçük bitkiler. Büyük kareden otomatik indirgenir (renkler aynı paletten, yeni ürün satırı otomatik gelir).
+# "sq": 8x8 (iki kat küçük, sıra sıra dikilir); "tall": 8x16 (yalnız yatayda yarıya iner; mısır, üzüm, elma gibi uzun bitkiler); diğer ürünler (kabak, kavun, lahana) yayılan bitki: büyük kare kullanılır
+MINI_KIND = {"carrot": "sq", "tomato": "sq", "potato": "sq", "strawberry": "sq", "pepper": "sq", "corn": "tall", "grape": "tall", "apple": "tall",
+             "pumpkin": "big", "melon": "big", "cabbage": "big"}
+
+
+def mini_plant(cell, tall):
+    from collections import Counter
+    out = Image.new("RGBA", (8, 16 if tall else 8), (0, 0, 0, 0)); px = cell.load(); o = out.load(); ol = RGB["outline"][:3]
+    for y in range(16 if tall else 8):
+        for x in range(8):
+            blk = [(2 * x, y), (2 * x + 1, y)] if tall else [(2 * x, 2 * y), (2 * x + 1, 2 * y), (2 * x, 2 * y + 1), (2 * x + 1, 2 * y + 1)]
+            cols = [px[a, b][:3] for a, b in blk if px[a, b][3] > 0]
+            if len(cols) < (1 if tall else 2):
+                continue
+            non = [c for c in cols if c != ol]
+            c = Counter(non).most_common(1)[0][0] if non else ol
+            if non and not tall and len(non) <= 1 and len(cols) - len(non) >= 2:
+                c = ol                                                   # çoğu kontur: kontur kalır
+            o[x, y] = c + (255,)
+    return out
+
+
+def minis_sheet(crops_img, crops):
+    sheet = Image.new("RGBA", (64, 16 * len(crops)), (0, 0, 0, 0))
+    for r in range(len(crops)):
+        for st in range(4):
+            cell = crops_img.crop((st * S, r * S, st * S + S, r * S + S))
+            sheet.paste(mini_plant(cell, False), (st * 8, r * 16)); sheet.paste(mini_plant(cell, True), (32 + st * 8, r * 16))
+    return sheet
+
+
 def tile_cobble():
     """Taş döşeme patika karosu (yan yana döşenebilir): gri taşlar, açık orta, koyu derz."""
     i = blank(); d = ImageDraw.Draw(i); d.rectangle([0, 0, 15, 15], fill=RGB["silverDark"])
@@ -1320,6 +1352,7 @@ def main():
         for k, fr in enumerate(frames):
             sheet.paste(fr, (k * S, r * S))
     sheet.save(os.path.join(ASSETS, "crops.png"))
+    minis_sheet(sheet, crops).save(os.path.join(ASSETS, "cropmini.png"))
     tiles().save(os.path.join(ASSETS, "tiles.png"))
     evolved = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin", "egg", "sardine", "carp", "trout", "goldfish", "milk", "pickle", "hot_sauce", "meze", "melon_juice", "feast", "wine", "cheese", "fruit_apple", "fruit_pear", "fruit_cherry", "fruit_peach"]  # ITEM_ROWS (overlay.js) ile aynı sıra
     item_makers = [item_fire_tomato, item_golden_potato, item_sweet_apple, item_royal_pumpkin, item_egg,
@@ -1364,6 +1397,8 @@ def main():
     manifest = {
         "crops": {"file": "crops.png", "frameSize": S, "frames": 4, "rows": crops,
                   "description": "Satır = ürün (rows sırası), sütun = büyüme: 0 filiz, 1 genç, 2 büyük, 3 olgun"},
+        "cropmini": {"file": "cropmini.png", "frameSize": 8, "frames": 4, "rows": crops, "kinds": MINI_KIND,
+                     "description": "T60: satır = ürün (crops sırası, satır yüksekliği 16); x 0-31: 8x8 küçük bitki (4 büyüme karesi), x 32-63: 8x16 uzun bitki; kinds: sq / tall / big (yayılan: büyük kare)"},
         "items": {"file": "items.png", "frameSize": S, "frames": 1, "rows": evolved,
                   "description": "Satır = evrimleşmiş ürün (rows sırası), tek kare"},
         "orchard": {"file": "orchard.png", "frameSize": S, "frames": 4, "rows": orch_kinds,

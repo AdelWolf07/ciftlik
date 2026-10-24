@@ -59,7 +59,7 @@ function draw() {
     const p = plotProgress(plot);
     if (ready(images.crops) && spriteRow(plot.crop) < images.crops.naturalHeight / ART) { // görseli olmayan (yeni) ürün renkli kareyle çizilir
       const frame = p >= 1 ? 3 : Math.min(Math.floor(p * 3), 2);
-      drawCropField(frame, spriteRow(plot.crop), r);
+      drawCropField(frame, spriteRow(plot.crop), r, plot.crop, i);
     } else {
       ctx.fillStyle = cropInfo(plot.crop).color;
       const s = p >= 1 ? 32 : 6 + p * 20;
