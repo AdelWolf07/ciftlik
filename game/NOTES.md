@@ -100,6 +100,10 @@ Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltm
 ## Tasarımcı notları (T30: pazar oku)
 - Depo satırlarında birim fiyat pazar talebine göre renkli: ▲ yeşil (çarpan ≥1,05), ▼ kırmızı (≤0,95), yoksa nötr. Seçici Evrim sekmesindeki hücrelerde (geniş düzen) "elde N" yanında pazar çarpanı rozeti (↑/↓/=). Üst "Pazar" etiketi ve Sipariş düğmesi daha önce yapılmıştı (T25). Ekran: `design/ekran/t30_depo.png`, `t30_evrim.png`.
 
+## Tasarımcı notları (T31 karşılama kartı, T32 hedef çubuğu)
+- Karşılama kartı: yeni oyunda (hiç ekim/hasat/rehber ilerlemesi yok) açılışta bir kez, 3 adımlık özet ve kısayol satırı, "Başla" düğmesi (44 px hit alanı); ilk ekimde kendiliğinden kapanır, çıkış raporu varsa çıkmaz. Rehber v2 satırıyla çakışmaz: kart yalnızca ilk ekime kadar, rehber satırı kartın altında görünmeye devam eder.
+- Hedef çubuğu: rehber adımı yokken aynı HUD hapı K33 `nextGoal` ile "» Çiftçi 100 60%" gösterir, alt kenarda 2 px ilerleme çubuğu (turuncu); yetince yeşil "AL!" Tıklayınca rehber atlanmaz (yalnız rehber hapı tıklanır). Pazar etiketi hapın sağına kayar. Ekran: `design/ekran/t31*_karsilama.png`, `t31*_hedef.png`, `t31*_hedef2.png`.
+
 ## Öneriler
 12 adım tamamlandı; aşağıdakiler yeni özellik fikirleridir, roadmap'e eklenmedi (karar sende).
 

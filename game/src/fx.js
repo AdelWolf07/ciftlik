@@ -2,6 +2,7 @@
 const FX = { maxFloaters: 20, life: 1.0, rise: 18 };
 const floaters = []; // { x, y, text, color, age }
 let moneyGlow = 0; // saniye
+let welcomeOpen = null; // karşılama kartı: null henüz karar verilmedi, true açık, false kapalı
 let awayReport = null; // { seconds, gained, moneyDelta, capped }
 const AWAY_BOX = { x: 72, y: 70, w: 240, h: 132 };
 const AWAY_CLOSE = { x: AWAY_BOX.x + AWAY_BOX.w - 18, y: AWAY_BOX.y + 4, w: 14, h: 14 };
@@ -53,21 +54,53 @@ function drawFx() {
   drawOrders();
   drawTooltip();
   if (awayReport) drawAwayReport();
+  else drawWelcome();
 }
 
-// İlk dakikalar rehberi: üst çubukta tek satır (guideText null ise görünmez); pill'e tıklamak ya da H adımı atlar
+// Hedef çubuğu: rehber adımı varsa tek satır (tıklayınca / H ile atlanır); rehber yoksa K33 sonraki hedefi (en ucuz alım) ilerleme çubuğuyla gösterir
 function goalRect() {
-  const g = guideText(state);
-  if (!g || overlay.open) return null;
+  if (overlay.open) return null;
   ctx.font = "9px monospace";
-  return { x: HUD.goal.x, y: HUD.goal.y, w: Math.min(HUD.goal.w, Math.ceil(ctx.measureText("> " + g).width) + 8), h: 14, text: "> " + g };
+  const g = guideText(state);
+  if (g) return { x: HUD.goal.x, y: HUD.goal.y, w: Math.min(HUD.goal.w, Math.ceil(ctx.measureText("> " + g).width) + 8), h: 14, text: "> " + g, guide: true };
+  const n = nextGoal(state);
+  if (!n) return null;
+  const text = n.ready ? `${n.name} ${formatNumber(n.cost)} · AL!` : `${n.name} ${formatNumber(n.cost)} ${Math.floor(n.progress * 100)}%`;
+  return { x: HUD.goal.x, y: HUD.goal.y, w: Math.min(HUD.goal.w, Math.max(96, Math.ceil(ctx.measureText("» " + text).width) + 8)), h: 14, text: "» " + text, guide: false, progress: n.progress, ready: n.ready };
 }
 function drawGoal() {
   const r = goalRect();
   if (!r) return;
   ctx.font = "9px monospace";
   ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(r.x, r.y, r.w, r.h);
-  ctx.fillStyle = "#ffd54f"; ctx.fillText(r.text, r.x + 4, r.y + 10, HUD.goal.w - 6);
+  if (!r.guide) { // ilerleme çubuğu: pill'in alt kenarında 2 px
+    ctx.fillStyle = "rgba(255,255,255,0.15)"; ctx.fillRect(r.x, r.y + r.h - 2, r.w, 2);
+    ctx.fillStyle = r.ready ? "#8bc34a" : "#ffb74d"; ctx.fillRect(r.x, r.y + r.h - 2, Math.round(r.w * r.progress), 2);
+  }
+  ctx.fillStyle = r.guide ? "#ffd54f" : r.ready ? "#8bc34a" : "#f3e3c0"; ctx.fillText(r.text, r.x + 4, r.y + 10, HUD.goal.w - 6);
+}
+
+// Karşılama kartı (T31): yeni oyunda ilk açılışta bir kez; ilk ekimle ya da "Başla" ile kapanır. Çıkış raporuyla birlikte çıkmaz.
+const WELCOME_LINES = ["Boş tarlaya dokun: tohum ekilir", "Olgun ürünü topla, depoya bırak", "Parayla çiftçi, tavuk, tarla al", "M menü · O sipariş · H ipucunu atla"];
+function welcomeBox() {
+  const w = 232, h = 118;
+  return { x: Math.round((canvas.width - w) / 2), y: LAYOUT.mode === "tall" ? 96 : 70, w, h, btn: { x: Math.round(canvas.width / 2 - 36), y: (LAYOUT.mode === "tall" ? 96 : 70) + h - 26, w: 72, h: 18 } };
+}
+function welcomeShown() {
+  if (welcomeOpen === null) welcomeOpen = state.harvests === 0 && state.soldTotal === 0 && state.guide === 0 && !state.plots.some((p) => p);
+  if (welcomeOpen && (state.plots.some((p) => p) || state.harvests > 0)) welcomeOpen = false;
+  return !!welcomeOpen && !overlay.open && !achOpen && !ordOpen;
+}
+function drawWelcome() {
+  if (!welcomeShown()) return;
+  const b = welcomeBox();
+  ctx.fillStyle = "rgba(20,12,6,0.94)"; ctx.fillRect(b.x, b.y, b.w, b.h);
+  ctx.strokeStyle = "#c9955a"; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+  ctx.font = "11px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText("Çiftliğe hoş geldin!", b.x + 10, b.y + 17);
+  ctx.font = "9px monospace"; ctx.fillStyle = "#e6d9bd";
+  WELCOME_LINES.forEach((t, i) => { ctx.fillStyle = i === 3 ? "#a89878" : "#e6d9bd"; ctx.fillText(i < 3 ? `${i + 1}. ${t}` : t, b.x + 10, b.y + 36 + i * 14, b.w - 20); });
+  ctx.fillStyle = "#2e7d32"; ctx.fillRect(b.btn.x, b.btn.y, b.btn.w, b.btn.h);
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("Başla", b.btn.x + b.btn.w / 2, b.btn.y + 13); ctx.textAlign = "left";
 }
 
 function drawAwayReport() {
@@ -90,8 +123,9 @@ function drawAwayReport() {
 
 // Özet kutusu yalnızca kendi X düğmesine tıklanınca kapanır; kutu açıkken oyun girdisi engellenmez. true: tıklama tüketildi
 function fxClick(x, y) {
-  if (!achOpen && !ordOpen) { const gr = goalRect(); if (gr && hit(gr, x, y)) { skipGuide(state); notify("Rehber adımı atlandı", 1200); return true; } } // pill'e tıklamak adımı atlar
+  if (!achOpen && !ordOpen) { const gr = goalRect(); if (gr && gr.guide && hit(gr, x, y)) { skipGuide(state); notify("Rehber adımı atlandı", 1200); return true; } } // pill'e tıklamak adımı atlar
   if (!overlay.open && pickButton([soundBtn()], x, y)) { toggleSound(); return true; }
+  if (!awayReport && welcomeShown() && pickButton([welcomeBox().btn], x, y)) { welcomeOpen = false; return true; }
   if (awayReport && hit(AWAY_CLOSE, x, y)) { awayReport = null; return true; }
   if (achOpen) { if (hit(ACH_CLOSE, x, y)) achOpen = false; return true; }
   if (ordOpen) {
@@ -260,9 +294,8 @@ function marketLabelRect() {
   ctx.font = "8px monospace";
   const w = Math.ceil(ctx.measureText(text).width) + 8;
   if (LAYOUT.mode === "wide") return { x: 98, y: 34, w, h: 12, text, up: h.mult >= 1, id: h.id };
-  const g = guideText(state);
-  ctx.font = "9px monospace";
-  const gx = g ? HUD.goal.x + Math.min(HUD.goal.w, Math.ceil(ctx.measureText("> " + g).width) + 8) + 4 : HUD.goal.x;
+  const gr = goalRect();
+  const gx = gr ? gr.x + gr.w + 4 : HUD.goal.x;
   ctx.font = "8px monospace";
   return gx + w <= 248 ? { x: gx, y: HUD.goal.y, w, h: 12, text, up: h.mult >= 1, id: h.id } : null;
 }
