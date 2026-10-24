@@ -870,6 +870,179 @@ def player_frame(step):
     return outline(i)
 
 
+def tile_cobble():
+    """Taş döşeme patika karosu (yan yana döşenebilir): gri taşlar, açık orta, koyu derz."""
+    i = blank(); d = ImageDraw.Draw(i); d.rectangle([0, 0, 15, 15], fill=RGB["silverDark"])
+    rows = [(0, 3, [(0, 5), (6, 10), (11, 15)]), (4, 7, [(0, 2), (3, 8), (9, 13), (14, 15)]), (8, 11, [(0, 5), (6, 10), (11, 15)]), (12, 15, [(0, 2), (3, 8), (9, 13), (14, 15)])]
+    for y0, y1, cells in rows:
+        for x0, x1 in cells:
+            rect(i, x0, y0, x1 - 1, y1 - 1, "silver"); rect(i, x0, y0, x1 - 1, y0, "egg")
+    return i
+
+
+def tile_brick():
+    """Meydan tuğla zemini (döşenebilir): sıcak kum tuğlalar, koyu derz, kayık sıralar."""
+    i = blank(); d = ImageDraw.Draw(i); d.rectangle([0, 0, 15, 15], fill=RGB["potatoDark"])
+    for r, y in enumerate((0, 4, 8, 12)):
+        off = 0 if r % 2 == 0 else 4
+        for k in range(-1, 3):
+            x0 = off + k * 8
+            for x in range(max(0, x0), min(15, x0 + 6) + 1):
+                for yy in range(y, y + 3):
+                    i.load()[x, yy] = RGB["potatoLight"] if yy == y else RGB["potato"]
+    return i
+
+
+def tile_furrow():
+    """Parsel toprağı (döşenebilir): yatay ekim sıraları, koyu oluk ve açık sırt."""
+    i = blank(); d = ImageDraw.Draw(i); d.rectangle([0, 0, 15, 15], fill=RGB["soil"]); px = i.load()
+    for y in (2, 6, 10, 14):
+        rect(i, 0, y, 15, y, "soilDark")
+        rect(i, 0, y - 1, 15, y - 1, "soilLight") if y > 2 else None
+    for x, y in ((3, 4), (10, 4), (6, 8), (13, 8), (2, 12), (9, 12), (14, 0)):
+        px[x, y] = RGB["soilLight"]
+    return i
+
+
+def deco_fence_v():
+    i = blank()
+    rect(i, 5, 0, 6, 15, "woodLight"); rect(i, 10, 0, 11, 15, "woodLight"); rect(i, 6, 0, 6, 15, "wood"); rect(i, 11, 0, 11, 15, "wood")
+    for y in (1, 9):
+        rect(i, 4, y, 12, y + 2, "wood"); rect(i, 4, y, 12, y, "woodLight"); rect(i, 4, y + 2, 12, y + 2, "woodDark")
+    return outline(i)
+
+
+def deco_fence_post():
+    i = blank()
+    rect(i, 6, 3, 9, 14, "wood"); rect(i, 6, 3, 6, 14, "woodLight"); rect(i, 9, 3, 9, 14, "woodDark"); rect(i, 5, 2, 10, 3, "woodLight")
+    return outline(i)
+
+
+def world_fountain():
+    """Meydan çeşmesi: taş havuz, mavi su, ortada su fıskiyesi."""
+    i = blank(); d = ImageDraw.Draw(i)
+    d.ellipse([0, 4, 15, 15], fill=RGB["silverDark"]); d.ellipse([1, 5, 14, 13], fill=RGB["silver"]); d.ellipse([2, 6, 13, 12], fill=RGB["waterLight"])
+    rect(i, 4, 8, 6, 8, "flower"); rect(i, 9, 10, 11, 10, "water")
+    rect(i, 6, 4, 9, 9, "silver"); rect(i, 7, 1, 8, 4, "waterLight"); i.load()[6, 2] = RGB["waterLight"]; i.load()[9, 2] = RGB["waterLight"]
+    rect(i, 6, 9, 9, 9, "silverDark")
+    return outline(i)
+
+
+def deco_lamp():
+    i = blank()
+    rect(i, 7, 5, 8, 14, "silverDark"); rect(i, 6, 14, 9, 15, "silver")
+    rect(i, 5, 1, 10, 5, "cornDark"); rect(i, 6, 2, 9, 4, "cornLight"); rect(i, 5, 0, 10, 0, "silverDark")
+    return outline(i)
+
+
+def deco_pot_flower():
+    i = blank(); px = i.load()
+    rect(i, 4, 9, 11, 14, "carrotDark"); rect(i, 3, 8, 12, 9, "carrot"); rect(i, 5, 14, 10, 14, "soilDark")
+    for (cx, cy, c) in ((5, 5, "pink"), (8, 3, "corn"), (11, 5, "flower")):
+        for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+            px[cx + dx, cy + dy] = RGB[c]
+        px[cx, cy] = RGB["red"] if c != "corn" else RGB["carrot"]
+    rect(i, 5, 7, 11, 8, "leaf")
+    return outline(i)
+
+
+def deco_hedge():
+    i = blank(); d = ImageDraw.Draw(i)
+    d.rounded_rectangle([1, 3, 14, 14], radius=3, fill=RGB["leaf"]); rect(i, 3, 4, 7, 6, "leafLight"); rect(i, 2, 13, 13, 13, "leafDark")
+    for x, y in ((9, 6), (5, 9), (11, 10), (3, 11)):
+        i.load()[x, y] = RGB["leafDark"]
+    return outline(i)
+
+
+def world_house():
+    """Çiftlik evi: iki katlı tahta ev, koyu kırmızı çatı, pencere, kapı ve baca."""
+    i = blank()
+    rect(i, 1, 7, 14, 14, "wood"); rect(i, 1, 7, 14, 8, "woodLight")
+    for x in range(2, 14, 2):
+        rect(i, x, 9, x, 14, "woodDark")
+    poly(i, [(0, 7), (8, 0), (15, 7)], "redDark"); rect(i, 2, 4, 13, 7, "redDark"); rect(i, 5, 2, 10, 3, "red")
+    rect(i, 11, 0, 12, 3, "silverDark")                                           # baca
+    rect(i, 6, 10, 9, 14, "woodDark"); i.load()[8, 12] = RGB["corn"]              # kapı
+    rect(i, 2, 10, 4, 12, "waterLight"); rect(i, 3, 10, 3, 12, "woodDark")        # pencere
+    rect(i, 11, 10, 13, 12, "waterLight"); rect(i, 12, 10, 12, 12, "woodDark")
+    return outline(i)
+
+
+def world_greenhouse():
+    """Sera: tahta çerçeveli cam duvar ve eğik cam çatı, içinde yeşil fide."""
+    i = blank()
+    poly(i, [(0, 6), (3, 2), (12, 2), (15, 6)], "ice"); rect(i, 0, 6, 15, 14, "waterLight")
+    rect(i, 0, 6, 15, 6, "woodDark"); rect(i, 0, 14, 15, 14, "woodDark")
+    for x in (0, 5, 10, 15):
+        rect(i, x, 6, x, 14, "woodDark")
+    rect(i, 3, 2, 12, 2, "woodDark")
+    for x in (2, 7, 12):
+        rect(i, x, 10, x + 1, 13, "leaf"); rect(i, x, 9, x, 9, "leafLight")
+    rect(i, 1, 7, 3, 8, "flower"); rect(i, 6, 7, 8, 8, "flower")
+    return outline(i)
+
+
+def world_barn():
+    """Ahır: kırmızı tahta duvar, beyaz çarpı çerçeveli büyük kapı, kırma çatı."""
+    i = blank()
+    rect(i, 1, 6, 14, 14, "red"); rect(i, 1, 6, 14, 7, "tomato")
+    for x in range(2, 14, 2):
+        rect(i, x, 8, x, 14, "redDark")
+    poly(i, [(0, 6), (3, 1), (12, 1), (15, 6)], "woodDark"); rect(i, 3, 1, 12, 2, "wood")
+    rect(i, 4, 8, 11, 14, "egg"); rect(i, 4, 8, 4, 14, "eggDark"); rect(i, 11, 8, 11, 14, "eggDark")
+    for k in range(7):
+        i.load()[4 + k, 8 + k if 8 + k <= 14 else 14] = RGB["red"]; i.load()[11 - k, 8 + k if 8 + k <= 14 else 14] = RGB["red"]
+    rect(i, 7, 3, 8, 4, "corn")                                                  # çatı penceresi
+    return outline(i)
+
+
+def world_cow():
+    """İnek: sağa bakar; beyaz gövde, koyu lekeler, pembe burun, boynuz ve dört bacak."""
+    i = blank(); d = ImageDraw.Draw(i)
+    d.rounded_rectangle([2, 5, 12, 11], radius=2, fill=RGB["flower"]); rect(i, 2, 10, 12, 11, "eggDark")
+    rect(i, 4, 6, 6, 8, "soilDark"); rect(i, 9, 8, 11, 10, "soilDark")
+    d.rounded_rectangle([11, 3, 15, 9], radius=1, fill=RGB["flower"]); rect(i, 13, 7, 15, 9, "pink"); i.load()[13, 5] = RGB["outline"]
+    rect(i, 11, 2, 11, 3, "corn"); rect(i, 14, 2, 14, 3, "corn")
+    for x in (3, 5, 9, 11):
+        rect(i, x, 12, x, 14, "eggDark"); i.load()[x, 14] = RGB["outline"]
+    rect(i, 1, 6, 1, 9, "eggDark")                                               # kuyruk
+    return outline(i)
+
+
+def world_board():
+    """Sipariş panosu: iki direk, tahta pano ve üzerinde kâğıtlar."""
+    i = blank()
+    rect(i, 2, 13, 3, 15, "woodDark"); rect(i, 12, 13, 13, 15, "woodDark")
+    rect(i, 1, 2, 14, 13, "woodDark"); rect(i, 2, 3, 13, 12, "wood")
+    rect(i, 3, 4, 7, 8, "egg"); rect(i, 9, 4, 12, 7, "egg"); rect(i, 4, 9, 9, 11, "egg"); rect(i, 10, 9, 12, 11, "cornLight")
+    for (x, y) in ((5, 5), (10, 5), (6, 10), (11, 10)):
+        i.load()[x, y] = RGB["tomato"]
+    for y in (6, 7):
+        rect(i, 4, y, 6, y, "silverDark")
+    return outline(i)
+
+
+def world_stall():
+    """Satıcı tezgâhı: kırmızı beyaz çizgili tente, ahşap tezgâh, üzerinde sepet."""
+    i = blank()
+    for x in range(0, 16, 4):
+        rect(i, x, 1, x + 1, 5, "red"); rect(i, x + 2, 1, x + 3, 5, "flower")
+    rect(i, 0, 5, 15, 5, "redDark"); rect(i, 1, 6, 2, 14, "woodDark"); rect(i, 13, 6, 14, 14, "woodDark")
+    rect(i, 1, 10, 14, 14, "wood"); rect(i, 1, 10, 14, 10, "woodLight")
+    rect(i, 4, 8, 7, 10, "carrot"); rect(i, 9, 8, 12, 10, "tomato"); rect(i, 5, 7, 6, 7, "leaf")
+    return outline(i)
+
+
+def deco_tall_grass():
+    i = blank(); px = i.load()
+    for x0 in (3, 7, 11):
+        for k in range(7):
+            px[x0, 14 - k] = RGB["leafLight"] if k > 3 else RGB["leaf"]
+            if k > 4:
+                px[x0 + (1 if x0 < 8 else -1), 14 - k] = RGB["leafDark"]
+    return i
+
+
 def world_depo():
     """Depo binası: tahta kulübe, kapı ve yanında sandık."""
     i = blank()
@@ -960,12 +1133,12 @@ def main():
     pl = Image.new("RGBA", (S * 2, S), (0, 0, 0, 0))
     pl.paste(player_frame(0), (0, 0)); pl.paste(player_frame(1), (S, 0))
     pl.save(os.path.join(ASSETS, "player.png"))
-    world_names = ["depo", "coop", "pond", "tree", "tree_autumn", "tree_winter", "bush", "fence", "tuft", "flower", "stone", "path", "hen"]
+    world_names = ["depo", "coop", "pond", "tree", "tree_autumn", "tree_winter", "bush", "fence", "tuft", "flower", "stone", "path", "hen", "cobble", "brick", "furrow", "fence_v", "fence_post", "fountain", "lamp", "pot_flower", "hedge", "house", "greenhouse", "barn", "cow", "board", "stall", "tall_grass"]
     wd = Image.new("RGBA", (S * len(world_names), S), (0, 0, 0, 0))
     wd.paste(world_depo(), (0, 0)); wd.paste(world_coop(), (S, 0)); wd.paste(world_pond(), (2 * S, 0))
     for k, mk in enumerate([lambda: deco_tree("leaf", "leafLight", "leafDark"), lambda: deco_tree("carrot", "carrotLight", "carrotDark"),
                             lambda: deco_tree("leafDark", "leaf", "outline", True), deco_bush, deco_fence, deco_tuft, deco_flower,
-                            deco_stone, deco_path, deco_hen]):
+                            deco_stone, deco_path, deco_hen, tile_cobble, tile_brick, tile_furrow, deco_fence_v, deco_fence_post, world_fountain, deco_lamp, deco_pot_flower, deco_hedge, world_house, world_greenhouse, world_barn, world_cow, world_board, world_stall, deco_tall_grass]):
         wd.paste(mk(), ((3 + k) * S, 0))
     wd.save(os.path.join(ASSETS, "world.png"))
     manifest = {

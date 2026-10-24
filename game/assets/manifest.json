@@ -104,7 +104,7 @@
   "world": {
     "file": "world.png",
     "frameSize": 16,
-    "frames": 13,
+    "frames": 29,
     "columns": [
       "depo",
       "coop",
@@ -118,7 +118,23 @@
       "flower",
       "stone",
       "path",
-      "hen"
+      "hen",
+      "cobble",
+      "brick",
+      "furrow",
+      "fence_v",
+      "fence_post",
+      "fountain",
+      "lamp",
+      "pot_flower",
+      "hedge",
+      "house",
+      "greenhouse",
+      "barn",
+      "cow",
+      "board",
+      "stall",
+      "tall_grass"
     ],
     "description": "Dünya nesneleri: sütun sırası columns"
   },
