@@ -17,6 +17,7 @@ game/
   assets/     görseller, palette.json, manifest.json
   tools/art/  görsel üreten betikler
   NOTES.md    ajanlar arası istek ve soru panosu
+  design/notlar.md  tasarımcı notları (NOTES.md içinden taşındı)
 ```
 
 ## Tipik akış

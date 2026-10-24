@@ -22,7 +22,7 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 
 ### Saatlik döngü planı (her saat başı sıradaki işaretlenmemiş adım yapılır; plan bitince yeni adımlar üretilir)
 - [x] 18. Piksel görseller v3: kümes, gölet (world.png), yumurta ve 4 balık simgesi (items.png), depo ve dünyada kullanımı
-- [ ] 19. Yardımcı simgeleri (çiftçi, satıcı, ekici) piksel olarak ve Yardımcı sekmesinde kullanımı
+- [x] 19. Yardımcı simgeleri (çiftçi, satıcı, ekici) piksel olarak ve Yardımcı sekmesinde kullanımı
 - [x] 20. Denge simülasyonu v2: tavuk ve balığı kapsasın, 3 saatlik ilerlemeyi ölçsün, sayıları ayarla
 - [x] 21. Otomatik balıkçı yardımcısı (yeteneklerle hızlanır) ve balık nadirliğini etkileyen bir yetenek
 - [x] 22. Hedefler / başarımlar: ilk hasat, 100 hasat, ilk yumurta, altın balık, tüm tarifler; ödül yetenek puanı
@@ -32,24 +32,25 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 
 ### Araştırmacı emirleri (öncelikli, önce bunlar)
 Ayrıntı ve kabul ölçütleri: `game/research/gorev-listesi.md`. Her saat KODCU bir K görevini, TASARIMCI bir T görevini yapar; sırayla ve bitince buraya `[x]` işaretlenir. Yukarıdaki 19-25 adımları bu görevlerle çakışanlar (19=T2, 20=K6, 21=K10, 22=K11, 23=K8) aynı iştir.
-- [ ] Saat 1: K1 tuval ölçekleme, K2 otomasyon mevsim takılması (KODCU); T1 metin taşması, T2 yardımcı simgeleri (TASARIMCI)
-- [ ] Saat 2: K3 hasat/satış geri bildirimi, K4 çevrimdışı özeti (KODCU); T3 olgun ürün vurgusu, T4 yetenek ağacı okunabilirliği (TASARIMCI)
-- [ ] Saat 3: K5+K6 geç oyun dengesi ve sim v2, K7 ilk dakika rehberi (KODCU); T5 birleştirme silüetleri (TASARIMCI)
-- [ ] Saat 4+: K8-K11 (KODCU); T6-T10 (TASARIMCI)
+- [x] Saat 1: K1 tuval ölçekleme, K2 otomasyon mevsim takılması (KODCU); T1 metin taşması, T2 yardımcı simgeleri (TASARIMCI)
+- [x] Saat 2: K3 hasat/satış geri bildirimi, K4 çevrimdışı özeti (KODCU); T3 olgun ürün vurgusu, T4 yetenek ağacı okunabilirliği (TASARIMCI)
+- [x] Saat 3: K5+K6 geç oyun dengesi ve sim v2, K7 ilk dakika rehberi (KODCU); T5 birleştirme silüetleri (TASARIMCI)
+- [x] Saat 4+: K8-K11 (KODCU); T6-T10 (TASARIMCI)
 
 ### Saat 2 planı (15:17, araştırmacı ikinci denetimi)
 Ayrıntı ve kabul ölçütleri: `game/research/gorev-listesi.md` "İKİNCİ DENETİM". K12=tavuk yemi hatası, K13=sera, K14=prestij (25), K15=evrimleşmiş ekim (24), K16=ses, K17=hava, K18=denge, K19=UI testi; T11-T18 tasarım.
-- [ ] KODCU: K12, K13, K14, K15, K16, K17, K18 (K19 yedek)
-- [ ] TASARIMCI: T11, T12, T13, T14, T15, T16, T17 (T18 yedek)
+- [x] KODCU: K12, K13, K14, K15, K16, K17, K18 (K19 yedek)
+- [x] TASARIMCI: T11, T12, T13, T14, T15, T16, T17 (T18 yedek)
 
 ### Saat 3 planı (üçüncü denetim)
 Ayrıntı ve kabul ölçütleri: `game/research/gorev-listesi.md` "ÜÇÜNCÜ DENETİM". Öncelik oynanış derinliği, hata, denge.
-- [ ] KODCU: K20 siparişler, K21 Altın Tohum ağacı, K22 içe aktarma sınırı, K23 sim v4 (prestij turları), K24 pazar dalgalanması, K25 yardımcı ayarları, K26 yeni ürün/tarif, K27 inek (K28 yedek)
-- [ ] TASARIMCI: T19 Çiftlik sekmesi/prestij paneli, T20 ürün seçici, T21 HUD temizliği, T22 sera okunabilirliği, T23 birleştir ekranı, T24 mobil dokunma, T25 sipariş tahtası, T26 yeni görseller (T27 yedek)
+- [x] KODCU: K20 siparişler, K21 Altın Tohum ağacı, K22 içe aktarma sınırı, K23 sim v4 (prestij turları), K24 pazar dalgalanması, K25 yardımcı ayarları, K26 yeni ürün/tarif, K27 inek (K28 yedek)
+- [x] TASARIMCI: T19 Çiftlik sekmesi/prestij paneli, T20 ürün seçici, T21 HUD temizliği, T22 sera okunabilirliği, T23 birleştir ekranı, T24 mobil dokunma, T25 sipariş tahtası, T26 yeni görseller (T27 yedek)
 
 ### Saat 4 planı (dördüncü denetim)
 Ayrıntı: `game/research/gorev-listesi.md` "DÖRDÜNCÜ DENETİM". K26-K29 ve T21-T27 bitince:
-- [ ] KODCU: K30 sipariş çeşitliliği, K31 sürükle-hasat, K32 rehber v2, K33 hedef çubuğu mantığı, K34 çevrimdışı verim, K35 prestij formülü, K36 play.js, K37 ROADMAP/NOTES temizliği
+- [x] KODCU: K30 sipariş çeşitliliği, K31 sürükle-hasat, K32 rehber v2, K33 hedef çubuğu mantığı, K35 prestij formülü, K36 play.js, K37 ROADMAP/NOTES temizliği
+- [ ] KODCU: K34 çevrimdışı verim (sefer kararı bekleniyor)
 - [ ] TASARIMCI: T28 ürün seçici bilgisi, T29 mobil yazı boyutu, T30 pazar oku/sipariş düğmesi, T31 karşılama kartı, T32 hedef çubuğu, T33 ortam animasyonları, T34 sipariş penceresi (T35 yedek)
 
 12 adım bittiğinde görev yeni özellik fikirlerini `game/NOTES.md` içine "Öneriler" olarak yazar ve yeni adım eklemeden durur. (13-17 kullanıcının isteğiyle sonradan eklendi: Crops & Coops incelemesinden bize uyanlar.)
@@ -98,3 +99,4 @@ Ayrıntı: `game/research/gorev-listesi.md` "DÖRDÜNCÜ DENETİM". K26-K29 ve T
 - 2026-10-24: K33 tamam. `nextGoal(state)` artık sonraki alım hedefi: görünür alımların (çiftçi/satıcı/ekici/balıkçı, tarla, tavuk, ahır/inek, sera, yatırımlar) en ucuzu, `{id,name,cost,progress,ready}` döner (ready = "Al!"). Kilit kuralları `GOAL` (data/upgrades.js): satıcı/ekici 1, balıkçı 2 çiftçi; yatırımlar 100 hasattan sonra. Rehber metni `guideText`te kalır; çizimi T32.
 - 2026-10-24: K35 tamam. Prestij formülü (data/automation.js PRESTIGE): tur satışı `sold = soldTotal - soldAtLast`; gereken en az `minSold(1.3M) x 1.65^tur`; kazanç `floor(sqrt(sold/10000) x (1+0.25 x tur) x Bereket)`. Sim `--turlar 5` (24 tohum, medyan): 100 / 52 / 42 / 36 / 30 dk, tohum +11 / +20 / +37 / +64 / +96, durgunluk uyarısı 0. Sim artık sürelerin monoton azalmasını ve tohum kazancının artmasını da denetler. Kayıt değişmedi (prestige.base artık kullanılmaz).
 - 2026-10-24: K36 tamam. `tools/test/play.js`: Playwright `page.clock` ile 480 sn tıkla-oyna botu (tarla/depo tıklama, X, F); ölçüm: ilk çiftçi ~122 sn, 253 hasat, kare ~5 ms. ~30 sn sürer.
+- 2026-10-24: K37 tamam. ROADMAP'te biten Saat 1-3 kutuları işaretlendi, K34 ayrı açık madde; NOTES.md 17 satır (tasarımcı notları ve eski öneri listesi `design/notlar.md`ye taşındı, hiçbir şey silinmedi); Öneriler güncellendi.
