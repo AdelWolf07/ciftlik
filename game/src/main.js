@@ -440,7 +440,7 @@ function draw() {
     drawGreenhouse(r);
     if (!plot) { drawPlotHint(r, plantBlockReason(state, i) ? 0.35 : 0.8); return; }
     const p = plotProgress(plot);
-    if (ready(images.crops)) {
+    if (ready(images.crops) && spriteRow(plot.crop) < images.crops.naturalHeight / ART) { // görseli olmayan (yeni) ürün renkli kareyle çizilir
       const frame = p >= 1 ? 3 : Math.min(Math.floor(p * 3), 2);
       ctx.drawImage(images.crops, frame * ART, spriteRow(plot.crop) * ART, ART, ART, r.x, r.y, r.w, r.h);
     } else {

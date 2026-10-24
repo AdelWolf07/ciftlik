@@ -5,9 +5,16 @@ const EVOLVED = {
   golden_potato: { name: "Altın Patates", sellPrice: 4500, color: "#f4d03f" },
   sweet_apple: { name: "Şeker Elma", sellPrice: 40000, color: "#ff7b9c" },
   royal_pumpkin: { name: "Kral Kabağı", sellPrice: 26000, color: "#e8731a" },
+  // K26: yeni tarif ürünleri (ekilemez, yalnızca satılır ya da başka tarife girer). Görselleri T26'da items.png sonuna eklenir.
+  pickle: { name: "Lahana Turşusu", sellPrice: 800, color: "#9ccc65" },
+  hot_sauce: { name: "Acı Sos", sellPrice: 2400, color: "#b71c1c" },
+  meze: { name: "Meze Tabağı", sellPrice: 2700, color: "#ff8f00" },
+  melon_juice: { name: "Karpuz Suyu", sellPrice: 17000, color: "#f06292" },
+  feast: { name: "Büyük Şölen", sellPrice: 22000, color: "#ffb300" },
+  wine: { name: "Şarap", sellPrice: 100000, color: "#4a148c" },
 };
 // Sıra assets/manifest.json içindeki items.rows ile aynı olmalı.
-const EVOLVED_ORDER = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin"];
+const EVOLVED_ORDER = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin", "pickle", "hot_sauce", "meze", "melon_juice", "feast", "wine"];
 
 // Ekilebilen evrimleşmişler: tohum = depodan 1 adet kendisi, ekin 2 adet verir (net +1), temel ürününden daha yavaş büyür.
 // Görsel olarak temel ürünün sprite'ı kullanılır. base: temel ürün, slow: büyüme süresi çarpanı.
@@ -17,7 +24,7 @@ for (const [id, base, slow] of [["fire_tomato", "tomato", 3], ["golden_potato", 
   EVOLVED_CROPS[id] = { base, name: EVOLVED[id].name, color: EVOLVED[id].color, growSeconds: b.growSeconds * slow, seasonMult: b.seasonMult, plantSeasons: b.plantSeasons, yield: 2, evolved: true };
 }
 // Seçilebilen ekin sırası: önce normal ürünler, sonra evrimleşmişler (arayüz bunu kullanır)
-const SELECTABLE_CROPS = CROP_ORDER.concat(EVOLVED_ORDER);
+const SELECTABLE_CROPS = CROP_ORDER.concat(Object.keys(EVOLVED_CROPS)); // yalnızca ekilebilen evrimleşmişler
 
 // inputs: malzeme -> adet (hem normal hem evrimleşmiş ürün olabilir), output: tek ürün
 const RECIPES = [
@@ -25,4 +32,10 @@ const RECIPES = [
   { output: "golden_potato", inputs: { potato: 2, corn: 1 } },
   { output: "sweet_apple", inputs: { strawberry: 2, apple: 1 } },
   { output: "royal_pumpkin", inputs: { pumpkin: 2, fire_tomato: 1 } },
+  { output: "pickle", inputs: { cabbage: 3, carrot: 5 } },
+  { output: "hot_sauce", inputs: { pepper: 2, fire_tomato: 1 } },
+  { output: "meze", inputs: { pepper: 2, cabbage: 2, potato: 1 } }, // 3 çeşit malzeme
+  { output: "melon_juice", inputs: { melon: 2, strawberry: 2 } },
+  { output: "feast", inputs: { pumpkin: 1, corn: 1, melon: 1 } }, // 3 çeşit malzeme
+  { output: "wine", inputs: { grape: 3, apple: 1 } },
 ];

@@ -31,20 +31,21 @@ const depoVisible = (i) => i >= overlay.depoScroll && i < overlay.depoScroll + D
 function scrollDepo(d) { overlay.depoScroll = clamp(overlay.depoScroll + d, 0, Math.max(0, depoIds().length - DEPO_ROWS)); }
 const overlay = { open: false, tab: 0, depoScroll: 0, mergeScroll: 0, collScroll: 0, mergeOnly: false, farmView: 0 }; // farmView: 0 çiftlik, 1 Altın Tohum yükseltmeleri
 
-const ITEM_ROWS = EVOLVED_ORDER.concat(Object.keys(PRODUCE)); // items.png satır sırası
+const ITEM_ROWS = EVOLVED_ORDER.slice(0, 4).concat(Object.keys(PRODUCE), EVOLVED_ORDER.slice(4)); // items.png satır sırası: ilk 4 evrimleşmiş, yumurta/balıklar, sonra K26 tarif ürünleri (T26 görselleri sona ekler)
+const hasArt = (img, row) => row >= 0 && ready(img) && (row + 1) * ART <= img.naturalHeight;
 const depoIds = () => CROP_ORDER.concat(EVOLVED_ORDER, Object.keys(PRODUCE)).filter((id) => state.inventory[id] > 0);
 
 function drawItemIcon(id, x, y, size) {
   const row = ITEM_ROWS.indexOf(id);
-  if (row >= 0 && ready(images.items)) ctx.drawImage(images.items, 0, row * ART, ART, ART, x, y, size, size);
-  else if (CROP_ORDER.includes(id) && ready(images.crops)) ctx.drawImage(images.crops, 3 * ART, CROP_ORDER.indexOf(id) * ART, ART, ART, x, y, size, size);
+  if (hasArt(images.items, row)) ctx.drawImage(images.items, 0, row * ART, ART, ART, x, y, size, size);
+  else if (CROP_ORDER.includes(id) && hasArt(images.crops, CROP_ORDER.indexOf(id))) ctx.drawImage(images.crops, 3 * ART, CROP_ORDER.indexOf(id) * ART, ART, ART, x, y, size, size);
   else { ctx.fillStyle = itemInfo(id).color; ctx.fillRect(x + 2, y + 2, size - 4, size - 4); }
 }
 
 // Keşfedilmemiş ürün: kararmış silüet + ürün renginde soluk ipucu (önbellekli)
 const silhouettes = {};
 function drawSilhouette(id, x, y, size) {
-  if (!silhouettes[id] && ready(images.items)) {
+  if (!silhouettes[id] && hasArt(images.items, ITEM_ROWS.indexOf(id))) {
     const c = document.createElement("canvas"); c.width = c.height = ART;
     const g = c.getContext("2d"), row = ITEM_ROWS.indexOf(id);
     g.drawImage(images.items, 0, row * ART, ART, ART, 0, 0, ART, ART);

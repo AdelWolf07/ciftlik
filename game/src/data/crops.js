@@ -18,5 +18,16 @@ Object.assign(CROPS, {
   apple: { name: "Elma", seedCost: 3500, growSeconds: 900, sellPrice: 9500, color: "#c0392b",
     plantSeasons: ["spring", "autumn"], seasonMult: { spring: 1.5, summer: 1, autumn: 1.5, winter: 0.25 } },
 });
-// Sıra assets/manifest.json içindeki crops.rows ile aynı olmalı.
-const CROP_ORDER = ["carrot", "tomato", "potato", "strawberry", "corn", "pumpkin", "apple"];
+// Yeni ürünler (K26): görselleri gelene kadar (T26) geçici renkli karelerle çizilir.
+Object.assign(CROPS, {
+  cabbage: { name: "Lahana", seedCost: 25, growSeconds: 75, sellPrice: 52, color: "#8bc34a",
+    plantSeasons: ["autumn", "winter"], seasonMult: { spring: 0.5, summer: 0.25, autumn: 1.25, winter: 0.75 } },
+  pepper: { name: "Biber", seedCost: 110, growSeconds: 150, sellPrice: 260, color: "#d84315",
+    plantSeasons: ["spring", "summer"], seasonMult: { spring: 1.5, summer: 1.5, autumn: 0.5, winter: 0.1 } },
+  melon: { name: "Karpuz", seedCost: 700, growSeconds: 400, sellPrice: 1800, color: "#66bb6a",
+    plantSeasons: ["summer"], seasonMult: { spring: 1, summer: 2, autumn: 0.5, winter: 0.1 } },
+  grape: { name: "Üzüm", seedCost: 2000, growSeconds: 600, sellPrice: 5000, color: "#7b1fa2",
+    plantSeasons: ["autumn"], seasonMult: { spring: 0.5, summer: 1, autumn: 2, winter: 0.25 } },
+});
+// Sıra assets/manifest.json içindeki crops.rows ile aynı olmalı (yeni 4 ürün satır 7-10; görseller T26'da eklenir).
+const CROP_ORDER = ["carrot", "tomato", "potato", "strawberry", "corn", "pumpkin", "apple", "cabbage", "pepper", "melon", "grape"];

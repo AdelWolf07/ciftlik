@@ -14,5 +14,7 @@ const ACHIEVEMENTS = [
   { id: "goldfish", name: "Altın balık", reward: 3, check: (s) => s.stats.goldenFish >= 1 },
   { id: "golden1", name: "Altın Başak", reward: 1, check: (s) => s.stats.golden >= 1 },
   { id: "orders10", name: "10 sipariş", reward: 2, check: (s) => s.stats.orders >= 10 },
+  { id: "recipes5", name: "5 tarif", reward: 2, check: (s) => EVOLVED_ORDER.filter((id) => s.crafted[id] > 0).length >= 5 },
+  { id: "wine", name: "Şarapçı", reward: 2, check: (s) => s.crafted.wine > 0 },
   { id: "recipes", name: "Tüm tarifler", reward: 3, check: (s) => EVOLVED_ORDER.every((id) => s.crafted[id] > 0) },
 ];
