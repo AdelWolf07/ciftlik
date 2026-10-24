@@ -326,7 +326,8 @@ function draw() {
     ctx.fillRect(0, canvas.height - 14, canvas.width, 14);
     ctx.fillStyle = "#fff";
     ctx.font = "9px monospace";
-    ctx.fillText("WASD yürü  E eylem  X sat  F çiftçi  G tarla  M menü  R sıfırla", 6, canvas.height - 6);
+    const hintText = "WASD yürü · E eylem · X sat · F çiftçi · G tarla · M menü · K/L kayıt · R sıfırla";
+    ctx.fillText(hintText, 6, canvas.height - 6, canvas.width - 12); // maxWidth: taşarsa sıkıştırır
   }
   if (overlay.open) drawOverlay();
 }

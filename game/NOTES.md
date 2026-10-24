@@ -19,6 +19,7 @@ Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltm
 ## Tasarımcı notları (Saat 3)
 - **T5 silüetler**: Birleştir ve Koleksiyon sekmelerinde keşfedilmemiş ürün kararmış silüet + ürün renginde soluk ipucu olarak görünür; Koleksiyon'da "İpucu: Domates + Havuç" satırı var: `design/ekran/t5-koleksiyon-siluet.png`.
 - **T6 ana panel**: "Pencere (M)" yerine 4 düğme (Birleştir, Yetenek, Yardımcı, Depo), her biri ilgili sekmeyi doğrudan açar (M tuşu hâlâ çalışır). Seçili ürün beyaz çerçeveli. Mevsim dışı ürünlerde kilit + ekilebildiği mevsim simgeleri görünür (`ui.png`'ye `lock` eklendi): `design/ekran/t6-ana-panel.png`.
+- **K8 ipucu**: alt ipucu çubuğuna "K/L kayıt" eklendi (sığmazsa yazı sıkıştırılır).
 - **T4 gen etiketi**: yetenek düğümünün üstüne gelince (seçiliyken de) yanında "Gen kademe" etiketi çıkar: `design/ekran/t4-gen-etiketi.png`.
 
 ## Öneriler
