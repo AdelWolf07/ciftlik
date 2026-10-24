@@ -12,8 +12,10 @@ const ORDERS = {
   crops: {
     carrot: [20, 0], tomato: [12, 300], potato: [10, 3000], strawberry: [10, 20000],
     corn: [8, 80000], pumpkin: [8, 300000], apple: [6, 1000000],
+    cabbage: [14, 2000], pepper: [10, 10000], melon: [8, 150000], grape: [6, 500000],
   },
   // evrimleşmiş ürün: [istenen adet, açılma için gereken toplam satış] (yetenek puanı verir)
-  evolved: { fire_tomato: [1, 2000], golden_potato: [1, 30000], sweet_apple: [1, 600000], royal_pumpkin: [1, 600000] },
+  evolved: { fire_tomato: [1, 2000], golden_potato: [1, 30000], sweet_apple: [1, 600000], royal_pumpkin: [1, 600000],
+    pickle: [1, 5000], hot_sauce: [1, 10000], meze: [1, 20000], melon_juice: [1, 150000], feast: [1, 300000], wine: [1, 1500000] },
   evolvedPoints: 1,
 };
