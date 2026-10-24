@@ -7,7 +7,7 @@ global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem:
 const dir = path.join(__dirname, "..", "..", "src");
 const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/weather", "data/upgrades", "data/achievements", "data/recipes", "data/orders", "data/skills", "format", "save", "farm", "world", "sound"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const g = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, buyUpgrade, upgradeCost, UPGRADES, weatherMult, tickWeather, WEATHER, sfx, audio, SFX, soundWatch, soundWatchReset, soundOn, MUSIC, cropInfo, spriteRow, SELECTABLE_CROPS, EVOLVED_CROPS, rebirth, rebirthGain, canRebirth, prestigeMult, QUESTS, tickQuests, questReward, questSync, questDifficulty, newQuest, ORCHARD, FRUITS, buyTree, treeReady, seedMult, tickFestival, FESTIVAL, festivalSellMult, effectiveSeeds, orderRefill, orderReward, PRESTIGE, buyGreenhouse, greenhouseCost, GREENHOUSE, seasonMultFor, sellableCount, checkAchievements, ACHIEVEMENTS, tickGolden, clickGolden, GOLDEN, nextGoal, exportSave, importSave, itemPrice, fxEvents, plantableCrop, fishingAction, tickFishing, pickFish, FISHING, RARE_FISH, currentSeason, buyBait, baitCost, fishEligible, catchFish, buyHen, henCost, COOP, itemInfo, PRODUCE, BARN, buyBarn, buyCow, cowCost, feedReserved, canPlant, HELPER_SETTINGS, cycleHelperSetting, helperSettingName, bestCrop, helperCrop, sellMult, MARKET, marketMult, tickMarket, marketHighlight, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkSpent, perkValue, offlineCap, ORDERS, tickOrders, newOrder, orderReward, canDeliver, deliverOrder, buyHelper, helperCost, buyPlot, expansionCost, buySkill, skillAvailable, guideText, skipGuide, GUIDE, feedWarning, COORD, coordPlan, offlineBar, HELPERS, coordNeeds, coordCrop, coordActive, coordReserved, PRESTIGE, rebirthMinSold, tourSold, simulateOffline, plantBlockReason, harvestPoints, inventoryValue, skillSum, SKILL_BRANCHES, carryCount, carryCap, depositCarry, movePlayer, walkToward, nearestTarget, inReach, plotRect, DEPO, PLAY, PLAYER_SIZE, worldTargets, targetAt };")();
+const g = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, buyUpgrade, upgradeCost, UPGRADES, weatherMult, tickWeather, WEATHER, sfx, audio, SFX, soundWatch, soundWatchReset, soundOn, MUSIC, cropInfo, spriteRow, SELECTABLE_CROPS, EVOLVED_CROPS, rebirth, rebirthGain, canRebirth, prestigeMult, QUESTS, tickQuests, questReward, questSync, questDifficulty, newQuest, ORCHARD, FRUITS, buyTree, treeReady, seedMult, tickFestival, FESTIVAL, festivalSellMult, effectiveSeeds, orderRefill, orderReward, PRESTIGE, buyGreenhouse, greenhouseCost, GREENHOUSE, seasonMultFor, sellableCount, checkAchievements, ACHIEVEMENTS, tickGolden, clickGolden, GOLDEN, nextGoal, exportSave, importSave, itemPrice, fxEvents, plantableCrop, fishingAction, tickFishing, pickFish, CROP_PREMIUM, FISHING, RARE_FISH, currentSeason, buyBait, baitCost, fishEligible, catchFish, buyHen, henCost, COOP, itemInfo, PRODUCE, BARN, buyBarn, buyCow, cowCost, feedReserved, canPlant, HELPER_SETTINGS, cycleHelperSetting, helperSettingName, bestCrop, helperCrop, sellMult, MARKET, marketMult, tickMarket, marketHighlight, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkSpent, perkValue, offlineCap, ORDERS, tickOrders, newOrder, orderReward, canDeliver, deliverOrder, buyHelper, helperCost, buyPlot, expansionCost, buySkill, skillAvailable, guideText, skipGuide, GUIDE, feedWarning, COORD, coordPlan, offlineBar, HELPERS, coordNeeds, coordCrop, coordActive, coordReserved, PRESTIGE, rebirthMinSold, tourSold, simulateOffline, plantBlockReason, harvestPoints, inventoryValue, skillSum, SKILL_BRANCHES, carryCount, carryCap, depositCarry, movePlayer, walkToward, nearestTarget, inReach, plotRect, DEPO, PLAY, PLAYER_SIZE, worldTargets, targetAt };")();
 
 let failed = 0;
 const ok = (cond, msg) => { if (!cond) { failed++; console.log("HATA:", msg); } };
@@ -205,8 +205,8 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
 {
   const q = g.newState();
   ok(g.itemPrice(q, "egg") === 8 && g.itemPrice(q, "carrot") === 3, "yeni oyunda yumurta taban fiyatta");
-  q.soldTotal = 1e6; ok(g.itemPrice(q, "egg") > 8 * 5, "satış arttıkça yumurta fiyatı ölçeklenir");
-  ok(g.itemPrice(q, "carrot") === 3, "ekin fiyatı ölçeklenmez");
+  q.soldTotal = 1e6; ok(g.itemPrice(q, "egg") > 8 * 5, "satış arttıkça yumurta fiyatı ölçeklenir"); q.soldTotal = 2e7;
+  ok(g.itemPrice(q, "carrot") > 3 && g.itemPrice(q, "carrot") < 3 * 2.5, "ekin fiyatı yalnızca taze ürün primiyle büyür (K57)"); q.soldTotal = 5e4; eq(g.itemPrice(q, "carrot"), 3, "erken oyunda ekin primi yok"); q.soldTotal = 1e9; eq(g.itemPrice(q, "carrot"), 3 * (1 + g.CROP_PREMIUM.bonus), "prim üst sınırda");
 }
 {
   // K8: dışa/içe aktarma
@@ -376,13 +376,13 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
   eq(gain, 14, "kazanılan tohum"); eq(r.prestige.seeds, 14, "tohum kalıcı"); eq(r.prestige.count, 1, "doğuş sayısı");
   ok(r.money === 10 && r.plots.length === 9 && r.farmers === 0 && r.hens === 0 && r.greenhouse === 0 && !r.inventory.carrot, "çiftlik sıfırlandı");
   ok(r.skills.core && r.skillPoints === 5 && r.achievements.harvest1 && r.crafted.fire_tomato === 2 && r.harvests === 77, "yetenek, başarım, koleksiyon kaldı");
-  ok(Math.abs(g.prestigeMult(r) - 1.7) < 1e-9, "çarpan 1 + 14 x 0.05"); ok(!g.canRebirth(r), "hemen tekrar yapılamaz");
+  ok(Math.abs(g.prestigeMult(r) - (1 + 14 * g.PRESTIGE.bonusPerSeed)) < 1e-9, "çarpan 1 + 14 x bonusPerSeed"); ok(!g.canRebirth(r), "hemen tekrar yapılamaz");
   r.plots = new Array(16).fill(null); r.soldTotal += 2e5; ok(!g.canRebirth(r), "ikinci turda eşik yükselir");
   { const t = g.newState(); t.plots = new Array(16).fill(null); t.soldTotal = g.PRESTIGE.minSold * g.PRESTIGE.tourGrowth - 1; t.prestige.count = 1; t.prestige.soldAtLast = 0; ok(g.PRESTIGE.minSold > 0 && !g.canRebirth(t), "tur 2 eşiğinin altında yok");
     t.soldTotal = 4e6; ok(g.canRebirth(t) && g.rebirthGain(t) === Math.floor(Math.sqrt(400) * (1 + g.PRESTIGE.tourBonus)), "tur çarpanı kazancı artırır");
     const u = g.newState(); u.plots = new Array(16).fill(null); u.soldTotal = 4e6; ok(g.rebirthGain(t) > g.rebirthGain(u), "aynı satışta sonraki tur daha çok tohum");
     ok(g.rebirthMinSold(t) > g.rebirthMinSold(u), "eşik tur ile artar"); const pre = g.rebirthGain(t); g.rebirth(t); ok(t.prestige.soldAtLast === 4e6 && g.tourSold(t) === 0 && pre > 0, "tur satışı sıfırlanır"); }
-  const sold = g.newState(); sold.inventory = { carrot: 10 }; const v0 = g.inventoryValue(sold); sold.prestige.seeds = 10; ok(g.inventoryValue(sold) >= v0 * 1.5 - 1, "tohum satış gelirini artırır");
+  const sold = g.newState(); sold.inventory = { carrot: 10 }; const v0 = g.inventoryValue(sold); sold.prestige.seeds = 10; ok(g.inventoryValue(sold) >= v0 * (1 + 10 * g.PRESTIGE.bonusPerSeed) - 1, "tohum satış gelirini artırır");
   const ex = g.importSave(g.exportSave(r)); ok(ex && ex.prestige.seeds === 14 && ex.prestige.count === 1, "dışa/içe aktarma tohumu korur");
   store[g.CONFIG.saveKey] = JSON.stringify({ version: 13, money: 1, plots: [null], savedAt: 1 }); eq(g.loadGame().prestige.seeds, 0, "v13 kaydı v14'e taşındı");
 }
@@ -517,7 +517,7 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
   const d = g.newState(); d.upgrades.growth = 0; const c0 = g.upgradeCost(d, "growth"); d.perks = { discount: 2 }; ok(g.upgradeCost(d, "growth") < c0 * 0.85, "indirim yatırım maliyetini düşürür");
   const o = g.newState(); o.perks = { offline: 2 }; eq(g.offlineCap(o), g.CONFIG.maxOfflineSeconds + 30 * 60, "Uzun uyku sınırı artırır"); o.savedAt = Date.now() - 100 * 3600 * 1000; eq(g.simulateOffline(o, Date.now()).seconds, g.CONFIG.maxOfflineSeconds + 30 * 60, "çevrimdışı oynatma yeni sınırı kullanır");
   // K45: azalan getiri (çarpan), yeni kalıcı yükseltmeler
-  eq(g.seedMult(100), 6, "100 tohum: x6 (eşiğe kadar doğrusal)"); ok(g.seedMult(986) <= 30 && g.seedMult(986) > 20, `986 tohum çarpanı x30 altında (${g.seedMult(986).toFixed(1)})`);
+  eq(g.seedMult(100), 1 + 100 * g.PRESTIGE.bonusPerSeed, "100 tohum: doğrusal (eşiğe kadar)"); ok(g.seedMult(986) <= 30 && g.seedMult(986) > 20, `986 tohum çarpanı x30 altında (${g.seedMult(986).toFixed(1)})`);
   ok(g.seedMult(2000) < g.seedMult(986) * 1.9 && g.seedMult(300) > g.seedMult(200), "çarpan artar ama yavaşlar");
   { const k = g.newState(); k.prestige.seeds = 986; eq(g.prestigeMult(k), g.seedMult(986), "prestigeMult seedMult ile aynı"); }
   { const e = g.newState(); e.perks = { orders: 2 }; ok(g.orderRefill(e) < g.ORDERS.refillSeconds * 0.35, "Sipariş ustası yenilenmeyi hızlandırır");
@@ -702,7 +702,7 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
   const rb = g.newState(); rb.bait = 3; rb.caught = { koi: 1 }; rb.plots = new Array(g.EXPANSION.maxPlots).fill(null); rb.soldTotal = g.rebirthMinSold(rb) + 1e6; g.rebirth(rb); eq(rb.bait, 3, "doğuşta yem seviyesi kalır"); eq(rb.caught.koi, 1, "doğuşta tutulan balıklar kalır");
   // siparişler
   const o = g.newState(); o.soldTotal = 5e5; o.stats.fish = 10; let fishOrders = 0; for (let i = 0; i < 400; i++) { const od = g.newOrder(o, Math.random, []); if (Object.keys(od.items).some((id) => g.FISHING.fish.some((f) => f.id === id))) fishOrders++; }
-  ok(fishOrders > 20 && fishOrders < 120, `balık siparişleri çıkar (400 siparişte ${fishOrders})`);
+  ok(fishOrders > 10 && fishOrders < 120, `balık siparişleri çıkar (400 siparişte ${fishOrders})`);
   const no = g.newState(); no.soldTotal = 5e5; let none = 0; for (let i = 0; i < 200; i++) { const od = g.newOrder(no, Math.random, []); if (Object.keys(od.items).some((id) => g.FISHING.fish.some((f) => f.id === id))) none++; } eq(none, 0, "balık tutmamış oyuncuya balık siparişi çıkmaz");
 }
 

@@ -34,6 +34,10 @@ const PRODUCE = {
 // Böylece geç oyunda tavuk ve balık anlamsızlaşmaz (sim.js ile gelirin ~%5-15'i hedeflenir).
 const PRODUCE_SCALE = { divisor: 140 };
 
+// Taze ürün primi (K57): ham ekinin satış fiyatı toplam satış from..full arasında (logaritmik) 1'den 1+bonus'a çıkar. Erken oyun etkilenmez;
+// orta/geç oyunda ekim-hasat, birleştirme ve hayvan gelirinin gölgesinde kalmaz. Siparişler ve satış aynı fiyatı kullanır.
+const CROP_PREMIUM = { from: 1.5e6, full: 1e8, bonus: 2.4 };
+
 // Meyve bahçesi (K47): 4 ağaç yuvası; ağaç pahalıdır, grow saniyede olgunlaşır, sonra mevsim hızıyla her interval saniyede 1 meyve verir (sonsuz).
 // Meyve fiyatı yumurta/balık gibi satış toplamıyla ölçeklenir. Yeniden doğuşta sıfırlanır. Görselleri henüz yok: renkli kare (T41).
 const ORCHARD = {

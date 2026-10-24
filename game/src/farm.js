@@ -835,9 +835,15 @@ function harvestPlot(state, i, toCarry = false) {
   return true;
 }
 
+// K57: ham ekin primi (CROP_PREMIUM), toplam satışa göre logaritmik büyür
+function cropPremium(state) {
+  const f = Math.min(1, Math.max(0, Math.log(Math.max(1, state.soldTotal) / CROP_PREMIUM.from) / Math.log(CROP_PREMIUM.full / CROP_PREMIUM.from)));
+  return 1 + CROP_PREMIUM.bonus * f;
+}
 // Birim satış fiyatı (yumurta ve balıkta ilerlemeye göre ölçeklenir)
 function itemPrice(state, id) {
   const base = itemInfo(id).sellPrice * marketMult(state, id);
+  if (CROPS[id]) return base * cropPremium(state);
   if (!PRODUCE[id] && !FRUITS[id] && !RARE_FISH[id] && !(EVOLVED[id] && EVOLVED[id].scaled)) return base;
   return base * Math.max(1, Math.sqrt(state.soldTotal) / PRODUCE_SCALE.divisor);
 }

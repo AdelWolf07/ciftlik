@@ -6,7 +6,7 @@ const ORDERS = {
   maxSeconds: 360,
   refillSeconds: 30, // teslimden sonra yeni sipariş gelene kadar
   rewardMin: 2, // ödül = güncel satış değeri x 2-3 (evrimleşmiş istenirse x3)
-  rewardMax: 3,
+  rewardMax: 2.7,
   evolvedReward: 3,
   evolvedChance: 0.08, // açık evrimleşmiş ürün başına olasılık (açılan tarif sayısıyla çarpılır), en çok evolvedMaxChance
   evolvedMaxChance: 0.6,
