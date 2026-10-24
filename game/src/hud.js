@@ -4,7 +4,8 @@ function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const season = currentSeason(state);
   const seasonCol = SEASONS.indexOf(season);
-  if (drawBackground(seasonCol, season)) { /* önbellekten çizildi */ }
+  seasonWatch(season);
+  if (drawBackground(seasonCol, season)) seasonBlendBg(); // önbellekten çizildi; geçişte eski mevsim sönerek karışır (T64)
   else if (ready(images.seasons)) {
     for (let y = 0; y < canvas.height; y += ART)
       for (let x = 0; x < canvas.width; x += ART) ctx.drawImage(images.seasons, seasonCol * ART, 0, ART, ART, x, y, ART, ART);
@@ -88,6 +89,7 @@ function draw() {
   drawFestivalWorld();
   drawPlayer();
   drawDragTrail(); drawParts(); // T57: tarla efektleri (ekme, parıltı, hasat); gün ışığı katmanından önce
+  drawSeasonTint(season);
   drawDaylight(); // gün ışığı tonu ve pencere ışıkları: yalnız oyun alanı, HUD ve paneller karartılmaz
   drawNightLights();
 
@@ -290,8 +292,9 @@ function drawTooltip() {
 // Ortam animasyonları (T33): zamandan hesaplanır, durum tutmaz; gölet halkaları, baca dumanı, mevsim uçuşanları, bulut gölgesi.
 // Kullanıcı sistemde "hareketi azalt" seçtiyse hiçbiri çizilmez. Hepsi birkaç fillRect/strokeRect: kare başına <1 ms.
 const REDUCE_MOTION = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reducedMotion = () => REDUCE_MOTION || !!state.settings.reduceMotion; // T64: sistem ya da oyun ayarı; T65/T68 de bunu sorar
 function drawAmbient(season) {
-  if (REDUCE_MOTION) return;
+  if (reducedMotion()) return;
   const t = Date.now() / 1000, W = LAYOUT.mode === "wide" ? PANEL_X : canvas.width;
   ctx.save();
   ctx.beginPath(); ctx.rect(0, PLAY.y, W, PLAY.h + 14); ctx.clip();
@@ -313,34 +316,54 @@ function drawAmbient(season) {
     const x = 20 + ((Math.sin(t * 0.4 + k * 3) + 1) / 2) * 150, y = PLAY.y + 50 + ((Math.sin(t * 0.55 + k * 1.7) + 1) / 2) * 120 + Math.sin(t * 6 + k) * 3, flap = Math.floor(t * 8 + k) % 2;
     ctx.fillStyle = k ? "#ffd54f" : "#ff8fb3"; ctx.fillRect(Math.round(x), Math.round(y), 2, 2);
     ctx.fillRect(Math.round(x) - 2, Math.round(y) - flap, 2, 2 + flap); ctx.fillRect(Math.round(x) + 2, Math.round(y) - flap, 2, 2 + flap);
-  } else for (let k = 0; k < 4; k++) {
-    const ph = ((t * (season.id === "autumn" ? 0.08 : 0.06) + k * 0.25) % 1), x = 12 + (k * 53) % 170 + Math.sin(t * 1.3 + k * 2) * 8, y = PLAY.y + ph * (PLAY.h + 10);
-    ctx.fillStyle = season.id === "autumn" ? (k % 2 ? "#e67e22" : "#c9501c") : "#ffffff"; ctx.fillRect(Math.round(x), Math.round(y), season.id === "autumn" ? 3 : 2, 2);
+  } else if (season.id === "autumn") for (let k = 0; k < 10; k++) { // T64: sonbahar yaprakları: sallanarak düşer, iki tonlu, dönerken boyutu değişir
+    const ph = ((t * (0.07 + (k % 3) * 0.015) + k * 0.1) % 1), x = 8 + (k * 41) % (W - 20) + Math.sin(t * 1.3 + k * 2) * 9, y = PLAY.y + ph * (PLAY.h + 10), tw = Math.floor(t * 3 + k) % 2;
+    ctx.fillStyle = "#2b1d14"; ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 5, 4 + tw);
+    ctx.fillStyle = k % 3 === 0 ? "#c9501c" : k % 3 === 1 ? "#e67e22" : "#d0b560"; ctx.fillRect(Math.round(x), Math.round(y), 3, 2 + tw);
+  } else for (let k = 0; k < 12; k++) { // kış: iri ve küçük kar taneleri
+    const big = k % 3 === 0, ph = ((t * (big ? 0.09 : 0.06) + k * 0.083) % 1), x = 6 + (k * 37) % (W - 12) + Math.sin(t * 1.1 + k * 2) * 6, y = PLAY.y + ph * (PLAY.h + 10);
+    ctx.fillStyle = big ? "#ffffff" : "#f2f7fa"; ctx.fillRect(Math.round(x), Math.round(y), big ? 3 : 2, big ? 3 : 2);
   }
   ctx.restore();
 }
 
-// Mevsim geçişi: 2 sn'lik parçacık yağmuru (bahar yaprak/çiçek, yaz parıltı, sonbahar yaprak, kış kar). Başta ve çevrimdışı dönüşte tetiklenmez.
-const seasonFx = { id: null, until: 0, parts: [] };
+// Mevsim geçişi (T64): 2 sn'lik yumuşak karışım (eski arka plan ve ton sönerken yenisi gelir), "X başladı" şeridi ve parçacık yağmuru.
+// Başta ve çevrimdışı dönüşte tetiklenmez. "Hareketi azalt": karışım ve yağmur yok, şerit sabit kalır.
+const SEASON_BLEND_MS = 2000, SEASON_BANNER_MS = 2600;
+const seasonFx = { id: null, prev: null, start: 0, until: 0, parts: [] };
 const SEASON_FX_COLORS = { spring: ["#f6a5c0", "#ffd1e0", "#a2e08a"], summer: ["#ffe082", "#fff59d", "#ffc107"], autumn: ["#e67e22", "#c9501c", "#d0b560"], winter: ["#ffffff", "#f2f7fa", "#c5d8e6"] };
+function seasonWatch(season, now = Date.now()) {
+  if (seasonFx.id === null) { seasonFx.id = season.id; return; }
+  if (seasonFx.id === season.id) return;
+  seasonFx.prev = seasonFx.id; seasonFx.id = season.id; seasonFx.start = now; seasonFx.until = now + SEASON_BANNER_MS;
+  seasonFx.parts = Array.from({ length: Math.max(0, Math.min(36, PART_MAX - parts.length)) }, (_, k) => ({ x: (k * 29 + 7) % canvas.width, y: -((k * 13) % 60), vx: ((k % 5) - 2) * 6, vy: 50 + (k % 7) * 9, c: SEASON_FX_COLORS[season.id][k % 3], s: 2 + (k % 2) }));
+}
+// 0 = geçiş yeni başladı .. 1 = bitti (hareketi azaltta hep 1)
+const seasonBlend = (now = Date.now()) => (reducedMotion() || !seasonFx.prev ? 1 : Math.min(1, (now - seasonFx.start) / SEASON_BLEND_MS));
+function seasonBlendBg() {
+  const k = seasonBlend(), e = seasonFx.prev && bgCache[seasonFx.prev];
+  if (k >= 1 || !e) return;
+  ctx.save(); ctx.globalAlpha = 1 - k; ctx.drawImage(e.c, 0, 0); ctx.restore();
+}
 function drawSeasonFx(season) {
   const now = Date.now();
-  if (seasonFx.id === null) seasonFx.id = season.id;
-  else if (seasonFx.id !== season.id) {
-    seasonFx.id = season.id; seasonFx.until = now + 2200;
-    seasonFx.parts = Array.from({ length: 36 }, (_, k) => ({ x: (k * 29 + 7) % canvas.width, y: -((k * 13) % 60), vx: ((k % 5) - 2) * 6, vy: 50 + (k % 7) * 9, c: SEASON_FX_COLORS[season.id][k % 3], s: 2 + (k % 2) }));
-    notify(`${season.name} başladı`, 2200);
-  }
   if (now >= seasonFx.until) return;
-  const t = 1 - (seasonFx.until - now) / 2200, fade = t > 0.75 ? 1 - (t - 0.75) * 4 : 1;
+  const t = 1 - (seasonFx.until - now) / SEASON_BANNER_MS, fade = t > 0.75 ? 1 - (t - 0.75) * 4 : t < 0.1 ? t * 10 : 1;
   ctx.save(); // yalnız oyun alanında: üst şerit (HUD) ve sağ panel parçacıksız kalır
-  ctx.beginPath(); ctx.rect(0, PLAY.y, LAYOUT.mode === "wide" ? PANEL_X : canvas.width, PLAY.h + 14); ctx.clip();
-  ctx.globalAlpha = fade * 0.75;
-  for (const p of seasonFx.parts) {
-    const dt = t * 2.2, x = p.x + p.vx * dt + Math.sin(dt * 4 + p.x) * 4, y = p.y + p.vy * dt;
-    ctx.fillStyle = "#2b1d14"; ctx.fillRect(x - 1, y - 1, p.s + 2, p.s + 2);
-    ctx.fillStyle = p.c; ctx.fillRect(x, y, p.s, p.s);
+  const W = LAYOUT.mode === "wide" ? PANEL_X : canvas.width;
+  ctx.beginPath(); ctx.rect(0, PLAY.y, W, PLAY.h + 14); ctx.clip();
+  if (!reducedMotion()) {
+    ctx.globalAlpha = fade * 0.75;
+    for (const p of seasonFx.parts) {
+      const dt = t * 2.6, x = p.x + p.vx * dt + Math.sin(dt * 4 + p.x) * 4, y = p.y + p.vy * dt;
+      ctx.fillStyle = "#2b1d14"; ctx.fillRect(x - 1, y - 1, p.s + 2, p.s + 2);
+      ctx.fillStyle = p.c; ctx.fillRect(x, y, p.s, p.s);
+    }
   }
+  const txt = `${season.name} başladı`, bw = 112, bx = Math.round((W - bw) / 2), by = PLAY.y + 6 + Math.round((1 - fade) * -6 * (reducedMotion() ? 0 : 1));
+  ctx.globalAlpha = fade; ctx.fillStyle = "#2b1d14"; ctx.fillRect(bx - 1, by - 1, bw + 2, 19);
+  ctx.fillStyle = season.color; ctx.fillRect(bx, by, bw, 17); ctx.fillStyle = "#f2f7fa"; ctx.fillRect(bx + 2, by + 2, bw - 4, 13);
+  ctx.fillStyle = "#2b1d14"; ctx.font = "9px monospace"; ctx.textAlign = "center"; ctx.fillText(txt, bx + bw / 2, by + 11); ctx.textAlign = "left";
   ctx.restore();
 }
 

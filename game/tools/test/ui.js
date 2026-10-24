@@ -596,6 +596,52 @@ function t63Check() {
       ok(r.overlap.length === 0, `${name}: ayar, ses, görev rozeti ve ödül yazısı çakışmaz${r.overlap.length ? " (" + r.overlap.join(", ") + ")" : ""}`);
     }
 
+    { // T64: mevsim paletleri ve geçiş (yumuşak karışım, şerit, donmuş gölet, sonbahar yaprakları, parçacık bütçesi, hareketi azalt)
+      const r = await page.evaluate(() => {
+        const o = {}, saveS = { clock: state.seasonClock, rm: state.settings.reduceMotion, ct: state.settings.contrast }, W = lightWorldRect().w;
+        const spy = (fn) => { // fillRect çağrılarını (dolgu rengiyle) toplar
+          const calls = [], orig = ctx.fillRect.bind(ctx); ctx.fillRect = (x, y, w, h) => { calls.push({ x, y, w, h, c: ctx.fillStyle }); return orig(x, y, w, h); };
+          try { fn(); } finally { ctx.fillRect = orig; } return calls;
+        };
+        const at = (k) => { state.seasonClock = k * CONFIG.seasonSeconds + 30; };
+        const tintCalls = (c) => c.filter((q) => q.w === W && q.x === 0 && q.y === 0 && /^rgba/.test(q.c));
+        state.settings.reduceMotion = false; state.settings.contrast = false;
+        at(0); seasonFx.id = null; seasonFx.prev = null; draw();
+        o.noFirst = seasonFx.prev === null;
+        o.tints = [0, 1, 2, 3].map((k) => { at(k); seasonFx.id = null; seasonFx.prev = null; const c = tintCalls(spy(() => draw())).filter((q) => !/43,29,20/.test(q.c)); return c.length ? c[0].c : "yok"; });
+        at(0); seasonFx.id = null; seasonFx.prev = null; draw(); at(1); draw();
+        o.prev = seasonFx.prev; o.banner = seasonFx.until > Date.now();
+        o.b0 = seasonBlend(); seasonFx.start -= 1000; o.b1 = seasonBlend(); seasonFx.start -= 1500; o.b2 = seasonBlend();
+        seasonFx.start = Date.now() - 1000; const mid = [], odi = ctx.drawImage.bind(ctx); ctx.drawImage = (...a) => { if (a[0] && a[0].width === canvas.width && a[0].height === canvas.height) mid.push(ctx.globalAlpha); return odi(...a); }; draw(); ctx.drawImage = odi;
+        o.bgMix = mid.length >= 2 && mid.some((a) => a > 0.3 && a < 0.7);
+        seasonFx.start = Date.now(); state.settings.reduceMotion = true; o.rmBlend = seasonBlend(); state.settings.reduceMotion = false;
+        const ice = (k) => { at(k); return spy(() => draw()).filter((q) => q.c === "#c5d8e6" && q.w === POND.w && q.h === POND.h).length; };
+        o.iceW = ice(3); o.iceS = ice(1);
+        const leaves = (k, rm) => { at(k); seasonFx.id = null; seasonFx.prev = null; state.settings.reduceMotion = rm; const n = spy(() => draw()).filter((q) => q.w === 3 && (q.h === 2 || q.h === 3) && /^#(c9501c|e67e22|d0b560)$/i.test(q.c)).length; state.settings.reduceMotion = false; return n; };
+        o.leafA = leaves(2, false) - leaves(2, true);
+        at(3); seasonFx.id = null; seasonFx.prev = null; o.flakeCount = spy(() => draw()).filter((q) => ((q.w === 3 && q.h === 3) || (q.w === 2 && q.h === 2)) && /^#(ffffff|f2f7fa)$/i.test(q.c)).length;
+        parts.length = 0; for (let i = 0; i < 52; i++) addPart({ kind: "dot", x: 10, y: 10, life: 5 });
+        at(2); seasonFx.id = null; draw(); at(3); draw(); o.budget = parts.length + seasonFx.parts.length;
+        parts.length = 0;
+        state.settings.contrast = true; at(3); o.tintContrast = tintCalls(spy(() => draw())).filter((q) => !/43,29,20/.test(q.c)).length; state.settings.contrast = false;
+        const b = setBox(); o.setFits = b.y >= 0 && b.y + b.h <= canvas.height && b.x >= 0 && b.x + b.w <= canvas.width;
+        o.hasRow = SET_ROWS.some((x) => x.key === "reduceMotion");
+        state.seasonClock = saveS.clock; state.settings.reduceMotion = saveS.rm; state.settings.contrast = saveS.ct; seasonFx.id = null; seasonFx.prev = null; draw();
+        return o;
+      });
+      ok(r.noFirst, `${name}: açılışta mevsim geçişi tetiklenmez`);
+      ok(r.tints[0] === "yok" && r.tints[1] !== "yok" && r.tints[2] !== "yok" && r.tints[3] !== "yok" && new Set(r.tints).size === 4, `${name}: yaz, sonbahar ve kış ayrı tonlar alır, ilkbahar yalın (${r.tints.join(" | ")})`);
+      ok(r.prev === "spring" && r.banner && r.b0 < 0.1 && r.b1 > 0.4 && r.b1 < 0.6 && r.b2 === 1, `${name}: geçiş 2 sn'de yumuşak karışır ve şerit çıkar (${r.b0.toFixed(2)}/${r.b1.toFixed(2)}/${r.b2})`);
+      ok(r.bgMix, `${name}: geçiş ortasında eski ve yeni arka plan birlikte çizilir`);
+      ok(r.rmBlend === 1, `${name}: hareketi azalt geçişi anında yapar`);
+      ok(r.iceW === 1 && r.iceS === 0, `${name}: gölet yalnız kışın donar (${r.iceW}/${r.iceS})`);
+      ok(r.leafA >= 8, `${name}: sonbaharda düşen yapraklar (${r.leafA}) ve hareketi azaltta yok`);
+      ok(r.flakeCount >= 8, `${name}: kışın kar taneleri (${r.flakeCount})`);
+      ok(r.budget <= 60, `${name}: parçacık bütçesi aşılmaz (${r.budget} ≤ 60)`);
+      ok(r.tintContrast === 0, `${name}: yüksek kontrastta mevsim tonu kapalı`);
+      ok(r.setFits && r.hasRow, `${name}: ayarlar kutusu (10 satır) tuvale sığar ve "Hareketi azalt" satırı var`);
+    }
+
     // kare süresi (60 kare)
     const avg = await page.evaluate(() => new Promise((res) => { let n = 0, t0 = performance.now(); const f = () => { if (++n === 60) res((performance.now() - t0) / 60); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
     ok(avg < 40, `${name}: ortalama kare süresi ${avg.toFixed(1)} ms`);
