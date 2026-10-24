@@ -42,3 +42,8 @@ const QUESTS = {
     fruit: { name: "Meyve", counter: (s) => s.stats.fruit, need: (s) => s.orchard.some((t, i) => t && t.age >= ORCHARD.trees[i].grow), target: (d) => Math.round(5 * d), label: (n) => `${n} meyve topla` },
   },
 };
+
+// Gezgin tüccar (K59): yalnızca çevrimiçi, her minGap-maxGap saniyede bir gelir ve stay saniye kalır (çevrimdışıyken ne gelir ne gider). 2-3 teklif, her biri bir kez kabul edilir:
+// swap: eldeki ürünü nadir bir ürünle takas (değer x swapRate), buy: ürünü piyasanın buyPremium katına alır, recipe: henüz birleştirilmemiş bir tarifi yarı malzemeyle (recipeDiscount) bir kez yaptırır.
+// Teklifler oyuncunun ilerlemesine göre ölçeklenir (hedef değer = toplam satışın targetRate'i). minSold: bu satıştan önce gelmez.
+const TRADER = { minGap: 1200, maxGap: 2400, stay: 180, minSold: 50000, offers: [2, 3], swapRate: [1.0, 1.35], buyPremium: [1.8, 2.5], recipeDiscount: 0.5, targetRate: 0.004, targetMin: 300 };

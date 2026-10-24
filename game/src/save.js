@@ -35,6 +35,7 @@ const MIGRATIONS = {
   // v10 -> v11: balıkçı yardımcısı
   15: (s) => ({ ...s, version: 16, upgrades: { growth: 0, sell: 0, harvest: 0 } }),
   16: (s) => ({ ...s, version: 17, orders: [] }),
+  27: (s) => ({ ...s, version: 28, trader: null, traderClock: TRADER.minGap + 60, stats: { ...(s.stats || {}), trades: 0 } }), // K59: gezgin tüccar
   25: (s) => ({ ...s, version: 26, stats: { ...(s.stats || {}), festivals: 0 } }), // K58: festival sayacı
   26: (s) => ({ ...s, version: 27, tutorial: { step: 0, done: !!((s.harvests || 0) > 0 || (s.soldTotal || 0) > 0 || (s.guide || 0) > 0 || (Array.isArray(s.plots) && s.plots.some((p) => p))), manual: false } }), // T66: öğretici ilerlemesi (eski oyuncular için bitmiş sayılır)
   24: (s) => ({ ...s, version: 25, bait: 0, caught: {} }), // K56: yem seviyesi ve tutulan balık sayıları
@@ -72,7 +73,7 @@ function newState() {
     perks: {}, // Altın Tohum yükseltmeleri: id -> seviye (PERKS)
     greenhouse: 0, // sera seviyesi (0-3)
     achievements: {}, // id -> true
-    stats: { eggs: 0, fish: 0, goldenFish: 0, golden: 0, orders: 0, milk: 0, fruit: 0, quests: 0, festivals: 0 }, // başarımlar için sayaçlar
+    stats: { eggs: 0, fish: 0, goldenFish: 0, golden: 0, orders: 0, milk: 0, fruit: 0, quests: 0, festivals: 0, trades: 0 }, // başarımlar için sayaçlar
     bait: 0, // olta yemi seviyesi (FISHING.bait); yeniden doğuşta kalır
     caught: {}, // tutulan balık türü -> adet (koleksiyon)
     orders: [], // pazar siparişleri (data/orders.js); boşsa canlı oyunda doldurulur
@@ -102,6 +103,8 @@ function newState() {
     weather: null, // geçici: { type, left }, kaydedilmez
     weatherClock: 240, // geçici: sonraki olaya kalan süre
     festival: null, // geçici: Hasat Festivali { left }, kaydedilmez
+    trader: null, // gezgin tüccar (TRADER): { left, offers } ya da null; çevrimdışı ilerlemez
+    traderClock: TRADER.minGap + 60,
     festivalClock: FESTIVAL.minGap + 60, // geçici: sonraki festivale kalan süre (ilk festival 20. dakikadan sonra)
     fishing: null, // geçici: olta durumu, kaydedilmez
     selectedCrop: CROP_ORDER[0],
@@ -121,7 +124,7 @@ function sanitize(s) {
   s.farmers = Math.floor(num(s.farmers, 0, 0, 1000));
   const st = s.stats && typeof s.stats === "object" ? s.stats : {};
   s.stats = {};
-  for (const k of ["eggs", "fish", "goldenFish", "golden", "orders", "milk", "fruit", "quests", "festivals"]) s.stats[k] = Math.floor(num(st[k], 0));
+  for (const k of ["eggs", "fish", "goldenFish", "golden", "orders", "milk", "fruit", "quests", "festivals", "trades"]) s.stats[k] = Math.floor(num(st[k], 0));
   s.fishing = null; s.festival = null; s.festivalClock = d.festivalClock; s.market = null; s.marketClock = d.marketClock; s.weather = null; s.weatherClock = d.weatherClock; s.golden = null; s.goldenClock = d.goldenClock; s.boostLeft = 0;
   const pr = s.prestige && typeof s.prestige === "object" ? s.prestige : {};
   s.prestige = { seeds: Math.floor(num(pr.seeds, 0, 0, 1e6)), count: Math.floor(num(pr.count, 0, 0, 1e6)), soldAtLast: num(pr.soldAtLast, 0), base: 0 };
@@ -199,6 +202,18 @@ function sanitize(s) {
     y: clamp(num(pl.y, d.player.y), PLAY.y + PLAYER_SIZE / 2, PLAY.y + PLAY.h - PLAYER_SIZE / 2),
     facing: pl.facing === -1 ? -1 : 1,
   };
+  const cleanMap = (m) => { const out = {}, k = known(m, isItem); for (const id in k) { const n = Math.floor(num(k[id], 0, 0, 1e6)); if (n > 0) out[id] = n; } return out; };
+  s.traderClock = num(s.traderClock, d.traderClock, 0, TRADER.maxGap + 60);
+  const tr = s.trader && typeof s.trader === "object" ? s.trader : null; s.trader = null;
+  if (tr && Array.isArray(tr.offers) && num(tr.left, 0, 0, TRADER.stay) > 0) {
+    const offers = tr.offers.slice(0, 4).map((o) => {
+      if (!o || typeof o !== "object" || !["swap", "buy", "recipe"].includes(o.type)) return null;
+      const give = cleanMap(o.give), get = o.type === "buy" ? {} : cleanMap(o.get);
+      if (!Object.keys(give).length || (o.type !== "buy" && !Object.keys(get).length)) return null;
+      return { type: o.type, give, get, pay: o.type === "buy" ? Math.floor(num(o.pay, 0, 0, 1e12)) : 0, done: o.done === true };
+    }).filter(Boolean);
+    if (offers.length) s.trader = { left: num(tr.left, 0, 0, TRADER.stay), offers };
+  }
   s.carry = known(s.carry, isItem);
   for (const id in s.carry) {
     s.carry[id] = Math.floor(num(s.carry[id], 0));

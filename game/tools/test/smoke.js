@@ -7,7 +7,7 @@ global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem:
 const dir = path.join(__dirname, "..", "..", "src");
 const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/weather", "data/upgrades", "data/achievements", "data/recipes", "data/orders", "data/skills", "format", "save", "farm", "tutorial", "world", "sound"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const g = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, buyUpgrade, upgradeCost, UPGRADES, weatherMult, tickWeather, WEATHER, sfx, audio, SFX, soundWatch, soundWatchReset, soundOn, MUSIC, cropInfo, spriteRow, SELECTABLE_CROPS, EVOLVED_CROPS, rebirth, rebirthGain, canRebirth, prestigeMult, QUESTS, tickQuests, questReward, questSync, questDifficulty, newQuest, ORCHARD, FRUITS, buyTree, treeReady, seedMult, tickFestival, FESTIVAL, festivalSellMult, effectiveSeeds, orderRefill, orderReward, PRESTIGE, buyGreenhouse, greenhouseCost, GREENHOUSE, seasonMultFor, sellableCount, checkAchievements, ACHIEVEMENTS, tickGolden, clickGolden, GOLDEN, nextGoal, exportSave, importSave, itemPrice, fxEvents, plantableCrop, fishingAction, tickFishing, pickFish, saveStatus, tabClaim, tabRelease, restoreBackup, backupCount, resetGame, clockWentBack, SAVE_GUARD, CROP_PREMIUM, FISHING, RARE_FISH, currentSeason, buyBait, baitCost, fishEligible, catchFish, buyHen, henCost, COOP, itemInfo, PRODUCE, BARN, buyBarn, buyCow, cowCost, feedReserved, canPlant, HELPER_SETTINGS, cycleHelperSetting, helperSettingName, bestCrop, helperCrop, sellMult, MARKET, marketMult, tickMarket, marketHighlight, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkSpent, perkValue, offlineCap, ORDERS, tickOrders, newOrder, orderReward, canDeliver, deliverOrder, buyHelper, helperCost, buyPlot, expansionCost, buySkill, skillAvailable, guideText, skipGuide, GUIDE, feedWarning, COORD, coordPlan, offlineBar, HELPERS, coordNeeds, coordCrop, coordActive, coordReserved, PRESTIGE, rebirthMinSold, tourSold, simulateOffline, plantBlockReason, harvestPoints, inventoryValue, skillSum, SKILL_BRANCHES, carryCount, carryCap, depositCarry, movePlayer, walkToward, nearestTarget, inReach, plotRect, DEPO, PLAY, PLAYER_SIZE, worldTargets, targetAt , TUTORIAL_STEPS, tutorialActive, tutorialTick, tutorialNext, tutorialSkip, tutorialRestart, GUIDE };")();
+const g = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, buyUpgrade, upgradeCost, UPGRADES, weatherMult, tickWeather, WEATHER, sfx, audio, SFX, soundWatch, soundWatchReset, soundOn, MUSIC, cropInfo, spriteRow, SELECTABLE_CROPS, EVOLVED_CROPS, rebirth, rebirthGain, canRebirth, prestigeMult, QUESTS, tickQuests, questReward, questSync, questDifficulty, newQuest, ORCHARD, FRUITS, buyTree, treeReady, seedMult, tickFestival, FESTIVAL, festivalSellMult, effectiveSeeds, orderRefill, orderReward, PRESTIGE, buyGreenhouse, greenhouseCost, GREENHOUSE, seasonMultFor, sellableCount, checkAchievements, ACHIEVEMENTS, tickGolden, clickGolden, GOLDEN, nextGoal, exportSave, importSave, itemPrice, fxEvents, plantableCrop, fishingAction, tickFishing, pickFish, TRADER, tickTrader, newTraderOffers, acceptOffer, canAcceptOffer, saveStatus, tabClaim, tabRelease, restoreBackup, backupCount, resetGame, clockWentBack, SAVE_GUARD, CROP_PREMIUM, FISHING, RARE_FISH, currentSeason, buyBait, baitCost, fishEligible, catchFish, buyHen, henCost, COOP, itemInfo, PRODUCE, BARN, buyBarn, buyCow, cowCost, feedReserved, canPlant, HELPER_SETTINGS, cycleHelperSetting, helperSettingName, bestCrop, helperCrop, sellMult, MARKET, marketMult, tickMarket, marketHighlight, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkSpent, perkValue, offlineCap, ORDERS, tickOrders, newOrder, orderReward, canDeliver, deliverOrder, buyHelper, helperCost, buyPlot, expansionCost, buySkill, skillAvailable, guideText, skipGuide, GUIDE, feedWarning, COORD, coordPlan, offlineBar, HELPERS, coordNeeds, coordCrop, coordActive, coordReserved, PRESTIGE, rebirthMinSold, tourSold, simulateOffline, plantBlockReason, harvestPoints, inventoryValue, skillSum, SKILL_BRANCHES, carryCount, carryCap, depositCarry, movePlayer, walkToward, nearestTarget, inReach, plotRect, DEPO, PLAY, PLAYER_SIZE, worldTargets, targetAt , TUTORIAL_STEPS, tutorialActive, tutorialTick, tutorialNext, tutorialSkip, tutorialRestart, GUIDE };")();
 
 let failed = 0;
 const ok = (cond, msg) => { if (!cond) { failed++; console.log("HATA:", msg); } };
@@ -60,7 +60,7 @@ for (const bad of ["{", "null", "[]", "123", JSON.stringify({ version: "x" }), J
 }
 // K44: sabit eski kayıt dosyaları (tools/test/fixtures) güncel sürüme göçer, alanlar korunur, NaN yok
 const finiteDeep = (o, path = "") => { if (typeof o === "number") return Number.isFinite(o) ? null : path; if (o && typeof o === "object") for (const k in o) { const r = finiteDeep(o[k], path + "." + k); if (r) return r; } return null; };
-for (const v of [10, 14, 17, 19, 20, 21, 23, 25]) {
+for (const v of [10, 14, 17, 19, 20, 21, 23, 25, 26]) {
   const raw = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", `save-v${v}.json`), "utf8")); store[g.CONFIG.saveKey] = JSON.stringify(raw); const m = g.loadGame();
   eq(m.version, g.CONFIG.saveVersion, `v${v} fixture güncel sürüme göçer`); eq(m.money, 4321, `v${v}: para korunur`); eq(m.plots.filter(Boolean).length, 3, `v${v}: ekili tarlalar korunur`); ok(m.plots[1] && m.plots[1].crop === "tomato" && m.plots[1].growth === 1, `v${v}: tarla içeriği`);
   eq(m.farmers, 3, `v${v}: çiftçi`); eq(m.hens, 2, `v${v}: tavuk`); ok(m.skills.core && m.skills.toprak1, `v${v}: yetenekler`); eq(m.soldTotal, 15000, `v${v}: toplam satış`); eq(m.helpers.seller, 1, `v${v}: satıcı`); eq(m.helpers.coord, 0, `v${v}: koordinatör 0`);
@@ -71,7 +71,7 @@ for (const v of [10, 14, 17, 19, 20, 21, 23, 25]) {
   eq(m.orchard.length, 4, `v${v}: bahçe yuvaları`); ok(v >= 21 ? m.orchard[0] && m.orchard[0].age === 900 && m.stats.fruit === 5 : m.orchard.every((t) => t === null) && m.stats.fruit === 0, `v${v}: bahçe`);
   ok(Array.isArray(m.quests) && m.quests.length === 0 && m.stats.quests === 0, `v${v}: görevler boş başlar`);
   if (v >= 19) { eq(m.cows, 2, "v19: inek"); ok(m.barn === true && m.stats.milk === 7 && m.perks.startMoney === 1, "v19: ahır, süt, kalıcı yükseltme"); eq(m.settings.plantMode, "selected", "v19: yardımcı ayarı korunur"); eq(m.prestige.base, 5, "v19: prestij tabanı"); }
-  eq(m.bait, v >= 25 ? 1 : 0, `v${v}: yem seviyesi`); ok(m.caught && Object.keys(m.caught).length === (v >= 25 ? 2 : 0), `v${v}: tutulan balık sayıları`); eq(m.stats.festivals, 0, `v${v}: festival sayacı`);
+  eq(m.bait, v >= 25 ? 1 : 0, `v${v}: yem seviyesi`); ok(m.caught && Object.keys(m.caught).length === (v >= 25 ? 2 : 0), `v${v}: tutulan balık sayıları`); eq(m.stats.festivals, v >= 26 ? 3 : 0, `v${v}: festival sayacı`); ok(m.trader === null && m.stats.trades === 0 && Number.isFinite(m.traderClock), `v${v}: tüccar alanları`);
   const again = g.loadGame(); store[g.CONFIG.saveKey] = JSON.stringify(m); eq(g.loadGame().version, g.CONFIG.saveVersion, `v${v}: göçmüş kayıt tekrar yüklenir`);
 }
 // 300 rastgele bozuk kayıt: her alan (yeni alanlar dahil) çöpe çevrilir, yükleme asla hata vermez ve her sayı sonlu kalır
@@ -800,6 +800,46 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
   store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, tutorial: { step: 99, done: "x", manual: 1 } }); { const o = g.loadGame(); ok(o.tutorial.step === 6 && o.tutorial.done === true && o.tutorial.manual === false, "bozuk öğretici alanı temizlenir"); }
   // yeniden doğuş öğreticiyi yeniden başlatmaz
   const rb = g.newState(); rb.tutorial = { step: 6, done: true, manual: false }; rb.plots = new Array(g.EXPANSION.maxPlots).fill(null); rb.soldTotal = g.rebirthMinSold(rb) + 1e6; g.rebirth(rb); ok(rb.tutorial.done, "doğuştan sonra öğretici tekrar çıkmaz");
+}
+
+// K59: gezgin tüccar
+{
+  const rng = () => { rng.s = (rng.s * 1664525 + 1013904223) % 4294967296; return rng.s / 4294967296; }; rng.s = 99;
+  const rich = () => { const s = g.newState(); s.soldTotal = 2e6; s.helpers.seller = 0; s.inventory = { carrot: 40, tomato: 30, potato: 20, strawberry: 10, corn: 8, egg: 20, trout: 5 }; return s; };
+  // gelme: minSold'dan önce gelmez, sonra aralıkta gelir, stay sn kalır, gidince yeni aralık kurulur
+  const poor = g.newState(); poor.traderClock = 0; eq(g.tickTrader(poor, 1, rng), null, "minSold altında tüccar gelmez"); eq(poor.trader, null, "tüccar yok");
+  const s = rich(); s.traderClock = 5; eq(g.tickTrader(s, 4, rng), null, "sayaç dolmadan gelmez"); eq(g.tickTrader(s, 2, rng), "arrive", "sayaç dolunca tüccar gelir"); ok(s.trader && s.trader.left === g.TRADER.stay, "tüccar stay süresi kadar kalır");
+  ok(s.trader.offers.length >= g.TRADER.offers[0] && s.trader.offers.length <= g.TRADER.offers[1], `2-3 teklif (${s.trader.offers.length})`);
+  eq(g.tickTrader(s, 100, rng), null, "kalırken olay yok"); eq(s.trader.left, g.TRADER.stay - 100, "süre azalır"); eq(g.tickTrader(s, g.TRADER.stay, rng), "leave", "süre dolunca gider"); eq(s.trader, null, "tüccar gitti"); ok(s.traderClock >= g.TRADER.minGap && s.traderClock <= g.TRADER.maxGap, `sonraki gelişe ${Math.round(s.traderClock)} sn (20-40 dk)`);
+  // teklifler: geçerli ürün, adil değer
+  let types = new Set(), bad = 0;
+  for (let n = 0; n < 60; n++) {
+    const t = rich(); t.soldTotal = [2e5, 2e6, 5e7][n % 3]; const offers = g.newTraderOffers(t, rng);
+    for (const o of offers) {
+      types.add(o.type); const gv = Object.keys(o.give).reduce((a, id) => a + o.give[id] * g.itemPrice(t, id) * g.sellMult(t), 0);
+      if (!Object.keys(o.give).every((id) => g.itemInfo(id) && o.give[id] >= 1) || o.done) bad++;
+      if (o.type === "swap") { const pv = Object.keys(o.get).reduce((a, id) => a + o.get[id] * g.itemPrice(t, id) * g.sellMult(t), 0); if (!(pv >= gv * 0.5 && pv <= gv * 1.45)) bad++; }
+      if (o.type === "buy") { if (!(o.pay >= gv * 1.7 && o.pay <= gv * 2.6)) bad++; }
+      if (o.type === "recipe") { const rec = g.RECIPES.find((r) => r.output === Object.keys(o.get)[0]); if (!rec || t.crafted[rec.output] || !Object.keys(rec.inputs).every((m) => o.give[m] >= 1 && o.give[m] <= rec.inputs[m])) bad++; }
+    }
+  }
+  eq(bad, 0, "tüm teklifler geçerli ve adil"); ok(types.has("swap") && types.has("buy") && types.has("recipe"), `üç teklif türü de çıkar (${[...types]})`);
+  // kabul: takas, satın alma, tarif; yetersiz stok ve ikinci kabul reddedilir
+  const t = rich(); t.trader = { left: 100, offers: [{ type: "swap", give: { carrot: 10 }, get: { perch: 2 }, pay: 0, done: false }, { type: "buy", give: { tomato: 5 }, get: {}, pay: 500, done: false }, { type: "recipe", give: { cabbage: 2 }, get: { pickle: 1 }, pay: 0, done: false }, { type: "swap", give: { carrot: 999 }, get: { koi: 1 }, pay: 0, done: false }] };
+  ok(g.canAcceptOffer(t, 0) && g.acceptOffer(t, 0), "takas kabul edilir"); eq(t.inventory.carrot, 30, "takas: verilen düşer"); eq(t.inventory.perch, 2, "takas: alınan girer"); eq(g.acceptOffer(t, 0), false, "aynı teklif ikinci kez kabul edilmez");
+  const m0 = t.money; ok(g.acceptOffer(t, 1), "satın alma kabul edilir"); eq(t.money, m0 + 500, "satın alma: para yatar"); eq(t.inventory.tomato, 25, "satın alma: ürün düşer");
+  eq(g.acceptOffer(t, 2), false, "stok yoksa kabul edilmez"); t.inventory.cabbage = 2; ok(g.acceptOffer(t, 2) && t.inventory.pickle === 1 && t.crafted.pickle === 1 && !t.inventory.cabbage, "tek seferlik tarif: ürün + koleksiyon");
+  eq(g.acceptOffer(t, 3), false, "yetersiz stokla takas olmaz"); eq(t.stats.trades, 3, "takas sayacı"); eq(g.acceptOffer(t, 9), false, "olmayan teklif reddedilir");
+  const none = g.newState(); eq(g.acceptOffer(none, 0), false, "tüccar yokken kabul edilmez");
+  // çevrimdışı: gelmez, süre ve sayaç ilerlemez
+  const o = rich(); o.traderClock = 10; o.savedAt = 1000; g.simulateOffline(o, 1000 + 3600 * 1000); eq(o.trader, null, "çevrimdışıyken tüccar gelmez"); eq(o.traderClock, 10, "çevrimdışıyken sayaç ilerlemez");
+  const o2 = rich(); o2.trader = { left: 120, offers: [{ type: "buy", give: { carrot: 2 }, get: {}, pay: 10, done: false }] }; o2.savedAt = 1000; g.simulateOffline(o2, 1000 + 3600 * 1000); eq(o2.trader.left, 120, "çevrimdışıyken tüccar süresi azalmaz");
+  // kayıt: gidiş-dönüş ve bozuk veri
+  const sv = rich(); sv.trader = { left: 90, offers: [{ type: "swap", give: { carrot: 5 }, get: { perch: 1 }, pay: 0, done: true }, { type: "buy", give: { tomato: 3 }, get: {}, pay: 77, done: false }] }; store[g.CONFIG.saveKey] = JSON.stringify(sv); const lo = g.loadGame();
+  ok(lo.trader && lo.trader.left === 90 && lo.trader.offers.length === 2 && lo.trader.offers[0].done === true && lo.trader.offers[1].pay === 77, "tüccar kayıttan döner");
+  const junk = rich(); junk.trader = { left: 50, offers: [{ type: "x", give: { carrot: 1 }, get: {} }, { type: "swap", give: { yok: 5 }, get: { perch: 1 } }, { type: "swap", give: { carrot: -3 }, get: { perch: 1 } }, { type: "buy", give: { carrot: 2 }, pay: "abc" }, null, 7] }; store[g.CONFIG.saveKey] = JSON.stringify(junk); const lj = g.loadGame();
+  ok(lj.trader && lj.trader.offers.length === 1 && lj.trader.offers[0].type === "buy" && lj.trader.offers[0].pay === 0, "bozuk teklifler atılır"); junk.trader = { left: "x", offers: "y" }; store[g.CONFIG.saveKey] = JSON.stringify(junk); eq(g.loadGame().trader, null, "bozuk tüccar alanı null olur");
+  const rb = rich(); rb.trader = { left: 50, offers: [{ type: "buy", give: { carrot: 2 }, get: {}, pay: 5, done: false }] }; rb.plots = new Array(g.EXPANSION.maxPlots).fill(null); rb.soldTotal = g.rebirthMinSold(rb) + 1e6; g.rebirth(rb); eq(rb.trader, null, "doğuşta tüccar gider");
 }
 
 console.log(failed ? `${failed} hata` : "tüm kontroller geçti");
