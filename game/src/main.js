@@ -585,10 +585,10 @@ function drawWeatherOverlay(type) { // oyun alanı üstü: yağmur çizgileri, k
 function drawHudBadges(textColor) { // üst: hava rozeti, sera seviyesi, Altın Tohum
   const sb = HUD.season, w = weatherNow(), tall = LAYOUT.mode === "tall";
   if (w) { // geniş düzende ad + süre, dikeyde yalnızca simge + süre
-    const bx = tall ? 90 : 98, by = tall ? 4 : 34, bw = tall ? 54 : 100;
+    const bx = tall ? 90 : 176, by = tall ? 4 : 34, bw = tall ? 54 : 76;
     ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(bx, by, bw, 14);
     drawIconSized(w.type, bx + 2, by + 1, 12);
-    ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(tall ? `${Math.ceil(w.left)} sn` : `${WEATHER_NAMES[w.type]} ${Math.ceil(w.left)} sn`, bx + 17, by + 10, bw - 19);
+    ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(tall ? `${Math.ceil(w.left)} sn` : `${WEATHER_NAMES[w.type]} ${Math.ceil(w.left)}s`, bx + 17, by + 10, bw - 19);
   }
   if (state.greenhouse > 0) { // sera simgesi ve seviye çubuğu, sezon kutusunun sağ üst köşesi
     drawIconSized("greenhouse", sb.x + sb.w - 15, sb.y + 2, 12);
@@ -606,7 +606,8 @@ function hintAreas() {
   const sb = HUD.season, tall = LAYOUT.mode === "tall", w = weatherNow(), out = [];
   if (!overlay.open) {
     out.push({ ...soundBtn(), text: `Ses ${state.settings.sound ? "açık" : "kapalı"} (N)` });
-    if (w) { const bx = tall ? 90 : 98, by = tall ? 4 : 34; out.push({ x: bx, y: by, w: tall ? 54 : 100, h: 14, text: `${WEATHER_NAMES[w.type]}: ürünler x${WEATHER.types[w.type].mult} hızda büyür, ${Math.ceil(w.left)} sn` }); }
+    const ml = marketLabelRect(); if (ml) out.push({ ...ml, text: `Pazar: ${itemInfo(ml.id).name} ${ml.up ? "talebi yüksek, satış fiyatı" : "talebi düşük, satış fiyatı"} ${ml.text.split(" ").pop()}` });
+    if (w) { const bx = tall ? 90 : 176, by = tall ? 4 : 34; out.push({ x: bx, y: by, w: tall ? 54 : 76, h: 14, text: `${WEATHER_NAMES[w.type]}: ürünler x${WEATHER.types[w.type].mult} hızda büyür, ${Math.ceil(w.left)} sn` }); }
     if (state.greenhouse > 0) out.push({ x: sb.x + sb.w - 15, y: sb.y + 1, w: 14, h: 16, text: `Sera sv${state.greenhouse}: mevsim cezası azalır` });
     if (state.prestige && state.prestige.seeds > 0) out.push({ x: sb.x + sb.w - 45, y: sb.y + 1, w: 30, h: 14, text: `Altın Tohum ${state.prestige.seeds}: gelir +%${Math.round(state.prestige.seeds * PRESTIGE.bonusPerSeed * 100)}` });
     out.push({ x: sb.x, y: sb.y, w: sb.w - 46, h: sb.h, text: "Mevsim ürün büyümesini değiştirir" });

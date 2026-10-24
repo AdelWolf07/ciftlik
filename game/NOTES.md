@@ -71,6 +71,9 @@ Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltm
 - Üstte "Tarifler: n/N" ve "Yapılabilir" süzgeci; fazla tarif için fare tekerleği / parmakla kaydırma ve sarı kaydırma çubuğu. Koleksiyon sekmesi de aynı şekilde kaydırılır (K26'da 10+ ürün olacak).
 - Ekran (10 tarifle): `design/ekran/t23_merge.png`, `t23_merge2.png`, `t23_filtre.png`, `t23_koleksiyon.png`, dikey `t23t_*`.
 
+## Tasarımcı notları (pazar etiketi konumu, T21 devamı)
+- "Pazar" etiketi kısaltıldı ("Domates +32%", yeşil yüksek / turuncu düşük). Geniş düzende (98,34), hava rozeti sağa (176,34, 76 px) alındı; dikeyde hedef metninin sağında (sığmazsa gizlenir). Ayrıntı simge ipucunda: "Pazar: Domates talebi yüksek, satış fiyatı +32%". Ekran: `design/ekran/t21_pazar.png`, `t21t_pazar.png`.
+
 ## Tasarımcı notları (T24: mobil dokunma hedefleri)
 - Dikeyde pencere sekmeleri artık pencerenin üstündeki şeritte, 37x30 (≈ 53x43 CSS px) ve simgeli; X düğmesi 30x30. Yetenek düğümleri 24 px (halka büyütüldü), Depo satırları 30 px adımla ve 22 px yüksek düğmeler, ürün seçici hücreleri 26 px, ana menü düğmeleri 30 px, çiftçi/tarla düğmeleri 26 px, ses 20x20. `pickButton` hit alanını zaten 44 CSS px'e genişletiyordu; artık görünür boyut da yakın.
 - `tools/test/ui.js` mobilde `mainTargets()` ve `overlayTargets()` ile tüm görünür düğmelerin en küçük kenarını CSS px olarak ölçer (sekme/X ≥ 36, yetenek düğümü ≥ 32, diğer ≥ 28). Geçiyor.
