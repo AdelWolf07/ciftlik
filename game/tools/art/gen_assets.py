@@ -100,6 +100,25 @@ def young_for(crop):
         for y in range(8, 15):
             px[7, y] = px[8, y] = RGB["potatoDark"]
         blob(i, 8, 6, 3.5, 3, "leaf")
+    elif crop == "cabbage":  # geniş, katmanlı açık yeşil yapraklar
+        i = blank(); blob(i, 8, 11, 5.5, 3, "leaf"); blob(i, 8, 9.5, 3.5, 2.5, "leaf")
+        px = i.load(); px[8, 8] = px[8, 9] = RGB["leafLight"]
+    elif crop == "pepper":  # küçük çalı + beyaz çiçek ve kırmızı nokta
+        px[5, 7] = px[10, 7] = RGB["egg"]; px[8, 4] = RGB["red"]; px[8, 5] = RGB["redDark"]
+    elif crop == "melon":  # yatay sürünen asma ve sarı çiçek
+        i = blank(); px = i.load()
+        for x in range(2, 14):
+            px[x, 12] = RGB["leafDark"]
+        blob(i, 4, 11, 2.2, 1.5, "leaf"); blob(i, 11, 11, 2.2, 1.5, "leaf"); blob(i, 8, 9, 2, 1.5, "leaf")
+        px[8, 6] = px[7, 7] = px[9, 7] = RGB["corn"]
+    elif crop == "grape":  # çit direği ve asma
+        i = blank(); px = i.load()
+        for y in range(3, 15):
+            px[3, y] = px[12, y] = RGB["woodDark"]
+        for x in range(3, 13):
+            px[x, 3] = RGB["wood"]
+        blob(i, 6, 7, 2.5, 2, "leaf"); blob(i, 10, 9, 2.5, 2, "leaf")
+        px[8, 5] = RGB["leafDark"]; px[8, 4] = RGB["leafDark"]
     return i
 
 
@@ -216,6 +235,128 @@ def apple(stage):
         px[5, 5] = px[10, 4] = px[8, 8] = RGB["flower"]
         px[4, 6] = px[11, 5] = px[7, 9] = RGB["pinkLight"]
     return i
+
+
+def cabbage(stage):
+    i = blank()
+    blob(i, 4, 11, 3.5, 2.5, "leaf"); blob(i, 12, 11, 3.5, 2.5, "leaf")
+    if stage == 2:
+        blob(i, 8, 10, 4.5, 3.8, "leaf")
+    else:
+        blob(i, 8, 9.5, 6.5, 5.5, "leaf")
+        px = i.load()
+        for p in ((8, 6), (8, 7), (7, 8), (9, 8), (6, 10), (10, 10), (8, 11), (8, 12)):  # yaprak damarları
+            px[p] = RGB["leafLight"]
+        px[6, 7] = px[10, 7] = RGB["leafLight"]
+    return i
+
+
+def pepper(stage):
+    i = blank(); bush(i, 1)
+    px = i.load()
+    if stage == 2:
+        px[6, 9] = px[10, 10] = px[8, 6] = RGB["egg"]
+        px[6, 10] = px[10, 11] = RGB["eggDark"]
+    else:
+        for cx, cy in ((5, 12), (11, 11.5), (8, 13)):
+            blob(i, cx, cy, 1.6, 2.8, "tomato")
+            px[int(cx), int(cy) - 3] = RGB["leaf"]
+    return i
+
+
+def melon(stage):
+    i = blank(); px = i.load()
+    for x in range(1, 15):
+        px[x, 13] = RGB["leafDark"]
+    blob(i, 3, 10, 2.5, 2, "leaf"); blob(i, 13, 10, 2.5, 2, "leaf")
+    if stage == 2:
+        blob(i, 8, 11, 3, 2.6, "leaf")
+        px = i.load(); px[8, 7] = px[7, 8] = px[9, 8] = RGB["corn"]
+    else:
+        blob(i, 8, 10, 6.5, 5, "leaf")
+        px = i.load()
+        for x in (5, 8, 11):  # koyu şeritler
+            for y in range(6, 14):
+                if px[x, y][3] and px[x, y] != RGB["outline"]:
+                    px[x, y] = RGB["leafDark"]
+        px[6, 7] = px[7, 7] = RGB["leafLight"]
+    return i
+
+
+def grape(stage):
+    i = blank(); px = i.load()
+    for y in range(3, 15):
+        px[2, y] = px[13, y] = RGB["woodDark"]
+    for x in range(2, 14):
+        px[x, 3] = RGB["wood"]
+    blob(i, 5, 6, 3, 2, "leaf"); blob(i, 11, 6, 3, 2, "leaf"); blob(i, 8, 5, 2, 1.5, "leaf")
+    if stage == 2:
+        for p in ((5, 9), (6, 10), (10, 9), (11, 10), (8, 8)):
+            px[p] = RGB["leafLight"]
+    else:
+        for cx, cy in ((5.5, 11), (10.5, 11)):  # mor salkımlar
+            blob(i, cx, cy, 2.4, 3.2, "magic")
+        blob(i, 8, 12, 2.2, 2.6, "magic")
+        px = i.load(); px[5, 9] = px[10, 9] = px[8, 10] = RGB["magicLight"]
+    return i
+
+
+def item_pickle():
+    i = blank(); px = i.load()
+    rect(i, 5, 5, 10, 14, "silver"); rect(i, 6, 6, 9, 13, "leafLight")
+    rect(i, 5, 3, 10, 4, "woodLight")
+    for p in ((7, 8), (8, 11), (6, 12), (9, 9)):
+        px[p] = RGB["leaf"]
+    px[6, 6] = px[6, 7] = RGB["snow"]
+    return outline(i)
+
+
+def item_hot_sauce():
+    i = blank(); px = i.load()
+    rect(i, 5, 7, 10, 14, "red"); rect(i, 5, 7, 5, 14, "tomatoLight"); rect(i, 10, 7, 10, 14, "redDark")
+    rect(i, 7, 3, 8, 6, "silver"); rect(i, 6, 2, 9, 3, "silverDark")
+    rect(i, 6, 9, 9, 12, "egg")
+    px[7, 10] = px[8, 11] = RGB["red"]; px[8, 10] = RGB["corn"]
+    return outline(i)
+
+
+def plate(i, y0, y1, body, dark):
+    """Yassı tabak/tepsi: elips + alt gölge, konturlu."""
+    d = ImageDraw.Draw(i); d.ellipse([1, y0, 14, y1], fill=RGB[dark]); d.ellipse([1, y0, 14, y1 - 1], fill=RGB[body])
+    return i
+
+
+def item_meze():
+    i = blank(); plate(i, 8, 14, "egg", "eggDark")
+    px = i.load()
+    for cx, cy, c in ((5, 10, "tomato"), (8, 9, "leaf"), (11, 10, "corn"), (6.5, 12, "magic"), (10, 12, "carrot")):
+        blob(i, cx, cy, 1.6, 1.4, c)
+    return outline(i)
+
+
+def item_melon_juice():
+    i = blank(); px = i.load()
+    rect(i, 4, 5, 11, 14, "water"); rect(i, 5, 7, 10, 13, "pink"); rect(i, 5, 7, 6, 13, "pinkLight")
+    rect(i, 11, 3, 12, 9, "red"); px[12, 3] = RGB["redDark"]
+    blob(i, 4, 5, 2.2, 1.8, "leaf"); px[4, 5] = RGB["pink"]
+    return outline(i)
+
+
+def item_feast():
+    i = blank(); plate(i, 9, 15, "silver", "silverDark")
+    blob(i, 8, 8, 4, 3, "potato"); px = i.load()
+    px[7, 6] = px[9, 7] = RGB["potatoLight"]
+    for cx, cy, c in ((3.5, 10.5, "tomato"), (12.5, 10.5, "corn"), (5.5, 12.5, "leaf"), (10.5, 12.5, "magic")):
+        blob(i, cx, cy, 1.5, 1.3, c)
+    return outline(i)
+
+
+def item_wine():
+    i = blank(); px = i.load()
+    rect(i, 5, 7, 10, 14, "magicDark"); rect(i, 5, 7, 6, 14, "magic"); rect(i, 6, 3, 9, 6, "magicDark")
+    rect(i, 7, 1, 8, 2, "wood")
+    rect(i, 6, 9, 9, 12, "egg"); px[7, 10] = px[8, 11] = RGB["magicDark"]
+    return outline(i)
 
 
 def item_fire_tomato():
@@ -773,9 +914,10 @@ def main():
     os.makedirs(ASSETS, exist_ok=True)
     with open(os.path.join(ASSETS, "palette.json"), "w") as f:
         json.dump(PALETTE, f, indent=2); f.write("\n")
-    crops = ["carrot", "tomato", "potato", "strawberry", "corn", "pumpkin", "apple"]
+    crops = ["carrot", "tomato", "potato", "strawberry", "corn", "pumpkin", "apple", "cabbage", "pepper", "melon", "grape"]
     makers = {"carrot": carrot, "tomato": tomato, "potato": potato,
-              "strawberry": strawberry, "corn": corn, "pumpkin": pumpkin, "apple": apple}
+              "strawberry": strawberry, "corn": corn, "pumpkin": pumpkin, "apple": apple,
+              "cabbage": cabbage, "pepper": pepper, "melon": melon, "grape": grape}
     sheet = Image.new("RGBA", (S * 4, S * len(crops)), (0, 0, 0, 0))
     for r, c in enumerate(crops):
         frames = [sprout(), young_for(c), makers[c](2), makers[c](3)]
@@ -783,10 +925,11 @@ def main():
             sheet.paste(fr, (k * S, r * S))
     sheet.save(os.path.join(ASSETS, "crops.png"))
     tiles().save(os.path.join(ASSETS, "tiles.png"))
-    evolved = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin", "egg", "sardine", "carp", "trout", "goldfish"]
+    evolved = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin", "egg", "sardine", "carp", "trout", "goldfish", "pickle", "hot_sauce", "meze", "melon_juice", "feast", "wine"]
     item_makers = [item_fire_tomato, item_golden_potato, item_sweet_apple, item_royal_pumpkin, item_egg,
                    lambda: fish("silver", "silverDark"), lambda: fish("carrot", "carrotDark"),
-                   lambda: fish("pink", "pinkDark"), lambda: fish("gold", "goldDark", "corn")]
+                   lambda: fish("pink", "pinkDark"), lambda: fish("gold", "goldDark", "corn"),
+                   item_pickle, item_hot_sauce, item_meze, item_melon_juice, item_feast, item_wine]
     items = Image.new("RGBA", (S, S * len(evolved)), (0, 0, 0, 0))
     for r, mk in enumerate(item_makers):
         items.paste(mk(), (0, r * S))

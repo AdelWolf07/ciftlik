@@ -10,7 +10,11 @@
       "strawberry",
       "corn",
       "pumpkin",
-      "apple"
+      "apple",
+      "cabbage",
+      "pepper",
+      "melon",
+      "grape"
     ],
     "description": "Satır = ürün (rows sırası), sütun = büyüme: 0 filiz, 1 genç, 2 büyük, 3 olgun"
   },
@@ -27,7 +31,13 @@
       "sardine",
       "carp",
       "trout",
-      "goldfish"
+      "goldfish",
+      "pickle",
+      "hot_sauce",
+      "meze",
+      "melon_juice",
+      "feast",
+      "wine"
     ],
     "description": "Satır = evrimleşmiş ürün (rows sırası), tek kare"
   },
