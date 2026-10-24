@@ -1,0 +1,21 @@
+# Yol Haritası
+
+Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yapılır ve "Günlük" bölümüne bir satır eklenir.
+
+- [ ] 1. İskelet: `game/index.html`, Canvas döngüsü, para birimi, büyük sayı biçimlendirici, sürüm numaralı localStorage kaydı
+- [ ] 2. Küçük çiftlik: 3x3 tarla, ekme / büyüme / hasat / satış, ilk 3 ürün (havuç, domates, patates), `src/data/crops` dosyası
+- [ ] 3. Piksel görseller v1: palet + ilk 3 ürünün büyüme kareleri + tarla karoları, oyuna bağla
+- [ ] 4. Mevsim döngüsü: 4 mevsim, mevsim göstergesi, ürünlere mevsim çarpanı
+- [ ] 5. Çevrimdışı kazanç ve ilk otomasyon (otomatik toplayıcı çiftçi)
+- [ ] 6. Tarla genişletme (satın alınabilir yeni parseller) ve mevsimlik yeni ürünler (çilek, mısır, kabak, elma vb.)
+- [ ] 7. Birleştirme / evrim sistemi: tarif verisi, birleştirme arayüzü, ilk 3-4 evrimleşmiş ürün, Koleksiyon listesi
+- [ ] 8. Yetenek ağacı v1: veri yapısı, çizim, ilk 6 düğüm (büyüme hızı, toplama hızı)
+- [ ] 9. Yetenek ağacı genişletme: satış fiyatı, tarla sayısı, mevsim bonusları, birleştirme yetenekleri; bağımlılıklar
+- [ ] 10. Piksel görseller v2: evrimleşmiş ürünler, mevsim arka planları, arayüz simgeleri
+- [ ] 11. Denge ayarı: ilk 1 saatlik ilerleme hızını gözden geçir, sayıları data dosyalarında düzelt
+- [ ] 12. Cilalama: hata taraması, kayıt geçişleri, küçük kullanılabilirlik düzeltmeleri
+
+12 adım bittiğinde görev yeni özellik fikirlerini `game/NOTES.md` içine "Öneriler" olarak yazar ve yeni adım eklemeden durur.
+
+## Günlük
+(boş)

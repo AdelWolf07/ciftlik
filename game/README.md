@@ -1,0 +1,30 @@
+# Farm Incremental: Ajan Takımı
+
+Üç ajan ortak bir klasör üzerinden birbirine bilgi aktarır. Ajan tanımları `.claude/agents/` altındadır.
+
+| Ajan | Görevi | Yazdığı yer | Okuduğu yer |
+|---|---|---|---|
+| `oyun-arastirmaci` | Benzer oyunları araştırır, mekanik ve denge briefi yazar | `game/research/` | web, `game/design/` |
+| `oyun-kodcu` | Oyun kodunu yazar | `game/src/`, `game/NOTES.md` | `game/research/`, `game/assets/` |
+| `oyun-piksel-sanatci` | Piksel görselleri üretir | `game/assets/`, `game/tools/art/` | `game/NOTES.md` |
+
+## Klasör yapısı
+```
+game/
+  design/     kullanıcının tasarım notları (sen yaz)
+  research/   araştırmacı briefleri
+  src/        oyun kodu (data/ altında denge verisi)
+  assets/     görseller, palette.json, manifest.json
+  tools/art/  görsel üreten betikler
+  NOTES.md    ajanlar arası istek ve soru panosu
+```
+
+## Tipik akış
+1. Sen `game/design/` altına fikrini kısaca yaz (ya da sohbette anlat).
+2. "oyun-arastirmaci ile şu mekanik için benzer oyunları araştır" de; brief `game/research/` içine düşer.
+3. "oyun-kodcu briefi uygula" de; eksik görseller `NOTES.md` içine "Sanatçıdan İstek" olarak yazılır.
+4. "oyun-piksel-sanatci NOTES.md'deki istekleri üret" de; görseller `assets/` altında belirir.
+5. Kodcu görselleri manifest üzerinden bağlar. Döngüyü yeni mekanik için tekrarla.
+
+## İletişim kuralı
+Ajanlar birbirini doğrudan çağırmaz; her şey dosyalar üzerinden akar. İstek ve sorular `NOTES.md` içinde şu başlıklarla tutulur: **Araştırmacıya Soru**, **Sanatçıdan İstek**.
