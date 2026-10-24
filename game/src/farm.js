@@ -62,6 +62,39 @@ function runCoop(state, dt) {
   }
 }
 
+// Olta: null (boşta) -> { phase: "wait", t } -> { phase: "bite", t }. Zamanı main.js'teki update ilerletir (çevrimdışı oynamaz).
+// rng, test için dışarıdan verilebilir.
+function pickFish(rng) {
+  const total = FISHING.fish.reduce((a, f) => a + f.weight, 0);
+  let r = rng() * total;
+  for (const f of FISHING.fish) { r -= f.weight; if (r < 0) return f.id; }
+  return FISHING.fish[0].id;
+}
+
+// Eyleme basış: boştaysa at, beklerken çekersen erken, yemlemişken çekersen tutarsın. Sonuç metnini döndürür.
+function fishingAction(state, rng = Math.random) {
+  const f = state.fishing;
+  if (!f) {
+    state.fishing = { phase: "wait", t: FISHING.waitMin + rng() * (FISHING.waitMax - FISHING.waitMin) };
+    return "Olta atıldı";
+  }
+  state.fishing = null;
+  if (f.phase === "wait") return "Çok erken çektin";
+  const id = pickFish(rng);
+  state.inventory[id] = (state.inventory[id] || 0) + 1;
+  return `${PRODUCE[id].name} tuttun!`;
+}
+
+function tickFishing(state, dt) {
+  const f = state.fishing;
+  if (!f) return null;
+  f.t -= dt;
+  if (f.t > 0) return null;
+  if (f.phase === "wait") { f.phase = "bite"; f.t = FISHING.biteWindow; return "Balık yemledi! E"; }
+  state.fishing = null;
+  return "Balık kaçtı";
+}
+
 function henCost(state) {
   if (state.hens >= COOP.maxHens) return Infinity;
   return Math.ceil(COOP.baseCost * Math.pow(COOP.costGrowth, state.hens));

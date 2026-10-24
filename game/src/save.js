@@ -58,6 +58,7 @@ function newState() {
     soldTotal: 0,
     harvestPointsGiven: 0,
     sellPointsGiven: 0,
+    fishing: null, // geçici: olta durumu, kaydedilmez
     selectedCrop: CROP_ORDER[0],
     savedAt: Date.now(),
   };
@@ -71,6 +72,7 @@ function sanitize(s) {
     s[k] = num(s[k], d[k]);
   }
   s.farmers = Math.floor(num(s.farmers, 0));
+  s.fishing = null;
   s.hens = Math.min(Math.floor(num(s.hens, 0)), COOP.maxHens);
   s.henClock = num(s.henClock, 0);
   const hs = s.helpers && typeof s.helpers === "object" ? s.helpers : {};

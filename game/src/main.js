@@ -66,6 +66,8 @@ function actOn(t) {
       const why = plantBlockReason(state, t.i);
       if (why) notify(why);
     }
+  } else if (t.kind === "pond") {
+    notify(fishingAction(state), 1500);
   } else if (t.kind === "coop") {
     if (henCost(state) === Infinity) notify("Kümes dolu");
     else if (!buyHen(state)) notify(`Tavuk için ${formatNumber(henCost(state))} para gerek`);
@@ -78,6 +80,9 @@ function actOn(t) {
 
 function update(dt) {
   advance(state, dt);
+  const fmsg = tickFishing(state, dt);
+  if (fmsg) notify(fmsg, 1500);
+  if (state.fishing && !inReach(state, { rect: POND })) { state.fishing = null; notify("Olta toplandı", 1200); }
   if (!overlay.open) stepPlayer(dt);
   if (carryCount(state) && inReach(state, { rect: DEPO })) { const n = depositCarry(state); if (n) notify(`Depoya ${n} ürün bırakıldı`, 1500); }
   sinceSave += dt;
@@ -114,6 +119,23 @@ function drawWorld(seasonCol) {
   ctx.fillStyle = "#fff";
   ctx.fillText("DEPO", DEPO.x + 12, DEPO.y + DEPO.h + 9);
   drawCoop();
+  drawPond();
+}
+
+function drawPond() {
+  const p = POND;
+  ctx.fillStyle = "#2f6fa8"; ctx.fillRect(p.x, p.y, p.w, p.h);
+  ctx.fillStyle = "#5b9bd5"; ctx.fillRect(p.x + 4, p.y + 4, p.w - 8, p.h - 8);
+  ctx.fillStyle = "#fff"; ctx.fillRect(p.x + 14, p.y + 10, 8, 1); ctx.fillRect(p.x + 40, p.y + 22, 10, 1);
+  const f = state.fishing;
+  if (f) {
+    const bite = f.phase === "bite", bob = bite ? Math.floor(Date.now() / 80) % 2 * 2 : 0;
+    ctx.fillStyle = bite ? "#ffeb3b" : "#e53935"; ctx.fillRect(p.x + 34, p.y + 14 + bob, 4, 4);
+    if (bite) { ctx.fillStyle = "#fff"; ctx.font = "9px monospace"; ctx.fillText("!", p.x + 34, p.y + 10); }
+  }
+  ctx.font = "9px monospace";
+  ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(p.x, p.y + p.h, p.w, 0);
+  ctx.fillStyle = "#fff"; ctx.fillText("GÖLET", p.x + 2, p.y - 2);
 }
 
 function drawCoop() {
