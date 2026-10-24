@@ -35,6 +35,7 @@ const MIGRATIONS = {
   // v10 -> v11: balıkçı yardımcısı
   15: (s) => ({ ...s, version: 16, upgrades: { growth: 0, sell: 0, harvest: 0 } }),
   16: (s) => ({ ...s, version: 17, orders: [] }),
+  19: (s) => ({ ...s, version: 20, guide: 0 }), // eski kayıtlar: adımlar koşullara göre otomatik ilerler
   18: (s) => ({ ...s, version: 19, barn: false, cows: 0, cowClock: 0, cowFeed: 0, stats: { ...(s.stats || {}), milk: 0 } }),
   17: (s) => ({ ...s, version: 18, perks: {}, prestige: { ...(s.prestige || {}), base: Math.floor(Number(s.prestige && s.prestige.seeds) || 0) } }),
   14: (s) => ({ ...s, version: 15, settings: { sound: true } }),
@@ -66,6 +67,7 @@ function newState() {
     achievements: {}, // id -> true
     stats: { eggs: 0, fish: 0, goldenFish: 0, golden: 0, orders: 0, milk: 0 }, // başarımlar için sayaçlar
     orders: [], // pazar siparişleri (data/orders.js); boşsa canlı oyunda doldurulur
+    guide: 0, // rehber adımı (GUIDE), yalnızca ilerler
     barn: false, // ahır alındı mı
     cows: 0, // ahırdaki inek sayısı
     cowClock: 0,
@@ -132,6 +134,7 @@ function sanitize(s) {
     }
     return { wait: num(o.wait, 0, 0, ORDERS.refillSeconds) };
   });
+  s.guide = Math.floor(num(s.guide, 0, 0, 100));
   s.barn = s.barn === true;
   s.cows = s.barn ? Math.min(Math.floor(num(s.cows, 0)), BARN.maxCows) : 0;
   s.cowClock = num(s.cowClock, 0, 0, 1e6); s.cowFeed = Math.floor(num(s.cowFeed, 0, 0, BARN.milkPerFeed));
