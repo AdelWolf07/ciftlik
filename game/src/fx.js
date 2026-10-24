@@ -34,7 +34,7 @@ function stepFx(dt) {
 function drawFx() {
   if (moneyGlow > 0) {
     ctx.fillStyle = `rgba(255, 213, 79, ${(moneyGlow / 0.6) * 0.45})`;
-    ctx.fillRect(4, 2, 88, 18);
+    ctx.fillRect(MONEY_BOX.x, MONEY_BOX.y, MONEY_BOX.w, MONEY_BOX.h);
   }
   ctx.font = "9px monospace";
   ctx.textAlign = "center";
@@ -317,7 +317,7 @@ function marketLabelRect() {
   const text = `${itemInfo(h.id).name} ${h.mult >= 1 ? "+" : "-"}${Math.round(Math.abs(h.mult - 1) * 100)}%`;
   ctx.font = "8px monospace";
   const w = Math.ceil(ctx.measureText(text).width) + 8;
-  if (LAYOUT.mode === "wide") return { x: 98, y: 34, w, h: 12, text, up: h.mult >= 1, id: h.id };
+  if (LAYOUT.mode === "wide") return { x: 96, y: 38, w, h: 12, text, up: h.mult >= 1, id: h.id };
   const gr = goalRect();
   const gx = gr ? gr.x + gr.w + 4 : HUD.goal.x;
   ctx.font = "8px monospace";

@@ -49,3 +49,10 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 
 3. **İstatistik ve ayar penceresi (K28)**: toplam satış, tur süreleri, ses ve parçacık ayarları.
 4. **Tasarımcı notları** artık `design/notlar.md` içinde; NOTES yalnızca pano ve öneriler içindir.
+
+## Y3–Y5 (tasarımcı): HUD, hotbar, envanter ızgarası
+- Geniş düzende sağ panel kalktı: para kutusu mevsim kutusunun altında (`MONEY_BOX`), altta 8 ekinlik hotbar + "..." yuvası (ürün seçici penceresi, Tab), sağda 4x3 envanter ızgarası (yuvaya bas: Sat / Sakla; 12'yi aşarsa "+N" Depo'yu açar), menü düğmeleri yalnız simge.
+- Hotbar tekerlekle kayar (11 ekin); 1-9/0/- kısayolları aynı. Seçici penceresi dışına basınca ya da Esc ile kapanır.
+- Meydan (çeşme, lambalar) sağ sütunda y56-110; Y6'da sipariş panosu ve tezgâh buraya gelir.
+- Bildirim şeridi geniş düzende y38'de (hotbar'ı örtmez). Hava rozeti (130,3), pazar etiketi (96,38).
+- Kodcuya düşen: yok (tıklama geometrisi main.js'te; mantık değişmedi).
