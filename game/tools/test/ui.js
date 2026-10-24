@@ -66,6 +66,21 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
         return [...seen];
       });
       ok(tiny.length === 0, `${name}: yazılar >= 11 CSS px${tiny.length ? " (küçük: " + tiny.join(", ") + ")" : ""}`);
+    // T47: üst HUD öğeleri birbirini kesmez (sınırlayıcı kutu çakışması); rehber çubuğu ev şeridinin çatılarına (y >= 46) inmez
+    {
+      const hits = await page.evaluate(() => {
+        state.guide = 0; state.skillPoints = 12; state.money = 123456; state.boostLeft = 20; welcomeOpen = false;
+        const boxes = { para: MONEY_BOX, mevsim: { ...HUD.season, h: 33 }, ses: soundBtn(), rehber: goalRect(), çip: offlineChipRect(), puan: { x: 6, y: 18, w: 62, h: 16 }, takviye: { ...HUD.boost, h: 13 } };
+        const names = Object.keys(boxes).filter((n) => boxes[n]), out = [];
+        for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
+          const a = boxes[names[i]], b = boxes[names[j]];
+          if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) out.push(names[i] + "×" + names[j]);
+        }
+        const g = goalRect(); if (g && g.y + g.h > 46) out.push("rehber çatıda");
+        return out;
+      });
+      ok(hits.length === 0, `${name}: üst HUD öğeleri çakışmaz${hits.length ? " (" + hits.join(", ") + ")" : ""}`);
+    }
     }
 
     // başarım penceresi

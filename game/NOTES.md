@@ -75,3 +75,6 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 
 ## T44 (tasarımcı): çevre dekoru ve gölgeler
 - `buildBackground` (mevsim başına bir kez): ağaç, çalı ve lamba altına yarı saydam gölge ovali; sağ kenarda çalı çiti (dünya ile meydan arasında sınır); ev şeridi altına ve üst şeride (HUD arkası) ek çim tutamı/çiçek kümeleri. Kış ve sonbahar ağaç sprite'ları mevsime göre. Yürüme alanı ve kare süresi değişmedi (ui.js ≈ 16 ms).
+
+## T47 (tasarımcı): mobil üst HUD
+- Dikeyde üst şerit yeniden dizildi: para (y2-18), "Puan: n" (y18-34) ve yanında uyku deposu çipi (x68), takviye hapı (x100), mevsim kutusu, altta rehber/hedef çubuğu y34-46 (12 px; çatılara inmez), ses simgesi sağda. Sığmayan bina etiketleri "+" işaretini bırakır (yazı sıkışmaz). `ui.js` mobil kontrolü bu kutuların kesişmediğini ölçer.
