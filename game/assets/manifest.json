@@ -32,19 +32,37 @@
       "carp",
       "trout",
       "goldfish",
+      "milk",
       "pickle",
       "hot_sauce",
       "meze",
       "melon_juice",
       "feast",
-      "wine"
+      "wine",
+      "cheese",
+      "fruit_apple",
+      "fruit_pear",
+      "fruit_cherry",
+      "fruit_peach"
     ],
     "description": "Satır = evrimleşmiş ürün (rows sırası), tek kare"
+  },
+  "orchard": {
+    "file": "orchard.png",
+    "frameSize": 16,
+    "frames": 4,
+    "rows": [
+      "apple",
+      "pear",
+      "cherry",
+      "peach"
+    ],
+    "description": "Bahçe ağaçları: satır = tür (rows sırası), sütun = 0 fidan, 1 genç, 2 olgun, 3 meyveli"
   },
   "ui": {
     "file": "ui.png",
     "frameSize": 16,
-    "frames": 26,
+    "frames": 27,
     "columns": [
       "coin",
       "star",
@@ -71,7 +89,8 @@
       "stall",
       "training",
       "orders",
-      "coord"
+      "coord",
+      "festival"
     ],
     "description": "Tek satır simge: sütun sırası columns"
   },

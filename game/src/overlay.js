@@ -263,10 +263,12 @@ function drawOrchardTab() {
   ORCHARD.trees.forEach((info, i) => {
     const r = ovTreeRow(i), b = ovTreeBtn(i), t = state.orchard[i];
     ctx.fillStyle = "#4d3a25"; ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.fillStyle = TREE_COLORS[info.id]; ctx.fillRect(r.x + 4, r.y + 6, 24, 24);
-    if (t && !treeReady(state, i)) { ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(r.x + 4, r.y + 6, 24, 24 * (1 - t.age / info.grow)); }
-    ctx.fillStyle = "#fff"; ctx.fillText(info.name, r.x + 36, r.y + 14, b.x - r.x - 42);
-    ctx.fillStyle = "#cdbb9a"; ctx.fillText(treeStatus(i), r.x + 36, r.y + 28, b.x - r.x - 42);
+    ctx.fillStyle = "#33261a"; ctx.fillRect(r.x + 3, r.y + 2, 32, 32);
+    const frame = !t ? 3 : !treeReady(state, i) ? (t.age / info.grow < 0.35 ? 0 : 1) : t.clock >= info.interval * 0.5 ? 3 : 2; // boş yuva: soluk meyveli ağaç önizlemesi
+    if (ready(images.orchard)) { ctx.globalAlpha = t ? 1 : 0.4; ctx.drawImage(images.orchard, frame * ART, i * ART, ART, ART, r.x + 3, r.y + 2, 32, 32); ctx.globalAlpha = 1; }
+    else { ctx.fillStyle = TREE_COLORS[info.id]; ctx.fillRect(r.x + 7, r.y + 6, 24, 24); }
+    ctx.fillStyle = "#fff"; ctx.fillText(info.name, r.x + 40, r.y + 14, b.x - r.x - 46);
+    ctx.fillStyle = "#cdbb9a"; ctx.fillText(treeStatus(i), r.x + 40, r.y + 28, b.x - r.x - 46);
     if (t) { ctx.fillStyle = "#33261a"; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = "#8a7d68"; ctx.fillText("Dikili", b.x + 6, b.y + 16, b.w - 8); return; }
     const afford = state.money >= info.cost;
     ctx.fillStyle = afford ? "#2e7d32" : "#5a2a2a"; ctx.fillRect(b.x, b.y, b.w, b.h);
