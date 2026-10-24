@@ -17,6 +17,8 @@ const MIGRATIONS = {
   3: (s) => ({ ...s, version: 4, crafted: {}, hold: {} }),
   // v4 -> v5: yetenek ağacı
   4: (s) => ({ ...s, version: 5, skills: {}, skillPoints: 0, harvests: 0, soldTotal: 0, sellPointsGiven: 0 }),
+  // v5 -> v6: hasat puanı artık giderek zorlaşır; eski kuralla (10 hasat = 1 puan) verilenler sayılmış olur
+  5: (s) => ({ ...s, version: 6, harvestPointsGiven: Math.floor((s.harvests || 0) / 10), sellPointsGiven: Math.floor((s.soldTotal || 0) / CONFIG.sellPerPoint) }),
 };
 
 function newState() {
@@ -35,6 +37,7 @@ function newState() {
     skillPoints: 0,
     harvests: 0,
     soldTotal: 0,
+    harvestPointsGiven: 0,
     sellPointsGiven: 0,
     selectedCrop: CROP_ORDER[0],
     savedAt: Date.now(),
