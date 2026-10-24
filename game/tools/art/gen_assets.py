@@ -597,6 +597,19 @@ def icon_seed():
     return outline(i)
 
 
+def icon_sound(on):
+    """Hoparlör: gövde ve koni; açıkta ses dalgaları, kapalıda kırmızı çarpı."""
+    i = blank(); px = i.load()
+    rect(i, 2, 6, 4, 9, "silver"); rect(i, 5, 4, 6, 11, "silver"); rect(i, 7, 2, 8, 13, "silver"); rect(i, 2, 9, 4, 9, "silverDark"); rect(i, 7, 12, 8, 13, "silverDark")
+    if on:
+        for x, y0, y1 in ((10, 6, 9), (12, 4, 11), (14, 2, 13)):
+            rect(i, x, y0, x, y1, "gold")
+    else:
+        for k in range(5):
+            px[10 + k, 4 + k * 2 if k < 4 else 12] = RGB["red"]; px[14 - k, 4 + k * 2 if k < 4 else 12] = RGB["red"]
+    return outline(i)
+
+
 def icon_spring():
     i = blank()
     for cx, cy in ((8, 4.5), (11.5, 7.5), (10, 11.5), (6, 11.5), (4.5, 7.5)):
@@ -736,8 +749,8 @@ def main():
     for r, mk in enumerate(item_makers):
         items.paste(mk(), (0, r * S))
     items.save(os.path.join(ASSETS, "items.png"))
-    ui_names = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed"]
-    ui_makers = [icon_coin, icon_star, icon_bag, icon_merge, icon_spring, icon_summer, icon_autumn, icon_winter, icon_farmer, icon_seller, icon_planter, icon_lock, icon_fisher, icon_trophy, icon_rain, icon_drought, icon_frost, icon_greenhouse, icon_seed]
+    ui_names = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off"]
+    ui_makers = [icon_coin, icon_star, icon_bag, icon_merge, icon_spring, icon_summer, icon_autumn, icon_winter, icon_farmer, icon_seller, icon_planter, icon_lock, icon_fisher, icon_trophy, icon_rain, icon_drought, icon_frost, icon_greenhouse, icon_seed, lambda: icon_sound(True), lambda: icon_sound(False)]
     ui = Image.new("RGBA", (S * len(ui_names), S), (0, 0, 0, 0))
     for k, mk in enumerate(ui_makers):
         ui.paste(mk(), (k * S, 0))

@@ -37,7 +37,7 @@ images.player.src = "assets/player.png";
 images.world.src = "assets/world.png";
 images.skills.src = "assets/skills.png";
 const WORLD_ICONS = ["depo", "coop", "pond", "tree", "tree_autumn", "tree_winter", "bush", "fence", "tuft", "flower", "stone", "path", "hen"]; // world.png sütun sırası
-const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed"]; // ui.png sütun sırası
+const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off"]; // ui.png sütun sırası
 function drawIcon(name, x, y) {
   if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf(name) * ART, 0, ART, ART, x, y, ART, ART);
 }
@@ -113,10 +113,10 @@ function applyLayout(mode) {
     Object.assign(UI.depo, { x: 262, y: 157, w: 118, h: 31 });
     MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 262 + (i % 2) * 60, y: 190 + Math.floor(i / 2) * 17, w: 58, h: 15 }));
     Object.assign(SELL_BTN, { x: 262, y: 226, w: 82, h: 20 }); Object.assign(ACH_BTN, { x: 346, y: 226, w: 34, h: 20 });
-    UI.panelBack = null; UI.hint = "WASD yürü · E eylem · X sat · M menü · B başarım · K/L kayıt · R sıfırla";
+    UI.panelBack = null; UI.hint = "WASD yürü · E eylem · X sat · M menü · B başarım · N ses · K/L kayıt · R sıfırla";
   } else {
     PANEL_X = 10000; // dünya arka planı panel için yer ayırmasın
-    Object.assign(HUD.goal, { x: 4, y: 33, w: 264 }); Object.assign(HUD.boost, { x: 88, y: 20, w: 58 }); Object.assign(HUD.season, { x: 150, y: 4 });
+    Object.assign(HUD.goal, { x: 4, y: 33, w: 246 }); Object.assign(HUD.boost, { x: 88, y: 20, w: 58 }); Object.assign(HUD.season, { x: 150, y: 4 });
     Object.assign(UI.list, { x: 4, y: 258, w: 264 }); UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
     const listH = selectorRects(entries).height, yD = 258 + listH + 4, yM = yD + 35;
     Object.assign(UI.depo, { x: 4, y: yD, w: 130, h: 31 });
@@ -610,7 +610,7 @@ function drawSelector() {
     if (ready(images.crops) && row < images.crops.naturalHeight / ART) ctx.drawImage(images.crops, 3 * ART, row * ART, ART, ART, ix, b.y + (b.h - 16) / 2, 16, 16);
     else { ctx.fillStyle = c.color; ctx.fillRect(ix + 3, b.y + 3, 10, b.h - 6); }
     ctx.fillStyle = "#fff";
-    const label = c.evolved ? `${c.name} x${formatNumber(state.inventory[id] || 0)}` : `${c.name} ${formatNumber(c.seedCost)}`;
+    const label = c.evolved ? c.name : `${c.name} ${formatNumber(c.seedCost)}`; // evrimleşmişte sağda eldeki adet gösterilir
     ctx.fillText(label, ix + 18, ty, b.w - (ix - b.x) - 18 - (tall ? 28 : 30));
     ctx.textAlign = "right";
     if (seasonLocked) {
@@ -618,7 +618,7 @@ function drawSelector() {
       ctx.globalAlpha = 1;
       c.plantSeasons.forEach((sid, k) => drawIconSized(sid, b.x + b.w - 12 - k * 11, b.y + (b.h - 11) / 2, 11));
       drawIconSized("lock", b.x + b.w - 12 - c.plantSeasons.length * 11, b.y + (b.h - 11) / 2, 11);
-    } else ctx.fillText("x" + c.seasonMult[season], b.x + b.w - (!tall && entries.length > UI.rowsVisible ? 6 : 3), ty);
+    } else ctx.fillText(c.evolved ? "x" + formatNumber(state.inventory[id] || 0) : "x" + c.seasonMult[season], b.x + b.w - (!tall && entries.length > UI.rowsVisible ? 6 : 3), ty);
     ctx.textAlign = "left";
     ctx.globalAlpha = 1;
   });

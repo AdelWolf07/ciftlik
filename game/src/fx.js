@@ -152,13 +152,10 @@ function drawAchievements() {
 }
 
 // Ses simgesi (N tuşu): hoparlör + dalga ya da çarpı; yerleşime göre HUD'un boş köşesinde
-const soundBtn = () => (LAYOUT.mode === "tall" ? { x: 254, y: 20, w: 14, h: 12 } : { x: 240, y: 20, w: 14, h: 12 });
+const soundBtn = () => (LAYOUT.mode === "tall" ? { x: 254, y: 33, w: 14, h: 12 } : { x: 240, y: 20, w: 14, h: 12 });
 function drawSoundIcon() {
   if (overlay.open) return;
   const b = soundBtn(), on = state.settings.sound;
-  ctx.fillStyle = "rgba(20,12,6,0.6)"; ctx.fillRect(b.x, b.y, b.w, b.h);
-  ctx.fillStyle = on ? "#ffd54f" : "#8a7d68";
-  ctx.fillRect(b.x + 2, b.y + 4, 3, 4); ctx.fillRect(b.x + 5, b.y + 3, 2, 6); ctx.fillRect(b.x + 7, b.y + 2, 1, 8);
-  if (on) { ctx.fillRect(b.x + 9, b.y + 4, 1, 4); ctx.fillRect(b.x + 11, b.y + 3, 1, 6); }
-  else { ctx.fillStyle = "#e57373"; ctx.fillRect(b.x + 9, b.y + 3, 1, 1); ctx.fillRect(b.x + 10, b.y + 4, 1, 1); ctx.fillRect(b.x + 11, b.y + 5, 1, 2); ctx.fillRect(b.x + 10, b.y + 7, 1, 1); ctx.fillRect(b.x + 9, b.y + 8, 1, 1); ctx.fillRect(b.x + 11, b.y + 3, 1, 1); ctx.fillRect(b.x + 11, b.y + 8, 1, 1); }
+  ctx.fillStyle = "rgba(20,12,6,0.6)"; ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2);
+  drawIconSized(on ? "sound_on" : "sound_off", b.x - 1, b.y - 2, 16);
 }
