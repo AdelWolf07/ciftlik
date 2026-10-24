@@ -202,6 +202,7 @@ function drawFx() {
   drawOrders();
   drawTrader(); // T55
   drawAnimalCard(); drawTooltip(); // T72
+  drawFocusRing(); // T78: klavye odağı
   if (awayReport) drawAwayReport();
   else drawWelcome();
   drawTutorial();

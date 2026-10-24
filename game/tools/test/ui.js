@@ -1072,6 +1072,50 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T78: erişilebilirlik 2: yalnız klavye ile oynanış, odak halkası, canlı bölge, odak tuzağı yok, eski kısayollar
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+      await page.evaluate(() => { welcomeOpen = false; state.guide = 99; state.money = 5000; state.inventory = { carrot: 5 }; overlay.open = false; setOpen = false; ordOpen = false; achOpen = false; walkTarget = null; });
+      const a = await page.evaluate(() => ({ label: !!canvas.getAttribute("aria-label"), tab: canvas.tabIndex, live: !!document.getElementById("live") && document.getElementById("live").getAttribute("aria-live") }));
+      ok(a.label && a.tab === 0 && a.live === "polite", `${name}: tuvalde aria-label, tabindex ve gizli aria-live bölgesi var`);
+      await page.keyboard.press("Tab"); await page.waitForTimeout(60);
+      ok(await page.evaluate(() => kb.on && document.activeElement === canvas), `${name}: Tab tuvale odak verir ve klavye gezintisi başlar`);
+      // Tab ile "tarla 1" hedefini bul, Enter ile etkinleştir (yürür/eker)
+      let found = false;
+      for (let i = 0; i < 60 && !found; i++) { found = await page.evaluate(() => kb.key.startsWith("tarla 1:")); if (!found) { await page.keyboard.press("Tab"); } }
+      ok(found, `${name}: Tab ile tarla hedefine ulaşılır`);
+      const ring = await page.evaluate(() => { const hits = []; const so = ctx.strokeRect.bind(ctx); ctx.strokeRect = (...a) => { hits.push(String(ctx.strokeStyle)); return so(...a); }; draw(); drawFx(); ctx.strokeRect = so; return hits.includes("#ffeb3b"); });
+      ok(ring, `${name}: odak halkası çizilir (sarı çift kenarlık)`);
+      await page.evaluate(() => { state.player.x = plotRect(state, 0).x; state.player.y = plotRect(state, 0).y; });
+      await page.keyboard.press("Enter"); await page.waitForTimeout(100);
+      ok(await page.evaluate(() => !!state.plots[0] || (walkTarget && walkTarget.act && walkTarget.act.kind === "plot")), `${name}: Enter odaklı tarlada ekme/yürüme başlatır (yalnız klavye)`);
+      // pencere: M açar, odak pencere hedeflerinde döner, Esc kapatır
+      await page.keyboard.press("m"); await page.waitForTimeout(60);
+      ok(await page.evaluate(() => overlay.open), `${name}: M kısayolu hâlâ pencereyi açar`);
+      const n = await page.evaluate(() => kbTargets().length);
+      for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+      const inWin = await page.evaluate(() => kbTargets().some((t) => t.name === kb.key));
+      ok(n >= 8 && inWin, `${name}: pencere açıkken odak pencere hedeflerinde (${n} hedef)`);
+      await page.keyboard.press("Escape"); await page.waitForTimeout(40);
+      ok(await page.evaluate(() => !overlay.open), `${name}: Esc pencereyi kapatır`);
+      // tuzak yok: son hedeften sonra Tab odağı bırakır
+      const total = await page.evaluate(() => kbTargets().length);
+      await page.evaluate(() => kbSet(kbTargets().length - 1));
+      await page.keyboard.press("Tab"); await page.waitForTimeout(40);
+      ok(await page.evaluate(() => !kb.on && document.activeElement !== canvas), `${name}: son hedeften sonra Tab odağı sayfaya bırakır (tuzak yok, ${total} hedef)`);
+      // eski kısayollar
+      await page.evaluate(() => canvas.focus()); await page.evaluate(() => { kbLeave(); });
+      await page.keyboard.press("1"); await page.keyboard.press("o"); await page.waitForTimeout(40);
+      const sc = await page.evaluate(() => ({ crop: state.selectedCrop, ord: ordOpen })); await page.keyboard.press("o");
+      ok(sc.crop === "carrot" && sc.ord === true, `${name}: 1 ve O kısayolları bozulmadı`);
+      // canlı bölge: bildirimler yazılır, tekrar yağmuru yok
+      const lv = await page.evaluate(() => new Promise((res) => { for (let i = 0; i < 30; i++) notify("Deneme bildirimi", 500); setTimeout(() => { const one = document.getElementById("live").textContent; for (const t of ["İkinci", "Üçüncü", "Dördüncü", "Beşinci"]) notify(t, 500); setTimeout(() => res({ one, txt: document.getElementById("live").textContent }), 300); }, 300); }));
+      ok(lv.one === "Deneme bildirimi" && lv.txt.split(". ").length <= 3 && !lv.txt.includes("İkinci"), `${name}: canlı bölge bildirimi yazar, tekrar yağmuru yok, kuyruk en çok 3 (${lv.one} | ${lv.txt})`);
+      await page.close();
+    }
+  }
   { // T61: index.html güvenli alan ve viewport-fit desteği
     const html = fs.readFileSync(path.join(__dirname, "..", "..", "index.html"), "utf8");
     ok(/viewport-fit=cover/.test(html) && /env\(safe-area-inset-top/.test(html) && /env\(safe-area-inset-bottom/.test(html), "index.html: viewport-fit=cover ve safe-area-inset dolgusu var");

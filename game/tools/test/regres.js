@@ -35,13 +35,13 @@ function setup() {
   state.achievements = { harvest1: true, harvest100: true, egg1: true }; state.player.x = 120; state.player.y = 200; state.player.facing = 1;
   state.weather = null; state.weatherClock = 1e6; state.boostLeft = 0; state.golden = null; state.goldenClock = 1e6; state.market = null; state.marketClock = 1e6; state.festival = null; state.festivalClock = 1e6; state.fishing = null;
   state.selectedCrop = "tomato"; state.guide = 99; walkTarget = null; overlay.open = false; achOpen = false; ordOpen = false;
-  setOpen = false; awayReport = null; animalCard = null; for (const k in animalFx) delete animalFx[k]; state.trader = null; traderOpen = false; selOpen = false; state.settings.bigText = false; state.settings.contrast = false; state.settings.colorblind = false; hintTouch.until = 0; mouse.x = -1; mouse.y = -1; // T62: yeni ekranlar için de temiz durum
+  setOpen = false; awayReport = null; animalCard = null; for (const k in animalFx) delete animalFx[k]; state.trader = null; traderOpen = false; selOpen = false; kb.on = false; state.settings.bigText = false; state.settings.contrast = false; state.settings.colorblind = false; hintTouch.until = 0; mouse.x = -1; mouse.y = -1; // T62: yeni ekranlar için de temiz durum
 }
 
 // Ekran listesi: [etiket, hazırlık işlevi, bağımsız değişken]. Tam liste masaüstü ve mobilde, dar mobilde (360x740) kritik alt küme.
 const DAYS = [["isik-sabah", 0.3], ["isik-ogle", 0.45], ["isik-aksam", 0.7], ["isik-gece", 0.9]]; // T53: gün ışığı evreleri (sabah uzun sol gölge, öğle yok, akşam turuncu, gece pencere ışığı)
 const SEASONS_SHOT = [["mevsim-ilkbahar", 0], ["mevsim-yaz", 1], ["mevsim-sonbahar", 2], ["mevsim-kis", 3]];
-const NARROW = new Set(["oyun", "sekme2", "sekme3", "sekme5", "sekme7", "siparis", "ayarlar", "erisilebilirlik", "cevrimdisi", "ipucu-hotbar", "hayvan-karti", "hayvan-baloncuk", "tuccar-dunya", "tuccar-pencere", "balik-koleksiyon", "yeni-urunler", "bos-depo", "bos-gorev", "ogretici", "isik-gece", "mevsim-kis", "bina-gelismis"]);
+const NARROW = new Set(["oyun", "sekme2", "sekme3", "sekme5", "sekme7", "siparis", "ayarlar", "erisilebilirlik", "cevrimdisi", "ipucu-hotbar", "odak-halkasi", "hayvan-karti", "hayvan-baloncuk", "tuccar-dunya", "tuccar-pencere", "balik-koleksiyon", "yeni-urunler", "bos-depo", "bos-gorev", "ogretici", "isik-gece", "mevsim-kis", "bina-gelismis"]);
 const BIG = new Set(["oyun", "ayarlar"]); // T76: büyük ekranlarda yalnız oyun ve ayarlar
 const VIEWPORTS = [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }], ["mobil-dar", { width: 360, height: 740 }], ["fhd", { width: 1920, height: 1080 }], ["qhd", { width: 2560, height: 1440 }], ["uhd4k", { width: 3840, height: 2160 }]];
 
@@ -104,6 +104,7 @@ async function pass(browser, mode) {
     await shot("tuccar-pencere", (f) => { eval("(" + f + ")")(); traderOpen = true; }, TR.toString());
     await shot("balik-koleksiyon", () => { state.caught = { sardine: 12, carp: 5, perch: 2, salmon: 1, koi: 1 }; state.bait = 1; overlay.open = true; overlay.tab = 1; overlay.collScroll = 0; });
     await shot("yeni-urunler", () => { state.prestige.count = 2; state.plots[0] = { crop: "lavender", growth: 1 }; state.plots[1] = { crop: "saffron", growth: 1 }; state.plots[2] = { crop: "dragonfruit", growth: 1 }; state.plots[3] = { crop: "lavender", growth: 0.5 }; state.inventory = { lavender_tea: 2, saffron_rice: 1, lavender_wine: 1, royal_banquet: 1, dragon_sorbet: 1, fish_soup: 2, smoked_fish: 1, perch: 3, pike: 2, salmon: 1, eel: 1, koi: 1 }; });
+    await shot("odak-halkasi", () => { kb.on = true; const i = kbTargets().findIndex((t) => /^tarla 2:/.test(t.name)); kbSet(i); }); // T78
     await shot("bos-depo", () => { state.inventory = {}; state.carry = {}; overlay.open = true; overlay.tab = 2; }); // T77
     await shot("bos-gorev", () => { state.quests = [{ wait: 14 }, { wait: 5 }, { type: "harvest", target: 30, progress: 8, seen: state.harvests, left: 900 }]; overlay.open = true; overlay.tab = 7; });
     await shot("tohum-harca", () => { overlay.open = true; overlay.tab = 5; overlay.farmView = 1; overlay.perkScroll = 0; });

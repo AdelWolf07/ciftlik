@@ -39,6 +39,7 @@ function formatDuration(sec) {
 const noticeQueue = [];
 const noticeActive = () => !!notice && Date.now() < notice.until;
 function notify(text, ms = 3000) {
+  if (typeof announce === "function") announce(text); // T78: ekran okuyucu canlı bölgesi
   const now = Date.now();
   if (noticeActive()) {
     if (notice.text === text) { notice.until = Math.max(notice.until, now + ms); return; }
