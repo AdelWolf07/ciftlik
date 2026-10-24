@@ -82,6 +82,8 @@ function actOn(t) {
 function update(dt) {
   advance(state, dt);
   tickGolden(state, dt);
+  const ach = checkAchievements(state);
+  if (ach.length) notify(`Başarım: ${ach.join(", ")}`, 3500);
   const fmsg = tickFishing(state, dt);
   if (fmsg) notify(fmsg, 1500);
   if (state.fishing && !inReach(state, { rect: POND })) { state.fishing = null; notify("Olta toplandı", 1200); }
@@ -381,6 +383,7 @@ window.addEventListener("keydown", (e) => {
     else { resetArmedUntil = Date.now() + 3000; notify("Sıfırlamak için R'ye tekrar bas"); }
   }
   else if (k === "x") sellAll(state);
+  else if (k === "b") toggleAchievements();
   else if (k === "k") exportSaveUI();
   else if (k === "l") importSaveUI();
   else if (k === "e" || k === " ") { const t = nearestTarget(state); if (t) actOn(t); e.preventDefault(); }

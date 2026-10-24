@@ -59,12 +59,19 @@ function runCoop(state, dt) {
     state.inventory[COOP.feed]--;
     if (state.inventory[COOP.feed] <= 0) delete state.inventory[COOP.feed];
     state.inventory.egg = (state.inventory.egg || 0) + 1;
+    state.stats.eggs++;
     state.henClock -= COOP.layInterval;
   }
 }
 
 // Olta: null (boşta) -> { phase: "wait", t } -> { phase: "bite", t }. Zamanı main.js'teki update ilerletir (çevrimdışı oynamaz).
 // rng, test için dışarıdan verilebilir.
+function catchFish(state, id) {
+  state.inventory[id] = (state.inventory[id] || 0) + 1;
+  state.stats.fish++;
+  if (id === "goldfish") state.stats.goldenFish++;
+}
+
 function pickFish(rng, luck = 0) {
   const w = (f, i) => (i === 0 ? f.weight : f.weight * (1 + luck)); // luck ilk (en yaygın) balık dışındakilerin ağırlığını artırır
   const total = FISHING.fish.reduce((a, f, i) => a + w(f, i), 0);
@@ -83,7 +90,7 @@ function fishingAction(state, rng = Math.random) {
   state.fishing = null;
   if (f.phase === "wait") return "Çok erken çektin";
   const id = pickFish(rng, skillSum(state, "luck"));
-  state.inventory[id] = (state.inventory[id] || 0) + 1;
+  catchFish(state, id);
   return `${PRODUCE[id].name} tuttun!`;
 }
 
@@ -116,8 +123,21 @@ function clickGolden(state, i, rng = Math.random) {
   if (!state.golden || state.golden.i !== i) return false;
   state.golden = null;
   state.boostLeft = GOLDEN.boostSeconds;
+  state.stats.golden++;
   state.goldenClock = GOLDEN.minGap + rng() * (GOLDEN.maxGap - GOLDEN.minGap);
   return true;
+}
+
+// Yeni açılan başarımların adlarını döndürür (puan ödülü verilir)
+function checkAchievements(state) {
+  const got = [];
+  for (const a of ACHIEVEMENTS) {
+    if (state.achievements[a.id] || !a.check(state)) continue;
+    state.achievements[a.id] = true;
+    state.skillPoints += a.reward;
+    got.push(a.name);
+  }
+  return got;
 }
 
 function henCost(state) {
@@ -185,8 +205,7 @@ const HELPER_WORK = {
     return true;
   },
   fisher(state) {
-    const id = pickFish(Math.random, skillSum(state, "luck"));
-    state.inventory[id] = (state.inventory[id] || 0) + 1;
+    catchFish(state, pickFish(Math.random, skillSum(state, "luck")));
     return true;
   },
   seller(state) {

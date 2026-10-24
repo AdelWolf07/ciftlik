@@ -5,9 +5,9 @@ const path = require("path");
 const store = {};
 global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
 const dir = path.join(__dirname, "..", "..", "src");
-const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/recipes", "data/skills", "format", "save", "farm", "world"];
+const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/achievements", "data/recipes", "data/skills", "format", "save", "farm", "world"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const g = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, tickGolden, clickGolden, GOLDEN, nextGoal, exportSave, importSave, itemPrice, fxEvents, plantableCrop, fishingAction, tickFishing, pickFish, FISHING, buyHen, henCost, COOP, buyHelper, helperCost, buyPlot, expansionCost, buySkill, skillAvailable, simulateOffline, plantBlockReason, harvestPoints, inventoryValue, skillSum, SKILL_BRANCHES, carryCount, carryCap, depositCarry, movePlayer, walkToward, nearestTarget, inReach, plotRect, DEPO, PLAY, PLAYER_SIZE, worldTargets, targetAt };")();
+const g = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, checkAchievements, ACHIEVEMENTS, tickGolden, clickGolden, GOLDEN, nextGoal, exportSave, importSave, itemPrice, fxEvents, plantableCrop, fishingAction, tickFishing, pickFish, FISHING, buyHen, henCost, COOP, buyHelper, helperCost, buyPlot, expansionCost, buySkill, skillAvailable, simulateOffline, plantBlockReason, harvestPoints, inventoryValue, skillSum, SKILL_BRANCHES, carryCount, carryCap, depositCarry, movePlayer, walkToward, nearestTarget, inReach, plotRect, DEPO, PLAY, PLAYER_SIZE, worldTargets, targetAt };")();
 
 let failed = 0;
 const ok = (cond, msg) => { if (!cond) { failed++; console.log("HATA:", msg); } };
@@ -229,6 +229,18 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
   ok(rare1 > rare0, "nadirlik yeteneği nadir balık oranını artırır");
   const m10 = JSON.stringify({ version: 10, money: 5, plots: [null], inventory: {}, helpers: { seller: 2, planter: 0 }, helperClocks: { seller: 0, planter: 0 }, hens: 1, henClock: 0, savedAt: 1 });
   store[g.CONFIG.saveKey] = m10; const m = g.loadGame(); ok(m.helpers.seller === 2 && m.helpers.fisher === 0, "v10 kaydı v11'e taşındı");
+}
+{
+  // K11: başarımlar
+  const h = g.newState(); eq(g.checkAchievements(h).length, 0, "yeni oyunda başarım yok");
+  h.plots[0] = { crop: "carrot", growth: 1 }; g.harvestPlot(h, 0);
+  const got = g.checkAchievements(h); ok(got.length === 1 && h.skillPoints >= 1, "ilk hasat başarımı puan verir");
+  const sp = h.skillPoints; eq(g.checkAchievements(h).length, 0, "başarım iki kez verilmez"); eq(h.skillPoints, sp, "puan tekrar verilmez");
+  h.inventory = {}; h.hens = 1; h.inventory.carrot = 1; g.advance(h, 40); ok(h.stats.eggs === 1, "yumurta sayacı artar");
+  g.fishingAction(h, () => 0); g.tickFishing(h, 99); g.fishingAction(h, () => 0); ok(h.stats.fish === 1, "balık sayacı artar");
+  store[g.CONFIG.saveKey] = JSON.stringify(h); const hl = g.loadGame(); ok(hl.achievements.harvest1 && hl.stats.eggs === 1, "başarım ve sayaçlar kaydedilir");
+  store[g.CONFIG.saveKey] = JSON.stringify({ version: 11, money: 1, plots: [null], helpers: { seller: 0, planter: 0, fisher: 0 }, savedAt: 1 });
+  const hm = g.loadGame(); ok(hm.stats.fish === 0 && Object.keys(hm.achievements).length === 0, "v11 kaydı v12'ye taşındı");
 }
 store[g.CONFIG.saveKey] = JSON.stringify({ version: 9, money: 5, plots: [null], inventory: { egg: 2 }, seasonClock: 0, farmers: 0, farmerClock: 0, helpers: { seller: 0, planter: 0 }, helperClocks: { seller: 0, planter: 0 }, crafted: {}, hold: {}, skills: {}, skillPoints: 0, harvests: 0, soldTotal: 0, harvestPointsGiven: 0, sellPointsGiven: 0, selectedCrop: "carrot", savedAt: 1, player: { x: 100, y: 100, facing: 1 }, carry: {} });
 { const m = g.loadGame(); ok(m.hens === 0 && m.inventory.egg === 2, "v9 kaydı v10'a taşındı, yumurta korunur"); }
