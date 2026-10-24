@@ -32,5 +32,6 @@ Ajanlar birbirini doğrudan çağırmaz; her şey dosyalar üzerinden akar. İst
 ## Oyunu çalıştırma ve test
 - Oyun: `game/index.html` dosyasını tarayıcıda aç (derleme adımı yok).
 - Duman testi: `node game/tools/test/smoke.js`
+- Tarayıcı duman testi (masaüstü + mobil, 5 sekme, B penceresi, tarla tıklama, kare süresi, konsol hataları; Playwright gerekir): `node game/tools/test/ui.js` (ekran görüntüleri `tools/test/out/`, git dışı)
 - Denge simülasyonu: `node game/tools/balance/sim.js`
 - Görselleri yeniden üret: `python3 game/tools/art/gen_assets.py` (Pillow gerekir)
