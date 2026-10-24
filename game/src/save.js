@@ -32,6 +32,9 @@ const MIGRATIONS = {
   8: (s) => ({ ...s, version: 9, helpers: { seller: 0, planter: 0 }, helperClocks: { seller: 0, planter: 0 } }),
   // v9 -> v10: kümes ve tavuklar
   9: (s) => ({ ...s, version: 10, hens: 0, henClock: 0 }),
+  // v10 -> v11: balıkçı yardımcısı
+  11: (s) => ({ ...s, version: 12, achievements: {}, stats: { eggs: 0, fish: 0, goldenFish: 0, golden: 0 } }),
+  10: (s) => ({ ...s, version: 11, helpers: { ...(s.helpers || {}), fisher: 0 }, helperClocks: { ...(s.helperClocks || {}), fisher: 0 } }),
 };
 
 function newState() {
@@ -46,8 +49,10 @@ function newState() {
     seasonClock: 0, // oyun içi saniye
     farmers: 0,
     farmerClock: 0,
-    helpers: { seller: 0, planter: 0 }, // çiftçi dışındaki yardımcıların sayısı
-    helperClocks: { seller: 0, planter: 0 },
+    helpers: { seller: 0, planter: 0, fisher: 0 }, // çiftçi dışındaki yardımcıların sayısı
+    helperClocks: { seller: 0, planter: 0, fisher: 0 },
+    achievements: {}, // id -> true
+    stats: { eggs: 0, fish: 0, goldenFish: 0, golden: 0 }, // başarımlar için sayaçlar
     hens: 0, // kümesteki tavuk sayısı
     henClock: 0,
     crafted: {}, // evrimleşmiş ürün -> kaç kez birleştirildi (>0 = keşfedildi)
@@ -58,6 +63,9 @@ function newState() {
     soldTotal: 0,
     harvestPointsGiven: 0,
     sellPointsGiven: 0,
+    golden: null, // geçici: Altın Başak { i, left }, kaydedilmez
+    goldenClock: 60, // geçici: sonraki başağa kalan süre
+    boostLeft: 0, // geçici: büyüme çarpanı kalan süre
     fishing: null, // geçici: olta durumu, kaydedilmez
     selectedCrop: CROP_ORDER[0],
     savedAt: Date.now(),
@@ -72,13 +80,16 @@ function sanitize(s) {
     s[k] = num(s[k], d[k]);
   }
   s.farmers = Math.floor(num(s.farmers, 0));
-  s.fishing = null;
+  const st = s.stats && typeof s.stats === "object" ? s.stats : {};
+  s.stats = {};
+  for (const k of ["eggs", "fish", "goldenFish", "golden"]) s.stats[k] = Math.floor(num(st[k], 0));
+  s.fishing = null; s.golden = null; s.goldenClock = d.goldenClock; s.boostLeft = 0;
   s.hens = Math.min(Math.floor(num(s.hens, 0)), COOP.maxHens);
   s.henClock = num(s.henClock, 0);
   const hs = s.helpers && typeof s.helpers === "object" ? s.helpers : {};
   const hc = s.helperClocks && typeof s.helperClocks === "object" ? s.helperClocks : {};
   s.helpers = {}; s.helperClocks = {};
-  for (const id of ["seller", "planter"]) { s.helpers[id] = Math.floor(num(hs[id], 0)); s.helperClocks[id] = num(hc[id], 0); }
+  for (const id of ["seller", "planter", "fisher"]) { s.helpers[id] = Math.floor(num(hs[id], 0)); s.helperClocks[id] = num(hc[id], 0); }
   s.savedAt = num(s.savedAt, Date.now());
   const plots = Array.isArray(s.plots) ? s.plots.slice(0, EXPANSION.maxPlots) : [];
   while (plots.length < EXPANSION.startPlots) plots.push(null);
@@ -95,6 +106,7 @@ function sanitize(s) {
     if (s.inventory[id] <= 0) delete s.inventory[id];
   }
   s.hold = known(s.hold, isItem);
+  s.achievements = known(s.achievements, (id) => ACHIEVEMENTS.some((a) => a.id === id));
   s.crafted = known(s.crafted, (id) => !!EVOLVED[id]);
   for (const id in s.crafted) s.crafted[id] = Math.floor(num(s.crafted[id], 0));
   s.skills = known(s.skills, (id) => SKILLS.some((x) => x.id === id));

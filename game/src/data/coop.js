@@ -20,6 +20,9 @@ const PRODUCE = {
 // Böylece geç oyunda tavuk ve balık anlamsızlaşmaz (sim.js ile gelirin ~%5-15'i hedeflenir).
 const PRODUCE_SCALE = { divisor: 140 };
 
+// Altın Başak: rastgele bir ekili tarlada parlar; tıklayınca boostSeconds boyunca tüm büyüme x2.
+const GOLDEN = { minGap: 60, maxGap: 120, lifetime: 15, boostSeconds: 30, boostMult: 2 };
+
 // Balık tutma: oltayı at, rastgele bir süre sonra balık yemler, biteWindow saniye içinde çekersen tutarsın.
 const FISHING = {
   waitMin: 2,

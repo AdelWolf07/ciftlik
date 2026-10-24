@@ -125,14 +125,14 @@ function drawDepoTab() {
 // Yardımcılar sekmesi: her satırda ad, açıklama, sayı ve satın alma düğmesi
 const ovHelperRow = (i) => ({ x: OV.x + 8, y: OV.y + 30 + i * 44, w: OV.w - 16, h: 40 });
 const ovHelperBtn = (i) => { const r = ovHelperRow(i); return { x: r.x + r.w - 82, y: r.y + 8, w: 76, h: 24 }; };
-const HELPER_COLORS = { farmer: "#e0b84a", seller: "#d4572e", planter: "#4caf50" };
+const HELPER_COLORS = { farmer: "#e0b84a", seller: "#d4572e", planter: "#4caf50", fisher: "#4f9ad6" };
 
 function drawHelperTab() {
   HELPER_ORDER.forEach((id, i) => {
     const r = ovHelperRow(i), b = ovHelperBtn(i), h = HELPERS[id], cost = helperCost(state, id);
     ctx.fillStyle = "#4d3a25";
     ctx.fillRect(r.x, r.y, r.w, r.h);
-    if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf(id) * ART, 0, ART, ART, r.x + 6, r.y + 8, 24, 24);
+    if (ready(images.ui) && UI_ICONS.includes(id)) ctx.drawImage(images.ui, UI_ICONS.indexOf(id) * ART, 0, ART, ART, r.x + 6, r.y + 8, 24, 24);
     else { ctx.fillStyle = HELPER_COLORS[id]; ctx.fillRect(r.x + 6, r.y + 8, 24, 24); }
     ctx.fillStyle = "#fff";
     ctx.fillText(`${h.name} x${helperCount(state, id)}`, r.x + 38, r.y + 15);
@@ -163,7 +163,7 @@ function skillPos(sk) {
 const skillRect = (sk) => { const p = skillPos(sk); return { x: p.x - SK_NODE / 2, y: p.y - SK_NODE / 2, w: SK_NODE, h: SK_NODE }; };
 const skillById = (id) => SKILLS.find((x) => x.id === id);
 const SKILL_ICONS = ["core", "growth", "harvest", "sell", "plot", "flower", "leaf", "snow", "cauldron", "double", "boot", "bag"]; // skills.png sütun sırası
-const SKILL_ICON_BY_EFFECT = { growth: "growth", harvest: "harvest", sell: "sell", plotCost: "plot", spring: "flower", summer: "flower", autumn: "leaf", winter: "snow", mergeCost: "cauldron", mergeDouble: "double", speed: "boot", carry: "bag" };
+const SKILL_ICON_BY_EFFECT = { growth: "growth", harvest: "harvest", sell: "sell", plotCost: "plot", spring: "flower", summer: "flower", autumn: "leaf", winter: "snow", mergeCost: "cauldron", mergeDouble: "double", speed: "boot", carry: "bag", luck: "bag" };
 const skillIcon = (sk) => (sk.branch < 0 ? "core" : SKILL_ICON_BY_EFFECT[Object.keys(sk.effect)[0]] || "core");
 function drawSkillIcon(sk, x, y, size) {
   if (ready(images.skills)) ctx.drawImage(images.skills, SKILL_ICONS.indexOf(skillIcon(sk)) * 8, 0, 8, 8, x, y, size, size);

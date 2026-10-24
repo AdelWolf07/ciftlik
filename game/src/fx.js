@@ -43,7 +43,9 @@ function drawFx() {
   }
   ctx.globalAlpha = 1;
   ctx.textAlign = "left";
+  drawGolden();
   drawGoal();
+  drawAchievements();
   if (awayReport) drawAwayReport();
 }
 
@@ -78,5 +80,48 @@ function drawAwayReport() {
 // Özet kutusu yalnızca kendi X düğmesine tıklanınca kapanır; kutu açıkken oyun girdisi engellenmez. true: tıklama tüketildi
 function fxClick(x, y) {
   if (awayReport && hit(AWAY_CLOSE, x, y)) { awayReport = null; return true; }
+  if (achOpen) { if (hit(ACH_CLOSE, x, y)) achOpen = false; return true; }
   return false;
+}
+
+// Altın Başak: tarlada parlayan başak, üst çubukta kalan x2 süresi
+function drawGolden() {
+  const g = state.golden;
+  if (g && state.plots[g.i]) {
+    const r = plotRect(state, g.i), pulse = 0.5 + 0.5 * Math.sin(Date.now() / 120);
+    ctx.fillStyle = `rgba(255, 224, 80, ${0.25 + 0.3 * pulse})`; ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = "#2b1d14"; ctx.fillRect(r.x + r.w / 2 - 3, r.y + r.h / 2 - 9, 7, 18);
+    ctx.fillStyle = "#ffd54f"; ctx.fillRect(r.x + r.w / 2 - 2, r.y + r.h / 2 - 8, 5, 16);
+    ctx.fillStyle = "#fff59d"; ctx.fillRect(r.x + r.w / 2 - 1, r.y + r.h / 2 - 7, 2, 6);
+  }
+  if (state.boostLeft > 0) {
+    ctx.font = "9px monospace"; ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(98, 20, 100, 13);
+    ctx.fillStyle = "#ffd54f"; ctx.fillText(`Büyüme x${GOLDEN.boostMult}  ${Math.ceil(state.boostLeft)} sn`, 102, 30);
+  }
+}
+
+// Başarımlar penceresi (B tuşu): kapatmak için tekrar B ya da X
+const ACH_BOX = { x: 48, y: 28, w: 288, h: 216 };
+const ACH_CLOSE = { x: ACH_BOX.x + ACH_BOX.w - 18, y: ACH_BOX.y + 4, w: 14, h: 14 };
+let achOpen = false;
+function toggleAchievements() { achOpen = !achOpen; }
+
+function drawAchievements() {
+  if (!achOpen) return;
+  const b = ACH_BOX, done = ACHIEVEMENTS.filter((a) => state.achievements[a.id]).length;
+  ctx.fillStyle = "#140c06"; ctx.fillRect(b.x, b.y, b.w, b.h);
+  ctx.strokeStyle = "#c9955a"; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+  ctx.fillStyle = "#a33"; ctx.fillRect(ACH_CLOSE.x, ACH_CLOSE.y, ACH_CLOSE.w, ACH_CLOSE.h);
+  ctx.font = "10px monospace"; ctx.fillStyle = "#fff"; ctx.fillText("X", ACH_CLOSE.x + 4, ACH_CLOSE.y + 11);
+  ctx.fillText(`Başarımlar ${done}/${ACHIEVEMENTS.length}`, b.x + 8, b.y + 14);
+  ctx.font = "9px monospace";
+  ACHIEVEMENTS.forEach((a, i) => {
+    const y = b.y + 24 + i * 13.5, got = state.achievements[a.id];
+    ctx.fillStyle = got ? "#2e7d32" : "#444"; ctx.fillRect(b.x + 8, y, 10, 10);
+    if (got) { ctx.fillStyle = "#fff"; ctx.fillText("v", b.x + 10, y + 9); }
+    ctx.fillStyle = got ? "#e6d9bd" : "#8a7d68";
+    ctx.fillText(a.name, b.x + 24, y + 9);
+    ctx.textAlign = "right"; ctx.fillStyle = got ? "#ffd54f" : "#8a7d68";
+    ctx.fillText(`+${a.reward} puan`, b.x + b.w - 8, y + 9); ctx.textAlign = "left";
+  });
 }

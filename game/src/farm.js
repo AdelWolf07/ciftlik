@@ -39,7 +39,8 @@ function plotProgress(plot) {
 function advance(state, dt) {
   state.seasonClock += dt;
   const season = currentSeason(state).id;
-  const growthMult = skillBonus(state, "growth") + skillSum(state, season); // mevsim yetenekleri o mevsimde eklenir
+  let growthMult = skillBonus(state, "growth") + skillSum(state, season); // mevsim yetenekleri o mevsimde eklenir
+  if (state.boostLeft > 0) { growthMult *= GOLDEN.boostMult; state.boostLeft = Math.max(0, state.boostLeft - dt); }
   for (const plot of state.plots) {
     if (!plot || plot.growth >= 1) continue;
     const c = CROPS[plot.crop];
@@ -58,16 +59,24 @@ function runCoop(state, dt) {
     state.inventory[COOP.feed]--;
     if (state.inventory[COOP.feed] <= 0) delete state.inventory[COOP.feed];
     state.inventory.egg = (state.inventory.egg || 0) + 1;
+    state.stats.eggs++;
     state.henClock -= COOP.layInterval;
   }
 }
 
 // Olta: null (boşta) -> { phase: "wait", t } -> { phase: "bite", t }. Zamanı main.js'teki update ilerletir (çevrimdışı oynamaz).
 // rng, test için dışarıdan verilebilir.
-function pickFish(rng) {
-  const total = FISHING.fish.reduce((a, f) => a + f.weight, 0);
+function catchFish(state, id) {
+  state.inventory[id] = (state.inventory[id] || 0) + 1;
+  state.stats.fish++;
+  if (id === "goldfish") state.stats.goldenFish++;
+}
+
+function pickFish(rng, luck = 0) {
+  const w = (f, i) => (i === 0 ? f.weight : f.weight * (1 + luck)); // luck ilk (en yaygın) balık dışındakilerin ağırlığını artırır
+  const total = FISHING.fish.reduce((a, f, i) => a + w(f, i), 0);
   let r = rng() * total;
-  for (const f of FISHING.fish) { r -= f.weight; if (r < 0) return f.id; }
+  for (let i = 0; i < FISHING.fish.length; i++) { r -= w(FISHING.fish[i], i); if (r < 0) return FISHING.fish[i].id; }
   return FISHING.fish[0].id;
 }
 
@@ -80,8 +89,8 @@ function fishingAction(state, rng = Math.random) {
   }
   state.fishing = null;
   if (f.phase === "wait") return "Çok erken çektin";
-  const id = pickFish(rng);
-  state.inventory[id] = (state.inventory[id] || 0) + 1;
+  const id = pickFish(rng, skillSum(state, "luck"));
+  catchFish(state, id);
   return `${PRODUCE[id].name} tuttun!`;
 }
 
@@ -93,6 +102,42 @@ function tickFishing(state, dt) {
   if (f.phase === "wait") { f.phase = "bite"; f.t = FISHING.biteWindow; return "Balık yemledi! E"; }
   state.fishing = null;
   return "Balık kaçtı";
+}
+
+// Altın Başak: yalnızca çevrimiçi oynarken (main.js update) ilerler; çevrimdışıyken çıkmaz
+function tickGolden(state, dt, rng = Math.random) {
+  if (state.golden) {
+    state.golden.left -= dt;
+    if (state.golden.left <= 0) { state.golden = null; state.goldenClock = GOLDEN.minGap + rng() * (GOLDEN.maxGap - GOLDEN.minGap); }
+    return;
+  }
+  state.goldenClock -= dt;
+  if (state.goldenClock > 0) return;
+  const planted = state.plots.map((p, i) => (p && p.growth < 1 ? i : -1)).filter((i) => i >= 0);
+  if (!planted.length) { state.goldenClock = 10; return; } // ekili tarla yok, kısa süre sonra tekrar dene
+  state.golden = { i: planted[Math.floor(rng() * planted.length)], left: GOLDEN.lifetime };
+}
+
+// Başağa tıklandı mı: true ise 30 sn x2 büyüme başlar
+function clickGolden(state, i, rng = Math.random) {
+  if (!state.golden || state.golden.i !== i) return false;
+  state.golden = null;
+  state.boostLeft = GOLDEN.boostSeconds;
+  state.stats.golden++;
+  state.goldenClock = GOLDEN.minGap + rng() * (GOLDEN.maxGap - GOLDEN.minGap);
+  return true;
+}
+
+// Yeni açılan başarımların adlarını döndürür (puan ödülü verilir)
+function checkAchievements(state) {
+  const got = [];
+  for (const a of ACHIEVEMENTS) {
+    if (state.achievements[a.id] || !a.check(state)) continue;
+    state.achievements[a.id] = true;
+    state.skillPoints += a.reward;
+    got.push(a.name);
+  }
+  return got;
 }
 
 function henCost(state) {
@@ -157,6 +202,10 @@ const HELPER_WORK = {
       state.money -= CROPS[crop].seedCost;
       state.plots[i] = { crop, growth: 0 };
     }
+    return true;
+  },
+  fisher(state) {
+    catchFish(state, pickFish(Math.random, skillSum(state, "luck")));
     return true;
   },
   seller(state) {

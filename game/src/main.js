@@ -66,6 +66,7 @@ let walkClock = 0; // yürüyüş animasyonu için
 // Karakter hedefle etkileşir: tarlada hasat (çantaya) ya da ekim; depoda çantayı boşaltır
 function actOn(t) {
   if (t.kind === "plot") {
+    if (clickGolden(state, t.i)) { notify(`Altın Başak! ${GOLDEN.boostSeconds} sn büyüme x${GOLDEN.boostMult}`, 2500); return; }
     if (harvestPlot(state, t.i, true)) return;
     if (state.plots[t.i] && plotProgress(state.plots[t.i]) >= 1 && carryCount(state) >= carryCap(state)) {
       notify("Çanta dolu: depoya git");
@@ -89,6 +90,9 @@ function actOn(t) {
 
 function update(dt) {
   advance(state, dt);
+  tickGolden(state, dt);
+  const ach = checkAchievements(state);
+  if (ach.length) notify(`Başarım: ${ach.join(", ")}`, 3500);
   const fmsg = tickFishing(state, dt);
   if (fmsg) notify(fmsg, 1500);
   if (state.fishing && !inReach(state, { rect: POND })) { state.fishing = null; notify("Olta toplandı", 1200); }
@@ -406,6 +410,7 @@ window.addEventListener("keydown", (e) => {
     else { resetArmedUntil = Date.now() + 3000; notify("Sıfırlamak için R'ye tekrar bas"); }
   }
   else if (k === "x") sellAll(state);
+  else if (k === "b") toggleAchievements();
   else if (k === "k") exportSaveUI();
   else if (k === "l") importSaveUI();
   else if (k === "e" || k === " ") { const t = nearestTarget(state); if (t) actOn(t); e.preventDefault(); }

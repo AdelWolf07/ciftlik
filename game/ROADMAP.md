@@ -24,8 +24,8 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - [x] 18. Piksel görseller v3: kümes, gölet (world.png), yumurta ve 4 balık simgesi (items.png), depo ve dünyada kullanımı
 - [ ] 19. Yardımcı simgeleri (çiftçi, satıcı, ekici) piksel olarak ve Yardımcı sekmesinde kullanımı
 - [x] 20. Denge simülasyonu v2: tavuk ve balığı kapsasın, 3 saatlik ilerlemeyi ölçsün, sayıları ayarla
-- [ ] 21. Otomatik balıkçı yardımcısı (yeteneklerle hızlanır) ve balık nadirliğini etkileyen bir yetenek
-- [ ] 22. Hedefler / başarımlar: ilk hasat, 100 hasat, ilk yumurta, altın balık, tüm tarifler; ödül yetenek puanı
+- [x] 21. Otomatik balıkçı yardımcısı (yeteneklerle hızlanır) ve balık nadirliğini etkileyen bir yetenek
+- [x] 22. Hedefler / başarımlar: ilk hasat, 100 hasat, ilk yumurta, altın balık, tüm tarifler; ödül yetenek puanı
 - [x] 23. Kaydı dışa/içe aktarma (metin olarak kopyala/yapıştır)
 - [ ] 24. Evrimleşmiş ürünler de ekilsin (daha yavaş büyür), ürün seçici kaydırmalı
 - [ ] 25. Yeniden doğuş (prestij): tüm tarla açıkken sıfırla, kalıcı çarpan
@@ -60,3 +60,4 @@ Ayrıntı ve kabul ölçütleri: `game/research/gorev-listesi.md`. Her saat KODC
 - 2026-10-24: Adım 18 tamam. Piksel görseller v3: kümes ve gölet (world.png), yumurta ve 4 balık simgesi (items.png); kümesin tavuk sayısı etikette. Saatlik döngü planı ROADMAP'a eklendi (18-25).
 - 2026-10-24: Adım 20 (K5+K6) tamam. Denge sim v2: tavuk, yem havuçu ve balık dahil, 3 saatlik ilerleme, gelir payları. Yumurta/balık fiyatı satış toplamının kareköküyle ölçeklenir (PRODUCE_SCALE); tavuk+balık geliri 1 saatte ~%8, 3 saatte ~%12.
 - 2026-10-24: Adım 23 (K7+K8) tamam. Kayıt dışa/içe aktarma (K: panoya kopyala, L: yapıştır; "CIFTLIK1:" + base64, bozuk/gelecek sürüm reddedilir) ve ilk dakika rehberi (üst çubukta tek satır hedef; 3. çiftçiye ya da 20 hasada kadar).
+- 2026-10-24: K9-K11 tamam. Altın Başak (60-120 sn arayla ekili tarlada parlar, tıklayınca 30 sn büyüme x2; çevrimdışı çıkmaz, kaydedilmez), Balıkçı yardımcısı + Gezgin 3. kademede nadir balık şansı (kayıt v11), 14 başarım ve B penceresi, ödül yetenek puanı (kayıt v12).
