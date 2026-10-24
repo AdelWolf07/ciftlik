@@ -9,7 +9,7 @@ const dir = path.join(__dirname, "..", "..", "src");
 global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/achievements", "data/recipes", "data/skills", "format", "save", "farm"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const api = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice };")();
+const api = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, sellableCount };")();
 const { CONFIG, CROPS, CROP_ORDER, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice } = api;
 
 const total = +process.argv[2] || 3600;
@@ -49,11 +49,9 @@ for (let t = 1; t <= total; t++) {
     }
     for (const rec of RECIPES) if (canCraft(s, rec) && craft(s, rec)) note("birleştirme:" + rec.output, t);
     for (const id of Object.keys(s.inventory)) {
-      if (s.hold[id]) continue;
-      const v = Math.floor(s.inventory[id] * itemPrice(s, id) * skillBonus(s, "sell"));
+      const v = Math.floor(api.sellableCount(s, id) * itemPrice(s, id) * skillBonus(s, "sell"));
       income[id === "egg" ? "egg" : PRODUCE[id] ? "fish" : "crop"] += v;
     }
-    s.hold[COOP.feed] = s.hens > 0 && (s.inventory[COOP.feed] || 0) <= 10; // yemlik havuç satılmaz
     sellAll(s);
     if (s.hens < 6 && henCost(s) <= s.money * 0.1 && buyHen(s)) note("tavuk" + s.hens, t);
     // alışverişler: ucuz yetenek > çiftçi > tarla (maliyeti paranın dörtte birini aşmıyorsa)

@@ -365,17 +365,27 @@ function itemInfo(id) {
 }
 
 // "Hepsini sat" ile satılacak (saklanmayan) ürünlerin değeri
+// Satılabilir adet: elle saklananlar satılmaz, tavukların yemi (tavuk başına feedReserve) ayrılır
+function sellableCount(state, id) {
+  if (state.hold[id]) return 0;
+  const n = state.inventory[id] || 0;
+  return id === COOP.feed ? Math.max(0, n - state.hens * COOP.feedReserve) : n;
+}
+
 function inventoryValue(state) {
   let total = 0;
   for (const id in state.inventory) {
-    if (itemInfo(id) && !state.hold[id]) total += Math.floor(state.inventory[id] * itemPrice(state, id) * skillBonus(state, "sell"));
+    if (itemInfo(id)) total += Math.floor(sellableCount(state, id) * itemPrice(state, id) * skillBonus(state, "sell"));
   }
   return total;
 }
 
 function sellAll(state) {
   const total = inventoryValue(state);
-  for (const id of Object.keys(state.inventory)) if (!state.hold[id]) delete state.inventory[id];
+  for (const id of Object.keys(state.inventory)) {
+    state.inventory[id] -= sellableCount(state, id);
+    if (state.inventory[id] <= 0) delete state.inventory[id];
+  }
   state.money += total;
   state.soldTotal += total;
   const earned = Math.floor(state.soldTotal / CONFIG.sellPerPoint);
