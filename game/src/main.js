@@ -181,6 +181,7 @@ function actOn(t) {
   }
 }
 
+let feedWarnClock = 0;
 function update(dt) {
   advance(state, dt);
   tickGolden(state, dt);
@@ -197,6 +198,8 @@ function update(dt) {
   if (state.fishing && !inReach(state, { rect: POND })) { state.fishing = null; notify("Olta toplandı", 1200); }
   if (!overlay.open) stepPlayer(dt);
   if (carryCount(state) && inReach(state, { rect: DEPO })) { const n = depositCarry(state); if (n) notify(`Depoya ${n} ürün bırakıldı`, 1500); }
+  feedWarnClock -= dt;
+  if (feedWarnClock <= 0) { const w = feedWarning(state); if (w) { notify(w, 4000); feedWarnClock = 300; } else feedWarnClock = 5; } // uyarı en çok 5 dk'da bir
   sinceSave += dt;
   if (sinceSave >= CONFIG.autosaveSeconds) { saveGame(state); sinceSave = 0; }
 }
