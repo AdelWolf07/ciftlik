@@ -1,8 +1,14 @@
 // Birleştirme / Koleksiyon / Depo penceresi. main.js'teki ctx, state, images, hit, ART'ı kullanır.
 const OV = { x: 24, y: 20, w: 336, h: 236 };
 const OV_TABS = ["Birleştir", "Koleksiyon", "Depo", "Yetenek", "Yardımcı", "Çiftlik"];
-const OV_TAB = { pitch: 51, w: 49, font: 8, h: 16, dy: 6, tall: false }; // dikeyde sekmeler pencerenin üstündeki şeritte, büyük ve simgeli
-const ovTabRect = (t) => ({ x: OV.x + (OV_TAB.tall ? 2 : 4) + t * OV_TAB.pitch, y: OV.y + OV_TAB.dy, w: OV_TAB.w, h: OV_TAB.h });
+// Sekmeler: geniş düzende pencere içinde tek satır; dikeyde pencerenin üstündeki şeritte simgeli (6'dan fazla sekmede iki satır)
+const OV_TAB = { pitch: 51, w: 49, font: 8, h: 16, dy: 6, tall: false, rows: 1, per: 6, strip: 32 };
+const ovTabRect = (t) => {
+  if (!OV_TAB.tall) return { x: OV.x + 4 + t * OV_TAB.pitch, y: OV.y + OV_TAB.dy, w: OV_TAB.w, h: OV_TAB.h };
+  const row = Math.floor(t / OV_TAB.per), col = t % OV_TAB.per;
+  return { x: OV.x + 2 + col * OV_TAB.pitch, y: OV.y - OV_TAB.strip + 2 + row * (OV_TAB.h + 2), w: OV_TAB.w, h: OV_TAB.h };
+};
+const OV_TAB_SHORT = ["Birleş.", "Koleks.", "Depo", "Yetenek", "Yardım", "Çiftlik"];
 const OV_CLOSE = { x: OV.x + OV.w - 22, y: OV.y + 6, w: 16, h: 16 };
 const OV_TAB_ICONS = ["merge", "trophy", "bag", "star", "farmer", "greenhouse"];
 const OV_WIDE = { cell: 62, btn: 76 }; // düğme genişlikleri; dikey düzende daralır
@@ -63,22 +69,23 @@ function drawOverlay() {
   ctx.fillStyle = "rgba(0,0,0,0.55)";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = "#3b2a1a";
-  ctx.fillRect(OV.x, OV.y + (OV_TAB.tall ? OV_TAB.dy - 2 : 0), OV.w, OV.h - (OV_TAB.tall ? OV_TAB.dy - 2 : 0));
+  ctx.fillRect(OV.x, OV.y - (OV_TAB.tall ? OV_TAB.strip : 0), OV.w, OV.h + (OV_TAB.tall ? OV_TAB.strip : 0));
   ctx.font = "9px monospace";
   OV_TABS.forEach((name, t) => {
     const r = ovTabRect(t);
     ctx.fillStyle = overlay.tab === t ? "#2e7d32" : "#5a4630";
     ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.fillStyle = "#fff"; ctx.font = `${OV_TAB.font}px monospace`;
-    if (OV_TAB.tall) { drawIconSized(OV_TAB_ICONS[t], r.x + (r.w - 12) / 2, r.y + 3, 12); ctx.textAlign = "center"; ctx.fillText(name, r.x + r.w / 2, r.y + 25, r.w - 2); ctx.textAlign = "left"; }
-    else ctx.fillText(name, r.x + 3, r.y + 11, r.w - 4);
+    const label = ctx.measureText(name).width > r.w - 4 && OV_TAB_SHORT[t] ? OV_TAB_SHORT[t] : name; // sığmıyorsa kısa ad
+    if (OV_TAB.tall) { drawIconSized(OV_TAB_ICONS[t] || "star", r.x + (r.w - 12) / 2, r.y + 3, 12); ctx.textAlign = "center"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h - 4, r.w - 2); ctx.textAlign = "left"; }
+    else ctx.fillText(label, r.x + 3, r.y + 11, r.w - 4);
     drawBadge(r, badgeForTab(t));
   });
   ctx.font = OV_TAB.tall ? "14px monospace" : "10px monospace";
   ctx.fillStyle = "#a33";
   ctx.fillRect(OV_CLOSE.x, OV_CLOSE.y, OV_CLOSE.w, OV_CLOSE.h);
   ctx.fillStyle = "#fff";
-  if (OV_TAB.tall) { ctx.textAlign = "center"; ctx.fillText("X", OV_CLOSE.x + OV_CLOSE.w / 2, OV_CLOSE.y + 20); ctx.textAlign = "left"; } else ctx.fillText("X", OV_CLOSE.x + 5, OV_CLOSE.y + 12);
+  if (OV_TAB.tall) { ctx.textAlign = "center"; ctx.fillText("X", OV_CLOSE.x + OV_CLOSE.w / 2, OV_CLOSE.y + OV_CLOSE.h / 2 + 5); ctx.textAlign = "left"; } else ctx.fillText("X", OV_CLOSE.x + 5, OV_CLOSE.y + 12);
   ctx.font = "9px monospace";
 
   if (overlay.tab === 0) drawMergeTab();
@@ -333,16 +340,19 @@ const SK_BUY = { x: SK_BAR.x + SK_BAR.w - 50, y: SK_BAR.y + 3, w: 46, h: 16 };
 
 // Düzen değişince (geniş / dikey) pencere ölçüleri yeniden hesaplanır
 function applyOverlayLayout(tall, canvasH) {
+  const n = OV_TABS.length;
   if (tall) {
-    Object.assign(OV, { x: 2, y: 62, w: 268, h: Math.min(canvasH - 62 - 14, 292) });
-    Object.assign(OV_TAB, { pitch: 39, w: 37, font: 7, h: 30, dy: -32, tall: true }); OV_WIDE.cell = 54; OV_WIDE.btn = 56;
+    const rows = n > 6 ? 2 : 1, per = Math.ceil(n / rows), th = rows === 1 ? 30 : 26, strip = rows * (th + 2) + 2, w = Math.floor((268 - 4 - 32) / per) - 2;
+    Object.assign(OV, { x: 2, y: 30 + strip, w: 268, h: Math.min(canvasH - 30 - strip - 14, 292) });
+    Object.assign(OV_TAB, { pitch: w + 2, w, font: 8, h: th, dy: 0, tall: true, rows, per, strip }); OV_WIDE.cell = 54; OV_WIDE.btn = 56;
     SK_RX.splice(0, 3, 38, 76, 114); SK_RY.splice(0, 3, 28, 56, 84); SK_CY = 112; SK_NODE = 24; DEPO_PITCH = 30; DEPO_BTN = { h: 22, dy: 4 };
   } else {
     Object.assign(OV, { x: 24, y: 20, w: 336, h: 236 });
-    Object.assign(OV_TAB, { pitch: 51, w: 49, font: 8, h: 16, dy: 6, tall: false }); OV_WIDE.cell = 62; OV_WIDE.btn = 76;
+    const pitch = Math.floor((336 - 4 - 28) / n);
+    Object.assign(OV_TAB, { pitch, w: pitch - 2, font: 8, h: 16, dy: 6, tall: false, rows: 1, per: n, strip: 0 }); OV_WIDE.cell = 62; OV_WIDE.btn = 76;
     SK_RX.splice(0, 3, 42, 84, 126); SK_RY.splice(0, 3, 20, 40, 60); SK_CY = 100; SK_NODE = 18; DEPO_PITCH = 22; DEPO_BTN = { h: 14, dy: 3 };
   }
-  Object.assign(OV_CLOSE, tall ? { x: OV.x + OV.w - 32, y: OV.y - 32, w: 30, h: 30 } : { x: OV.x + OV.w - 22, y: OV.y + 6, w: 16, h: 16 });
+  Object.assign(OV_CLOSE, tall ? { x: OV.x + OV.w - 32, y: OV.y - OV_TAB.strip + 2, w: 30, h: Math.min(30, OV_TAB.h) } : { x: OV.x + OV.w - 22, y: OV.y + 6, w: 16, h: 16 });
   Object.assign(SK_BAR, { x: OV.x + 8, y: OV.y + OV.h - 42, w: OV.w - 16 });
   Object.assign(SK_BUY, tall ? { x: SK_BAR.x + SK_BAR.w - 56, y: SK_BAR.y + 2, w: 52, h: 24 } : { x: SK_BAR.x + SK_BAR.w - 50, y: SK_BAR.y + 3, w: 46, h: 16 });
   DEPO_ROWS = Math.max(6, Math.floor((OV.h - 62) / DEPO_PITCH));
