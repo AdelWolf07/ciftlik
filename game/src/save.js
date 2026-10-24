@@ -1,0 +1,41 @@
+// Sürüm numaralı localStorage kaydı.
+// Yeni sürüm çıkınca MIGRATIONS[eskiSürüm] eski kaydı bir üst sürüme çevirir.
+const MIGRATIONS = {
+  // 1: (s) => ({ ...s, version: 2, yeniAlan: 0 }),
+};
+
+function newState() {
+  return { version: CONFIG.saveVersion, money: CONFIG.startMoney, savedAt: Date.now() };
+}
+
+function saveGame(state) {
+  state.savedAt = Date.now();
+  try {
+    localStorage.setItem(CONFIG.saveKey, JSON.stringify(state));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function loadGame() {
+  let raw;
+  try { raw = localStorage.getItem(CONFIG.saveKey); } catch (e) { return newState(); }
+  if (!raw) return newState();
+  try {
+    let s = JSON.parse(raw);
+    while (s.version < CONFIG.saveVersion) {
+      const migrate = MIGRATIONS[s.version];
+      if (!migrate) return newState();
+      s = migrate(s);
+    }
+    return Object.assign(newState(), s);
+  } catch (e) {
+    return newState();
+  }
+}
+
+function resetGame() {
+  try { localStorage.removeItem(CONFIG.saveKey); } catch (e) {}
+  return newState();
+}
