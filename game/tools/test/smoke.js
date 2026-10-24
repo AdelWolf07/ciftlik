@@ -347,6 +347,25 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
   const rb = g.newState(); rb.plots = new Array(16).fill(null); rb.soldTotal = 4e5; rb.upgrades.growth = 5; g.rebirth(rb); eq(rb.upgrades.growth, 0, "yeniden doğuşta yatırımlar sıfırlanır");
   const bad = g.newState(); bad.upgrades = { growth: -5, sell: "x", harvest: 1e9 }; store[g.CONFIG.saveKey] = JSON.stringify(bad); const bl = g.loadGame(); ok(bl.upgrades.growth === 0 && bl.upgrades.sell === 0 && bl.upgrades.harvest === 200, "bozuk yatırım değerleri temizlenir");
 }
+{
+  // K22: 200 rastgele bozuk kayıt (hata yok, NaN yok, alanlar sınır içinde)
+  let sd = 4242; const rnd = () => (sd = (sd * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  const junk = () => { const r = rnd(); return r < 0.15 ? 1e300 : r < 0.3 ? -1e9 : r < 0.4 ? "x" : r < 0.5 ? null : r < 0.6 ? NaN : r < 0.7 ? {} : r < 0.8 ? [1] : r < 0.9 ? 1.5 : 1e15; };
+  const keys = ["money", "farmers", "skillPoints", "harvests", "soldTotal", "seasonClock", "hens", "greenhouse", "selectedCrop", "plots", "inventory", "hold", "carry", "crafted", "skills", "achievements", "prestige", "upgrades", "helpers", "helperClocks", "stats", "player", "settings", "savedAt", "henClock"];
+  let bad = 0, nan = 0;
+  const walk = (o) => { if (typeof o === "number" && !Number.isFinite(o)) nan++; else if (o && typeof o === "object") for (const k in o) walk(o[k]); };
+  for (let i = 0; i < 200; i++) {
+    const o = Object.assign(g.newState(), { version: g.CONFIG.saveVersion });
+    for (const k of keys) if (rnd() < 0.4) o[k] = junk();
+    if (rnd() < 0.5) o.prestige = { seeds: junk(), count: junk(), soldAtLast: junk() };
+    if (rnd() < 0.5) o.inventory = { carrot: junk(), egg: junk(), zzz: 5 };
+    store[g.CONFIG.saveKey] = JSON.stringify(o);
+    try { const l = g.loadGame(); walk(l); if (!(l.money <= 1e12 && l.prestige.seeds <= 1e6 && l.soldTotal <= 1e12 && l.skillPoints <= 1e12 && l.upgrades.growth <= 200 && g.prestigeMult(l) < 1e6)) bad++; g.advance(l, 5); walk(l); } catch (e) { bad++; }
+  }
+  eq(bad, 0, "bozuk kayıtlar sınır içine alınır"); eq(nan, 0, "bozuk kayıtlarda NaN/Infinity yok");
+  const big = g.newState(); big.prestige.seeds = 1e300; ok(g.importSave(g.exportSave(big)).prestige.seeds <= 1e6, "içe aktarılan Altın Tohum sınırlanır");
+  const ok1 = g.newState(); ok1.money = 12345; ok1.prestige.seeds = 9; ok1.skillPoints = 4; const rt = g.importSave(g.exportSave(ok1)); ok(rt.money === 12345 && rt.prestige.seeds === 9 && rt.skillPoints === 4, "geçerli kayıt değişmez");
+}
 store[g.CONFIG.saveKey] = JSON.stringify({ version: 9, money: 5, plots: [null], inventory: { egg: 2 }, seasonClock: 0, farmers: 0, farmerClock: 0, helpers: { seller: 0, planter: 0 }, helperClocks: { seller: 0, planter: 0 }, crafted: {}, hold: {}, skills: {}, skillPoints: 0, harvests: 0, soldTotal: 0, harvestPointsGiven: 0, sellPointsGiven: 0, selectedCrop: "carrot", savedAt: 1, player: { x: 100, y: 100, facing: 1 }, carry: {} });
 { const m = g.loadGame(); ok(m.hens === 0 && m.inventory.egg === 2, "v9 kaydı v10'a taşındı, yumurta korunur"); }
 store[g.CONFIG.saveKey] = JSON.stringify({ version: 8, money: 5, plots: [null], inventory: {}, seasonClock: 0, farmers: 0, farmerClock: 0, crafted: {}, hold: {}, skills: {}, skillPoints: 0, harvests: 0, soldTotal: 0, harvestPointsGiven: 0, sellPointsGiven: 0, selectedCrop: "carrot", savedAt: 1, player: { x: 100, y: 100, facing: 1 }, carry: {} });

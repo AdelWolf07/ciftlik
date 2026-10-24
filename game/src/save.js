@@ -85,17 +85,19 @@ function newState() {
 // Bozuk ya da eski/elle değiştirilmiş kaydı güvenli hâle getir: sayılar sonlu ve eksi değil, bilinmeyen ürün/yetenek atılır
 function sanitize(s) {
   const d = newState();
-  const num = (v, def, min = 0) => (Number.isFinite(v) ? Math.max(min, v) : def);
+  const LIMIT = 1e12; // makul üst sınır: içe aktarılan kayıtla sonsuz çarpan/para kazanılamaz
+  const num = (v, def, min = 0, max = LIMIT) => (Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def);
   for (const k of ["money", "seasonClock", "farmerClock", "skillPoints", "harvests", "soldTotal", "harvestPointsGiven", "sellPointsGiven"]) {
     s[k] = num(s[k], d[k]);
   }
-  s.farmers = Math.floor(num(s.farmers, 0));
+  for (const k of ["skillPoints", "harvests", "harvestPointsGiven", "sellPointsGiven"]) s[k] = Math.floor(s[k]);
+  s.farmers = Math.floor(num(s.farmers, 0, 0, 1000));
   const st = s.stats && typeof s.stats === "object" ? s.stats : {};
   s.stats = {};
   for (const k of ["eggs", "fish", "goldenFish", "golden"]) s.stats[k] = Math.floor(num(st[k], 0));
   s.fishing = null; s.weather = null; s.weatherClock = d.weatherClock; s.golden = null; s.goldenClock = d.goldenClock; s.boostLeft = 0;
   const pr = s.prestige && typeof s.prestige === "object" ? s.prestige : {};
-  s.prestige = { seeds: Math.floor(num(pr.seeds, 0)), count: Math.floor(num(pr.count, 0)), soldAtLast: num(pr.soldAtLast, 0) };
+  s.prestige = { seeds: Math.floor(num(pr.seeds, 0, 0, 1e6)), count: Math.floor(num(pr.count, 0, 0, 1e6)), soldAtLast: num(pr.soldAtLast, 0) };
   s.settings = { sound: !(s.settings && s.settings.sound === false) };
   const up = s.upgrades && typeof s.upgrades === "object" ? s.upgrades : {};
   s.upgrades = {};
@@ -106,7 +108,7 @@ function sanitize(s) {
   const hs = s.helpers && typeof s.helpers === "object" ? s.helpers : {};
   const hc = s.helperClocks && typeof s.helperClocks === "object" ? s.helperClocks : {};
   s.helpers = {}; s.helperClocks = {};
-  for (const id of ["seller", "planter", "fisher"]) { s.helpers[id] = Math.floor(num(hs[id], 0)); s.helperClocks[id] = num(hc[id], 0); }
+  for (const id of ["seller", "planter", "fisher"]) { s.helpers[id] = Math.floor(num(hs[id], 0, 0, 1000)); s.helperClocks[id] = num(hc[id], 0); }
   s.savedAt = num(s.savedAt, Date.now());
   const plots = Array.isArray(s.plots) ? s.plots.slice(0, EXPANSION.maxPlots) : [];
   while (plots.length < EXPANSION.startPlots) plots.push(null);
@@ -123,6 +125,7 @@ function sanitize(s) {
     if (s.inventory[id] <= 0) delete s.inventory[id];
   }
   s.hold = known(s.hold, isItem);
+  for (const id in s.hold) s.hold[id] = Math.floor(num(s.hold[id], 0));
   s.achievements = known(s.achievements, (id) => ACHIEVEMENTS.some((a) => a.id === id));
   s.crafted = known(s.crafted, (id) => !!EVOLVED[id]);
   for (const id in s.crafted) s.crafted[id] = Math.floor(num(s.crafted[id], 0));
