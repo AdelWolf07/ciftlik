@@ -66,6 +66,10 @@ function actOn(t) {
       const why = plantBlockReason(state, t.i);
       if (why) notify(why);
     }
+  } else if (t.kind === "coop") {
+    if (henCost(state) === Infinity) notify("Kümes dolu");
+    else if (!buyHen(state)) notify(`Tavuk için ${formatNumber(henCost(state))} para gerek`);
+    else notify("Tavuk alındı! Depodaki havuçla beslenir", 2000);
   } else if (t.kind === "depo") {
     const n = depositCarry(state);
     if (n) notify(`Depoya ${n} ürün bırakıldı`, 1500);
@@ -109,6 +113,21 @@ function drawWorld(seasonCol) {
   ctx.fillRect(DEPO.x, DEPO.y + DEPO.h, DEPO.w, 11);
   ctx.fillStyle = "#fff";
   ctx.fillText("DEPO", DEPO.x + 12, DEPO.y + DEPO.h + 9);
+  drawCoop();
+}
+
+function drawCoop() {
+  const c = COOP_BOX;
+  ctx.fillStyle = "#8a5a2b"; ctx.fillRect(c.x, c.y + 8, c.w, c.h - 8);
+  ctx.fillStyle = "#b23a2e"; ctx.fillRect(c.x - 3, c.y, c.w + 6, 10);
+  ctx.fillStyle = "#2a1a0e"; ctx.fillRect(c.x + 18, c.y + 16, 12, 16);
+  ctx.fillStyle = "#f4f4f0";
+  for (let i = 0; i < state.hens; i++) ctx.fillRect(c.x + 3 + (i % 3) * 14, c.y + c.h + 2 + Math.floor(i / 3) * 6, 6, 5);
+  ctx.font = "9px monospace";
+  ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(c.x, c.y - 11, c.w, 11);
+  const hc = henCost(state);
+  ctx.fillStyle = "#fff";
+  ctx.fillText(hc === Infinity ? `Tavuk ${state.hens}` : `+Tavuk ${formatNumber(hc)}`, c.x + 2, c.y - 2);
 }
 
 function drawPlayer() {

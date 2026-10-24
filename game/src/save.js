@@ -30,6 +30,8 @@ const MIGRATIONS = {
   },
   // v8 -> v9: satıcı ve ekici yardımcıları
   8: (s) => ({ ...s, version: 9, helpers: { seller: 0, planter: 0 }, helperClocks: { seller: 0, planter: 0 } }),
+  // v9 -> v10: kümes ve tavuklar
+  9: (s) => ({ ...s, version: 10, hens: 0, henClock: 0 }),
 };
 
 function newState() {
@@ -46,6 +48,8 @@ function newState() {
     farmerClock: 0,
     helpers: { seller: 0, planter: 0 }, // çiftçi dışındaki yardımcıların sayısı
     helperClocks: { seller: 0, planter: 0 },
+    hens: 0, // kümesteki tavuk sayısı
+    henClock: 0,
     crafted: {}, // evrimleşmiş ürün -> kaç kez birleştirildi (>0 = keşfedildi)
     hold: {}, // ürün -> true ise "Hepsini sat" atlar
     skills: {}, // id -> true
@@ -67,6 +71,8 @@ function sanitize(s) {
     s[k] = num(s[k], d[k]);
   }
   s.farmers = Math.floor(num(s.farmers, 0));
+  s.hens = Math.min(Math.floor(num(s.hens, 0)), COOP.maxHens);
+  s.henClock = num(s.henClock, 0);
   const hs = s.helpers && typeof s.helpers === "object" ? s.helpers : {};
   const hc = s.helperClocks && typeof s.helperClocks === "object" ? s.helperClocks : {};
   s.helpers = {}; s.helperClocks = {};
@@ -80,7 +86,7 @@ function sanitize(s) {
     for (const id in (map && typeof map === "object" ? map : {})) if (valid(id)) out[id] = map[id];
     return out;
   };
-  const isItem = (id) => !!(CROPS[id] || EVOLVED[id]);
+  const isItem = (id) => !!(CROPS[id] || EVOLVED[id] || PRODUCE[id]);
   s.inventory = known(s.inventory, isItem);
   for (const id in s.inventory) {
     s.inventory[id] = Math.floor(num(s.inventory[id], 0));
