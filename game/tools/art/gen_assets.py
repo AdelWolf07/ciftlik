@@ -541,6 +541,75 @@ def icon_trophy():
     return outline(i)
 
 
+def icon_rain():
+    """Yağmur: gri-mavi bulut ve düşen damlalar."""
+    i = blank(); d = ImageDraw.Draw(i)
+    d.ellipse([2, 3, 9, 9], fill=RGB["silver"]); d.ellipse([6, 1, 13, 8], fill=RGB["silver"]); rect(i, 3, 6, 12, 9, "silver")
+    rect(i, 3, 9, 12, 9, "silverDark")
+    for x, y in ((4, 11), (7, 12), (10, 11), (5, 14), (9, 14)):
+        rect(i, x, y, x, y + 1, "waterLight")
+    return outline(i)
+
+
+def icon_drought():
+    """Kuraklık: kavurucu güneş ve çatlak toprak."""
+    i = blank(); d = ImageDraw.Draw(i)
+    d.ellipse([4, 1, 11, 8], fill=RGB["corn"]); d.ellipse([5, 2, 9, 5], fill=RGB["cornLight"])
+    for x, y in ((7, 0), (2, 4), (13, 4), (3, 1), (12, 1)):
+        i.load()[x, y] = RGB["gold"]
+    rect(i, 1, 10, 14, 14, "soilLight"); rect(i, 1, 14, 14, 14, "soil")
+    for x, y in ((4, 10), (5, 11), (4, 12), (9, 10), (10, 11), (9, 12), (10, 13)):
+        i.load()[x, y] = RGB["soilDark"]
+    return outline(i)
+
+
+def icon_frost():
+    """Don: buz mavisi kar tanesi."""
+    i = blank(); px = i.load()
+    rect(i, 7, 1, 8, 14, "ice"); rect(i, 1, 7, 14, 8, "ice")
+    for k in range(1, 6):
+        for (x, y) in ((7 - k, 7 - k), (8 + k, 7 - k), (7 - k, 8 + k), (8 + k, 8 + k)):
+            if 0 <= x < 16 and 0 <= y < 16:
+                px[x, y] = RGB["ice"]
+    rect(i, 6, 6, 9, 9, "snow"); px[7, 1] = px[8, 1] = px[7, 14] = px[8, 14] = RGB["snow"]
+    return outline(i)
+
+
+def icon_greenhouse():
+    """Sera: cam çatılı küçük ev, içinde yeşil fide."""
+    i = blank(); d = ImageDraw.Draw(i)
+    rect(i, 2, 7, 13, 14, "waterLight"); rect(i, 3, 8, 12, 13, "snow")
+    poly(i, [(1, 7), (8, 1), (14, 7)], "ice")
+    for x in (5, 8, 11):
+        rect(i, x, 3, x, 14, "silverDark")
+    rect(i, 2, 14, 13, 14, "silverDark"); rect(i, 2, 7, 13, 7, "silverDark")
+    rect(i, 6, 10, 7, 13, "leaf"); rect(i, 9, 11, 10, 13, "leafLight")
+    return outline(i)
+
+
+def icon_seed():
+    """Altın Tohum: parlayan altın tohum."""
+    i = blank(); d = ImageDraw.Draw(i)
+    d.ellipse([4, 3, 11, 13], fill=RGB["gold"]); rect(i, 6, 4, 7, 7, "corn"); rect(i, 10, 8, 10, 12, "goldDark"); rect(i, 7, 12, 9, 12, "goldDark")
+    rect(i, 7, 1, 8, 2, "leaf")
+    for x, y in ((2, 4), (13, 5), (12, 12), (3, 11)):
+        i.load()[x, y] = RGB["flower"]
+    return outline(i)
+
+
+def icon_sound(on):
+    """Hoparlör: gövde ve koni; açıkta ses dalgaları, kapalıda kırmızı çarpı."""
+    i = blank(); px = i.load()
+    rect(i, 2, 6, 4, 9, "silver"); rect(i, 5, 4, 6, 11, "silver"); rect(i, 7, 2, 8, 13, "silver"); rect(i, 2, 9, 4, 9, "silverDark"); rect(i, 7, 12, 8, 13, "silverDark")
+    if on:
+        for x, y0, y1 in ((10, 6, 9), (12, 4, 11), (14, 2, 13)):
+            rect(i, x, y0, x, y1, "gold")
+    else:
+        for k in range(5):
+            px[10 + k, 4 + k * 2 if k < 4 else 12] = RGB["red"]; px[14 - k, 4 + k * 2 if k < 4 else 12] = RGB["red"]
+    return outline(i)
+
+
 def icon_spring():
     i = blank()
     for cx, cy in ((8, 4.5), (11.5, 7.5), (10, 11.5), (6, 11.5), (4.5, 7.5)):
@@ -680,8 +749,8 @@ def main():
     for r, mk in enumerate(item_makers):
         items.paste(mk(), (0, r * S))
     items.save(os.path.join(ASSETS, "items.png"))
-    ui_names = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy"]
-    ui_makers = [icon_coin, icon_star, icon_bag, icon_merge, icon_spring, icon_summer, icon_autumn, icon_winter, icon_farmer, icon_seller, icon_planter, icon_lock, icon_fisher, icon_trophy]
+    ui_names = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off"]
+    ui_makers = [icon_coin, icon_star, icon_bag, icon_merge, icon_spring, icon_summer, icon_autumn, icon_winter, icon_farmer, icon_seller, icon_planter, icon_lock, icon_fisher, icon_trophy, icon_rain, icon_drought, icon_frost, icon_greenhouse, icon_seed, lambda: icon_sound(True), lambda: icon_sound(False)]
     ui = Image.new("RGBA", (S * len(ui_names), S), (0, 0, 0, 0))
     for k, mk in enumerate(ui_makers):
         ui.paste(mk(), (k * S, 0))
