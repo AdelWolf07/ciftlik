@@ -41,7 +41,7 @@ function setup() {
 // Ekran listesi: [etiket, hazırlık işlevi, bağımsız değişken]. Tam liste masaüstü ve mobilde, dar mobilde (360x740) kritik alt küme.
 const DAYS = [["isik-sabah", 0.3], ["isik-ogle", 0.45], ["isik-aksam", 0.7], ["isik-gece", 0.9]]; // T53: gün ışığı evreleri (sabah uzun sol gölge, öğle yok, akşam turuncu, gece pencere ışığı)
 const SEASONS_SHOT = [["mevsim-ilkbahar", 0], ["mevsim-yaz", 1], ["mevsim-sonbahar", 2], ["mevsim-kis", 3]];
-const NARROW = new Set(["oyun", "sekme2", "sekme3", "sekme5", "sekme7", "siparis", "ayarlar", "erisilebilirlik", "cevrimdisi", "ipucu-hotbar", "isik-gece", "mevsim-kis", "bina-gelismis"]);
+const NARROW = new Set(["oyun", "sekme2", "sekme3", "sekme5", "sekme7", "siparis", "ayarlar", "erisilebilirlik", "cevrimdisi", "ipucu-hotbar", "ogretici", "isik-gece", "mevsim-kis", "bina-gelismis"]);
 const VIEWPORTS = [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }], ["mobil-dar", { width: 360, height: 740 }]];
 
 // Tek geçiş: tüm ekranları üretir; { screens, made, bad, rows, hashes, errors } döner
@@ -104,6 +104,7 @@ async function pass(browser, mode) {
     await shot("erisilebilirlik", () => { state.settings.bigText = true; state.settings.contrast = true; state.settings.colorblind = true; state.plots[3] = { crop: "carrot", growth: 1 }; }); // T42: büyük yazı + yüksek kontrast + renk körü
     await shot("cevrimdisi", () => { awayReport = { seconds: 5400, rate: 0.3, gained: { carrot: 30, tomato: 12, egg: 6 }, moneyDelta: 12400, seedSpent: 800, stockGain: 5200, netValue: 17600, capped: false }; }); // çevrimdışı dönüş penceresi
     await shot("ipucu-hotbar", () => { const r = hotbarRects()[1]; mouse.x = r.x + r.w / 2; mouse.y = r.y + r.h / 2; hintTouch.until = Date.now() + 60000; }); // T61: uzun basış ipucu
+    await shot("ogretici", () => { welcomeOpen = false; state.guide = 0; state.tutorial = { step: 3, done: false, manual: true }; state.farmers = 0; state.money = 500; }); // T66: öğretici kartı, vurgu ve ok (4. adım: çiftçi)
     await shot("bina-gelismis", () => { state.plots = new Array(16).fill(null); state.hens = 6; state.cows = 4; state.greenhouse = 3; state.inventory = { carrot: 300, tomato: 40 }; }); // T59: en gelişmiş ev, sera, kümes, ahır ve dolu depo
     await shot("bina-kis", () => { state.plots = new Array(16).fill(null); state.hens = 6; state.cows = 4; state.greenhouse = 3; state.inventory = { carrot: 300 }; state.seasonClock = 3 * CONFIG.seasonSeconds + 30; }); // T59: kış çatı karı ve baca dumanı
     await shot("tarla-olgun", () => { state.plots = state.plots.map((p) => (p ? { crop: p.crop, growth: 1 } : p)); state.settings.colorblind = false; }); // T57/T60: olgun tarlalar (sıra sıra mini bitkiler, nabız)

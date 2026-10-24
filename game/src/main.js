@@ -84,6 +84,7 @@ function mainTargets() {
     return out;
   }
   hotbarEntries().forEach((id, i) => out.push({ name: "hotbar " + id, rect: hb[i] }));
+  { const L = tutorialLayout(); if (L) { out.push({ name: L.skip.name, rect: L.skip }); if (L.next) out.push({ name: L.next.name, rect: L.next }); } }
   out.push({ name: "hotbar daha fazla", rect: hbMoreRect() });
   { const ir = invRects(), ids = invIds(); ir.forEach((r, i) => { if (ids[i]) out.push({ name: "envanter " + ids[i], rect: r }); }); }
   if (selOpen) {

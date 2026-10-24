@@ -130,12 +130,13 @@ function drawFx() {
   drawTooltip();
   if (awayReport) drawAwayReport();
   else drawWelcome();
+  drawTutorial();
   drawSettings();
 }
 
 // Hedef çubuğu: rehber adımı varsa tek satır (tıklayınca / H ile atlanır); rehber yoksa K33 sonraki hedefi (en ucuz alım) ilerleme çubuğuyla gösterir
 function goalRect() {
-  if (overlay.open || (LAYOUT.mode === "wide" && noticeActive())) return null; // bildirim rehber çubuğunun yerini alır
+  if (overlay.open || (LAYOUT.mode === "wide" && noticeActive()) || tutorialShowing()) return null; // öğretici kartı varken rehber hapı çıkmaz // bildirim rehber çubuğunun yerini alır
   ctx.font = "9px monospace";
   const g = guideText(state);
   if (g) return { x: HUD.goal.x, y: HUD.goal.y, w: Math.min(HUD.goal.w, Math.ceil(ctx.measureText("> " + g).width) + 8), h: LAYOUT.mode === "tall" ? 11 : 14, text: "> " + g, guide: true };
@@ -230,6 +231,62 @@ function drawAwayReport() {
   if (a.capped) { ctx.fillStyle = "#ff8a65"; ctx.fillText(`Depo doldu (en çok ${Math.round(offlineCap(state) / 60)} dk)`, b.x + 8, b.y + b.h - 7, b.w - 16); }
 }
 
+
+// T66: oklu öğretici (görsel). Hedef öğe altın nabızla çerçevelenir, kart ve ok hedefin karşı yanında durur; tıklamalar karttaki düğmeler dışında olduğu gibi geçer.
+function tutorialShowing() { return tutorialActive(state) && !overlay.open && !setOpen && !achOpen && !ordOpen && !awayReport && !welcomeShown(); }
+const tapWord = () => (LAYOUT.mode === "tall" ? "dokun" : "tıkla");
+// Adımın hedef dikdörtgeni ve metni: veriler (fiyat, durum) oyun durumundan alınır
+function tutorialTarget(s) {
+  const st = s.tutorial.step, tap = tapWord();
+  if (st === 0) { const i = Math.max(0, s.plots.findIndex((p) => !p)); return { rect: plotRect(s, i), text: `Boş bir tarlaya ${tap}: tohum ekilir` }; }
+  if (st === 1) { let i = s.plots.findIndex((p) => p && plotProgress(p) >= 1); const ripe = i >= 0; if (!ripe) i = Math.max(0, s.plots.findIndex((p) => p)); return { rect: plotRect(s, i), text: ripe ? `Olgun ürüne ${tap}: toplanır` : "Ürün büyüyor, birazdan olgunlaşır" }; }
+  if (st === 2) return carryCount(s) > 0 ? { rect: DEPO, text: `Depoya ${tap}: ürünü bırak` } : { rect: SELL_BTN, text: `"Hepsini sat" düğmesine ${tap}` };
+  if (st === 3) return { rect: FARMER_BTN, text: s.money >= farmerCost(s) ? "Çiftçi al: kendi kendine ekip biçer" : `Çiftçi için ${formatNumber(farmerCost(s))} para biriktir` };
+  if (st === 4) { const lot = nextLot(); return { rect: EXPAND_BTN, text: lot ? `Tarla aç (${formatNumber(expansionCost(s))}): daha çok ürün` : "Yeni tarla aç: daha çok ürün" }; }
+  return { rect: ORDER_BTN, text: `Siparişe ${tap}: teslim et, bonus kazan` };
+}
+// Kart, ok ve düğmelerin yerleşimi: hedefin üstünde ya da altında (hangisi tuvale sığıyorsa; alt yarıdaki hedefte üstü yeğlenir)
+function tutorialLayout() {
+  if (!tutorialShowing()) return null;
+  const t = tutorialTarget(state), r = t.rect, manual = state.tutorial.manual, W = canvas.width, H = canvas.height, tall = LAYOUT.mode === "tall";
+  ctx.font = "9px monospace";
+  const cw = Math.min(tall ? W - 12 : 176, W - 8), words = t.text.split(" "), lines = [""];
+  for (const w of words) { const c = lines[lines.length - 1] ? lines[lines.length - 1] + " " + w : w; if (ctx.measureText(c).width <= cw - 12 || !lines[lines.length - 1]) lines[lines.length - 1] = c; else lines.push(w); }
+  const bh = tall ? 20 : 14, ch = 18 + lines.length * 11 + bh + 6, gap = 16, cx = clamp(Math.round(r.x + r.w / 2 - cw / 2), 4, W - cw - 4);
+  const above = r.y - gap - ch >= 2, below = r.y + r.h + gap + ch <= H - 2;
+  const up = (r.y + r.h / 2 > H * 0.45 && above) || (!below && above), cy = up ? r.y - gap - ch : clamp(r.y + r.h + gap, 2, H - ch - 2);
+  const skip = { x: cx + cw - 42, y: cy + ch - bh - 4, w: 38, h: bh, kind: "skip", name: "öğretici atla" }, next = manual ? { x: skip.x - 46, y: skip.y, w: 42, h: bh, kind: "next", name: "öğretici ileri" } : null;
+  return { target: r, text: t.text, lines, card: { x: cx, y: cy, w: cw, h: ch }, up, skip, next, step: state.tutorial.step };
+}
+function drawTutorial() {
+  const L = tutorialLayout();
+  if (!L) return;
+  const now = Date.now(), pulse = 0.5 + 0.5 * Math.sin(now / 220), r = L.target, c = L.card, bob = Math.round(Math.sin(now / 160) * 2);
+  // vurgu: koyu dış kenar + nabızla altın/beyaz çerçeve + hafif iç parıltı (hedef tıklanabilir kalır: yalnız çizim)
+  ctx.fillStyle = `rgba(255,224,130,${(0.06 + 0.1 * pulse).toFixed(3)})`; ctx.fillRect(r.x, r.y, r.w, r.h);
+  ctx.strokeStyle = "#2b1d14"; ctx.lineWidth = 4; ctx.strokeRect(r.x - 2, r.y - 2, r.w + 4, r.h + 4);
+  ctx.strokeStyle = pulse > 0.5 ? "#ffd54f" : "#fff6c9"; ctx.lineWidth = 2; ctx.strokeRect(r.x - 2, r.y - 2, r.w + 4, r.h + 4);
+  // ok: kartla hedef arasında hedefe bakan üçgen (piksel basamaklı), hafifçe zıplar
+  const ax = Math.round(r.x + r.w / 2), ay = L.up ? r.y - 4 - bob : r.y + r.h + 4 + bob;
+  for (let k = 0; k < 5; k++) { const w = (5 - k) * 2 + 1, y = L.up ? ay - 5 + k : ay + 5 - k; ctx.fillStyle = "#2b1d14"; ctx.fillRect(ax - (w + 2) / 2, y - (L.up ? 0 : 0), w + 2, 1); ctx.fillStyle = "#ffd54f"; ctx.fillRect(ax - w / 2, y, w, 1); }
+  // kart
+  ctx.fillStyle = "rgba(20,12,6,0.95)"; ctx.fillRect(c.x, c.y, c.w, c.h); ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 1; ctx.strokeRect(c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1);
+  ctx.font = "8px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText(`Öğretici ${L.step + 1}/${TUTORIAL_STEPS.length} · ${TUTORIAL_STEPS[L.step].name}`, c.x + 6, c.y + 11);
+  for (let i = 0; i < TUTORIAL_STEPS.length; i++) { ctx.fillStyle = i < L.step ? "#8bc34a" : i === L.step ? "#ffd54f" : "#5a4630"; ctx.fillRect(c.x + c.w - 6 - (TUTORIAL_STEPS.length - i) * 7, c.y + 5, 5, 5); } // ilerleme noktaları
+  ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; L.lines.forEach((ln, i) => ctx.fillText(ln, c.x + 6, c.y + 24 + i * 11, c.w - 12));
+  for (const b of [L.skip, L.next]) { if (!b) continue; ctx.fillStyle = b.kind === "next" ? "#2e7d32" : "#5a4630"; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(b.kind === "next" ? "İleri" : "Atla", b.x + b.w / 2, b.y + b.h / 2 + 3); ctx.textAlign = "left"; }
+}
+// Kart düğmeleri: true döner = tıklama tüketildi
+function tutorialClick(x, y) {
+  const L = tutorialLayout();
+  if (!L) return false;
+  const bt = pickButton([L.skip, L.next].filter(Boolean), x, y);
+  if (!bt) return false;
+  if (bt.kind === "next") { tutorialNext(state); sfx("click"); } else { tutorialSkip(state); notify("Öğretici atlandı (Ayarlar'dan tekrarlanır)", 2200); }
+  saveGame(state);
+  return true;
+}
+
 // Özet kutusu yalnızca kendi X düğmesine tıklanınca kapanır; kutu açıkken oyun girdisi engellenmez. true: tıklama tüketildi
 function fxClick(x, y) {
   if (setOpen) { // ayar penceresi açıkken tıklamaları o tüketir
@@ -239,6 +296,7 @@ function fxClick(x, y) {
     if (bt && bt.close) setOpen = false; else if (bt && bt.step) stepVolume(bt.step); else if (bt) toggleSetting(bt.key); else if (!hit(setBox(), x, y)) setOpen = false;
     return true;
   }
+  if (tutorialClick(x, y)) return true;
   { const qc = questChipRect(); if (qc && pickButton([qc], x, y)) { overlay.open = true; overlay.tab = 7; return true; } }
   if (!overlay.open) { const bt = pickButton([{ ...gearBtn(), g: true }, { ...soundBtn(), g: false }], x, y); if (bt) { if (bt.g) setOpen = true; else toggleSound(); return true; } }
   if (!achOpen && !ordOpen) { const gr = goalRect(); if (gr && gr.guide && hit(gr, x, y)) { skipGuide(state); notify("Rehber adımı atlandı", 1200); return true; } } // pill'e tıklamak adımı atlar
@@ -396,14 +454,16 @@ const SET_ROWS = [
   { key: "contrast", name: "Yüksek kontrast", on: "Açık", off: "Kapalı" },
   { key: "colorblind", name: "Renk körü yardımı", on: "Açık", off: "Kapalı" },
   { key: "haptic", name: "Dokunma titreşimi", on: "Açık", off: "Kapalı" },
+  { key: "tutorial", name: "Öğreticiyi tekrarla", action: true, on: "Başlat" },
 ];
 // T61: dikeyde (mobil) satır aralığı 34 (>= 44 CSS px), geniş düzende 26; 8 satır 272 px yüksekliğe sığar
-const setPitch = () => (LAYOUT.mode === "tall" ? 34 : 26);
+const setPitch = () => (LAYOUT.mode === "tall" ? 34 : 24);
 const setBox = () => { const w = Math.min(250, canvas.width - 16), h = 34 + SET_ROWS.length * setPitch() + 8; return { x: Math.round((canvas.width - w) / 2), y: LAYOUT.mode === "tall" ? 60 : 8, w, h }; };
 const setRowRect = (i) => { const b = setBox(), p = setPitch(); return { x: b.x + 8, y: b.y + 32 + i * p, w: b.w - 16, h: p - 3 }; };
 const setStepRects = (i) => { const r = setRowRect(i), w = LAYOUT.mode === "tall" ? 31 : 22, span = LAYOUT.mode === "tall" ? 84 : 66, x = r.x + r.w - span - 3; return { minus: { x, y: r.y + 1, w, h: r.h - 2 }, plus: { x: x + span - w, y: r.y + 1, w, h: r.h - 2 } }; }; // ses seviyesi: [−] değer [+]
 const SET_CLOSE = () => { const b = setBox(), t = LAYOUT.mode === "tall"; return t ? { x: b.x + b.w - 40, y: b.y - 2, w: 40, h: 37 } : { x: b.x + b.w - 24, y: b.y + 5, w: 18, h: 18 }; };
 function toggleSetting(key) {
+  if (key === "tutorial") { tutorialRestart(state); setOpen = false; saveGame(state); return; } // T66: öğreticiyi baştan, elle kipte başlat
   if (key === "sound") { toggleEffects(); return; }
   if (key === "music") { toggleMusic(); return; }
   state.settings[key] = !state.settings[key];
@@ -434,8 +494,8 @@ function drawSettings() {
       ctx.font = "9px monospace"; ctx.fillStyle = "#ffd54f"; ctx.textAlign = "center"; ctx.fillText(`%${v * 10}`, (st.minus.x + st.minus.w + st.plus.x) / 2, ty); ctx.textAlign = "left";
       return;
     }
-    const ph = tallSet ? rr.h - 8 : rr.h - 6; ctx.fillStyle = on ? "#2e7d32" : "#5a4630"; ctx.fillRect(rr.x + rr.w - vw - 3, rr.y + (rr.h - ph) / 2, vw, ph);
-    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(on ? r.on : r.off, rr.x + rr.w - vw / 2 - 3, ty, vw - 4); ctx.textAlign = "left";
+    const ph = tallSet ? rr.h - 8 : rr.h - 6; ctx.fillStyle = r.action ? "#3f6fb5" : on ? "#2e7d32" : "#5a4630"; ctx.fillRect(rr.x + rr.w - vw - 3, rr.y + (rr.h - ph) / 2, vw, ph);
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(r.action || on ? r.on : r.off, rr.x + rr.w - vw / 2 - 3, ty, vw - 4); ctx.textAlign = "left";
   });
 }
 
