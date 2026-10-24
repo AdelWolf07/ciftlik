@@ -177,8 +177,9 @@ function drawDepoTab() {
     const feed = feedReserved(state, id) > 0;
     ctx.fillStyle = "#fff";
     ctx.fillText(`${itemInfo(id).name} x${formatNumber(state.inventory[id])}`, r.x + 18, r.y + 9 + (DEPO_PITCH - 22) / 2, 96);
-    ctx.fillStyle = feed ? "#e6c36a" : "#cdbb9a";
-    ctx.fillText(feed ? `${id === BARN.feed ? "inek" : "tavuk"} yemi: ${feedReserved(state, id)} ayrıldı` : `${formatNumber(unit)} altın/adet`, r.x + 18, r.y + 18 + (DEPO_PITCH - 22) / 2, hb.x - r.x - 22);
+    const mm = marketMult(state, id), trend = mm >= 1.05 ? 1 : mm <= 0.95 ? -1 : 0;
+    ctx.fillStyle = feed ? "#e6c36a" : trend > 0 ? "#8bc34a" : trend < 0 ? "#ff8a65" : "#cdbb9a";
+    ctx.fillText(feed ? `${id === BARN.feed ? "inek" : "tavuk"} yemi: ${feedReserved(state, id)} ayrıldı` : `${formatNumber(unit)} altın/adet${trend > 0 ? " ▲" : trend < 0 ? " ▼" : ""}`, r.x + 18, r.y + 18 + (DEPO_PITCH - 22) / 2, hb.x - r.x - 22);
     ctx.fillStyle = held ? "#1f5f99" : "#6b5a40";
     ctx.fillRect(hb.x, hb.y, hb.w, hb.h);
     ctx.fillStyle = "#fff";

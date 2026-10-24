@@ -746,7 +746,7 @@ function drawSelector() {
     } else {
       ctx.fillText(c.name, lx, b.y + 9, room);
       ctx.font = "7px monospace";
-      if (c.evolved) { ctx.fillStyle = "#cdbb9a"; ctx.fillText("elde " + formatNumber(state.inventory[id] || 0), lx, b.y + 18, room); }
+      if (c.evolved) { ctx.fillStyle = "#cdbb9a"; ctx.fillText("elde " + formatNumber(state.inventory[id] || 0), lx, b.y + 18, room - 22); drawMultBadge(b.x + b.w - 2, b.y + 18, Math.round(marketMult(state, id) * 10) / 10, "7px monospace", false); }
       else if (seasonLocked) { c.plantSeasons.forEach((sid, k) => drawIconSized(sid, lx + k * 9, b.y + 10, 8)); }
       else { ctx.fillStyle = "#cdbb9a"; ctx.fillText(formatNumber(c.seedCost), lx, b.y + 18); drawMultBadge(b.x + b.w - 2, b.y + 18, mult, "7px monospace", false); }
     }
