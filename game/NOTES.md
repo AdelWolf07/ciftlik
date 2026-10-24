@@ -79,6 +79,9 @@ Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltm
 - `tools/test/ui.js` mobilde `mainTargets()` ve `overlayTargets()` ile tüm görünür düğmelerin en küçük kenarını CSS px olarak ölçer (sekme/X ≥ 36, yetenek düğümü ≥ 32, diğer ≥ 28). Geçiyor.
 - Ekran: `design/ekran/t24_t0.png`, `t24_t2.png`, `t24_t3.png`, `t24_t4.png`, `t24_t5.png` (390x844).
 
+## Tasarımcı notları (K25 arayüzü: yardımcı ayarları)
+- Yardımcı sekmesinin altında 3 ayar düğmesi: Ekici modu (Seçili ürün / En kârlı), Satıcı eşiği (1+/10+/50+), Kümes yemi önce (Kapalı/Açık). Dokununca sıradaki değere geçer; P/T/Y tuşları kısayol olarak kaldı. Dikeyde 30 px yüksek (mobilde erişilir). Ekran: `design/ekran/t19c_yardimci.png`, `t19ct_yardimci.png`.
+
 ## Öneriler
 12 adım tamamlandı; aşağıdakiler yeni özellik fikirleridir, roadmap'e eklenmedi (karar sende).
 
