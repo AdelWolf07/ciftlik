@@ -26,6 +26,34 @@
     ],
     "description": "Satır = evrimleşmiş ürün (rows sırası), tek kare"
   },
+  "ui": {
+    "file": "ui.png",
+    "frameSize": 16,
+    "frames": 8,
+    "columns": [
+      "coin",
+      "star",
+      "bag",
+      "merge",
+      "spring",
+      "summer",
+      "autumn",
+      "winter"
+    ],
+    "description": "Tek satır simge: sütun sırası columns"
+  },
+  "seasons": {
+    "file": "seasons.png",
+    "frameSize": 16,
+    "frames": 4,
+    "columns": [
+      "spring",
+      "summer",
+      "autumn",
+      "winter"
+    ],
+    "description": "Satır 0 mevsimlik zemin, satır 1 mevsimlik tarla toprağı; sütun = mevsim (columns sırası)"
+  },
   "tiles": {
     "file": "tiles.png",
     "frameSize": 16,

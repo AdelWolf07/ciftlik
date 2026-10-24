@@ -11,7 +11,7 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - [x] 7. Birleştirme / evrim sistemi: tarif verisi, birleştirme arayüzü, ilk 3-4 evrimleşmiş ürün, Koleksiyon listesi
 - [x] 8. Yetenek ağacı v1: veri yapısı, çizim, ilk 6 düğüm (büyüme hızı, toplama hızı)
 - [x] 9. Yetenek ağacı genişletme: satış fiyatı, tarla sayısı, mevsim bonusları, birleştirme yetenekleri; bağımlılıklar
-- [ ] 10. Piksel görseller v2: evrimleşmiş ürünler, mevsim arka planları, arayüz simgeleri
+- [x] 10. Piksel görseller v2: evrimleşmiş ürünler, mevsim arka planları, arayüz simgeleri
 - [ ] 11. Denge ayarı: ilk 1 saatlik ilerleme hızını gözden geçir, sayıları data dosyalarında düzelt
 - [ ] 12. Cilalama: hata taraması, kayıt geçişleri, küçük kullanılabilirlik düzeltmeleri
 
@@ -27,3 +27,4 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - 2026-10-24: Adım 7 tamam. Birleştirme: tarifler (src/data/recipes.js), Birleştir/Koleksiyon/Depo penceresi (src/overlay.js, M tuşu), 4 evrimleşmiş ürün ve görselleri (assets/items.png). Kayıt v4. Evrimleşmişler ekilmez, yalnızca satılır/malzeme olur.
 - 2026-10-24: Adım 8 tamam. Yetenek ağacı v1: veri (src/data/skills.js, requires bağımlılıkları), Yetenek sekmesi, 6 düğüm (büyüme hızı, toplama hızı). Puan: 10 hasat ya da 500 satış = 1. Kayıt v5.
 - 2026-10-24: Adım 9 tamam. Yetenek ağacı 21 düğüme çıktı, 4 sayfa: büyüme/toplama, satış fiyatı/tarla maliyeti, mevsim bonusları (kış dahil), birleştirme (malzeme indirimi, çift ürün). Sayfalar arası bağımlılıklar (örn. p3 için s2). Yeni etkiler farm.js içinde.
+- 2026-10-24: Adım 10 tamam. Mevsim arka planları ve mevsimlik tarla toprağı (assets/seasons.png), arayüz simgeleri: para, puan, satış, pencere, 4 mevsim (assets/ui.png). Evrimleşmiş ürün görselleri adım 7 ile gelmişti (assets/items.png). Kış zemininde okunur yazı için koyu zemin/yazı rengi.
