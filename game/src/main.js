@@ -94,14 +94,25 @@ let touchY = null;
 let pressTimer = 0;
 canvas.addEventListener("touchstart", (e) => {
   touchY = e.touches[0].clientY;
-  { const p = canvasXY(e.touches[0].clientX, e.touches[0].clientY); dragStart(p.x, p.y); }
+  { const p = canvasXY(e.touches[0].clientX, e.touches[0].clientY); dragStart(p.x, p.y); hotbarSwipe(e.touches[0].clientX, e.touches[0].clientY, "start"); }
   const b = canvas.getBoundingClientRect(), tx = (e.touches[0].clientX - b.left) * canvas.width / b.width, ty = (e.touches[0].clientY - b.top) * canvas.height / b.height;
   clearTimeout(pressTimer);
   pressTimer = setTimeout(() => { if (hintAreas().some((r) => hit(r, tx, ty))) { mouse.x = tx; mouse.y = ty; hintTouch.until = Date.now() + 2500; } }, 450); // uzun basış: ipucu
 }, { passive: true });
-canvas.addEventListener("touchend", () => { clearTimeout(pressTimer); dragEnd(); }, { passive: true });
+canvas.addEventListener("touchend", () => { clearTimeout(pressTimer); dragEnd(); if (hbSwipe && hbSwipe.moved) { drag.suppress = true; setTimeout(() => { drag.suppress = false; }, 80); } hbSwipe = null; }, { passive: true });
 canvas.addEventListener("touchcancel", dragEnd, { passive: true });
+// T54: hotbar'da yana sürükleme ekin penceresini kaydırır (her hotbar adımında bir ürün)
+let hbSwipe = null;
+function hotbarSwipe(clientX, clientY, phase) {
+  const p = canvasXY(clientX, clientY), r0 = hotbarRects()[0], r8 = hotbarRects()[8];
+  if (phase === "start") { hbSwipe = !overlay.open && !setOpen && p.y >= r0.y && p.y < r0.y + r0.h && p.x >= r0.x && p.x < r8.x + r8.w ? { x: p.x, moved: false } : null; return false; }
+  if (!hbSwipe) return false;
+  const step = r8.x - hotbarRects()[7].x;
+  if (Math.abs(p.x - hbSwipe.x) >= step) { hbScroll += p.x < hbSwipe.x ? 1 : -1; hbSwipe.x = p.x; hbSwipe.moved = true; }
+  return hbSwipe.moved;
+}
 canvas.addEventListener("touchmove", (e) => {
+  if (hotbarSwipe(e.touches[0].clientX, e.touches[0].clientY, "move")) { e.preventDefault(); clearTimeout(pressTimer); return; }
   if (drag.down) { const p = canvasXY(e.touches[0].clientX, e.touches[0].clientY); dragMove(p.x, p.y); if (drag.on) { e.preventDefault(); clearTimeout(pressTimer); return; } }
   if (!overlay.open || !overlayScrolls() || touchY === null) return;
   const dy = e.touches[0].clientY - touchY, step = overlayScrollStep() * canvas.getBoundingClientRect().height / canvas.height;
@@ -215,6 +226,7 @@ window.addEventListener("blur", () => keysDown.clear());
 window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   if (k.startsWith("arrow")) e.preventDefault(); // sayfa kaymasın
+  if (e.shiftKey && (k === "arrowleft" || k === "arrowright") && !overlay.open) { cycleCrop(k === "arrowright" ? 1 : -1); return; } // T54: Shift+ok ürün değiştirir, yürütmez
   if (!overlay.open) keysDown.add(k);
   if (k === "m") overlay.open = !overlay.open;
   else if (k === "escape") { overlay.open = false; selOpen = false; invSel = null; setOpen = false; }
@@ -234,6 +246,7 @@ window.addEventListener("keydown", (e) => {
   else if (k === "k") exportSaveUI();
   else if (k === "l") importSaveUI();
   else if (k === "e" || k === " ") { const t = nearestTarget(state); if (t) actOn(t); e.preventDefault(); }
+  else if (k === "[" || k === "]") cycleCrop(k === "]" ? 1 : -1); // T54: ürün listesinde gez
   else if (k === "n") toggleSound(); // S zaten aşağı yürür
   else if (k === "f") buyFarmer(state);
   else if (k === "h") { overlay.open = true; overlay.tab = 4; }

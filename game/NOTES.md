@@ -134,3 +134,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Gece ışıkları: ev pencereleri parlar (çekirdek, iki halka, zemine ışık) ve fenerler (tek, geniş düzende üç) ısınır; tinten sonra çizilir.
 - Ayarlar > "Gün ışığı efekti"; yüksek kontrast açıkken katman kapalıdır (okunurluk önce). Kayıt sürümü değişmedi: eski kayıtlarda alan yoksa açık sayılır.
 - Testler: `ui.js` palet içi renk, en çok %38 saydamlık, HUD yazı kontrastı (tüm saatler, yağmurlu da), ayar ve yüksek kontrast, kare süresi (mobil 1 ms). `regres.js` 3 yeni ışık ekranı. Görüntüler: design/ekran/t53-*.png
+
+## T54: meydan alt satırı ve hotbar (#157)
+- Görev rozeti geniş düzende meydanın altında kendi satırına alındı (y112-124, tam panel genişliği); envanter ızgarası 14 px aşağı (y126, hücre 28x20). Tezgâh stok değeri etiketi (`stallLabel`) yazıyı ölçüp genişler ve meydanın içinde kalır: 10K, 100K, 1M, 10M, 128M kırpılmaz. Rozetin ödül yazısı artık saksıların üstünden geçmez.
+- Hotbar: "…" yuvası sığmayan ürün sayısını "+N" gösterir (`hotbarHidden`). Ürün gezme: `[` `]` ve Shift+Sol/Sağ ok (düz ok yürütmeye ayrılı kalır; `cycleCrop` evrimleşmişler dahil tüm listeyi gezer), tekerlek (önceden vardı), hotbar'da yana sürükleme (dokunmatik, her hotbar adımında bir ürün) ve "…" ile seçici penceresi (iki sekme, kaydırmalı). Tooltip'te kısayollar yazar.
+- Testler (`ui.js`): etiket genişliği ve çakışma, 15 ürünün `]` ile gezilmesi, Shift+ok'un karakteri yürütmemesi, seçicide her ürüne ulaşılması, sürükleme. Görüntüler: design/ekran/t54-*.png

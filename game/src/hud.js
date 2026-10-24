@@ -152,7 +152,7 @@ function draw() {
   drawIconSized("orders", ORDER_BTN.x + 2, ORDER_BTN.y + (ORDER_BTN.h - 16) / 2, 16);
   ctx.fillText("Sipariş", ORDER_BTN.x + 20, ORDER_BTN.y + ORDER_BTN.h / 2 + 4, ORDER_BTN.w - 22);
   drawBadge(ORDER_BTN, ready_n);
-  if (wideHud) { drawBadge(BOARD_BOX, ready_n); const sc = inventoryValue(state); if (sc > 0) { ctx.font = "8px monospace"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(20,12,6,0.8)"; ctx.fillRect(STALL_BOX.x - 2, STALL_BOX.y + STALL_BOX.h, STALL_BOX.w + 4, 10); ctx.fillStyle = "#ffe082"; ctx.fillText(formatNumber(sc), STALL_BOX.x + STALL_BOX.w / 2, STALL_BOX.y + STALL_BOX.h + 8, STALL_BOX.w); ctx.textAlign = "left"; } }
+  if (wideHud) { drawBadge(BOARD_BOX, ready_n); const sl = stallLabel(); if (sl) { ctx.font = "8px monospace"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(20,12,6,0.8)"; ctx.fillRect(sl.x, sl.y, sl.w, sl.h); ctx.fillStyle = "#ffe082"; ctx.fillText(sl.text, sl.x + sl.w / 2, sl.y + 8); ctx.textAlign = "left"; } }
   if (selOpen) drawSelector(); // seçici penceresi düğmelerin üstünde
   ctx.font = "10px monospace";
   pumpNotices();
@@ -253,6 +253,7 @@ function hintAreas() {
     { const t1 = feedGaugeText(COOP_BOX, state.hens, COOP.feed, COOP.feedReserve, "Tavuk"), t2 = state.barn ? feedGaugeText(BARN_BOX, state.cows, BARN.feed, BARN.feedReserve, "İnek") : null; if (t1) out.push(t1); if (t2) out.push(t2); }
     if (state.festival) out.push({ x: tall ? 94 : 130, y: tall ? 4 : 3, w: tall ? 54 : 76, h: 14, text: `Hasat Festivali: satış x${FESTIVAL.sellMult}, sipariş x${FESTIVAL.orderMult}, Altın Başak x${FESTIVAL.goldenRate}` });
     { const qc = questChipRect(); if (qc) out.push({ ...qc, text: questHint() }); }
+    out.push({ ...hotbarRects()[8], text: `Tüm ürünler (Tab). Gezmek için [ ] ya da Shift+ok; kaydır: tekerlek ya da yana sürükle` });
     out.push({ ...gearBtn(), text: "Ayarlar: ses, yazı boyutu, kontrast, renk körü yardımı" });
     out.push({ ...soundBtn(), text: `Ses ${soundOn() ? "açık" : "kapalı"} (N)` });
     const oc = offlineChipRect(); if (oc) out.push({ ...oc, text: offlineHint() });
@@ -362,6 +363,15 @@ function drawMultBadge(rx, ty, mult, font, big) {
   for (let k = 0; k < Math.ceil(tri / 2); k++) { const ww = mult > 1 ? 1 + 2 * k : tri - 2 * k; ctx.fillRect(x - tri - 1 + (tri - ww) / 2, cy - 2 + k, ww, 1); }
 }
 
+// T54: tezgâhın altındaki stok değeri etiketi: yazı ölçülür, kutu sığacak kadar genişler (en çok meydan genişliği), meydanın içinde kalır; metin kırpılmaz
+function stallLabel() {
+  const sc = inventoryValue(state);
+  if (sc <= 0 || LAYOUT.mode !== "wide") return null;
+  ctx.font = "8px monospace";
+  const text = formatNumber(sc), w = Math.max(STALL_BOX.w + 4, Math.ceil(ctx.measureText(text).width) + 6), x = Math.min(382 - w, Math.round(STALL_BOX.x + STALL_BOX.w / 2 - w / 2));
+  return { x, y: STALL_BOX.y + STALL_BOX.h, w, h: 10, text };
+}
+
 // Hotbar (Y4): altta 8 ekin yuvası + "daha fazla" yuvası (seçici penceresi). Tohum fiyatı yuva içinde, mevsim oku köşede.
 // Yuva sırası 11 ekinin penceresidir (hbScroll); seçili ürün evrimleşmişse son yuvada görünür. Kısayol tuşları ürünün kendi tuşudur (1-9, 0, -).
 function hotbarRects() {
@@ -400,8 +410,12 @@ function drawHotbar() {
   ctx.fillStyle = selOpen ? "#ffd54f" : "#3b3b3b"; ctx.fillRect(m.x, m.y, m.w, m.h);
   ctx.strokeStyle = "#1d1d1d"; ctx.strokeRect(m.x + 0.5, m.y + 0.5, m.w - 1, m.h - 1);
   ctx.fillStyle = selOpen ? "#2a1f0a" : "#ddd";
-  for (let k = 0; k < 3; k++) ctx.fillRect(m.x + m.w / 2 - 5 + k * 4, m.y + m.h / 2 - 1, 2, 2);
+  const hidden = hotbarHidden(), dy = hidden ? -3 : 0;
+  for (let k = 0; k < 3; k++) ctx.fillRect(m.x + m.w / 2 - 5 + k * 4, m.y + m.h / 2 - 1 + dy, 2, 2);
+  if (hidden) { ctx.font = tall ? "9px monospace" : "7px monospace"; ctx.textAlign = "center"; ctx.fillText("+" + hidden, m.x + m.w / 2, m.y + m.h - 3); ctx.textAlign = "left"; } // T54: hotbar'a sığmayan ürün sayısı
 }
+// Hotbar penceresine sığmayan (ekin + evrim) ürün sayısı; "…" yuvasında "+N" olarak görünür
+const hotbarHidden = () => Math.max(0, SELECTABLE_CROPS.length - hotbarEntries().length);
 
 // Envanter ızgarası (Y5, yalnız geniş düzen): depodaki ürünlerden 12 yuva; yuvaya basınca Sat / Sakla düğmeleri; fazlası "+N" yuvasıyla Depo penceresi
 const invIds = () => { const ids = depoIds(); return ids.length > INV.cols * INV.rows ? ids.slice(0, INV.cols * INV.rows - 1) : ids; };
