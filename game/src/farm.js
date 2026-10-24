@@ -191,15 +191,33 @@ function runCoop(state, dt) {
 function catchFish(state, id) {
   state.inventory[id] = (state.inventory[id] || 0) + 1;
   state.stats.fish++;
+  state.caught[id] = (state.caught[id] || 0) + 1;
   if (id === "goldfish") state.stats.goldenFish++;
 }
 
-function pickFish(rng, luck = 0) {
-  const w = (f, i) => (i === 0 ? f.weight : f.weight * (1 + luck)); // luck ilk (en yaygın) balık dışındakilerin ağırlığını artırır
-  const total = FISHING.fish.reduce((a, f, i) => a + w(f, i), 0);
+// K56: nadir balık şu an çıkabilir mi (mevsim, hava ve yem seviyesi)
+function fishEligible(state, f) {
+  if (f.seasons && !f.seasons.includes(currentSeason(state).id)) return false;
+  if (f.weather && !(state.weather && state.weather.type === f.weather)) return false;
+  return !f.minBait || state.bait >= f.minBait;
+}
+// Yem: bir sonraki seviyenin fiyatı (en üst seviyedeyse null) ve satın alma
+const baitCost = (state) => (state.bait + 1 < FISHING.bait.length ? FISHING.bait[state.bait + 1].cost : null);
+function buyBait(state) {
+  const c = baitCost(state);
+  if (c === null || state.money < c) return false;
+  state.money -= c; state.bait++;
+  return true;
+}
+
+function pickFish(rng, luck = 0, state = null) {
+  const bait = state ? FISHING.bait[state.bait].mult : 1;
+  const list = FISHING.fish.filter((f) => (state ? fishEligible(state, f) : !f.rare)); // durum verilmezse yalnızca yaygın balıklar
+  const w = (f, i) => (i === 0 ? f.weight : f.weight * (1 + luck) * bait); // luck ve yem ilk (en yaygın) balık dışındakilerin ağırlığını artırır
+  const total = list.reduce((a, f, i) => a + w(f, i), 0);
   let r = rng() * total;
-  for (let i = 0; i < FISHING.fish.length; i++) { r -= w(FISHING.fish[i], i); if (r < 0) return FISHING.fish[i].id; }
-  return FISHING.fish[0].id;
+  for (let i = 0; i < list.length; i++) { r -= w(list[i], i); if (r < 0) return list[i].id; }
+  return list[0].id;
 }
 
 // Eyleme basış: boştaysa at, beklerken çekersen erken, yemlemişken çekersen tutarsın. Sonuç metnini döndürür.
@@ -211,9 +229,9 @@ function fishingAction(state, rng = Math.random) {
   }
   state.fishing = null;
   if (f.phase === "wait") return "Çok erken çektin";
-  const id = pickFish(rng, skillSum(state, "luck"));
+  const id = pickFish(rng, skillSum(state, "luck"), state);
   catchFish(state, id);
-  return `${PRODUCE[id].name} tuttun!`;
+  return `${itemInfo(id).name} tuttun!`;
 }
 
 function tickFishing(state, dt) {
@@ -430,10 +448,10 @@ function coordCrop(state) {
 function coordStockTarget(state, id) {
   if (state.settings.coordFocus === "orders") return 0;
   if (id === "egg" || id === "milk") return COORD.stock[id];
-  return FISHING.fish.some((f) => f.id === id) ? COORD.stock.fish : 0;
+  return FISHING.fish.some((f) => f.id === id && !f.rare) ? COORD.stock.fish : 0;
 }
 function coordFishLow(state) {
-  return state.settings.coordFocus !== "orders" && FISHING.fish.some((f) => (state.inventory[f.id] || 0) < COORD.stock.fish);
+  return state.settings.coordFocus !== "orders" && FISHING.fish.some((f) => !f.rare && (state.inventory[f.id] || 0) < COORD.stock.fish);
 }
 function coordReserved(state, id) {
   if (!coordActive(state)) return 0;
@@ -490,7 +508,7 @@ const HELPER_WORK = {
     return false;
   },
   fisher(state) {
-    catchFish(state, pickFish(Math.random, skillSum(state, "luck")));
+    catchFish(state, pickFish(Math.random, skillSum(state, "luck"), state));
     return true;
   },
   seller(state) {
@@ -653,7 +671,11 @@ function newOrder(state, rng = Math.random, others = []) {
   const evoChance = Math.min(ORDERS.evolvedMaxChance, ORDERS.evolvedChance * Object.keys(ORDERS.evolved).filter((id) => ORDERS.evolved[id][1] <= sold).length); // açılan tarif sayısı arttıkça sık
   const useEvo = evo.length > 0 && rng() < evoChance;
   const main = pick(crops);
-  if (useEvo) {
+  const fishIds = Object.keys(ORDERS.fish).filter((id) => ORDERS.fish[id][1] <= sold && !taken.has(id));
+  if (!useEvo && fishIds.length && (state.stats.fish >= ORDERS.fishOrderAfter || state.helpers.fisher > 0) && rng() < ORDERS.fishChance) {
+    const f = pick(fishIds);
+    items[f] = ORDERS.fish[f][0]; // balık siparişi: yalnızca o balık
+  } else if (useEvo) {
     const e = pick(evo);
     items[e] = ORDERS.evolved[e][0];
     items[main] = Math.max(2, Math.ceil(ORDERS.crops[main][0] * 0.6));
@@ -816,13 +838,13 @@ function harvestPlot(state, i, toCarry = false) {
 // Birim satış fiyatı (yumurta ve balıkta ilerlemeye göre ölçeklenir)
 function itemPrice(state, id) {
   const base = itemInfo(id).sellPrice * marketMult(state, id);
-  if (!PRODUCE[id] && !FRUITS[id] && !(EVOLVED[id] && EVOLVED[id].scaled)) return base;
+  if (!PRODUCE[id] && !FRUITS[id] && !RARE_FISH[id] && !(EVOLVED[id] && EVOLVED[id].scaled)) return base;
   return base * Math.max(1, Math.sqrt(state.soldTotal) / PRODUCE_SCALE.divisor);
 }
 
 // Pazar dalgalanması (data/weather.js MARKET): ürünün güncel talep çarpanı (pazar yoksa 1)
 function marketMult(state, id) { return (state.market && state.market[id]) || 1; }
-const marketIds = () => Object.keys(CROPS).concat(Object.keys(EVOLVED), Object.keys(PRODUCE), Object.keys(FRUITS));
+const marketIds = () => Object.keys(CROPS).concat(Object.keys(EVOLVED), Object.keys(PRODUCE), Object.keys(FRUITS), Object.keys(RARE_FISH));
 function tickMarket(state, dt, rng = Math.random) {
   if (state.soldTotal < MARKET.minSold) return;
   state.marketClock -= dt;
@@ -847,7 +869,7 @@ function marketHighlight(state) {
 
 // Normal ya da evrimleşmiş ürün bilgisi: { name, sellPrice, color }
 function itemInfo(id) {
-  return CROPS[id] || EVOLVED[id] || PRODUCE[id] || FRUITS[id];
+  return CROPS[id] || EVOLVED[id] || PRODUCE[id] || FRUITS[id] || RARE_FISH[id];
 }
 
 // "Hepsini sat" ile satılacak (saklanmayan) ürünlerin değeri
@@ -907,7 +929,7 @@ function rebirth(state) {
   const keep = {
     skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, crafted: state.crafted, hold: state.hold,
     harvests: state.harvests, soldTotal: state.soldTotal, harvestPointsGiven: state.harvestPointsGiven, sellPointsGiven: state.sellPointsGiven,
-    stats: state.stats, settings: state.settings, perks: state.perks, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal },
+    stats: state.stats, caught: state.caught, bait: state.bait, settings: state.settings, perks: state.perks, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal },
   };
   Object.assign(state, newState(), keep);
   state.money = Math.max(state.money, perkValue(state, "startMoney"));

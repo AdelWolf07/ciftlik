@@ -9,7 +9,7 @@ const dir = path.join(__dirname, "..", "..", "src");
 global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/weather", "data/upgrades", "data/achievements", "data/recipes", "data/orders", "data/skills", "format", "save", "farm"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const api = new Function(code + "\nreturn { FESTIVAL, CROPS, tickQuests, questReward, PRESTIGE, ORCHARD, FRUITS, buyTree, CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, BARN, buyBarn, buyCow, cowCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, buyUpgrade, upgradeCost, UPGRADE_ORDER, tickWeather, sellableCount, rebirth, prestigeMult, sellMult, buyGreenhouse, greenhouseCost, seasonMultFor, buyHelper, helperCost, tickMarket, canRebirth, rebirthGain, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkValue, offlineCap, tickFestival, tickOrders, deliverOrder, canDeliver, fxEvents, coordActive };")();
+const api = new Function(code + "\nreturn { RARE_FISH, FISHING, buyBait, baitCost, FESTIVAL, CROPS, tickQuests, questReward, PRESTIGE, ORCHARD, FRUITS, buyTree, CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, BARN, buyBarn, buyCow, cowCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, buyUpgrade, upgradeCost, UPGRADE_ORDER, tickWeather, sellableCount, rebirth, prestigeMult, sellMult, buyGreenhouse, greenhouseCost, seasonMultFor, buyHelper, helperCost, tickMarket, canRebirth, rebirthGain, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkValue, offlineCap, tickFestival, tickOrders, deliverOrder, canDeliver, fxEvents, coordActive };")();
 const { CONFIG, CROPS, CROP_ORDER, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, skillBonus, buyHen, henCost, BARN, buyBarn, buyCow, cowCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice } = api;
 
 const total = +process.argv[2] || 3600;
@@ -114,13 +114,14 @@ function step(quiet) {
     if (!idle) for (const rec of RECIPES) if (canCraft(s, rec) && craft(s, rec)) note("birleştirme:" + rec.output, t);
     for (const id of Object.keys(s.inventory)) {
       const v = Math.floor(api.sellableCount(s, id) * itemPrice(s, id) * api.sellMult(s));
-      income[api.FRUITS[id] ? "orchard" : id === "egg" ? "egg" : id === "milk" || id === "cheese" ? "cow" : PRODUCE[id] ? "fish" : api.CROPS[id] ? "crop" : "evolved"] += v;
+      income[api.FRUITS[id] ? "orchard" : id === "egg" ? "egg" : id === "milk" || id === "cheese" ? "cow" : PRODUCE[id] || api.RARE_FISH[id] || id === "fish_soup" || id === "smoked_fish" ? "fish" : api.CROPS[id] ? "crop" : "evolved"] += v;
       if (s.festival) festBonus += v - v / api.FESTIVAL.sellMult;
     }
     sellAll(s);
     const moneyBeforeShop = s.money;
     if (!process.env.NOORCHARD) for (let i = 0; i < api.ORCHARD.trees.length; i++) if (!s.orchard[i] && api.ORCHARD.trees[i].cost <= s.money * 0.4 && api.buyTree(s, i)) note("ağaç" + i, t);
     if (s.hens < 6 && henCost(s) <= s.money * 0.1 && buyHen(s)) note("tavuk" + s.hens, t);
+    if (!process.env.NOBAIT && api.baitCost(s) !== null && api.baitCost(s) <= s.money * 0.1) { api.buyBait(s); note("yem" + s.bait, t); }
     if (!process.env.NOCOWS) { if (!s.barn && BARN.barnCost <= s.money * 0.5 && buyBarn(s)) note("ahır", t); if (s.barn && s.cows < BARN.maxCows && cowCost(s) <= s.money * 0.2 && buyCow(s)) note("inek" + s.cows, t); }
     // alışverişler: ucuz yetenek > çiftçi > tarla (maliyeti paranın dörtte birini aşmıyorsa)
     for (const sk of SKILLS.filter((x) => skillAvailable(s, x)).sort((a, b) => a.cost - b.cost)) {

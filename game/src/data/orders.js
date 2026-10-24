@@ -17,9 +17,12 @@ const ORDERS = {
     corn: [8, 80000], pumpkin: [8, 300000], apple: [6, 1000000],
     cabbage: [14, 2000], pepper: [10, 10000], melon: [8, 150000], grape: [6, 500000],
   },
+  // K56: balık siparişi: balık: [istenen adet, açılma için gereken toplam satış]; yalnızca balık tutmaya başlamış oyuncuya (fishOrderAfter balık ya da balıkçı) çıkar
+  fish: { sardine: [12, 1500], carp: [6, 5000], trout: [4, 20000], perch: [3, 60000], pike: [2, 150000], salmon: [2, 400000] },
+  fishChance: 0.15, fishOrderAfter: 5,
   // evrimleşmiş ürün: [istenen adet, açılma için gereken toplam satış] (yetenek puanı verir)
   evolved: { fire_tomato: [1, 2000], golden_potato: [1, 30000], sweet_apple: [1, 600000], royal_pumpkin: [1, 600000],
-    pickle: [1, 5000], hot_sauce: [1, 10000], meze: [1, 20000], melon_juice: [1, 150000], feast: [1, 300000], wine: [1, 1500000] },
+    pickle: [1, 5000], hot_sauce: [1, 10000], meze: [1, 20000], melon_juice: [1, 150000], feast: [1, 300000], wine: [1, 1500000], fish_soup: [1, 40000], smoked_fish: [1, 500000] },
 };
 
 // Günlük görevler (K52): 3 aktif görev, hiçbiri aynı türde olmaz; yalnızca çevrimiçi ilerler. Tamamlanınca ödül (yetenek puanı) bir kez verilir, kısa beklemeden sonra yenisi gelir;
