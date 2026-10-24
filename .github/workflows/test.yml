@@ -55,6 +55,8 @@ jobs:
           else
             npx playwright install --with-deps chromium
           fi
+      - name: Pillow kur (ui.js görsel denetimleri python3 kullanır)
+        run: python3 -m pip install --user pillow
       - name: ui
         run: node game/tools/test/ui.js
       - name: play
@@ -91,6 +93,8 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@${{ env.PLAYWRIGHT_VERSION }}
           npx playwright install --with-deps chromium
+      - name: Pillow kur (ui.js görsel denetimleri python3 kullanır)
+        run: python3 -m pip install --user pillow
       - name: regres (fark çıkarsa uyarı, birleşmeyi engellemez)
         run: node game/tools/test/regres.js
       - name: Fark görselleri
