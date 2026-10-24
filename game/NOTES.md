@@ -81,3 +81,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 
 ## T39 (tasarımcı): hayvan yem göstergesi
 - Kümes ve ahırın alt kenarında yem çubuğu (`feedGauge`): dolu = stok ≥ 2x rezerv (yeşil), < 2x amber, < rezerv kırmızı; yarım çizgi rezerv eşiğini gösterir. Stok rezervin altına inince tavan köşesinde "!" rozeti çıkar (turuncu), yem bitince kırmızı ve yanıp söner; yem ürününün simgesi çubuğun solunda. Üzerine gelince ipucu: "Tavuk yemi (Havuç): 5/12 azalıyor". Mantık (K42 `feedWarning`) değişmedi.
+
+## T41 (tasarımcı): festival, bahçe ve ürün görselleri
+- `orchard.png` (yeni): 4 tür x 4 aşama (fidan, genç, olgun, meyveli); Bahçe sekmesi 32 px ağaç önizlemesi gösterir (boş yuva soluk meyveli ağaç). `items.png` yeniden sıralandı: `ITEM_ROWS` ile birebir (süt, peynir ve 4 bahçe meyvesi eklendi; eskiden süt satırında turşa görseli çıkıyordu). `ui.png` sonuna "festival" simgesi eklendi.
+- Festival (`drawFestivalWorld/drawFestivalHud`): bayrak dizisi, düşen konfeti, sıcak ton, hava rozetinin yerinde geri sayımlı festival rozeti (üstüne gelince ipucu), tezgâhta x1,5 ve panoda x2 etiketi, ilk 5 sn "HASAT FESTİVALİ" başlığı. Hepsi zamandan hesaplanır, durum tutmaz.
+- Ekran regresyon temelleri `regres.js --guncelle` ile yenilendi (sekme 6 ve festival ekranları kasıtlı değişti).
