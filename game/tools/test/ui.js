@@ -897,6 +897,49 @@ function t63Check() {
     await page.screenshot({ path: path.join(out, "yatay-oyun.png") });
     await page.close();
   }
+  { // T76: büyük ve küçük ekranlar: tam sayı ölçek, tıklama doğruluğu, yeniden boyutlanınca durum, kare süresi, tam ekran satırı
+    for (const [vw, vh] of [[1920, 1080], [2560, 1440], [3840, 2160], [1366, 768], [1024, 768], [2560, 1080], [900, 900]]) {
+      const page = await browser.newPage({ viewport: { width: vw, height: vh } });
+      page.on("pageerror", (e) => errors.push(`${vw}x${vh}: ${e.message}`)); page.on("console", (m) => { if (m.type() === "error") errors.push(`${vw}x${vh} konsol: ${m.text()}`); });
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+      const r = await page.evaluate(() => {
+        welcomeOpen = false; overlay.open = false; state.guide = 0; state.money = 777;
+        const rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width, p = state.plots[0] ? plotRect(0) : null;
+        const bad = [];
+        for (const t of mainTargets()) { // her hedefin merkezi, ekran koordinatından geri dönünce aynı hedefi vermeli
+          const cx = t.rect.x + t.rect.w / 2, cy = t.rect.y + t.rect.h / 2, sx = rc.left + cx * k, sy = rc.top + cy * k, back = canvasXY(sx, sy);
+          if (Math.abs(back.x - cx) > 0.01 || Math.abs(back.y - cy) > 0.01) bad.push(t.name);
+        }
+        return { k, w: rc.width, h: rc.height, mode: LAYOUT.mode, bad, inside: rc.left >= -0.5 && rc.top >= -0.5 && rc.right <= innerWidth + 0.5 && rc.bottom <= innerHeight + 0.5 };
+      });
+      const wide = r.mode === "wide";
+      ok(r.inside && r.bad.length === 0, `${vw}x${vh}: tuval ekranda, tıklama koordinatı doğru (ölçek ${r.k.toFixed(2)}, ${r.mode})`);
+      if (wide && r.k >= 1) ok(Math.abs(r.k - Math.round(r.k)) < 1e-6, `${vw}x${vh}: tam sayı ölçek (keskin) ${r.k}`);
+      // gerçek fare tıklaması: dişli düğmesi ayarları açar
+      if (wide) {
+        const g = await page.evaluate(() => { const b = gearBtn(), rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * k, y: rc.top + (b.y + b.h / 2) * k }; });
+        await page.mouse.click(g.x, g.y); await page.waitForTimeout(80);
+        ok(await page.evaluate(() => setOpen), `${vw}x${vh}: dişliye gerçek tıklama ayarları açar`);
+        await page.keyboard.press("Escape");
+      }
+      // yeniden boyutlanınca oyun durumu korunur
+      await page.setViewportSize({ width: 1000, height: 700 }); await page.waitForTimeout(150);
+      await page.setViewportSize({ width: vw, height: vh }); await page.waitForTimeout(150);
+      ok(await page.evaluate(() => state.money === 777), `${vw}x${vh}: yeniden boyutlandırma oyun durumunu bozmaz`);
+      if (vw >= 1920 || vw === 1366) {
+        const avg = await page.evaluate(() => new Promise((res) => { let n = 0, t0 = performance.now(); const f = () => { if (++n === 60) res((performance.now() - t0) / 60); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
+        ok(avg < 25, `${vw}x${vh}: kare süresi ${avg.toFixed(1)} ms (<= 25)`);
+      }
+      await page.close();
+    }
+    { // tam ekran satırı ayarlarda var ve ayar kutusu ekrana sığar
+      const page = await browser.newPage({ viewport: { width: 1152, height: 816 } });
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(300);
+      const r = await page.evaluate(() => { welcomeOpen = false; const b = setBox(); return { has: SET_ROWS.some((x) => x.key === "fullscreen"), fits: b.y + b.h <= canvas.height, fn: typeof toggleFullscreen === "function" }; });
+      ok(r.has && r.fits && r.fn, "ayarlar: Tam ekran satırı var, kutu 272 px içine sığar, toggleFullscreen tanımlı");
+      await page.close();
+    }
+  }
   { // T61: index.html güvenli alan ve viewport-fit desteği
     const html = fs.readFileSync(path.join(__dirname, "..", "..", "index.html"), "utf8");
     ok(/viewport-fit=cover/.test(html) && /env\(safe-area-inset-top/.test(html) && /env\(safe-area-inset-bottom/.test(html), "index.html: viewport-fit=cover ve safe-area-inset dolgusu var");

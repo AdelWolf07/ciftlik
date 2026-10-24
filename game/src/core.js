@@ -211,6 +211,7 @@ function applyLayout(mode) {
   Object.assign(AWAY_BOX, { x: Math.round(cx - AWAY_BOX.w / 2) }); Object.assign(AWAY_CLOSE, { x: AWAY_BOX.x + AWAY_BOX.w - 18 });
   Object.assign(ACH_BOX, { x: tall ? 2 : 48, w: tall ? 268 : 288 }); Object.assign(ACH_CLOSE, { x: ACH_BOX.x + ACH_BOX.w - 18 });
   applyOverlayLayout(tall, canvas.height);
+  if (typeof syncSetRows === "function") syncSetRows(tall);
   fitCanvas();
 }
 const chooseLayout = () => (window.innerWidth < 600 || window.innerHeight > window.innerWidth * 1.2 ? "tall" : "wide");
