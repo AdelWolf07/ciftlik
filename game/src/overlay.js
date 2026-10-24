@@ -10,7 +10,7 @@ const ovTabRect = (t) => {
 };
 const OV_TAB_SHORT = ["Birleş.", "Koleks.", "Depo", "Yetenek", "Yardım", "Çiftlik", "Bahçe", "Görev"];
 const OV_CLOSE = { x: OV.x + OV.w - 22, y: OV.y + 6, w: 16, h: 16 };
-const OV_TAB_ICONS = ["merge", "trophy", "bag", "star", "farmer", "greenhouse", "seed", "trophy"];
+const OV_TAB_ICONS = ["merge", "trophy", "bag", "star", "farmer", "greenhouse", "seed", "orders"];
 const OV_WIDE = { cell: 62, btn: 76 }; // düğme genişlikleri; dikey düzende daralır
 const MERGE_PITCH = 44, COLL_PITCH = 40;
 let MERGE_ROWS = 4, COLL_ROWS = 4; // pencereye sığan satır; fazlası kaydırılır
@@ -79,6 +79,7 @@ function drawOverlay() {
     ctx.fillStyle = "#fff"; ctx.font = `${OV_TAB.font}px monospace`;
     const label = ctx.measureText(name).width > r.w - 4 && OV_TAB_SHORT[t] ? OV_TAB_SHORT[t] : name; // sığmıyorsa kısa ad
     if (OV_TAB.tall) { drawIconSized(OV_TAB_ICONS[t] || "star", r.x + (r.w - 12) / 2, r.y + 3, 12); ctx.textAlign = "center"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h - 4, r.w - 2); ctx.textAlign = "left"; }
+    else if (label !== name && OV_TAB_ICONS[t]) drawIconSized(OV_TAB_ICONS[t], r.x + (r.w - 12) / 2, r.y + 2, 12); // T40: kısaltma ("Koleks.") yerine simge, adı ipucunda
     else ctx.fillText(label, r.x + 3, r.y + 11, r.w - 4);
     drawBadge(r, badgeForTab(t));
   });

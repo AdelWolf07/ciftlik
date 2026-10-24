@@ -86,3 +86,7 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - `orchard.png` (yeni): 4 tür x 4 aşama (fidan, genç, olgun, meyveli); Bahçe sekmesi 32 px ağaç önizlemesi gösterir (boş yuva soluk meyveli ağaç). `items.png` yeniden sıralandı: `ITEM_ROWS` ile birebir (süt, peynir ve 4 bahçe meyvesi eklendi; eskiden süt satırında turşa görseli çıkıyordu). `ui.png` sonuna "festival" simgesi eklendi.
 - Festival (`drawFestivalWorld/drawFestivalHud`): bayrak dizisi, düşen konfeti, sıcak ton, hava rozetinin yerinde geri sayımlı festival rozeti (üstüne gelince ipucu), tezgâhta x1,5 ve panoda x2 etiketi, ilk 5 sn "HASAT FESTİVALİ" başlığı. Hepsi zamandan hesaplanır, durum tutmaz.
 - Ekran regresyon temelleri `regres.js --guncelle` ile yenilendi (sekme 6 ve festival ekranları kasıtlı değişti).
+
+## T40 (tasarımcı): mobil ikincil metin ve kısaltmalar
+- Mobil yazı boyutu denetimi (`ui.js`) tüm sekmelerde ≥ 11 CSS px'i ölçer (geçiyor). Geniş düzende kısaltılan sekme adları ("Birleş.", "Koleks.", "Yardım", "Görev") simgeyle değişti, adı üstüne gelince ipucunda çıkar; Görevler sekmesine kendi simgesi (siparişler) verildi.
+- Görüntüler: `design/ekran/t40-masaustu_ciftlik.png`, `t40-masaustu_yardimci.png`, `t40-mobil_ciftlik.png`, `t40-mobil_yardimci.png`.
