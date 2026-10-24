@@ -26,12 +26,15 @@ let resetArmedUntil = 0; // R'ye ikinci basış bu zamana kadar sıfırlar
 
 // Görseller (assets/manifest.json'daki düzene göre). Yüklenemezse geçici renkli kareler çizilir.
 const ART = 16;
-const images = { crops: new Image(), tiles: new Image(), items: new Image(), ui: new Image(), seasons: new Image() };
+const images = { crops: new Image(), tiles: new Image(), items: new Image(), ui: new Image(), seasons: new Image(), player: new Image(), world: new Image() };
 images.crops.src = "assets/crops.png";
 images.tiles.src = "assets/tiles.png";
 images.items.src = "assets/items.png";
 images.ui.src = "assets/ui.png";
 images.seasons.src = "assets/seasons.png";
+images.player.src = "assets/player.png";
+images.world.src = "assets/world.png";
+const WORLD_ICONS = ["depo"]; // world.png sütun sırası
 const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter"]; // ui.png sütun sırası
 function drawIcon(name, x, y) {
   if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf(name) * ART, 0, ART, ART, x, y, ART, ART);
@@ -39,27 +42,94 @@ function drawIcon(name, x, y) {
 ctx.imageSmoothingEnabled = false;
 const ready = (img) => img.complete && img.naturalWidth > 0;
 
-// Yerleşim (320x240 mantıksal piksel)
-const PLOT = { gap: 4, x: 12, y: 40 };
-const PANEL_X = 190;
-const FARMER_BTN = { x: PLOT.x, y: 196, w: 86, h: 20 };
-const EXPAND_BTN = { x: PLOT.x + 90, y: 196, w: 80, h: 20 };
-const MERGE_BTN = { x: PANEL_X, y: 170, w: 118, h: 18 };
-const SELL_BTN = { x: PANEL_X, y: 196, w: 118, h: 20 };
+// Düğmeler (dünya yerleşimi world.js içinde)
+const FARMER_BTN = { x: PLOT.x, y: 232, w: 86, h: 20 };
+const EXPAND_BTN = { x: PLOT.x + 90, y: 232, w: 80, h: 20 };
+const MERGE_BTN = { x: PANEL_X, y: 190, w: 118, h: 18 };
+const SELL_BTN = { x: PANEL_X, y: 212, w: 118, h: 20 };
 const cropBtn = (k) => ({ x: PANEL_X, y: 36 + k * 17, w: 118, h: 15 });
 
-// 9 tarlaya kadar 3 sütun (48 px = 3x), fazlası 4 sütun (32 px = 2x)
-function plotRect(i) {
-  const cols = state.plots.length <= 9 ? 3 : 4, size = cols === 3 ? 48 : 32;
-  const c = i % cols, r = Math.floor(i / cols);
-  return { x: PLOT.x + c * (size + PLOT.gap), y: PLOT.y + r * (size + PLOT.gap), w: size, h: size };
+// Karakter girdisi: basılı tuşlar + tıkla-git hedefi
+const keysDown = new Set();
+let walkTarget = null; // { x, y, act: hedef | null }
+let walkClock = 0; // yürüyüş animasyonu için
+
+// Karakter hedefle etkileşir: tarlada hasat (çantaya) ya da ekim; depoda çantayı boşaltır
+function actOn(t) {
+  if (t.kind === "plot") {
+    if (harvestPlot(state, t.i, true)) return;
+    if (state.plots[t.i] && plotProgress(state.plots[t.i]) >= 1 && carryCount(state) >= carryCap(state)) {
+      notify("Çanta dolu: depoya git");
+      return;
+    }
+    if (!plantPlot(state, t.i)) {
+      const why = plantBlockReason(state, t.i);
+      if (why) notify(why);
+    }
+  } else if (t.kind === "depo") {
+    const n = depositCarry(state);
+    if (n) notify(`Depoya ${n} ürün bırakıldı`, 1500);
+  }
 }
-const hit = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 
 function update(dt) {
   advance(state, dt);
+  if (!overlay.open) stepPlayer(dt);
+  if (carryCount(state) && inReach(state, { rect: DEPO })) { const n = depositCarry(state); if (n) notify(`Depoya ${n} ürün bırakıldı`, 1500); }
   sinceSave += dt;
   if (sinceSave >= CONFIG.autosaveSeconds) { saveGame(state); sinceSave = 0; }
+}
+
+function stepPlayer(dt) {
+  const dx = (keysDown.has("arrowright") || keysDown.has("d") ? 1 : 0) - (keysDown.has("arrowleft") || keysDown.has("a") ? 1 : 0);
+  const dy = (keysDown.has("arrowdown") || keysDown.has("s") ? 1 : 0) - (keysDown.has("arrowup") || keysDown.has("w") ? 1 : 0);
+  let moving = false;
+  if (dx || dy) { walkTarget = null; moving = movePlayer(state, dx, dy, dt); }
+  else if (walkTarget) {
+    // hedef nesneye yeterince yaklaşınca dur ve etkileşime gir
+    if (walkTarget.act && inReach(state, walkTarget.act)) { actOn(walkTarget.act); walkTarget = null; }
+    else {
+      const before = state.player.x + state.player.y;
+      const arrived = walkToward(state, walkTarget.x, walkTarget.y, dt);
+      moving = state.player.x + state.player.y !== before;
+      if (arrived) { if (walkTarget.act && inReach(state, walkTarget.act)) actOn(walkTarget.act); walkTarget = null; }
+    }
+  }
+  if (moving) walkClock += dt;
+  playerMoving = moving;
+}
+let playerMoving = false;
+
+function drawWorld(seasonCol) {
+  const wd = WORLD_ICONS.indexOf("depo");
+  if (ready(images.world)) ctx.drawImage(images.world, wd * ART, 0, ART, ART, DEPO.x, DEPO.y, DEPO.w, DEPO.h);
+  else { ctx.fillStyle = "#a8723a"; ctx.fillRect(DEPO.x, DEPO.y, DEPO.w, DEPO.h); }
+  ctx.font = "9px monospace";
+  ctx.fillStyle = "rgba(0,0,0,0.5)";
+  ctx.fillRect(DEPO.x, DEPO.y + DEPO.h, DEPO.w, 11);
+  ctx.fillStyle = "#fff";
+  ctx.fillText("DEPO", DEPO.x + 12, DEPO.y + DEPO.h + 9);
+}
+
+function drawPlayer() {
+  const p = state.player, f = playerMoving && Math.floor(walkClock * 8) % 2 === 1 ? 1 : 0;
+  const x = Math.round(p.x - PLAYER_SIZE / 2), y = Math.round(p.y - PLAYER_SIZE / 2 - (playerMoving && f ? 1 : 0));
+  if (ready(images.player)) {
+    ctx.save();
+    if (p.facing < 0) { ctx.translate(x + PLAYER_SIZE, y); ctx.scale(-1, 1); ctx.drawImage(images.player, f * ART, 0, ART, ART, 0, 0, PLAYER_SIZE, PLAYER_SIZE); }
+    else ctx.drawImage(images.player, f * ART, 0, ART, ART, x, y, PLAYER_SIZE, PLAYER_SIZE);
+    ctx.restore();
+  } else { ctx.fillStyle = "#3f6fb5"; ctx.fillRect(x + 8, y + 4, 16, 24); }
+  const n = carryCount(state);
+  if (n) {
+    ctx.font = "9px monospace";
+    ctx.fillStyle = "rgba(0,0,0,0.6)";
+    ctx.fillRect(x + 2, y - 10, 28, 11);
+    ctx.fillStyle = n >= carryCap(state) ? "#ff8a80" : "#fff";
+    ctx.textAlign = "center";
+    ctx.fillText(`${n}/${carryCap(state)}`, x + 16, y - 1);
+    ctx.textAlign = "left";
+  }
 }
 
 function draw() {
@@ -92,7 +162,7 @@ function draw() {
   ctx.fillText(season.name, PANEL_X + 24, 21);
 
   state.plots.forEach((plot, i) => {
-    const r = plotRect(i);
+    const r = plotRect(state, i);
     if (ready(images.seasons)) ctx.drawImage(images.seasons, seasonCol * ART, ART, ART, ART, r.x, r.y, r.w, r.h);
     else if (ready(images.tiles)) ctx.drawImage(images.tiles, 0, 0, ART, ART, r.x, r.y, r.w, r.h);
     else { ctx.fillStyle = "#8b5a2b"; ctx.fillRect(r.x, r.y, r.w, r.h); }
@@ -115,6 +185,9 @@ function draw() {
     }
   });
 
+  drawWorld(seasonCol);
+  drawPlayer();
+
   ctx.font = "10px monospace";
   CROP_ORDER.forEach((id, k) => {
     const b = cropBtn(k), c = CROPS[id], ok = canPlant(state, id);
@@ -132,10 +205,11 @@ function draw() {
   });
 
   ctx.fillStyle = "rgba(0,0,0,0.5)";
-  ctx.fillRect(PANEL_X, 154, 118, 14);
+  ctx.fillRect(PANEL_X, 158, 118, 28);
   ctx.fillStyle = "#fff";
   const held = Object.values(state.inventory).reduce((a, b) => a + b, 0);
-  ctx.fillText(`Depo: ${formatNumber(held)} ürün (${formatNumber(inventoryValue(state))})`, PANEL_X, 165);
+  ctx.fillText(`Depo: ${formatNumber(held)} ürün (${formatNumber(inventoryValue(state))})`, PANEL_X + 3, 170);
+  ctx.fillText(`Çanta: ${carryCount(state)}/${carryCap(state)}`, PANEL_X + 3, 182);
   ctx.fillStyle = "#6a3fa0";
   ctx.fillRect(MERGE_BTN.x, MERGE_BTN.y, MERGE_BTN.w, MERGE_BTN.h);
   ctx.fillStyle = "#fff";
@@ -145,7 +219,7 @@ function draw() {
   ctx.fillRect(SELL_BTN.x, SELL_BTN.y, SELL_BTN.w, SELL_BTN.h);
   ctx.fillStyle = "#fff";
   drawIcon("bag", SELL_BTN.x + 2, SELL_BTN.y + 2);
-  ctx.fillText("Hepsini sat (S)", SELL_BTN.x + 22, SELL_BTN.y + 14);
+  ctx.fillText("Hepsini sat (X)", SELL_BTN.x + 22, SELL_BTN.y + 14);
   const fc = farmerCost(state), ec = expansionCost(state);
   ctx.fillStyle = state.money >= fc ? "#2e7d32" : "#444";
   ctx.fillRect(FARMER_BTN.x, FARMER_BTN.y, FARMER_BTN.w, FARMER_BTN.h);
@@ -156,14 +230,14 @@ function draw() {
   ctx.fillText(ec === Infinity ? "Tarla: maks" : `+Tarla ${formatNumber(ec)}`, EXPAND_BTN.x + 4, EXPAND_BTN.y + 14);
   if (notice && Date.now() < notice.until) {
     ctx.fillStyle = "rgba(0,0,0,0.6)";
-    ctx.fillRect(0, 226, canvas.width, 14);
+    ctx.fillRect(0, canvas.height - 14, canvas.width, 14);
     ctx.fillStyle = "#ffd54f";
-    ctx.fillText(notice.text, 6, 236);
+    ctx.fillText(notice.text, 6, canvas.height - 4);
   } else {
     ctx.fillStyle = "rgba(0,0,0,0.5)";
-    ctx.fillRect(0, 226, canvas.width, 14);
+    ctx.fillRect(0, canvas.height - 14, canvas.width, 14);
     ctx.fillStyle = "#fff";
-    ctx.fillText("S sat  F çiftçi  G tarla  M pencere  R sıfırla", 8, canvas.height - 6);
+    ctx.fillText("WASD yürü  E eylem  X sat  F çiftçi  G tarla  M pencere  R sıfırla", 8, canvas.height - 6);
   }
   if (overlay.open) drawOverlay();
 }
@@ -181,23 +255,24 @@ canvas.addEventListener("click", (e) => {
   const x = (e.clientX - b.left) * canvas.width / b.width;
   const y = (e.clientY - b.top) * canvas.height / b.height;
   if (overlay.open) { overlayClick(x, y); return; }
-  for (let i = 0; i < state.plots.length; i++) {
-    if (hit(plotRect(i), x, y)) {
-      if (!harvestPlot(state, i) && !plantPlot(state, i)) {
-        const why = plantBlockReason(state, i);
-        if (why) notify(why);
-      }
-      return;
-    }
-  }
   CROP_ORDER.forEach((id, k) => { if (hit(cropBtn(k), x, y)) state.selectedCrop = id; });
   if (hit(SELL_BTN, x, y)) sellAll(state);
   if (hit(MERGE_BTN, x, y)) overlay.open = true;
   if (hit(FARMER_BTN, x, y)) buyFarmer(state);
   if (hit(EXPAND_BTN, x, y)) buyPlot(state);
+  if (hit(PLAY, x, y)) {
+    // oyun alanına tıklayınca karakter oraya yürür; nesneye tıklandıysa yaklaşınca etkileşir
+    const t = targetAt(state, x, y);
+    if (t && inReach(state, t)) { actOn(t); return; }
+    walkTarget = t ? { x: clamp(t.rect.x + t.rect.w / 2, 16, PLAY.w - 16), y: clamp(t.rect.y + t.rect.h + 10, PLAY.y + 16, PLAY.y + PLAY.h - 16), act: t } : { x, y, act: null };
+  }
 });
+window.addEventListener("keyup", (e) => keysDown.delete(e.key.toLowerCase()));
+window.addEventListener("blur", () => keysDown.clear());
 window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
+  if (k.startsWith("arrow")) e.preventDefault(); // sayfa kaymasın
+  if (!overlay.open) keysDown.add(k);
   if (k === "m") overlay.open = !overlay.open;
   else if (k === "escape") overlay.open = false;
   else if (overlay.open) return;
@@ -205,7 +280,8 @@ window.addEventListener("keydown", (e) => {
     if (Date.now() < resetArmedUntil) { state = resetGame(); resetArmedUntil = 0; notify("Oyun sıfırlandı"); }
     else { resetArmedUntil = Date.now() + 3000; notify("Sıfırlamak için R'ye tekrar bas"); }
   }
-  else if (k === "s") sellAll(state);
+  else if (k === "x") sellAll(state);
+  else if (k === "e" || k === " ") { const t = nearestTarget(state); if (t) actOn(t); e.preventDefault(); }
   else if (k === "f") buyFarmer(state);
   else if (k === "g") buyPlot(state);
   else if (CROP_ORDER[+k - 1]) state.selectedCrop = CROP_ORDER[+k - 1];

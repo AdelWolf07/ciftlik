@@ -1,5 +1,5 @@
 // Birleştirme / Koleksiyon / Depo penceresi. main.js'teki ctx, state, images, hit, ART'ı kullanır.
-const OV = { x: 16, y: 12, w: 288, h: 216 };
+const OV = { x: 48, y: 28, w: 288, h: 216 };
 const OV_TABS = ["Birleştir", "Koleksiyon", "Depo", "Yetenek"];
 const ovTabRect = (t) => ({ x: OV.x + 4 + t * 65, y: OV.y + 6, w: 62, h: 16 });
 const OV_CLOSE = { x: OV.x + OV.w - 22, y: OV.y + 6, w: 16, h: 16 };

@@ -137,10 +137,30 @@ function harvestPoints(h) {
   return n;
 }
 
-function harvestPlot(state, i) {
+// Çantadaki ürün sayısı ve sığacak üst sınır
+function carryCount(state) {
+  return Object.values(state.carry).reduce((a, b) => a + b, 0);
+}
+
+function carryCap(state) {
+  return CONFIG.carryCap + Math.floor(skillSum(state, "carry"));
+}
+
+// Çanta depoya bırakılır (karakter depoya yaklaşınca); bırakılan toplam adedi döndürür
+function depositCarry(state) {
+  let n = 0;
+  for (const id in state.carry) { state.inventory[id] = (state.inventory[id] || 0) + state.carry[id]; n += state.carry[id]; }
+  state.carry = {};
+  return n;
+}
+
+// toCarry: oyuncu elle toplar, ürün çantaya girer (çanta doluysa olmaz); çiftçiler doğrudan depoya koyar
+function harvestPlot(state, i, toCarry = false) {
   const plot = state.plots[i];
   if (!plot || plotProgress(plot) < 1) return false;
-  state.inventory[plot.crop] = (state.inventory[plot.crop] || 0) + 1;
+  if (toCarry && carryCount(state) >= carryCap(state)) return false;
+  const bag = toCarry ? state.carry : state.inventory;
+  bag[plot.crop] = (bag[plot.crop] || 0) + 1;
   state.harvests++;
   const earned = harvestPoints(state.harvests);
   state.skillPoints += earned - state.harvestPointsGiven;

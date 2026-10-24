@@ -42,6 +42,21 @@
     ],
     "description": "Tek satır simge: sütun sırası columns"
   },
+  "player": {
+    "file": "player.png",
+    "frameSize": 16,
+    "frames": 2,
+    "description": "Karakter, sağa bakar: kare 0 duruş, kare 1 adım (sola bakarken oyun çevirir)"
+  },
+  "world": {
+    "file": "world.png",
+    "frameSize": 16,
+    "frames": 1,
+    "columns": [
+      "depo"
+    ],
+    "description": "Dünya nesneleri: sütun sırası columns"
+  },
   "seasons": {
     "file": "seasons.png",
     "frameSize": 16,

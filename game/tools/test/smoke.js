@@ -5,9 +5,9 @@ const path = require("path");
 const store = {};
 global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
 const dir = path.join(__dirname, "..", "..", "src");
-const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/recipes", "data/skills", "format", "save", "farm"];
+const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/recipes", "data/skills", "format", "save", "farm", "world"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const g = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, buyPlot, expansionCost, buySkill, skillAvailable, simulateOffline, plantBlockReason, harvestPoints, inventoryValue };")();
+const g = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, buyPlot, expansionCost, buySkill, skillAvailable, simulateOffline, plantBlockReason, harvestPoints, inventoryValue, carryCount, carryCap, depositCarry, movePlayer, walkToward, nearestTarget, inReach, plotRect, DEPO, PLAY, PLAYER_SIZE, worldTargets, targetAt };")();
 
 let failed = 0;
 const ok = (cond, msg) => { if (!cond) { failed++; console.log("HATA:", msg); } };
@@ -88,6 +88,33 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, money:
   s.savedAt = Date.now() + 5000; eq(g.simulateOffline(s, Date.now()), null, "gelecek tarihli kayıt yok sayılır");
   s.savedAt = Date.now() - 100 * 3600 * 1000; eq(g.simulateOffline(s, Date.now()).seconds, g.CONFIG.maxOfflineSeconds, "çevrimdışı üst sınır");
 }
+// --- karakter, çanta, depo
+{
+  const s = g.newState();
+  ok(s.player && s.player.x > 0 && Object.keys(s.carry).length === 0, "yeni oyunda karakter ve boş çanta");
+  s.player.x = 5000; s.player.y = -5000; g.movePlayer(s, 1, -1, 1);
+  ok(s.player.x <= g.PLAY.x + g.PLAY.w && s.player.y >= g.PLAY.y, "karakter oyun alanında kalır");
+  s.player = { x: 120, y: 205, facing: 1 }; g.movePlayer(s, -1, 0, 0.5); eq(s.player.facing, -1, "sola yürüyünce yön -1");
+  ok(g.walkToward(s, s.player.x, s.player.y, 0.1), "olduğu yere varış");
+  // hasat çantaya girer, doluysa olmaz, depoya yaklaşınca boşalır
+  s.plots[0] = { crop: "carrot", growth: 1 };
+  s.player = { x: g.plotRect(s, 0).x + 20, y: g.plotRect(s, 0).y + 20, facing: 1 };
+  const t = g.nearestTarget(s); ok(t && t.kind === "plot" && t.i === 0, "en yakın hedef tarla");
+  ok(g.harvestPlot(s, 0, true), "elle hasat"); eq(g.carryCount(s), 1, "çantaya girdi"); eq(s.inventory.carrot, undefined, "depoya girmedi");
+  for (let i = 0; i < g.carryCap(s) - 1; i++) s.carry.carrot++;
+  s.plots[1] = { crop: "carrot", growth: 1 };
+  ok(!g.harvestPlot(s, 1, true), "çanta doluyken elle hasat olmaz"); ok(g.harvestPlot(s, 1), "çiftçi hasadı doğrudan depoya");
+  s.player = { x: g.DEPO.x + 10, y: g.DEPO.y + g.DEPO.h + 5, facing: 1 };
+  ok(g.inReach(s, { rect: g.DEPO }), "depoya yakın");
+  const n = g.depositCarry(s); eq(n, g.carryCap(s), "çanta boşaldı"); eq(g.carryCount(s), 0, "çanta boş"); eq(s.inventory.carrot, g.carryCap(s) + 1, "depoda toplam");
+  ok(g.targetAt(s, g.DEPO.x + 1, g.DEPO.y + 1).kind === "depo", "depo hedefi tıklanabilir");
+  const t2 = g.newState(); t2.plots[0] = { crop: "carrot", growth: 1 }; t2.farmers = 1; t2.farmerClock = 100; g.advance(t2, 1);
+  ok(t2.inventory.carrot === 1 && g.carryCount(t2) === 0, "çiftçi çantaya dokunmaz");
+}
+store[g.CONFIG.saveKey] = JSON.stringify({ version: 6, money: 5, plots: [null], inventory: {}, seasonClock: 0, farmers: 0, farmerClock: 0, crafted: {}, hold: {}, skills: {}, skillPoints: 0, harvests: 0, soldTotal: 0, harvestPointsGiven: 0, sellPointsGiven: 0, selectedCrop: "carrot", savedAt: 1 });
+{ const m = g.loadGame(); ok(m.version === g.CONFIG.saveVersion && m.player && m.carry, "v6 -> güncel: karakter ve çanta eklenir"); }
+store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player: { x: 99999, y: "a" }, carry: { carrot: 2, yok: 3 } });
+{ const m = g.loadGame(); ok(m.player.x <= g.PLAY.w && Number.isFinite(m.player.y) && m.carry.carrot === 2 && m.carry.yok === undefined, "bozuk karakter/çanta düzelir"); }
 eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 1 puan"); eq(g.harvestPoints(20), 2, "20 hasat 2 puan");
 
 console.log(failed ? `${failed} hata` : "tüm kontroller geçti");

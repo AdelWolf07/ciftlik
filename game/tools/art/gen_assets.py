@@ -22,6 +22,8 @@ PALETTE = {
     "autumnGrass": "#b89b4a", "autumnGrassLight": "#d0b560", "autumnGrassDark": "#8f7634",
     "snow": "#f2f7fa", "snowShade": "#c5d8e6", "ice": "#8fc1e3",
     "pink": "#f6a5c0", "pinkLight": "#ffd1e0", "pinkDark": "#c95b83",
+    "skin": "#f2c9a0", "skinDark": "#d49a6a", "shirt": "#3f6fb5", "shirtLight": "#6b97d6", "shirtDark": "#2b4d85",
+    "wood": "#a8723a", "woodLight": "#c9955a", "woodDark": "#6b4220",
     "magic": "#8e5bd6", "magicLight": "#b794f0", "magicDark": "#5b3a99",
     "corn": "#f4d03f", "cornLight": "#fbe88a", "cornDark": "#b8941c",
     "pumpkin": "#e8731a", "pumpkinLight": "#f59a4a", "pumpkinDark": "#a8480f",
@@ -372,6 +374,42 @@ def icon_winter():
     return outline(i)
 
 
+def rect(img, x0, y0, x1, y1, color):
+    px = img.load()
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            px[x, y] = RGB[color]
+
+
+def player_frame(step):
+    """Çiftçi karakter: step 0 duruş, 1 adım (bacaklar açık). Sağa bakar; oyun sola çevirir."""
+    i = blank()
+    rect(i, 5, 2, 10, 3, "corn"); rect(i, 4, 4, 11, 4, "cornDark")   # hasır şapka
+    rect(i, 6, 5, 9, 8, "skin"); px = i.load(); px[9, 6] = RGB["outline"]  # yüz, göz
+    px[6, 8] = px[7, 8] = RGB["skinDark"]
+    rect(i, 5, 9, 10, 12, "shirt"); rect(i, 5, 9, 5, 12, "shirtLight"); rect(i, 10, 9, 10, 12, "shirtDark")
+    rect(i, 3, 9, 4, 11, "skin"); rect(i, 11, 9, 12, 11, "skin")      # kollar
+    rect(i, 6, 11, 9, 12, "woodDark")                                  # kemer/tulum
+    if step == 0:
+        rect(i, 6, 13, 7, 15, "woodDark"); rect(i, 8, 13, 9, 15, "woodDark")
+    else:
+        rect(i, 5, 13, 6, 14, "woodDark"); rect(i, 9, 13, 10, 15, "woodDark"); rect(i, 4, 15, 6, 15, "woodDark")
+    return outline(i)
+
+
+def world_depo():
+    """Depo binası: tahta kulübe, kapı ve yanında sandık."""
+    i = blank()
+    rect(i, 2, 7, 12, 14, "wood"); rect(i, 2, 7, 12, 8, "woodLight")          # duvar
+    for x in range(3, 12, 2):
+        rect(i, x, 9, x, 14, "woodDark")                                       # tahta çizgileri
+    poly(i, [(1, 7), (7, 1), (13, 7)], "carrotDark"); rect(i, 3, 5, 11, 7, "carrotDark")  # çatı
+    rect(i, 6, 3, 8, 4, "carrot")
+    rect(i, 5, 10, 8, 14, "woodDark"); i.load()[7, 12] = RGB["corn"]           # kapı
+    rect(i, 10, 12, 14, 15, "woodLight"); rect(i, 10, 12, 14, 12, "woodDark"); rect(i, 12, 12, 12, 15, "woodDark")  # sandık
+    return outline(i)
+
+
 def main():
     os.makedirs(ASSETS, exist_ok=True)
     with open(os.path.join(ASSETS, "palette.json"), "w") as f:
@@ -399,6 +437,13 @@ def main():
         ui.paste(mk(), (k * S, 0))
     ui.save(os.path.join(ASSETS, "ui.png"))
     season_tiles().save(os.path.join(ASSETS, "seasons.png"))
+    pl = Image.new("RGBA", (S * 2, S), (0, 0, 0, 0))
+    pl.paste(player_frame(0), (0, 0)); pl.paste(player_frame(1), (S, 0))
+    pl.save(os.path.join(ASSETS, "player.png"))
+    world_names = ["depo"]
+    wd = Image.new("RGBA", (S * len(world_names), S), (0, 0, 0, 0))
+    wd.paste(world_depo(), (0, 0))
+    wd.save(os.path.join(ASSETS, "world.png"))
     manifest = {
         "crops": {"file": "crops.png", "frameSize": S, "frames": 4, "rows": crops,
                   "description": "Satır = ürün (rows sırası), sütun = büyüme: 0 filiz, 1 genç, 2 büyük, 3 olgun"},
@@ -406,6 +451,10 @@ def main():
                   "description": "Satır = evrimleşmiş ürün (rows sırası), tek kare"},
         "ui": {"file": "ui.png", "frameSize": S, "frames": len(ui_names), "columns": ui_names,
                "description": "Tek satır simge: sütun sırası columns"},
+        "player": {"file": "player.png", "frameSize": S, "frames": 2,
+                   "description": "Karakter, sağa bakar: kare 0 duruş, kare 1 adım (sola bakarken oyun çevirir)"},
+        "world": {"file": "world.png", "frameSize": S, "frames": len(world_names), "columns": world_names,
+                  "description": "Dünya nesneleri: sütun sırası columns"},
         "seasons": {"file": "seasons.png", "frameSize": S, "frames": 4, "columns": SEASON_IDS,
                     "description": "Satır 0 mevsimlik zemin, satır 1 mevsimlik tarla toprağı; sütun = mevsim (columns sırası)"},
         "tiles": {"file": "tiles.png", "frameSize": S, "frames": 3,
@@ -423,7 +472,7 @@ def main():
                 w.alpha_composite(tiles().crop((0, 0, S, S)), (k * S, r * S))
         w.alpha_composite(sheet, (0, 0))
         w.resize((w.width * 8, w.height * 8), Image.NEAREST).save(prev)
-        for name, img in (("seasons", season_tiles()), ("ui", ui)):
+        for name, img in (("seasons", season_tiles()), ("ui", ui), ("player", pl), ("world", wd)):
             bg = Image.new("RGBA", img.size, (90, 90, 90, 255)); bg.alpha_composite(img)
             bg.resize((bg.width * 8, bg.height * 8), Image.NEAREST).save(prev.replace(".png", "_" + name + ".png"))
 
