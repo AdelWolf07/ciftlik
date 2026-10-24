@@ -341,6 +341,74 @@ function buyPlot(state) {
 }
 
 // Çevrimdışı geçen süreyi küçük adımlarla oynat; kazancı döndür (null: anlamlı süre geçmedi)
+// Pazar siparişleri (data/orders.js). Slot: { items:{id:adet}, mult, points, left } ya da { wait: sn } (yenisi gelene kadar).
+function orderValue(state, o) {
+  let v = 0;
+  for (const id in o.items) v += itemInfo(id).sellPrice * o.items[id];
+  return v;
+}
+function orderReward(state, o) { return Math.floor(orderValue(state, o) * o.mult * sellMult(state)); }
+
+function newOrder(state, rng = Math.random) {
+  const sold = state.soldTotal, items = {};
+  const crops = Object.keys(ORDERS.crops).filter((id) => ORDERS.crops[id][1] <= sold);
+  const evo = Object.keys(ORDERS.evolved).filter((id) => ORDERS.evolved[id][1] <= sold);
+  const useEvo = evo.length && rng() < ORDERS.evolvedChance;
+  const main = crops[Math.floor(rng() * crops.length)];
+  if (useEvo) {
+    const e = evo[Math.floor(rng() * evo.length)];
+    items[e] = ORDERS.evolved[e][0];
+    items[main] = Math.max(2, Math.ceil(ORDERS.crops[main][0] * 0.6));
+  } else {
+    items[main] = ORDERS.crops[main][0];
+  }
+  return {
+    items, points: useEvo ? ORDERS.evolvedPoints : 0,
+    mult: ORDERS.rewardMin + rng() * (ORDERS.rewardMax - ORDERS.rewardMin),
+    left: ORDERS.minSeconds + rng() * (ORDERS.maxSeconds - ORDERS.minSeconds),
+  };
+}
+
+// Canlı oyunda her karede çağrılır (advance'tan ayrı: çevrimdışıyken siparişler ilerlemez). true: bir sipariş yenilendi/doldu
+function tickOrders(state, dt, rng = Math.random) {
+  let changed = false;
+  while (state.orders.length < ORDERS.slots) state.orders.push({ wait: 0 });
+  state.orders.length = ORDERS.slots;
+  for (let i = 0; i < ORDERS.slots; i++) {
+    const o = state.orders[i];
+    if (o.wait !== undefined) {
+      o.wait -= dt;
+      if (o.wait <= 0) { state.orders[i] = newOrder(state, rng); changed = true; }
+    } else {
+      o.left -= dt;
+      if (o.left <= 0) { state.orders[i] = newOrder(state, rng); changed = true; }
+    }
+  }
+  return changed;
+}
+
+// Teslim edilebilir adet: tavuk yemi ayrılır, elle saklama (hold) teslimi engellemez
+function orderStock(state, id) {
+  const n = state.inventory[id] || 0;
+  return id === COOP.feed ? Math.max(0, n - state.hens * COOP.feedReserve) : n;
+}
+function canDeliver(state, i) {
+  const o = state.orders[i];
+  if (!o || o.wait !== undefined) return false;
+  return Object.keys(o.items).every((id) => orderStock(state, id) >= o.items[id]);
+}
+function deliverOrder(state, i) {
+  if (!canDeliver(state, i)) return false;
+  const o = state.orders[i], reward = orderReward(state, o);
+  for (const id in o.items) { state.inventory[id] -= o.items[id]; if (state.inventory[id] <= 0) delete state.inventory[id]; }
+  state.money += reward;
+  state.skillPoints += o.points;
+  state.stats.orders++;
+  state.orders[i] = { wait: ORDERS.refillSeconds };
+  fxPush({ kind: "sell", amount: reward });
+  return true;
+}
+
 function simulateOffline(state, now) {
   let secs = Math.min((now - state.savedAt) / 1000, CONFIG.maxOfflineSeconds);
   if (!(secs >= 10)) return null;
