@@ -45,29 +45,79 @@ function advance(state, dt) {
     const c = CROPS[plot.crop];
     plot.growth = Math.min(plot.growth + (dt * c.seasonMult[season] * growthMult) / c.growSeconds, 1);
   }
-  runFarmers(state, dt);
+  runHelpers(state, dt);
 }
 
-// Çiftçiler: farmers * dt kadar "çalışma" birikir, her FARMER.interval bir olgun tarla toplanır.
-function runFarmers(state, dt) {
-  if (state.farmers <= 0) return;
-  state.farmerClock += dt * state.farmers * skillBonus(state, "harvest");
-  while (state.farmerClock >= FARMER.interval) {
+// Yardımcılar: sayaç * dt kadar "çalışma" birikir, her interval bir iş yapılır.
+function helperCount(state, id) {
+  return id === "farmer" ? state.farmers : state.helpers[id] || 0;
+}
+
+function helperClock(state, id) {
+  return id === "farmer" ? state.farmerClock : state.helperClocks[id] || 0;
+}
+
+function setHelperClock(state, id, v) {
+  if (id === "farmer") state.farmerClock = v;
+  else state.helperClocks[id] = v;
+}
+
+function runHelpers(state, dt) {
+  for (const id of HELPER_ORDER) {
+    const n = helperCount(state, id);
+    if (n <= 0) continue;
+    const interval = HELPERS[id].interval;
+    let clock = helperClock(state, id) + dt * n * skillBonus(state, "harvest");
+    while (clock >= interval) {
+      if (!HELPER_WORK[id](state)) { clock = interval; break; } // işi yok, bekleme birikmez
+      clock -= interval;
+    }
+    setHelperClock(state, id, clock);
+  }
+}
+
+// Her iş iş yaptıysa true döner
+const HELPER_WORK = {
+  farmer(state) {
     const i = state.plots.findIndex((p) => p && p.growth >= 1);
-    if (i < 0) { state.farmerClock = FARMER.interval; return; } // işi yok, bekleme birikmez
+    if (i < 0) return false;
     const crop = state.plots[i].crop;
     harvestPlot(state, i);
     if (canPlant(state, crop) && state.money >= CROPS[crop].seedCost) {
       state.money -= CROPS[crop].seedCost;
       state.plots[i] = { crop, growth: 0 };
     }
-    state.farmerClock -= FARMER.interval;
-  }
+    return true;
+  },
+  seller(state) {
+    return sellAll(state) > 0;
+  },
+  planter(state) {
+    const i = state.plots.findIndex((p) => !p);
+    const crop = state.selectedCrop;
+    if (i < 0 || !canPlant(state, crop) || state.money < CROPS[crop].seedCost) return false;
+    state.money -= CROPS[crop].seedCost;
+    state.plots[i] = { crop, growth: 0 };
+    return true;
+  },
+};
+
+function helperCost(state, id) {
+  const h = HELPERS[id];
+  return Math.ceil(h.baseCost * Math.pow(h.costGrowth, helperCount(state, id)));
 }
 
-function farmerCost(state) {
-  return Math.ceil(FARMER.baseCost * Math.pow(FARMER.costGrowth, state.farmers));
+function buyHelper(state, id) {
+  const cost = helperCost(state, id);
+  if (state.money < cost) return false;
+  state.money -= cost;
+  if (id === "farmer") state.farmers++;
+  else state.helpers[id] = (state.helpers[id] || 0) + 1;
+  return true;
 }
+
+const farmerCost = (state) => helperCost(state, "farmer");
+const buyFarmer = (state) => buyHelper(state, "farmer");
 
 function expansionCost(state) {
   if (state.plots.length >= EXPANSION.maxPlots) return Infinity;
@@ -80,14 +130,6 @@ function buyPlot(state) {
   if (state.money < cost) return false;
   state.money -= cost;
   state.plots.push(null);
-  return true;
-}
-
-function buyFarmer(state) {
-  const cost = farmerCost(state);
-  if (state.money < cost) return false;
-  state.money -= cost;
-  state.farmers++;
   return true;
 }
 

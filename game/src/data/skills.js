@@ -16,9 +16,9 @@ const SKILL_BRANCHES = [
     { name: "Sera Tohumu", desc: "Büyüme +%25", effect: { growth: 0.25 } },
   ] },
   { id: "hasat", name: "Hasat", color: "#e67e22", tiers: [
-    { name: "Çevik Eller", desc: "Çiftçi hızı +%20", effect: { harvest: 0.2 } },
-    { name: "Eğitim", desc: "Çiftçi hızı +%30", effect: { harvest: 0.3 } },
-    { name: "Hasat Ustası", desc: "Çiftçi hızı +%50", effect: { harvest: 0.5 } },
+    { name: "Çevik Eller", desc: "Yardımcı hızı +%20", effect: { harvest: 0.2 } },
+    { name: "Eğitim", desc: "Yardımcı hızı +%30", effect: { harvest: 0.3 } },
+    { name: "Hasat Ustası", desc: "Yardımcı hızı +%50", effect: { harvest: 0.5 } },
   ] },
   { id: "ticaret", name: "Ticaret", color: "#f4d03f", tiers: [
     { name: "Pazarlık", desc: "Satış +%10", effect: { sell: 0.1 } },
