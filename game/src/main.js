@@ -17,6 +17,7 @@ function rebirthUI() {
   const msg = `Yeniden doğ: para, tarla, çiftçi, yardımcı, tavuk ve sera sıfırlanır.\nYetenekler, başarımlar ve koleksiyon kalır.\n+${gain} Altın Tohum (toplam ${state.prestige.seeds + gain}, gelir x${seedMult(state.prestige.seeds + gain).toFixed(2)}). Devam?`;
   if (!window.confirm(msg)) return;
   rebirth(state); saveGame(state); overlay.open = false; notify(`Yeniden doğdun! +${gain} Altın Tohum`, 3500); cineStart(gain); // T68: sinematik yalnız görsel
+  for (const id of CROP_ORDER) if (CROPS[id].unlockRebirth === state.prestige.count) notify(`Yeni ürün açıldı: ${CROPS[id].name}`, 4000); // K60
 }
 
 // Kayıt yedeği: K metni panoya kopyalar (olmazsa kutuda gösterir), L yapıştırılan metni yükler

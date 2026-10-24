@@ -659,8 +659,10 @@ function newOrder(state, rng = Math.random, others = []) {
   const sold = state.soldTotal, items = {};
   const taken = new Set(); others.forEach((o) => orderItemsOf(o).forEach((id) => taken.add(id)));
   const pick = (list) => list[Math.floor(rng() * list.length)];
-  let crops = Object.keys(ORDERS.crops).filter((id) => ORDERS.crops[id][1] <= sold);
-  let evo = Object.keys(ORDERS.evolved).filter((id) => ORDERS.evolved[id][1] <= sold);
+  let crops = Object.keys(ORDERS.crops).filter((id) => ORDERS.crops[id][1] <= sold && cropUnlocked(state, id));
+  const recipeOpen = (id) => { const rec = RECIPES.find((r) => r.output === id); return !rec || Object.keys(rec.inputs).every((m) => !CROPS[m] || cropUnlocked(state, m)); }; // malzeme ürünü doğuşla açılmamışsa tarif siparişi çıkmaz
+  let evo = Object.keys(ORDERS.evolved).filter((id) => ORDERS.evolved[id][1] <= sold && recipeOpen(id));
+  const evo0 = evo.length; // açılan tarif sayısı
   // diğer yuvalarda kullanılmayan ürünleri tercih et (hepsi doluysa serbest)
   const freeCrops = crops.filter((id) => !taken.has(id)), freeEvo = evo.filter((id) => !taken.has(id));
   if (freeCrops.length) crops = freeCrops;
@@ -668,7 +670,7 @@ function newOrder(state, rng = Math.random, others = []) {
   // havuç dışı bir ürün açıksa en az bir sipariş havuç dışı olsun
   const nonCarrot = crops.filter((id) => id !== "carrot");
   if (nonCarrot.length && !others.some((o) => orderItemsOf(o).some((id) => id !== "carrot")) && others.length >= ORDERS.slots - 1) crops = nonCarrot;
-  const evoChance = Math.min(ORDERS.evolvedMaxChance, ORDERS.evolvedChance * Object.keys(ORDERS.evolved).filter((id) => ORDERS.evolved[id][1] <= sold).length); // açılan tarif sayısı arttıkça sık
+  const evoChance = Math.min(ORDERS.evolvedMaxChance, ORDERS.evolvedChance * evo0); // açılan tarif sayısı arttıkça sık
   const useEvo = evo.length > 0 && rng() < evoChance;
   const main = pick(crops);
   const fishIds = Object.keys(ORDERS.fish).filter((id) => ORDERS.fish[id][1] <= sold && !taken.has(id));
@@ -755,9 +757,14 @@ function simulateOffline(state, now) {
   return { seconds: total, rate, cap: offlineCap(state), fill: Math.min(1, ((now - state.savedAt) / 1000) / offlineCap(state)), gained, moneyDelta, spent, seedSpent: spent, stockGain, netValue: moneyDelta + stockGain, worthDelta: state.money + inventoryValue(state) - worth0, capped };
 }
 
+// K60: doğuşa bağlı ürün açık mı (yalnızca prestige.count'a bakar; kayıtta bayrak yok)
+function cropUnlocked(state, id) {
+  const c = cropInfo(id);
+  return !!c && (!c.unlockRebirth || state.prestige.count >= c.unlockRebirth);
+}
 function canPlant(state, id) {
   const c = cropInfo(id);
-  if (!c || (c.plantSeasons && !c.plantSeasons.includes(currentSeason(state).id))) return false;
+  if (!c || !cropUnlocked(state, id) || (c.plantSeasons && !c.plantSeasons.includes(currentSeason(state).id))) return false;
   return !state._offline || offlineFits(state, id); // çevrimdışı oynatmada yalnızca kalan sürede bitebilecek ürün ekilir (K41)
 }
 // Çevrimdışı: ürün kalan efektif sürede olgunlaşıp hasat edilebilir mi? Mevsim geçişleri ileri doğru hesaplanır (yetenek çarpanı dahil, hava yok sayılır).
@@ -777,6 +784,7 @@ function offlineFits(state, id) {
 function plantBlockReason(state, i) {
   const c = cropInfo(state.selectedCrop);
   if (!c || state.plots[i]) return null;
+  if (!cropUnlocked(state, state.selectedCrop)) return `${c.name}: ${c.unlockRebirth}. yeniden doğuştan sonra açılır`;
   if (!canPlant(state, state.selectedCrop)) {
     const names = c.plantSeasons.map((id) => SEASONS.find((x) => x.id === id).name).join(" / ");
     return `${c.name} yalnızca ${names} mevsiminde ekilir`;
