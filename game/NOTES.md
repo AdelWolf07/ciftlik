@@ -152,3 +152,10 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Doluluk: filiz 6/12, genç 9/12, büyük ve olgun 12/12 (uzun: 4, 6, 8, 8). Gövdenin üst yarısı rüzgârla 1 px sallanır (azaltılmış harekette durur). Her bitkinin y konumu tarla indeksine göre 1 px oynar (düz çizgi hissi kalmaz).
 - Kare süresi: 16 olgun tarlayla 0,8 ms (iki `drawImage` x 12 x 16); önbellek gerekmedi. Renk körü ✓ rozeti çalışır (testli).
 - Görüntüler: design/ekran/t60-*-{erken,orta,olgun}.png
+
+## T57: tarla etkileşim efektleri (#165)
+- Ekme: toprak zerreleri; aşama geçişinde yaprak kıpırtısı; olgunlaşınca yumuşak sinüs nabzı (eski sert yanıp sönme kalktı, renk körü ✓ rozeti duruyor).
+- Hasat: yaprak parçacıkları + uçan ürün simgesi (`carry` bayrağı farm.js hasat olayında).
+- Bütçe: en çok 60 parçacık, 8 uçan; kare başına en çok 6 tam hasat efekti. Parçacıklar oyun alanına kırpılır.
+- Çevrimdışı dönüşte `fxWatchReset()` ile efekt çıkmaz.
+- Ekranlar: design/ekran/t57-ekme.png, t57-olgun.png, t57-hasat.png
