@@ -644,7 +644,7 @@ function deliverOrder(state, i) {
   state.stats.orders++;
   state.skillPoints += o.points + (state.stats.orders % ORDERS.pointEvery === 0 ? 1 : 0); // her 3. sipariş 1 yetenek puanı verir
   state.orders[i] = { wait: ORDERS.refillSeconds };
-  fxPush({ kind: "sell", amount: reward });
+  fxPush({ kind: "sell", amount: reward, order: true });
   return true;
 }
 
