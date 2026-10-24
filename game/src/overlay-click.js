@@ -1,0 +1,54 @@
+// Pencere 4/4 (K49): overlayClick ve overlayTargets (tıklama yönlendirme).
+// Pencere açıkken tıklamayı o işler; true döner
+function overlayClick(x, y) {
+  // dokunmatik için tıklama alanı en az 44 CSS px; komşular arasında en yakını seçilir (pickButton, main.js)
+  const top = pickButton(OV_TABS.map((_, t) => ({ ...ovTabRect(t), t })).concat([{ ...OV_CLOSE, close: true }]), x, y);
+  if (top) { if (top.close) overlay.open = false; else { overlay.tab = top.t; overlay.farmView = 0; } return true; }
+  if (overlay.tab === 0) {
+    const list = mergeList(), b = pickButton(list.map((rec, i) => ({ ...ovCraftBtn(i), rec, vis: mergeVisible(i) })).filter((r) => r.vis).concat([{ ...ovMergeFilter(), filter: true }]), x, y);
+    if (b && b.filter) { overlay.mergeOnly = !overlay.mergeOnly; overlay.mergeScroll = 0; } else if (b) craft(state, b.rec);
+  }
+  else if (overlay.tab === 4) {
+    const b = pickButton(HELPER_ORDER.map((id, i) => ({ ...ovHelperBtn(i), id })).concat(HELPER_SET_KEYS.map((key, i) => ({ ...ovHelperSetting(i), key }))), x, y);
+    if (b && b.key) cycleHelperSetting(state, b.key); else if (b) buyHelper(state, b.id);
+  }
+  else if (overlay.tab === 5) {
+    if (overlay.farmView === 1) {
+      const b = pickButton(PERK_ORDER.map((id, i) => ({ ...ovPerkBtn(i), perk: id })).filter((x, i) => perkVisible(i)).concat([{ ...ovPerkBack(), back: true }]), x, y);
+      if (b && b.back) overlay.farmView = 0; else if (b && buyPerk(state, b.perk)) { sfx("achievement", performance.now()); notify(`${PERKS[b.perk].name} alındı`, 1500); }
+      return true;
+    }
+    const b = pickButton(UPGRADE_ORDER.map((id, i) => ({ ...ovUpgradeBtn(i), up: id })).concat([{ ...ovFarmGHBtn(), gh: true }, { ...ovRebirthBtn(), rb: true }, { ...ovPerkOpenBtn(), perks: true }]), x, y);
+    if (b && b.up) buyUpgrade(state, b.up); else if (b && b.gh) buyGreenhouse(state); else if (b && b.rb) rebirthUI(); else if (b && b.perks) overlay.farmView = 1;
+  }
+  else if (overlay.tab === 6) {
+    const b = pickButton(ORCHARD.trees.map((t, i) => ({ ...ovTreeBtn(i), i })), x, y);
+    if (b && buyTree(state, b.i)) { sfx("achievement", performance.now()); notify(`${ORCHARD.trees[b.i].name} dikildi`, 1500); }
+  }
+  else if (overlay.tab === 2) {
+    const vis = depoIds().map((id, i) => ({ id, i })).filter((r) => depoVisible(r.i));
+    const b = pickButton(vis.map((r) => ({ ...ovDepoHold(r.i), id: r.id })).concat(vis.map((r) => ({ ...ovDepoSell(r.i), id: r.id, sell: true }))), x, y);
+    if (b && b.sell) sellItem(state, b.id); else if (b) state.hold[b.id] = !state.hold[b.id];
+  }
+  else if (overlay.tab === 3) {
+    const n = pickButton(SKILLS.map((sk) => ({ ...skillRect(sk), sk })).concat([{ ...SK_BUY, buy: true }]), x, y);
+    if (n && n.buy) buySkill(state, skillById(overlay.skillSel)); else if (n) overlay.skillSel = n.sk.id;
+  }
+  return true;
+}
+
+// Dokunmatik denetimi için: açık pencerenin tıklanabilir görünür dikdörtgenleri ({ad, rect, en az CSS px}); hit alanı pickButton ile ayrıca 44 CSS px'e genişler
+function overlayTargets() {
+  const out = OV_TABS.map((n, t) => ({ name: "sekme " + n, rect: ovTabRect(t), min: 36 })).concat([{ name: "kapat", rect: OV_CLOSE, min: 36 }]);
+  const add = (name, rect, min = 28) => out.push({ name, rect, min });
+  if (overlay.tab === 0) mergeList().forEach((rec, i) => { if (mergeVisible(i)) add("birleştir " + rec.output, ovCraftBtn(i)); });
+  else if (overlay.tab === 2) depoIds().forEach((id, i) => { if (depoVisible(i)) { add("sakla " + id, ovDepoHold(i)); add("sat " + id, ovDepoSell(i)); } });
+  else if (overlay.tab === 3) { SKILLS.forEach((sk) => add("yetenek " + sk.id, skillRect(sk), 32)); add("yetenek al", SK_BUY); }
+  else if (overlay.tab === 4) { HELPER_ORDER.forEach((id, i) => add("yardımcı " + id, ovHelperBtn(i))); HELPER_SET_KEYS.forEach((key, i) => add("ayar " + key, ovHelperSetting(i))); }
+  else if (overlay.tab === 6) ORCHARD.trees.forEach((t, i) => add("ağaç " + t.id, ovTreeBtn(i)));
+  else if (overlay.tab === 5) {
+    if (overlay.farmView === 1) { PERK_ORDER.forEach((id, i) => { if (perkVisible(i)) add("tohum " + id, ovPerkBtn(i), 26); }); add("geri", ovPerkBack(), 24); }
+    else { UPGRADE_ORDER.forEach((id, i) => add("yatırım " + id, ovUpgradeBtn(i))); add("sera", ovFarmGHBtn()); add("yeniden doğ", ovRebirthBtn()); add("tohum harca", ovPerkOpenBtn()); }
+  }
+  return out;
+}

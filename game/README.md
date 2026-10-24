@@ -16,6 +16,9 @@ game/
   design/     kullanıcının tasarım notları (sen yaz)
   research/   araştırmacı briefleri
   src/        oyun kodu (data/ altında denge verisi)
+              betik sırası (index.html, düz <script>, global paylaşım; sıra bozulmamalı): data/*.js, format, save, farm, world,
+              overlay (1/4 çerçeve+Birleştir/Koleksiyon/Depo), overlay-farm (2/4 Yardımcı/Bahçe/Görevler/Çiftlik), overlay-skills (3/4 Yetenek),
+              overlay-click (4/4 tıklama), sound, fx, core (1/4 tuval/A11Y/bildirim/düzen/update), scene (2/4 dünya), hud (3/4 draw/arayüz), main (4/4 frame/girdi/başlatma)
   assets/     görseller, palette.json, manifest.json
   tools/art/  görsel üreten betikler
   NOTES.md    ajanlar arası istek ve soru panosu
