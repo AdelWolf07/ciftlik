@@ -68,7 +68,7 @@ function newState() {
     helpers: { seller: 0, planter: 0, fisher: 0, coord: 0 }, // çiftçi dışındaki yardımcıların sayısı
     helperClocks: { seller: 0, planter: 0, fisher: 0, coord: 0 },
     upgrades: { growth: 0, sell: 0, harvest: 0 }, // yatırım seviyeleri
-    settings: { sound: true, music: true, volume: 7, daylight: true, haptic: true, plantMode: "best", sellMin: 1, feedFirst: false, coordOn: true, coordFocus: "orders", bigText: false, contrast: false, colorblind: false }, // ses; yardımcı davranışları (HELPER_SETTINGS)
+    settings: { sound: true, music: true, volume: 7, daylight: true, haptic: true, reduceMotion: false, plantMode: "best", sellMin: 1, feedFirst: false, coordOn: true, coordFocus: "orders", bigText: false, contrast: false, colorblind: false }, // ses; yardımcı davranışları (HELPER_SETTINGS)
     prestige: { seeds: 0, count: 0, soldAtLast: 0, base: 0 }, // Altın Tohum, doğuş sayısı, son doğuştaki toplam satış
     perks: {}, // Altın Tohum yükseltmeleri: id -> seviye (PERKS)
     greenhouse: 0, // sera seviyesi (0-3)
@@ -135,7 +135,7 @@ function sanitize(s) {
   for (const id of PERK_ORDER) { const l = Math.min(PERKS[id].costs.length, Math.floor(num(pk[id], 0, 0, 100))); if (l > 0) { s.perks[id] = l; perkCostSum += PERKS[id].costs.slice(0, l).reduce((a, b) => a + b, 0); } }
   if (perkCostSum > s.prestige.seeds) s.perks = {}; // harcanan tohum toplamı aşamaz
   const se = s.settings && typeof s.settings === "object" ? s.settings : {};
-  s.settings = { sound: se.sound !== false, music: se.music !== false, volume: Math.round(num(se.volume, 7, 0, 10)), daylight: se.daylight !== false, haptic: se.haptic !== false, bigText: se.bigText === true, contrast: se.contrast === true, colorblind: se.colorblind === true };
+  s.settings = { sound: se.sound !== false, music: se.music !== false, volume: Math.round(num(se.volume, 7, 0, 10)), daylight: se.daylight !== false, haptic: se.haptic !== false, reduceMotion: se.reduceMotion === true, bigText: se.bigText === true, contrast: se.contrast === true, colorblind: se.colorblind === true };
   for (const k in HELPER_SETTINGS) s.settings[k] = HELPER_SETTINGS[k].values.includes(se[k]) ? se[k] : HELPER_SETTINGS[k].values[0];
   const up = s.upgrades && typeof s.upgrades === "object" ? s.upgrades : {};
   s.upgrades = {};

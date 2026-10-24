@@ -1,7 +1,7 @@
 // T53: gün ışığı katmanı (yalnız görsel; oyun mantığına ve kayıt biçimine dokunmaz).
 // Gün saati seasonClock'tan türer: her mevsim bir gündür ve şafakla başlar (kayıtta ek alan yok, çevrimdışı geçen süre de doğru yansır).
 // Renkler paletten (assets/palette.json) alınır; ara tonlar iki palet renginin karışımıdır. Ayarlar > "Gün ışığı efekti" kapatır.
-const LIGHT_PAL = { pinkLight: "#ffd1e0", pumpkinLight: "#f59a4a", magicDark: "#5b3a99", shirtDark: "#2b4d85", outline: "#2b1d14", corn: "#f4d03f", cornLight: "#fbe88a", silverDark: "#6f8499" };
+const LIGHT_PAL = { pinkLight: "#ffd1e0", pumpkinLight: "#f59a4a", magicDark: "#5b3a99", shirtDark: "#2b4d85", outline: "#2b1d14", corn: "#f4d03f", cornLight: "#fbe88a", silverDark: "#6f8499", ice: "#8fc1e3" };
 // [gün oranı, palet adı, saydamlık]: şafak pembe, öğlen yok, akşam turuncu, alacakaranlık mor, gece mavi (en çok 0,38: yazı okunur kalır)
 const LIGHT_KEYS = [[0, "pinkLight", 0.1], [0.1, "pinkLight", 0], [0.55, "pinkLight", 0], [0.65, "pumpkinLight", 0.12], [0.75, "magicDark", 0.26], [0.85, "shirtDark", 0.38], [0.95, "shirtDark", 0.34], [1, "pinkLight", 0.1]];
 const LIGHT_MAX_ALPHA = 0.38, RAIN_DIM = 0.12;
@@ -77,4 +77,18 @@ function drawNightLights() {
     ctx.fillStyle = `rgba(${pale},${(0.9 * n).toFixed(3)})`; ctx.fillRect(lx - 1, ly - 1, 3, 3);
   }
   ctx.restore();
+}
+
+// T64: mevsim tonu: yaz sıcak, sonbahar turuncu, kış soğuk mavi; ilkbahar yalın. Geçişte iki ton 2 sn'de karışır. Yüksek kontrastta kapalı.
+const SEASON_TINT = { spring: null, summer: ["cornLight", 0.09], autumn: ["pumpkinLight", 0.17], winter: ["ice", 0.15] };
+function seasonTintAt(id) { const t = SEASON_TINT[id]; return t ? { rgb: hexRgb(LIGHT_PAL[t[0]]), alpha: t[1] } : { rgb: [255, 255, 255], alpha: 0 }; }
+function drawSeasonTint(season) {
+  if (state.settings.contrast) return;
+  const k = seasonBlend(), to = seasonTintAt(season.id), from = seasonFx.prev && k < 1 ? seasonTintAt(seasonFx.prev) : to;
+  const alpha = from.alpha + (to.alpha - from.alpha) * k;
+  if (alpha <= 0.004) return;
+  const base = to.alpha >= from.alpha ? to : from, rgb = base.rgb; // renk: baskın olan; yalnız saydamlık karışır (yeni renk gelirken eskiye göre ara tonlar)
+  const c = k >= 1 || from === to ? to.rgb : rgb.map((v, i) => Math.round(from.rgb[i] + (to.rgb[i] - from.rgb[i]) * k));
+  const r = lightWorldRect();
+  ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${alpha.toFixed(3)})`; ctx.fillRect(0, 0, r.w, r.h);
 }

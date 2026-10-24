@@ -207,3 +207,11 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Ayarlar > "Öğreticiyi tekrarla": elle kip (koşullar sağlanmış olsa da adımlar "İleri" ile geçilir). Ayarlar penceresi 9 satır (geniş düzende satır aralığı 24).
 - Testler: smoke (mantık, kayıt, göç), ui.js T66 bloğu (altı adımda yerleşim, tıklama geçişi, Atla, tekrarla), akis.js (ilk satış 24 sn), regres "ogretici".
 - Ekranlar: design/ekran/t66-*.png
+
+## T64: mevsim paletleri ve geçiş
+- `light.js` `drawSeasonTint`: yaz sıcak (cornLight .09), sonbahar turuncu (pumpkinLight .17), kış soğuk mavi (ice .15), ilkbahar yalın. Yalnız oyun alanı; HUD karartılmaz; yüksek kontrastta kapalı.
+- `hud.js` `seasonWatch/seasonBlend/seasonBlendBg`: mevsim değişince eski arka plan ve ton 2 sn'de sönerek yenisine karışır; "X başladı" şeridi 2,6 sn; açılışta ve çevrimdışı dönüşte tetiklenmez.
+- Sonbaharda 10 düşen yaprak, kışta 12 kar tanesi (ortam animasyonu, parçacık havuzunun dışında). Geçiş parçacıkları havuzla birlikte en çok 60 (`PART_MAX`).
+- Kışın gölet donar (`scene.js` `drawPond`, yalnız palet renkleri).
+- Ayarlar > "Hareketi azalt" (`settings.reduceMotion`, sürüm artışı yok; sistem "hareketi azalt"ı da sayılır): `reducedMotion()` T65/T68 de bunu kullanmalı. Geniş düzende ayar satır aralığı 22 (10 satır).
+- Sınama: ui.js T64 bloğu, regres 72 ekran güncellendi.

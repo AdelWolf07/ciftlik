@@ -221,6 +221,12 @@ function drawPond() {
   ctx.fillStyle = "#4a2f17"; ctx.fillRect(p.x + p.w + 15, p.y + 9, 2, 2); ctx.fillRect(p.x + p.w + 15, p.y + 21, 2, 2);
   if (ready(images.world)) ctx.drawImage(images.world, WORLD_ICONS.indexOf("pond") * ART, 0, ART, ART, p.x, p.y, p.w, p.h);
   else { ctx.fillStyle = "#2f6fa8"; ctx.fillRect(p.x, p.y, p.w, p.h); }
+  if (currentSeason(state).id === "winter") { // T64: kışın gölet donar: buz tabakası, parlak çizgiler ve çatlaklar (balık tutmak yine de çalışır)
+    ctx.fillStyle = "#c5d8e6"; ctx.fillRect(p.x, p.y, p.w, p.h);
+    ctx.fillStyle = "#8fc1e3"; ctx.fillRect(p.x, p.y, p.w, 2); ctx.fillRect(p.x, p.y + p.h - 2, p.w, 2); ctx.fillRect(p.x, p.y, 2, p.h); ctx.fillRect(p.x + p.w - 2, p.y, 2, p.h);
+    ctx.fillStyle = "#f2f7fa"; for (let k = 0; k < 4; k++) { ctx.fillRect(p.x + 8 + k * 14, p.y + 6 + (k % 2) * 8, 8, 2); ctx.fillRect(p.x + 12 + k * 14, p.y + 22 - (k % 2) * 8, 5, 2); }
+    ctx.fillStyle = "#8fc1e3"; [[14, 12, 10], [34, 20, 12], [48, 8, 7]].forEach(([dx, dy, n]) => { for (let q = 0; q < n; q += 2) ctx.fillRect(p.x + dx + q, p.y + dy + (q % 4 ? 1 : 0), 2, 1); });
+  }
   if (ready(images.world)) { // T58: kıyıda kamış, suda nilüfer (kışın buz: nilüfer yok); nilüferler hafifçe sallanır
     const now = Date.now() / 1000, wi = (n) => WORLD_ICONS.indexOf(n) * ART;
     ctx.drawImage(images.world, wi("reed"), 0, ART, ART, p.x - 2, p.y + 4, ART, ART); ctx.drawImage(images.world, wi("reed"), 0, ART, ART, p.x + 5, p.y + 13, ART, ART); ctx.drawImage(images.world, wi("reed"), 0, ART, ART, p.x + p.w - 18, p.y - 2, ART, ART);
