@@ -782,7 +782,7 @@ canvas.addEventListener("mousemove", (e) => {
   mouse.x = (e.clientX - b.left) * canvas.width / b.width; mouse.y = (e.clientY - b.top) * canvas.height / b.height;
 });
 canvas.addEventListener("wheel", (e) => {
-  if (!overlay.open && LAYOUT.mode === "wide" && mouse.x >= UI.list.x && mouse.y >= UI.list.y && mouse.y < UI.list.y + 13 + UI.rowsVisible * SEL_ROW) { cropScroll += e.deltaY > 0 ? 1 : -1; e.preventDefault(); return; } if (overlay.open && overlay.tab === 2) { scrollDepo(e.deltaY > 0 ? 1 : -1); e.preventDefault(); } }, { passive: false });
+  if (!overlay.open && LAYOUT.mode === "wide" && mouse.x >= UI.list.x && mouse.y >= UI.list.y && mouse.y < UI.list.y + 13 + UI.rowsVisible * SEL_ROW) { cropScroll += e.deltaY > 0 ? 1 : -1; e.preventDefault(); return; } if (overlay.open && overlayScrolls()) { scrollOverlay(e.deltaY > 0 ? 1 : -1); e.preventDefault(); } }, { passive: false });
 // dokunmatik: Depo listesini parmakla yukarı/aşağı sürükle
 let touchY = null;
 let pressTimer = 0;
@@ -794,9 +794,9 @@ canvas.addEventListener("touchstart", (e) => {
 }, { passive: true });
 canvas.addEventListener("touchend", () => clearTimeout(pressTimer), { passive: true });
 canvas.addEventListener("touchmove", (e) => {
-  if (!overlay.open || overlay.tab !== 2 || touchY === null) return;
-  const dy = e.touches[0].clientY - touchY, step = 14 * canvas.getBoundingClientRect().height / canvas.height;
-  if (Math.abs(dy) >= step) { scrollDepo(dy < 0 ? 1 : -1); touchY = e.touches[0].clientY; }
+  if (!overlay.open || !overlayScrolls() || touchY === null) return;
+  const dy = e.touches[0].clientY - touchY, step = overlayScrollStep() * canvas.getBoundingClientRect().height / canvas.height;
+  if (Math.abs(dy) >= step) { scrollOverlay(dy < 0 ? 1 : -1); touchY = e.touches[0].clientY; }
   e.preventDefault();
 }, { passive: false });
 canvas.addEventListener("mouseleave", () => { mouse.x = mouse.y = -1; });

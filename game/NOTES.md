@@ -66,6 +66,11 @@ Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltm
 - Sera artık tarlayı çizgilerle bölmez: soluk cam tonu + köşe parıltıları (seviye başına uzar, sv3 altın). Toprağın hemen üstünde, ekinin altında çizilir.
 - Olgun çerçevesi (koyu kenar + sarı + beyaz parıltı) en üstte, sera ve hava katmanından sonra çizilir; don kenarı 1 piksele indi. sv3 + don + kış: 16 tarlada olgunlar uzaktan seçilir. Ekran: `design/ekran/t22_frost.png`, `t22_drought.png`.
 
+## Tasarımcı notları (T23: Birleştir ekranı)
+- Satır başına büyük sonuç simgesi (keşfedilmemişse silüet), ad + satış, malzemeler simge + "elde/gereken" kutucukları (karşılanan yeşil, eksik kırmızı), yapılabilir satırda yeşil şerit ve düğme.
+- Üstte "Tarifler: n/N" ve "Yapılabilir" süzgeci; fazla tarif için fare tekerleği / parmakla kaydırma ve sarı kaydırma çubuğu. Koleksiyon sekmesi de aynı şekilde kaydırılır (K26'da 10+ ürün olacak).
+- Ekran (10 tarifle): `design/ekran/t23_merge.png`, `t23_merge2.png`, `t23_filtre.png`, `t23_koleksiyon.png`, dikey `t23t_*`.
+
 ## Öneriler
 12 adım tamamlandı; aşağıdakiler yeni özellik fikirleridir, roadmap'e eklenmedi (karar sende).
 
