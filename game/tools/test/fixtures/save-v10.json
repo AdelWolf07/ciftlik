@@ -1,0 +1,66 @@
+{
+ "money": 4321,
+ "plots": [
+  {
+   "crop": "carrot",
+   "growth": 0.5
+  },
+  {
+   "crop": "tomato",
+   "growth": 1
+  },
+  null,
+  {
+   "crop": "potato",
+   "growth": 0.2
+  },
+  null,
+  null,
+  null,
+  null,
+  null
+ ],
+ "inventory": {
+  "carrot": 12,
+  "tomato": 3
+ },
+ "carry": {
+  "carrot": 2
+ },
+ "player": {
+  "x": 100,
+  "y": 150,
+  "facing": -1
+ },
+ "seasonClock": 250.5,
+ "farmers": 3,
+ "farmerClock": 2.5,
+ "hens": 2,
+ "henClock": 10,
+ "crafted": {
+  "fire_tomato": 2
+ },
+ "hold": {
+  "carrot": true
+ },
+ "skills": {
+  "core": true,
+  "toprak1": true
+ },
+ "skillPoints": 2,
+ "harvests": 340,
+ "soldTotal": 15000,
+ "harvestPointsGiven": 8,
+ "sellPointsGiven": 1,
+ "selectedCrop": "tomato",
+ "savedAt": 1700000000000,
+ "version": 10,
+ "helpers": {
+  "seller": 1,
+  "planter": 2
+ },
+ "helperClocks": {
+  "seller": 3,
+  "planter": 1
+ }
+}
