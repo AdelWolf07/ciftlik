@@ -283,6 +283,7 @@ window.addEventListener("keydown", (e) => {
   else if (k === "x") sellAll(state);
   else if (k === "e" || k === " ") { const t = nearestTarget(state); if (t) actOn(t); e.preventDefault(); }
   else if (k === "f") buyFarmer(state);
+  else if (k === "h") { overlay.open = true; overlay.tab = 4; }
   else if (k === "g") buyPlot(state);
   else if (CROP_ORDER[+k - 1]) state.selectedCrop = CROP_ORDER[+k - 1];
 });

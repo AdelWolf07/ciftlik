@@ -28,6 +28,8 @@ const MIGRATIONS = {
     for (const id in s.skills || {}) refund += OLD[id] || 0;
     return { ...s, version: 8, skills: {}, skillPoints: (Number.isFinite(s.skillPoints) ? s.skillPoints : 0) + refund };
   },
+  // v8 -> v9: satıcı ve ekici yardımcıları
+  8: (s) => ({ ...s, version: 9, helpers: { seller: 0, planter: 0 }, helperClocks: { seller: 0, planter: 0 } }),
 };
 
 function newState() {
@@ -42,6 +44,8 @@ function newState() {
     seasonClock: 0, // oyun içi saniye
     farmers: 0,
     farmerClock: 0,
+    helpers: { seller: 0, planter: 0 }, // çiftçi dışındaki yardımcıların sayısı
+    helperClocks: { seller: 0, planter: 0 },
     crafted: {}, // evrimleşmiş ürün -> kaç kez birleştirildi (>0 = keşfedildi)
     hold: {}, // ürün -> true ise "Hepsini sat" atlar
     skills: {}, // id -> true
@@ -63,6 +67,10 @@ function sanitize(s) {
     s[k] = num(s[k], d[k]);
   }
   s.farmers = Math.floor(num(s.farmers, 0));
+  const hs = s.helpers && typeof s.helpers === "object" ? s.helpers : {};
+  const hc = s.helperClocks && typeof s.helperClocks === "object" ? s.helperClocks : {};
+  s.helpers = {}; s.helperClocks = {};
+  for (const id of ["seller", "planter"]) { s.helpers[id] = Math.floor(num(hs[id], 0)); s.helperClocks[id] = num(hc[id], 0); }
   s.savedAt = num(s.savedAt, Date.now());
   const plots = Array.isArray(s.plots) ? s.plots.slice(0, EXPANSION.maxPlots) : [];
   while (plots.length < EXPANSION.startPlots) plots.push(null);

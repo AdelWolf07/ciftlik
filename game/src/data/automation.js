@@ -1,9 +1,12 @@
-// Otomasyon verisi. Çiftçi: her interval saniyede bir olgun tarlayı toplar ve aynı ürünü yeniden eker.
-const FARMER = {
-  baseCost: 100,
-  costGrowth: 1.7, // her yeni çiftçi bir öncekinin 1.7 katı
-  interval: 6, // bir çiftçinin iki toplama arası (saniye)
+// Yardımcılar: her biri interval saniyede bir iş yapar. Çiftçi olgun tarlayı toplayıp yeniden eker,
+// satıcı depoyu satar (saklananlar hariç), ekici boş tarlaya seçili ürünü eker.
+const HELPERS = {
+  farmer: { name: "Çiftçi", desc: "Toplar ve yeniden eker", baseCost: 100, costGrowth: 1.7, interval: 6 },
+  seller: { name: "Satıcı", desc: "Depoyu satar (saklananlar hariç)", baseCost: 400, costGrowth: 1.9, interval: 20 },
+  planter: { name: "Ekici", desc: "Boş tarlaya seçili ürünü eker", baseCost: 250, costGrowth: 1.8, interval: 5 },
 };
+const HELPER_ORDER = ["farmer", "seller", "planter"];
+const FARMER = HELPERS.farmer;
 
 // Tarla genişletme: başlangıçta startPlots tarla var, her satın alma bir tarla ekler.
 const EXPANSION = {
