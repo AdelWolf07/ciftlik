@@ -225,7 +225,7 @@ function drawWeatherPlot(r, type) { // tarla başına küçük katman (toprak so
 }
 // T75: hava katmanı. Parçacıklar ambient (havuz dışı); toplam bütçe havuzla birlikte en çok 80. "Hareketi azalt": sabit ton ve seyrek sabit çizgiler, hareket ve şimşek yok.
 const WX_BUDGET = 80;
-const wxCount = (n) => Math.max(0, Math.min(n, WX_BUDGET - parts.length));
+const wxCount = (n) => Math.max(0, Math.min(perfLite() ? Math.ceil(n / 3) : n, WX_BUDGET - parts.length));
 const WX_PUDDLES = [[22, 128], [86, 110], [150, 150], [60, 170], [200, 128], [120, 196]];
 function drawWeatherOverlay(type) { // oyun alanı üstü: yağmur ve su birikintisi, kuraklık sıcağı, don kristali, fırtına şimşeği, dolu
   const t = Date.now() / 1000, W = PLAY.w, H = PLAY.h, rm = reducedMotion();
@@ -379,7 +379,7 @@ function drawItemCard(a, card) {
 const REDUCE_MOTION = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const reducedMotion = () => REDUCE_MOTION || !!state.settings.reduceMotion; // T64: sistem ya da oyun ayarı; T65/T68 de bunu sorar
 function drawAmbient(season) {
-  if (reducedMotion()) return;
+  if (reducedMotion() || perfLite()) return;
   const t = Date.now() / 1000, W = LAYOUT.mode === "wide" ? PANEL_X : canvas.width;
   ctx.save();
   ctx.beginPath(); ctx.rect(0, PLAY.y, W, PLAY.h + 14); ctx.clip();

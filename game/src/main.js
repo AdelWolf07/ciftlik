@@ -2,12 +2,12 @@
 
 function frame(now) {
   const dt = Math.max(0, Math.min((now - last) / 1000, 1)); // ilk karede now < last olabilir
+  perfSample((now - last) / 1000 * 1000);
   last = now;
   update(dt);
   stepFx(dt);
-  draw();
-  drawFx();
-  requestAnimationFrame(frame);
+  if (perfShouldDraw(now)) { draw(); drawFx(); }
+  if (!document.hidden) requestAnimationFrame(frame); // T79: gizli sekmede döngü durur, dönünce visibilitychange başlatır
 }
 
 // Yeniden doğuş: onay penceresinde kazanılacak tohum gösterilir
@@ -319,6 +319,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) { saveGame(state); return; }
   last = performance.now(); // arka planda geçen süre catchUp ile oynatılır, dt sıçramasın
   catchUp();
+  requestAnimationFrame(frame);
 });
 
 requestAnimationFrame(frame);

@@ -642,7 +642,7 @@ function t63Check() {
       ok(r.flakeCount >= 8, `${name}: kışın kar taneleri (${r.flakeCount})`);
       ok(r.budget <= 60, `${name}: parçacık bütçesi aşılmaz (${r.budget} ≤ 60)`);
       ok(r.tintContrast === 0, `${name}: yüksek kontrastta mevsim tonu kapalı`);
-      ok(r.setFits && r.hasRow, `${name}: ayarlar kutusu (10 satır) tuvale sığar ve "Hareketi azalt" satırı var`);
+      ok(r.setFits && r.hasRow, `${name}: ayarlar kutusu (12 satır) tuvale sığar ve "Hareketi azalt" satırı var`);
     }
 
     { // T65: para ve satış geri bildirimi (uçan sikkeler, akıcı sayaç ve sıçrama, sipariş damgası ve konfeti, yumurta/süt uçuşu, hareketi azalt, bütçe)
@@ -1115,6 +1115,37 @@ function t63Check() {
       ok(lv.one === "Deneme bildirimi" && lv.txt.split(". ").length <= 3 && !lv.txt.includes("İkinci"), `${name}: canlı bölge bildirimi yazar, tekrar yağmuru yok, kuyruk en çok 3 (${lv.one} | ${lv.txt})`);
       await page.close();
     }
+  }
+  { // T79: performans ve pil: sekme gizliyken rAF yok, düşük güç modu, yavaş cihazda otomatik efekt azaltma, 4x CPU kısıtı
+    const page = await browser.newPage({ viewport: { width: 1152, height: 816 } });
+    page.on("pageerror", (e) => errors.push(`T79: ${e.message}`));
+    await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+    await page.evaluate(() => { welcomeOpen = false; state.guide = 99; overlay.open = false; setOpen = false; });
+    // gizli sekme: döngü durur, dönünce sürer
+    await page.evaluate(() => { window.__raf = 0; const o = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => { window.__raf++; return o(f); }; Object.defineProperty(document, "hidden", { configurable: true, get: () => window.__hid === true }); window.__hid = true; document.dispatchEvent(new Event("visibilitychange")); });
+    await page.waitForTimeout(150); await page.evaluate(() => { window.__raf = 0; }); await page.waitForTimeout(400);
+    ok(await page.evaluate(() => window.__raf === 0), "T79: sekme gizliyken requestAnimationFrame çağrılmaz");
+    await page.evaluate(() => { window.__hid = false; document.dispatchEvent(new Event("visibilitychange")); }); await page.waitForTimeout(300);
+    ok(await page.evaluate(() => window.__raf > 5), "T79: sekme dönünce kare döngüsü yeniden başlar");
+    // otomatik azaltma: yavaş kare örnekleri
+    const auto = await page.evaluate(() => { PERF.auto = false; PERF.win = []; PERF.sum = 0; for (let i = 0; i < 130; i++) perfSample(30); const a = perfLite(); PERF.auto = false; PERF.win = []; PERF.sum = 0; for (let i = 0; i < 130; i++) perfSample(16); const b = PERF.auto; PERF.auto = false; return { a, b }; });
+    ok(auto.a && !auto.b, "T79: kare ortalaması 22 ms üstüne çıkınca efektler otomatik azalır, hızlı cihazda azalmaz");
+    // düşük güç ayarı: kaydedilir, 30 kare/sn
+    const lp = await page.evaluate(() => { toggleSetting("lowPower"); const on = state.settings.lowPower; let n = 0; PERF.lastDraw = 0; for (let t = 1000; t < 2000; t += 16.7) if (perfShouldDraw(t)) n++; const sv = JSON.stringify(JSON.parse(localStorage.getItem("ciftlik-save")).settings.lowPower); toggleSetting("lowPower"); return { on, n, sv, off: state.settings.lowPower }; });
+    ok(lp.on && lp.sv === "true" && !lp.off, "T79: Düşük güç modu ayarı açılır, kaydedilir, kapanır");
+    ok(lp.n >= 28 && lp.n <= 32, `T79: düşük güçte çizim ~30 kare/sn (${lp.n})`);
+    // 4x CPU kısıtı: ortalama kare süresi
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+    const cost = (low) => page.evaluate((low) => { state.settings.lowPower = low; for (let i = 0; i < 8; i++) { draw(); drawFx(); } const t0 = performance.now(); for (let i = 0; i < 60; i++) { draw(); drawFx(); } const v = (performance.now() - t0) / 60; state.settings.lowPower = false; return v; }, low);
+    const cN = await cost(false), cL = await cost(true);
+    ok(cN <= 33, `T79: 4x CPU kısıtında çizim maliyeti ${cN.toFixed(1)} ms (<= 33)`);
+    ok(cL <= 20, `T79: düşük güç modunda 4x kısıtta çizim maliyeti ${cL.toFixed(1)} ms (<= 20)`);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+    // okunabilirlik: düşük güçte ekran çizilir ve ana HUD metni bozulmaz
+    const rd = await page.evaluate(() => { state.settings.lowPower = true; let n = 0, tx = 0; const f = ctx.fillRect, t = ctx.fillText; ctx.fillRect = function (...a) { n++; return f.apply(this, a); }; ctx.fillText = function (...a) { tx++; return t.apply(this, a); }; draw(); drawFx(); ctx.fillRect = f; ctx.fillText = t; state.settings.lowPower = false; return { n, tx }; });
+    ok(rd.n > 50 && rd.tx > 5, `T79: düşük güç modunda sahne ve metinler çizilir (${rd.n} dikdörtgen, ${rd.tx} metin)`);
+    await page.close();
   }
   { // T61: index.html güvenli alan ve viewport-fit desteği
     const html = fs.readFileSync(path.join(__dirname, "..", "..", "index.html"), "utf8");
