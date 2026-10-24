@@ -67,7 +67,7 @@ let resetArmedUntil = 0; // R'ye ikinci basış bu zamana kadar sıfırlar
 
 // Görseller (assets/manifest.json'daki düzene göre). Yüklenemezse geçici renkli kareler çizilir.
 const ART = 16;
-const images = { crops: new Image(), tiles: new Image(), items: new Image(), ui: new Image(), seasons: new Image(), player: new Image(), world: new Image(), skills: new Image(), orchard: new Image() };
+const images = { crops: new Image(), tiles: new Image(), items: new Image(), ui: new Image(), seasons: new Image(), player: new Image(), world: new Image(), skills: new Image(), orchard: new Image(), chars: new Image(), animals: new Image() };
 images.crops.src = "assets/crops.png";
 images.tiles.src = "assets/tiles.png";
 images.items.src = "assets/items.png";
@@ -75,6 +75,8 @@ images.ui.src = "assets/ui.png";
 images.seasons.src = "assets/seasons.png";
 images.player.src = "assets/player.png";
 images.world.src = "assets/world.png";
+images.chars.src = "assets/chars.png"; // T56: yürüme ve eylem kareleri
+images.animals.src = "assets/animals.png";
 images.skills.src = "assets/skills.png";
 images.orchard.src = "assets/orchard.png";
 const WORLD_ICONS = ["depo", "coop", "pond", "tree", "tree_autumn", "tree_winter", "bush", "fence", "tuft", "flower", "stone", "path", "hen", "cobble", "brick", "furrow", "fence_v", "fence_post", "fountain", "lamp", "pot_flower", "hedge", "house", "greenhouse", "barn", "cow", "board", "stall", "tall_grass"]; // world.png sütun sırası
@@ -201,22 +203,23 @@ let walkClock = 0; // yürüyüş animasyonu için
 // Karakter hedefle etkileşir: tarlada hasat (çantaya) ya da ekim; depoda çantayı boşaltır
 function actOn(t) {
   if (t.kind === "plot") {
-    if (clickGolden(state, t.i)) { sfx("golden"); notify(`Altın Başak! ${GOLDEN.boostSeconds} sn büyüme x${GOLDEN.boostMult}`, 2500); return; }
-    if (harvestPlot(state, t.i, true)) return;
+    if (clickGolden(state, t.i)) { playerDo("pull"); sfx("golden"); notify(`Altın Başak! ${GOLDEN.boostSeconds} sn büyüme x${GOLDEN.boostMult}`, 2500); return; }
+    if (harvestPlot(state, t.i, true)) { playerDo("pull"); return; }
     if (state.plots[t.i] && plotProgress(state.plots[t.i]) >= 1 && carryCount(state) >= carryCap(state)) {
       notify("Çanta dolu: depoya git");
       return;
     }
-    if (!plantPlot(state, t.i)) {
+    if (plantPlot(state, t.i)) playerDo("dig");
+    else {
       const why = plantBlockReason(state, t.i);
       if (why) notify(why);
     }
   } else if (t.kind === "pond") {
-    notify(fishingAction(state), 1500);
+    playerDo("fish"); notify(fishingAction(state), 1500);
   } else if (t.kind === "coop") {
     if (henCost(state) === Infinity) notify("Kümes dolu");
     else if (!buyHen(state)) notify(`Tavuk için ${formatNumber(henCost(state))} para gerek`);
-    else notify("Tavuk alındı! Depodaki havuçla beslenir", 2000);
+    else { playerDo("give"); notify("Tavuk alındı! Depodaki havuçla beslenir", 2000); }
   } else if (t.kind === "barn") {
     if (!state.barn) { if (buyBarn(state)) notify("Ahır alındı! İnekler mısırla beslenir", 2500); else notify(`Ahır için ${formatNumber(BARN.barnCost)} para gerek`); }
     else if (cowCost(state) === Infinity) notify("Ahır dolu");
@@ -224,7 +227,7 @@ function actOn(t) {
     else notify("İnek alındı! Depodaki mısırla beslenir", 2000);
   } else if (t.kind === "depo") {
     const n = depositCarry(state);
-    if (n) notify(`Depoya ${n} ürün bırakıldı`, 1500);
+    if (n) { playerDo("give"); notify(`Depoya ${n} ürün bırakıldı`, 1500); }
   }
 }
 
@@ -249,7 +252,7 @@ function update(dt) {
   if (fmsg) notify(fmsg, 1500);
   if (state.fishing && !inReach(state, { rect: POND })) { state.fishing = null; notify("Olta toplandı", 1200); }
   if (!overlay.open) stepPlayer(dt);
-  if (carryCount(state) && inReach(state, { rect: DEPO })) { const n = depositCarry(state); if (n) notify(`Depoya ${n} ürün bırakıldı`, 1500); }
+  if (carryCount(state) && inReach(state, { rect: DEPO })) { const n = depositCarry(state); if (n) { playerDo("give"); notify(`Depoya ${n} ürün bırakıldı`, 1500); } }
   feedWarnClock -= dt;
   if (feedWarnClock <= 0) { const w = feedWarning(state); if (w) { notify(w, 4000); feedWarnClock = 300; } else feedWarnClock = 5; } // uyarı en çok 5 dk'da bir
   sinceSave += dt;
@@ -275,3 +278,6 @@ function stepPlayer(dt) {
   playerMoving = moving;
 }
 let playerMoving = false;
+// T56: karakter eylem animasyonu: kısa süre (2 kare) eğilip kazma, çekme, uzatma ya da olta; yürüyünce kesilir
+let playerAct = null; // { kind: dig | pull | give | fish, t }
+const playerDo = (kind) => { playerAct = { kind, t: performance.now() }; };

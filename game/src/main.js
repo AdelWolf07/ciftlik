@@ -137,9 +137,9 @@ function dragAct(i) {
   const p = state.plots[i];
   if (p && plotProgress(p) >= 1) {
     if (carryCount(state) >= carryCap(state)) { drag.stopped = true; notify("Çanta dolu: depoya git"); return; }
-    if (harvestPlot(state, i, true)) drag.count++;
+    if (harvestPlot(state, i, true)) { drag.count++; playerDo("pull"); }
   } else if (!p) {
-    if (plantPlot(state, i)) drag.count++;
+    if (plantPlot(state, i)) { drag.count++; playerDo("dig"); }
     else if (!drag.warned) { const why = plantBlockReason(state, i); if (why) { notify(why); drag.warned = true; } }
   }
 }
@@ -165,7 +165,7 @@ function harvestAllInReach() {
     const p = state.plots[i];
     if (!p || plotProgress(p) < 1 || !inReach(state, { rect: plotRect(state, i) })) continue;
     if (carryCount(state) >= carryCap(state)) { full = true; break; }
-    if (harvestPlot(state, i, true)) n++;
+    if (harvestPlot(state, i, true)) { n++; playerDo("pull"); }
   }
   if (full) notify(n ? `${n} tarla toplandı, çanta dolu` : "Çanta dolu: depoya git", 2000);
   else if (n) notify(`${n} tarla toplandı`, 1500);

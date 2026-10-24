@@ -652,13 +652,28 @@ def deco_path():
     return i
 
 
-def deco_hen():
-    """Tavuk: sağa bakar; beyaz gövde, kırmızı ibik, sarı gaga ve bacaklar."""
+def hen_frame(pose="stand"):
+    """Tavuk: sağa bakar; beyaz gövde, kırmızı ibik, sarı gaga ve bacaklar. pose: stand, walk (adım), peck0/peck1 (yemleme: baş yere iner)."""
     i = blank(); d = ImageDraw.Draw(i)
-    d.ellipse([3, 6, 11, 12], fill=RGB["flower"]); rect(i, 3, 8, 5, 9, "eggDark")
-    d.ellipse([9, 3, 13, 7], fill=RGB["flower"]); rect(i, 10, 2, 12, 2, "red"); i.load()[13, 5] = RGB["corn"]; i.load()[14, 5] = RGB["corn"]
-    i.load()[11, 4] = RGB["outline"]; rect(i, 6, 13, 6, 14, "corn"); rect(i, 9, 13, 9, 14, "corn")
+    dy = 1 if pose == "walk" else 0
+    d.ellipse([3, 6 + dy, 11, 12 + dy], fill=RGB["flower"]); rect(i, 3, 8 + dy, 5, 9 + dy, "eggDark")
+    px = i.load()
+    if pose.startswith("peck"):
+        down = 1 if pose == "peck1" else 0
+        d.ellipse([9, 6 + down * 2, 13, 10 + down * 2], fill=RGB["flower"]); rect(i, 10, 5 + down * 2, 12, 5 + down * 2, "red")
+        px[13, 9 + down * 2] = RGB["corn"]; px[14, 10 + down * 2] = RGB["corn"]; px[11, 8 + down * 2] = RGB["outline"]
+        rect(i, 6, 13, 6, 14, "corn"); rect(i, 9, 13, 9, 14, "corn")
+        if down: px[14, 13] = px[13, 14] = RGB["cornLight"]                       # yenen tane
+    else:
+        d.ellipse([9, 3 + dy, 13, 7 + dy], fill=RGB["flower"]); rect(i, 10, 2 + dy, 12, 2 + dy, "red"); px[13, 5 + dy] = RGB["corn"]; px[14, 5 + dy] = RGB["corn"]
+        px[11, 4 + dy] = RGB["outline"]
+        if pose == "walk": rect(i, 5, 13, 5, 14, "corn"); rect(i, 4, 14, 4, 14, "corn"); rect(i, 10, 13, 10, 14, "corn"); rect(i, 11, 14, 11, 14, "corn")
+        else: rect(i, 6, 13, 6, 14, "corn"); rect(i, 9, 13, 9, 14, "corn")
     return outline(i)
+
+
+def deco_hen():
+    return hen_frame("stand")
 
 
 def icon_fisher():
@@ -950,6 +965,103 @@ def player_frame(step):
     return outline(i)
 
 
+# T56: hareketli karakterler. Satır = rol (CHAR_ROLES), sütun = CHAR_FRAMES sırası. Hepsi sağa bakar (yan kareler); oyun sola çevirir.
+CHAR_ROLES = {  # şapka, siperlik, gövde (orta, açık, koyu), alt
+    "farmer": ("corn", "cornDark", ("shirt", "shirtLight", "shirtDark"), "potatoDark"),
+    "planter": ("leafDark", "leafDark", ("leaf", "leafLight", "leafDark"), "potatoDark"),
+    "seller": ("red", "redDark", ("carrot", "carrotLight", "carrotDark"), "potatoDark"),
+    "fisher": ("waterDark", "water", ("waterLight", "flower", "water"), "potatoDark"),
+    "coord": ("magicLight", "magicDark", ("magic", "magicLight", "magicDark"), "potatoDark"),
+}
+CHAR_FRAMES = ["down0", "down1", "down2", "down3", "up0", "up1", "up2", "up3", "side0", "side1", "side2", "side3",
+               "dig0", "dig1", "pull0", "pull1", "give0", "give1", "fish0", "fish1"]
+
+
+def person(role, kind, n):
+    """Karakter karesi. kind: down/up/side (yürüme, n 0-3: 0 ve 2 adım, 1 ve 3 geçiş), dig (eğilip kazma), pull (çekip kaldırma), give (uzatma), fish (olta)."""
+    hat, brim, (sh, shl, shd), low = CHAR_ROLES[role]
+    i = blank(); px = i.load()
+    walk = kind in ("down", "up", "side")
+    passing = walk and n in (1, 3)
+    by = -1 if passing else 0                                   # geçişte gövde bir piksel yükselir
+    lean = 1 if kind == "dig" else 0                            # eğilirken baş ve gövde öne/aşağı
+    hy = 2 + by + lean
+    rect(i, 5, hy, 10, hy + 1, hat); rect(i, 4, hy + 2, 11, hy + 2, brim)       # şapka
+    if kind == "up":
+        rect(i, 6, hy + 3, 9, hy + 6, "woodDark")                                 # ense (saç)
+    else:
+        rect(i, 6, hy + 3, 9, hy + 6, "skin")
+        if kind == "down":
+            px[6, hy + 4] = px[9, hy + 4] = RGB["outline"]; px[7, hy + 6] = px[8, hy + 6] = RGB["skinDark"]
+        else:
+            px[9, hy + 4] = RGB["outline"]; px[6, hy + 6] = px[7, hy + 6] = RGB["skinDark"]
+    ty = 9 + by + lean
+    rect(i, 5, ty, 10, ty + 3, sh); rect(i, 5, ty, 5, ty + 3, shl); rect(i, 10, ty, 10, ty + 3, shd)
+    rect(i, 5, ty + 3, 10, ty + 3, "woodDark")                                    # kemer
+    if kind == "up":
+        px[7, ty] = px[8, ty + 1] = RGB["woodDark"]                              # askı çaprazı
+    # kollar: yürürken ters sallanır, eylemde role göre
+    a = n % 2 == 0
+    if kind in ("down", "up"):
+        ay = ty + (0 if passing else 1)
+        rect(i, 3, ay + (1 if (n == 0) else 0), 4, ay + 2 + (1 if n == 0 else 0), "skin"); rect(i, 11, ay + (1 if n == 2 else 0), 12, ay + 2 + (1 if n == 2 else 0), "skin")
+    elif kind == "side":
+        rect(i, 7, ty + (0 if n == 0 else 1), 8, ty + 2 + (1 if n == 0 else 0), "skin") if not passing else rect(i, 7, ty + 1, 8, ty + 3, "skin")
+        rect(i, 9 if n != 2 else 8, ty + 1, 10 if n != 2 else 9, ty + 3, "skinDark")        # uzak kol (gövdeye yakın, koyu)
+    elif kind == "dig":
+        rect(i, 10, ty + 1, 11, ty + 2, "skin"); rect(i, 11, ty + 2, 12, 12 + n, "skin")
+        if n: rect(i, 12, 14, 14, 14, "soilLight"); px[13, 13] = RGB["corn"]
+        else: px[13, 13] = RGB["soilDark"]
+    elif kind == "pull":
+        if n == 0:
+            rect(i, 11, ty - 5, 12, ty + 1, "skin"); rect(i, 11, ty - 8, 13, ty - 6, "leafLight"); rect(i, 12, ty - 6, 12, ty - 6, "leaf")   # kolu kaldırıp ürünü çeker
+        else:
+            rect(i, 11, ty + 1, 12, ty + 3, "skin"); rect(i, 12, ty + 3, 14, ty + 5, "carrot"); px[13, ty + 2] = RGB["leafLight"]; px[14, ty + 2] = RGB["leaf"]
+    elif kind == "give":
+        rect(i, 11, ty + 1, 13, ty + 2, "skin")
+        if n == 0:
+            rect(i, 14, ty, 15, ty + 1, "corn"); px[14, ty] = RGB["cornLight"]   # elde para / yem
+        else:
+            rect(i, 11, ty + 1, 12, ty + 3, "skin"); px[14, ty + 2] = px[15, ty + 3] = px[13, ty + 4] = RGB["cornLight"]    # saçılan taneler
+    elif kind == "fish":
+        rect(i, 11, ty + 1, 12, ty + 2, "skin")
+        if n == 0:
+            for k in range(5): px[12 + min(k, 3), ty - k] = RGB["woodLight"]; 
+            px[15, ty - 4] = RGB["silverDark"]
+        else:
+            for k in range(5): px[12 + min(k, 3), ty + k - 1] = RGB["woodLight"]
+            px[15, ty + 5] = RGB["silverDark"]
+    # bacaklar
+    ly = 13 if not passing else 12
+    if lean:
+        rect(i, 6, ly + 1, 7, 15, low); rect(i, 8, ly + 1, 9, 15, low)
+    elif kind in ("down", "up"):
+        if passing:
+            rect(i, 6, 12, 7, 15, low); rect(i, 8, 12, 9, 15, low)
+        else:
+            rect(i, 6, 13, 7, 15 if n == 0 else 14, low); rect(i, 8, 13, 9, 14 if n == 0 else 15, low)
+    elif kind == "side":
+        if passing:
+            rect(i, 6, 12, 8, 14, low); rect(i, 7, 15, 9, 15, low) if n == 1 else rect(i, 5, 15, 7, 15, low)
+        else:
+            near, far = (9, 4) if n == 0 else (4, 9)
+            rect(i, far, 13, far + 1, 14, "outline"); rect(i, far - 1 if far < 8 else far, 15, far + 1 if far < 8 else far + 2, 15, "outline")
+            rect(i, near, 13, near + 1, 14, low); rect(i, near if near > 8 else near - 1, 15, near + 2 if near > 8 else near + 1, 15, low)
+    else:
+        rect(i, 6, 13, 7, 15, low); rect(i, 8, 13, 9, 15, low)
+    return outline(i)
+
+
+def chars_sheet():
+    sheet = Image.new("RGBA", (S * len(CHAR_FRAMES), S * len(CHAR_ROLES)), (0, 0, 0, 0))
+    for r, role in enumerate(CHAR_ROLES):
+        for c, name in enumerate(CHAR_FRAMES):
+            kind, n = name[:-1], int(name[-1])
+            sheet.paste(person(role, kind, n), (c * S, r * S))
+    return sheet
+
+
+
 def tile_cobble():
     """Taş döşeme patika karosu (yan yana döşenebilir): gri taşlar, açık orta, koyu derz."""
     i = blank(); d = ImageDraw.Draw(i); d.rectangle([0, 0, 15, 15], fill=RGB["silverDark"])
@@ -1076,17 +1188,36 @@ def world_barn():
     return outline(i)
 
 
-def world_cow():
-    """İnek: sağa bakar; beyaz gövde, koyu lekeler, pembe burun, boynuz ve dört bacak."""
-    i = blank(); d = ImageDraw.Draw(i)
+def cow_frame(pose="stand"):
+    """İnek: sağa bakar; beyaz gövde, koyu lekeler, pembe burun, boynuz ve dört bacak. pose: stand, walk (bacak çiftleri çapraz), graze0/graze1 (baş otlamaya iner, kuyruk sallanır)."""
+    i = blank(); d = ImageDraw.Draw(i); px = i.load()
     d.rounded_rectangle([2, 5, 12, 11], radius=2, fill=RGB["flower"]); rect(i, 2, 10, 12, 11, "eggDark")
     rect(i, 4, 6, 6, 8, "soilDark"); rect(i, 9, 8, 11, 10, "soilDark")
-    d.rounded_rectangle([11, 3, 15, 9], radius=1, fill=RGB["flower"]); rect(i, 13, 7, 15, 9, "pink"); i.load()[13, 5] = RGB["outline"]
-    rect(i, 11, 2, 11, 3, "corn"); rect(i, 14, 2, 14, 3, "corn")
-    for x in (3, 5, 9, 11):
-        rect(i, x, 12, x, 14, "eggDark"); i.load()[x, 14] = RGB["outline"]
-    rect(i, 1, 6, 1, 9, "eggDark")                                               # kuyruk
+    if pose.startswith("graze"):
+        d.rounded_rectangle([11, 7, 15, 12], radius=1, fill=RGB["flower"]); rect(i, 13, 11, 15, 12, "pink"); px[13, 9] = RGB["outline"]
+        rect(i, 11, 6, 11, 7, "corn"); rect(i, 14, 6, 14, 7, "corn")
+        if pose == "graze1": px[15, 13] = px[14, 13] = RGB["leafLight"]           # ot çiğniyor
+    else:
+        d.rounded_rectangle([11, 3, 15, 9], radius=1, fill=RGB["flower"]); rect(i, 13, 7, 15, 9, "pink"); px[13, 5] = RGB["outline"]
+        rect(i, 11, 2, 11, 3, "corn"); rect(i, 14, 2, 14, 3, "corn")
+    legs = (3, 5, 9, 11) if pose in ("stand", "graze0", "graze1") else (4, 6, 8, 10)
+    for k, x in enumerate(legs):
+        up = 1 if pose == "walk" and k in (1, 2) else 0
+        rect(i, x, 12, x, 14 - up, "eggDark"); px[x, 14 - up] = RGB["outline"]
+    if pose == "graze1": rect(i, 0, 7, 1, 10, "eggDark")                         # kuyruk savruldu
+    else: rect(i, 1, 6, 1, 9, "eggDark")                                         # kuyruk
     return outline(i)
+
+
+def world_cow():
+    return cow_frame("stand")
+
+
+def animals_sheet():
+    sheet = Image.new("RGBA", (S * 4, S * 2), (0, 0, 0, 0))
+    for c, pose in enumerate(["stand", "walk", "peck0", "peck1"]): sheet.paste(hen_frame(pose), (c * S, 0))
+    for c, pose in enumerate(["stand", "walk", "graze0", "graze1"]): sheet.paste(cow_frame(pose), (c * S, S))
+    return sheet
 
 
 def world_board():
@@ -1220,6 +1351,8 @@ def main():
     pl = Image.new("RGBA", (S * 2, S), (0, 0, 0, 0))
     pl.paste(player_frame(0), (0, 0)); pl.paste(player_frame(1), (S, 0))
     pl.save(os.path.join(ASSETS, "player.png"))
+    chars = chars_sheet(); chars.save(os.path.join(ASSETS, "chars.png"))
+    animals_sheet().save(os.path.join(ASSETS, "animals.png"))
     world_names = ["depo", "coop", "pond", "tree", "tree_autumn", "tree_winter", "bush", "fence", "tuft", "flower", "stone", "path", "hen", "cobble", "brick", "furrow", "fence_v", "fence_post", "fountain", "lamp", "pot_flower", "hedge", "house", "greenhouse", "barn", "cow", "board", "stall", "tall_grass"]
     wd = Image.new("RGBA", (S * len(world_names), S), (0, 0, 0, 0))
     wd.paste(world_depo(), (0, 0)); wd.paste(world_coop(), (S, 0)); wd.paste(world_pond(), (2 * S, 0))
@@ -1241,6 +1374,10 @@ def main():
                    "description": "Yetenek düğümü simgeleri (8x8, açık renkli siluet): sütun sırası columns"},
         "player": {"file": "player.png", "frameSize": S, "frames": 2,
                    "description": "Karakter, sağa bakar: kare 0 duruş, kare 1 adım (sola bakarken oyun çevirir)"},
+        "chars": {"file": "chars.png", "frameSize": S, "frames": len(CHAR_FRAMES), "rows": list(CHAR_ROLES), "columns": CHAR_FRAMES,
+                  "description": "T56: satır = rol (rows), sütun = kare (columns): down/up/side 0-3 yürüme (0,2 adım, 1,3 geçiş), dig kazma, pull çekme, give uzatma, fish olta; sağa bakar"},
+        "animals": {"file": "animals.png", "frameSize": S, "frames": 4, "rows": ["hen", "cow"], "columns": ["stand", "walk", "act0", "act1"],
+                    "description": "T56: satır = hayvan (tavuk, inek); sütun: duruş, adım, 2 kare yemleme/otlama (inekte kuyruk savrulur); sağa bakar"},
         "world": {"file": "world.png", "frameSize": S, "frames": len(world_names), "columns": world_names,
                   "description": "Dünya nesneleri: sütun sırası columns"},
         "seasons": {"file": "seasons.png", "frameSize": S, "frames": 4, "columns": SEASON_IDS,
@@ -1260,7 +1397,7 @@ def main():
                 w.alpha_composite(tiles().crop((0, 0, S, S)), (k * S, r * S))
         w.alpha_composite(sheet, (0, 0))
         w.resize((w.width * 8, w.height * 8), Image.NEAREST).save(prev)
-        for name, img in (("seasons", season_tiles()), ("ui", ui), ("player", pl), ("world", wd)):
+        for name, img in (("seasons", season_tiles()), ("ui", ui), ("player", pl), ("chars", chars), ("world", wd)):
             bg = Image.new("RGBA", img.size, (90, 90, 90, 255)); bg.alpha_composite(img)
             bg.resize((bg.width * 8, bg.height * 8), Image.NEAREST).save(prev.replace(".png", "_" + name + ".png"))
 
