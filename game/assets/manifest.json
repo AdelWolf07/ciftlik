@@ -22,7 +22,12 @@
       "fire_tomato",
       "golden_potato",
       "sweet_apple",
-      "royal_pumpkin"
+      "royal_pumpkin",
+      "egg",
+      "sardine",
+      "carp",
+      "trout",
+      "goldfish"
     ],
     "description": "Satır = evrimleşmiş ürün (rows sırası), tek kare"
   },
@@ -51,9 +56,11 @@
   "world": {
     "file": "world.png",
     "frameSize": 16,
-    "frames": 1,
+    "frames": 3,
     "columns": [
-      "depo"
+      "depo",
+      "coop",
+      "pond"
     ],
     "description": "Dünya nesneleri: sütun sırası columns"
   },
