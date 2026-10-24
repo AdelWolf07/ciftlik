@@ -126,3 +126,11 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Sekme gizlenince `AudioContext.suspend()`, dönünce `resume()`.
 - Ayarlar (save v24): `sound` (efekt), `music`, `volume` (0-10). Ayarlar penceresi 6 satır; ses seviyesi satırında [−] %N [+]. HUD simgesi ve N tuşu hepsini susturur/açar.
 - Testler: smoke (efekt sayısı, olay sesleri, gap, v23→v24 göçü, ayar doğrulama), ui.js (gerçek tıklama, kayıt, bağlam, gizli sekme).
+
+## T53: gün ışığı ve gölgeler (#156)
+- Yeni `src/light.js` (yalnız görsel). Gün saati `seasonClock`tan türer: her mevsim bir gündür ve şafakla başlar; kayıtta yeni alan yok, çevrimdışı süre doğal yansır.
+- Işık katmanı: oyun alanına tek yarı saydam dolgu (HUD ve paneller karartılmaz). Renk anahtarları paletten (`LIGHT_KEYS`): şafak `pinkLight`, akşam `pumpkinLight`, alacakaranlık `magicDark`, gece `shirtDark`; ara tonlar karışım. En çok %38; yağmurda `silverDark` ile ek kararma (gece aşılmaz).
+- Gölgeler: bina yanında eğik şerit (sabah sola, akşam sağa uzar, öğlen kısa, gece yok), mevcut oval zemin gölgeleri ve karakter gölgesi korunur.
+- Gece ışıkları: ev pencereleri parlar (çekirdek, iki halka, zemine ışık) ve fenerler (tek, geniş düzende üç) ısınır; tinten sonra çizilir.
+- Ayarlar > "Gün ışığı efekti"; yüksek kontrast açıkken katman kapalıdır (okunurluk önce). Kayıt sürümü değişmedi: eski kayıtlarda alan yoksa açık sayılır.
+- Testler: `ui.js` palet içi renk, en çok %38 saydamlık, HUD yazı kontrastı (tüm saatler, yağmurlu da), ayar ve yüksek kontrast, kare süresi (mobil 1 ms). `regres.js` 3 yeni ışık ekranı. Görüntüler: design/ekran/t53-*.png

@@ -79,6 +79,7 @@ function draw() {
   state.plots.forEach((plot, i) => { if (plot && plotProgress(plot) >= 1) drawRipeGlow(plotRect(state, i)); }); // olgun çerçevesi en üstte: sera ve hava katmanı örtmez
 
   if (wx) drawWeatherOverlay(wx.type);
+  drawSunShadows();
   drawWorld(seasonCol);
   drawHens();
   drawCows();
@@ -86,6 +87,8 @@ function draw() {
   drawAmbient(season);
   drawFestivalWorld();
   drawPlayer();
+  drawDaylight(); // gün ışığı tonu ve pencere ışıkları: yalnız oyun alanı, HUD ve paneller karartılmaz
+  drawNightLights();
 
   drawSeasonFx(season);
   drawHudBadges(textColor);
