@@ -50,6 +50,26 @@
     ],
     "description": "Tek satır simge: sütun sırası columns"
   },
+  "skills": {
+    "file": "skills.png",
+    "frameSize": 8,
+    "frames": 12,
+    "columns": [
+      "core",
+      "growth",
+      "harvest",
+      "sell",
+      "plot",
+      "flower",
+      "leaf",
+      "snow",
+      "cauldron",
+      "double",
+      "boot",
+      "bag"
+    ],
+    "description": "Yetenek düğümü simgeleri (8x8, açık renkli siluet): sütun sırası columns"
+  },
   "player": {
     "file": "player.png",
     "frameSize": 16,

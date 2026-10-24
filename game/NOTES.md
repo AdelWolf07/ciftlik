@@ -12,6 +12,10 @@ Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltm
 - **T1 metin taşması**: 16 tarla + 123.5M para + kış durumunda ölçüldü. Önce: `design/ekran/t1-once.png`, sonra: `design/ekran/t1-sonra.png`. Değişenler: alt ipucu 9px ve kısaltıldı (bildirimler sığmazsa "…" ile kısalır), Depo kutusu üç satır (Depo / Değer / Çanta), GÖLET etiketi göletin içinde, kümes etiketi ortalı ve genişleyebilir, karakter üstündeki çanta rozeti kaldırıldı (çanta sayısı panelde, doluyken kırmızı), Çiftçi/Tarla düğmeleri 9px ve genişletildi.
 - **T2 yardımcı simgeleri**: `ui.png` sütunları `farmer`, `seller`, `planter` eklendi (16x16, yalnızca palet renkleri; `gen_assets.py` ile üretilir). Yardımcı sekmesinde 24x24, alt Çiftçi düğmesinde 16x16 kullanılıyor: `design/ekran/t2-yardimci.png`.
 
+## Tasarımcı notları (Saat 2)
+- **T3 olgun/boş tarla**: olgun tarlada koyu + altın çift çerçeve (400 ms'de bir renk değiştirir) ve köşede parıltı, boş tarlada koyu kenarlı "+" (ekilemiyorsa soluk). Kış zemininde de görünür: `design/ekran/t3-olgun-bos-tarla.png` (K1 ölçeklemesiyle 1152x816'da yazılar sığıyor).
+- **T4 yetenek ağacı**: `skills.png` (8x8, 12 simge, `gen_assets.py`) eklendi; düğüm simgesi ilk etkiye göre seçilir. Durumlar: kilitli (gri, soluk simge), alınabilir (kahverengi, gen renkli çerçeve; puan yetiyorsa altın zemin), alınmış (gen renkli kalın çerçeve ve tonlu zemin). Başlık "Çekirdek (Çekirdek)" tekrarı kalktı; seçili düğümde gen adı ve kademe yazar: `design/ekran/t4-yetenek.png`. Açık: düğümlerin yanında gen adı etiketi yok (yer yok), yalnızca bilgi çubuğunda.
+
 ## Öneriler
 12 adım tamamlandı; aşağıdakiler yeni özellik fikirleridir, roadmap'e eklenmedi (karar sende).
 

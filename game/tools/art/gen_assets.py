@@ -369,6 +369,39 @@ def icon_planter():
     return outline(i)
 
 
+SKILL_COLORS = {"w": "flower", "s": "snowShade", "g": "leafLight", "G": "leaf", "D": "leafDark", "k": "wood", "K": "woodDark", "y": "corn",
+                "Y": "cornDark", "p": "pink", "P": "pinkDark", "c": "carrot", "C": "carrotDark", "i": "ice", "m": "magic", "M": "magicLight",
+                "v": "silver", "V": "silverDark", "d": "soil", "e": "tomato", "b": "waterLight", "B": "water"}
+SKILL_ART = {  # 6x6 renkli siluetler (SKILL_COLORS harfleri); 8x8'e kontur eklenerek çizilir
+    "core": ["..yy..", ".yyyy.", "yywwyy", "yywwyy", ".yyYY.", "..YY.."],
+    "growth": ["g....g", "gG..Gg", ".GggG.", "..GG..", "..GG..", "dddddd"],
+    "harvest": ["..vvv.", ".v..vV", ".v...V", "k.....", "k.....", "K....."],
+    "sell": [".yyyy.", "yyYYyY", "yYyyYY", "yYyyYY", "yyYYYY", ".YYYY."],
+    "plot": ["..cc..", "..cc..", "cccccc", ".cccc.", "..cc..", "dddddd"],
+    "flower": ["..pp..", ".pppp.", "ppyypp", ".pppp.", "..GG..", "..GG.."],
+    "leaf": ["...ccc", "..cccc", ".ccccC", "ccccC.", "cCC...", "K....."],
+    "snow": ["..ii..", "i.ii.i", ".iiii.", ".iiii.", "i.ii.i", "..ii.."],
+    "cauldron": ["m....m", "KKKKKK", "KmMMmK", "KKKKKK", ".KKKK.", ".K..K."],
+    "double": ["mm..mm", "mM..Mm", "..mm..", "..mm..", "mM..Mm", "mm..mm"],
+    "boot": ["kk....", "kk....", "kk....", "kkkkk.", "kkkkkk", "KKKKKK"],
+    "bag": [".k..k.", "..kk..", ".kkkk.", "kkyykk", "kkyykk", ".kkkk."],
+}
+SKILL_ICON_NAMES = list(SKILL_ART)
+
+
+def skill_icon(name):
+    i = Image.new("RGBA", (8, 8), (0, 0, 0, 0)); px = i.load()
+    for y, row in enumerate(SKILL_ART[name]):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                px[x + 1, y + 1] = RGB[SKILL_COLORS[ch]]
+    add = [(x, y) for y in range(8) for x in range(8) if px[x, y][3] == 0 and any(
+        0 <= x + dx < 8 and 0 <= y + dy < 8 and px[x + dx, y + dy][3] > 0 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+    for q in add:
+        px[q] = RGB["outline"]
+    return i
+
+
 def icon_spring():
     i = blank()
     for cx, cy in ((8, 4.5), (11.5, 7.5), (10, 11.5), (6, 11.5), (4.5, 7.5)):
@@ -514,6 +547,10 @@ def main():
     for k, mk in enumerate(ui_makers):
         ui.paste(mk(), (k * S, 0))
     ui.save(os.path.join(ASSETS, "ui.png"))
+    sk = Image.new("RGBA", (8 * len(SKILL_ICON_NAMES), 8), (0, 0, 0, 0))
+    for k, n in enumerate(SKILL_ICON_NAMES):
+        sk.paste(skill_icon(n), (k * 8, 0))
+    sk.save(os.path.join(ASSETS, "skills.png"))
     season_tiles().save(os.path.join(ASSETS, "seasons.png"))
     pl = Image.new("RGBA", (S * 2, S), (0, 0, 0, 0))
     pl.paste(player_frame(0), (0, 0)); pl.paste(player_frame(1), (S, 0))
@@ -529,6 +566,8 @@ def main():
                   "description": "Satır = evrimleşmiş ürün (rows sırası), tek kare"},
         "ui": {"file": "ui.png", "frameSize": S, "frames": len(ui_names), "columns": ui_names,
                "description": "Tek satır simge: sütun sırası columns"},
+        "skills": {"file": "skills.png", "frameSize": 8, "frames": len(SKILL_ICON_NAMES), "columns": SKILL_ICON_NAMES,
+                   "description": "Yetenek düğümü simgeleri (8x8, açık renkli siluet): sütun sırası columns"},
         "player": {"file": "player.png", "frameSize": S, "frames": 2,
                    "description": "Karakter, sağa bakar: kare 0 duruş, kare 1 adım (sola bakarken oyun çevirir)"},
         "world": {"file": "world.png", "frameSize": S, "frames": len(world_names), "columns": world_names,

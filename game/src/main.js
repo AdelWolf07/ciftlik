@@ -26,7 +26,7 @@ let resetArmedUntil = 0; // R'ye ikinci basış bu zamana kadar sıfırlar
 
 // Görseller (assets/manifest.json'daki düzene göre). Yüklenemezse geçici renkli kareler çizilir.
 const ART = 16;
-const images = { crops: new Image(), tiles: new Image(), items: new Image(), ui: new Image(), seasons: new Image(), player: new Image(), world: new Image() };
+const images = { crops: new Image(), tiles: new Image(), items: new Image(), ui: new Image(), seasons: new Image(), player: new Image(), world: new Image(), skills: new Image() };
 images.crops.src = "assets/crops.png";
 images.tiles.src = "assets/tiles.png";
 images.items.src = "assets/items.png";
@@ -34,6 +34,7 @@ images.ui.src = "assets/ui.png";
 images.seasons.src = "assets/seasons.png";
 images.player.src = "assets/player.png";
 images.world.src = "assets/world.png";
+images.skills.src = "assets/skills.png";
 const WORLD_ICONS = ["depo", "coop", "pond"]; // world.png sütun sırası
 const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter"]; // ui.png sütun sırası
 function drawIcon(name, x, y) {
@@ -153,6 +154,30 @@ function drawCoop() {
   ctx.textAlign = "left";
 }
 
+// Boş tarla ipucu: ortada küçük "+" (koyu kenarlı, her zeminde okunur); ekilemiyorsa soluk
+function drawPlotHint(r, alpha) {
+  const u = r.w >= 48 ? 3 : 2, cx = Math.round(r.x + r.w / 2), cy = Math.round(r.y + r.h / 2), a = u * 3; // kol uzunluğu 3u
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = "#2b1d14";
+  ctx.fillRect(cx - a - 1, cy - u / 2 - 1, a * 2 + 2, u + 2); ctx.fillRect(cx - u / 2 - 1, cy - a - 1, u + 2, a * 2 + 2);
+  ctx.fillStyle = "#f4f1de";
+  ctx.fillRect(cx - a, cy - u / 2, a * 2, u); ctx.fillRect(cx - u / 2, cy - a, u, a * 2);
+  ctx.globalAlpha = 1;
+}
+
+// Olgun tarla: koyu + altın çift çerçeve (2 karede yanıp söner) ve köşede parıltı; kış zemininde de görünür
+function drawRipeGlow(r) {
+  const on = Math.floor(Date.now() / 400) % 2 === 0;
+  ctx.fillStyle = "#2b1d14"; // dış koyu kenar
+  ctx.fillRect(r.x, r.y, r.w, 1); ctx.fillRect(r.x, r.y + r.h - 1, r.w, 1); ctx.fillRect(r.x, r.y, 1, r.h); ctx.fillRect(r.x + r.w - 1, r.y, 1, r.h);
+  ctx.fillStyle = on ? "#ffc107" : "#fbe88a";
+  ctx.fillRect(r.x + 1, r.y + 1, r.w - 2, 2); ctx.fillRect(r.x + 1, r.y + r.h - 3, r.w - 2, 2);
+  ctx.fillRect(r.x + 1, r.y + 1, 2, r.h - 2); ctx.fillRect(r.x + r.w - 3, r.y + 1, 2, r.h - 2);
+  const sx = r.x + r.w - 9, sy = r.y + 5, o = on ? 0 : 1; // parıltı: artı biçimli, iki karede farklı boyut
+  ctx.fillStyle = "#2b1d14"; ctx.fillRect(sx - 3 - o, sy - 1, 7 + 2 * o, 3); ctx.fillRect(sx - 1, sy - 3 - o, 3, 7 + 2 * o);
+  ctx.fillStyle = "#fff"; ctx.fillRect(sx - 2 - o, sy, 5 + 2 * o, 1); ctx.fillRect(sx, sy - 2 - o, 1, 5 + 2 * o);
+}
+
 function drawPlayer() {
   const p = state.player, f = playerMoving && Math.floor(walkClock * 8) % 2 === 1 ? 1 : 0;
   const x = Math.round(p.x - PLAYER_SIZE / 2), y = Math.round(p.y - PLAYER_SIZE / 2 - (playerMoving && f ? 1 : 0));
@@ -198,7 +223,7 @@ function draw() {
     if (ready(images.seasons)) ctx.drawImage(images.seasons, seasonCol * ART, ART, ART, ART, r.x, r.y, r.w, r.h);
     else if (ready(images.tiles)) ctx.drawImage(images.tiles, 0, 0, ART, ART, r.x, r.y, r.w, r.h);
     else { ctx.fillStyle = "#8b5a2b"; ctx.fillRect(r.x, r.y, r.w, r.h); }
-    if (!plot) return;
+    if (!plot) { drawPlotHint(r, plantBlockReason(state, i) ? 0.35 : 0.8); return; }
     const p = plotProgress(plot);
     if (ready(images.crops)) {
       const frame = p >= 1 ? 3 : Math.min(Math.floor(p * 3), 2);
@@ -214,7 +239,7 @@ function draw() {
       ctx.fillRect(r.x + 3, r.y + r.h - bh - 3, r.w - 6, bh);
       ctx.fillStyle = "#7CFC00";
       ctx.fillRect(r.x + 3, r.y + r.h - bh - 3, (r.w - 6) * p, bh);
-    }
+    } else drawRipeGlow(r);
   });
 
   drawWorld(seasonCol);
