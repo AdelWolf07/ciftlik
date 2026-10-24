@@ -18,5 +18,11 @@
   "potato": "#c9a66b",
   "potatoLight": "#e3c791",
   "potatoDark": "#8f6f3f",
-  "flower": "#f4f1de"
+  "flower": "#f4f1de",
+  "corn": "#f4d03f",
+  "cornLight": "#fbe88a",
+  "cornDark": "#b8941c",
+  "pumpkin": "#e8731a",
+  "pumpkinLight": "#f59a4a",
+  "pumpkinDark": "#a8480f"
 }

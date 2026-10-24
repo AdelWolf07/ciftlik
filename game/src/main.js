@@ -25,15 +25,18 @@ ctx.imageSmoothingEnabled = false;
 const ready = (img) => img.complete && img.naturalWidth > 0;
 
 // Yerleşim (320x240 mantıksal piksel)
-const PLOT = { size: 48, gap: 4, x: 12, y: 40 };
+const PLOT = { gap: 4, x: 12, y: 40 };
 const PANEL_X = 190;
-const FARMER_BTN = { x: PLOT.x, y: 196, w: 152, h: 20 };
-const SELL_BTN = { x: PANEL_X, y: 200, w: 118, h: 24 };
-const cropBtn = (k) => ({ x: PANEL_X, y: 40 + k * 28, w: 118, h: 24 });
+const FARMER_BTN = { x: PLOT.x, y: 196, w: 86, h: 20 };
+const EXPAND_BTN = { x: PLOT.x + 90, y: 196, w: 80, h: 20 };
+const SELL_BTN = { x: PANEL_X, y: 196, w: 118, h: 20 };
+const cropBtn = (k) => ({ x: PANEL_X, y: 36 + k * 17, w: 118, h: 15 });
 
+// 9 tarlaya kadar 3 sütun (48 px = 3x), fazlası 4 sütun (32 px = 2x)
 function plotRect(i) {
-  const c = i % CONFIG.plotCols, r = Math.floor(i / CONFIG.plotCols);
-  return { x: PLOT.x + c * (PLOT.size + PLOT.gap), y: PLOT.y + r * (PLOT.size + PLOT.gap), w: PLOT.size, h: PLOT.size };
+  const cols = state.plots.length <= 9 ? 3 : 4, size = cols === 3 ? 48 : 32;
+  const c = i % cols, r = Math.floor(i / cols);
+  return { x: PLOT.x + c * (size + PLOT.gap), y: PLOT.y + r * (size + PLOT.gap), w: size, h: size };
 }
 const hit = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 
@@ -78,41 +81,45 @@ function draw() {
     }
     if (p < 1) {
       ctx.fillStyle = "#000";
-      ctx.fillRect(r.x + 4, r.y + r.h - 8, r.w - 8, 4);
+      const bh = r.h > 40 ? 4 : 3;
+      ctx.fillRect(r.x + 3, r.y + r.h - bh - 3, r.w - 6, bh);
       ctx.fillStyle = "#7CFC00";
-      ctx.fillRect(r.x + 4, r.y + r.h - 8, (r.w - 8) * p, 4);
+      ctx.fillRect(r.x + 3, r.y + r.h - bh - 3, (r.w - 6) * p, bh);
     }
   });
 
   ctx.font = "10px monospace";
   CROP_ORDER.forEach((id, k) => {
-    const b = cropBtn(k), c = CROPS[id];
+    const b = cropBtn(k), c = CROPS[id], ok = canPlant(state, id);
     ctx.fillStyle = state.selectedCrop === id ? "#2e7d32" : "#444";
     ctx.fillRect(b.x, b.y, b.w, b.h);
-    if (ready(images.crops)) ctx.drawImage(images.crops, 3 * ART, k * ART, ART, ART, b.x + 2, b.y + 4, 16, 16);
-    else { ctx.fillStyle = c.color; ctx.fillRect(b.x + 4, b.y + 6, 12, 12); }
+    ctx.globalAlpha = ok ? 1 : 0.4;
+    if (ready(images.crops)) ctx.drawImage(images.crops, 3 * ART, k * ART, ART, ART, b.x + 1, b.y - 1, 16, 16);
+    else { ctx.fillStyle = c.color; ctx.fillRect(b.x + 3, b.y + 2, 10, 10); }
     ctx.fillStyle = "#fff";
-    ctx.fillText(`${c.name} ${formatNumber(c.seedCost)}`, b.x + 22, b.y + 16);
+    ctx.fillText(`${c.name} ${formatNumber(c.seedCost)}`, b.x + 20, b.y + 11);
     ctx.textAlign = "right";
-    ctx.fillText("x" + c.seasonMult[currentSeason(state).id], b.x + b.w - 4, b.y + 16);
+    ctx.fillText("x" + c.seasonMult[currentSeason(state).id], b.x + b.w - 3, b.y + 11);
     ctx.textAlign = "left";
+    ctx.globalAlpha = 1;
   });
 
   ctx.fillStyle = "#fff";
-  ctx.fillText("Depo:", PANEL_X, 136);
-  let y = 148;
-  for (const id of CROP_ORDER) {
-    if (state.inventory[id]) { ctx.fillText(`${CROPS[id].name}: ${formatNumber(state.inventory[id])}`, PANEL_X, y); y += 12; }
-  }
+  const held = Object.values(state.inventory).reduce((a, b) => a + b, 0);
+  ctx.fillText(`Depo: ${formatNumber(held)} ürün (${formatNumber(inventoryValue(state))})`, PANEL_X, 172);
+  ctx.fillText("Seçili tohum: " + CROPS[state.selectedCrop].name, PANEL_X, 184);
   ctx.fillStyle = "#b8860b";
   ctx.fillRect(SELL_BTN.x, SELL_BTN.y, SELL_BTN.w, SELL_BTN.h);
   ctx.fillStyle = "#fff";
-  ctx.fillText("Hepsini sat (S)", SELL_BTN.x + 8, SELL_BTN.y + 16);
-  const fc = farmerCost(state);
+  ctx.fillText("Hepsini sat (S)", SELL_BTN.x + 8, SELL_BTN.y + 14);
+  const fc = farmerCost(state), ec = expansionCost(state);
   ctx.fillStyle = state.money >= fc ? "#2e7d32" : "#444";
   ctx.fillRect(FARMER_BTN.x, FARMER_BTN.y, FARMER_BTN.w, FARMER_BTN.h);
+  ctx.fillStyle = state.money >= ec ? "#2e7d32" : "#444";
+  ctx.fillRect(EXPAND_BTN.x, EXPAND_BTN.y, EXPAND_BTN.w, EXPAND_BTN.h);
   ctx.fillStyle = "#fff";
-  ctx.fillText(`Çiftçi al (F): ${formatNumber(fc)}  Sahip: ${state.farmers}`, FARMER_BTN.x + 6, FARMER_BTN.y + 13);
+  ctx.fillText(`Çiftçi ${formatNumber(fc)} x${state.farmers}`, FARMER_BTN.x + 4, FARMER_BTN.y + 14);
+  ctx.fillText(ec === Infinity ? "Tarla: maks" : `+Tarla ${formatNumber(ec)}`, EXPAND_BTN.x + 4, EXPAND_BTN.y + 14);
   if (notice && Date.now() < notice.until) {
     ctx.fillStyle = "rgba(0,0,0,0.6)";
     ctx.fillRect(0, 226, canvas.width, 14);
@@ -120,7 +127,7 @@ function draw() {
     ctx.fillText(notice.text, 6, 236);
   } else {
     ctx.fillStyle = "#fff";
-    ctx.fillText("Boş tarlaya tıkla: ek. Olgun: topla.  R: sıfırla", 8, canvas.height - 6);
+    ctx.fillText("Tıkla: ek/topla. S sat, F çiftçi, G tarla, R sıfırla", 8, canvas.height - 6);
   }
 }
 
@@ -145,12 +152,14 @@ canvas.addEventListener("click", (e) => {
   CROP_ORDER.forEach((id, k) => { if (hit(cropBtn(k), x, y)) state.selectedCrop = id; });
   if (hit(SELL_BTN, x, y)) sellAll(state);
   if (hit(FARMER_BTN, x, y)) buyFarmer(state);
+  if (hit(EXPAND_BTN, x, y)) buyPlot(state);
 });
 window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   if (k === "r") state = resetGame();
   else if (k === "s") sellAll(state);
   else if (k === "f") buyFarmer(state);
+  else if (k === "g") buyPlot(state);
   else if (CROP_ORDER[+k - 1]) state.selectedCrop = CROP_ORDER[+k - 1];
 });
 window.addEventListener("beforeunload", () => saveGame(state));

@@ -6,9 +6,13 @@
     "rows": [
       "carrot",
       "tomato",
-      "potato"
+      "potato",
+      "strawberry",
+      "corn",
+      "pumpkin",
+      "apple"
     ],
-    "description": "Satır = ürün (carrot, tomato, potato), sütun = büyüme: 0 filiz, 1 genç, 2 büyük, 3 olgun"
+    "description": "Satır = ürün (rows sırası), sütun = büyüme: 0 filiz, 1 genç, 2 büyük, 3 olgun"
   },
   "tiles": {
     "file": "tiles.png",

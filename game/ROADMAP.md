@@ -7,7 +7,7 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - [x] 3. Piksel görseller v1: palet + ilk 3 ürünün büyüme kareleri + tarla karoları, oyuna bağla
 - [x] 4. Mevsim döngüsü: 4 mevsim, mevsim göstergesi, ürünlere mevsim çarpanı
 - [x] 5. Çevrimdışı kazanç ve ilk otomasyon (otomatik toplayıcı çiftçi)
-- [ ] 6. Tarla genişletme (satın alınabilir yeni parseller) ve mevsimlik yeni ürünler (çilek, mısır, kabak, elma vb.)
+- [x] 6. Tarla genişletme (satın alınabilir yeni parseller) ve mevsimlik yeni ürünler (çilek, mısır, kabak, elma vb.)
 - [ ] 7. Birleştirme / evrim sistemi: tarif verisi, birleştirme arayüzü, ilk 3-4 evrimleşmiş ürün, Koleksiyon listesi
 - [ ] 8. Yetenek ağacı v1: veri yapısı, çizim, ilk 6 düğüm (büyüme hızı, toplama hızı)
 - [ ] 9. Yetenek ağacı genişletme: satış fiyatı, tarla sayısı, mevsim bonusları, birleştirme yetenekleri; bağımlılıklar
@@ -23,3 +23,4 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - 2026-10-24: Adım 3 tamam. Palet, 3 ürünün 4 büyüme karesi ve tarla karoları (tools/art/gen_step3.py → assets/), oyuna bağlandı.
 - 2026-10-24: Adım 4 tamam. 4 mevsim (60 sn), mevsim göstergesi, ürün başına mevsim çarpanı (src/data/seasons.js, crops.js). Kayıt v2: tarlalar growth tutar, v1 kayıtları taşınır.
 - 2026-10-24: Adım 5 tamam. Çevrimdışı kazanç (en çok 8 saat, simulateOffline) ve çiftçi otomasyonu (src/data/automation.js, farm.js). Kayıt v3.
+- 2026-10-24: Adım 6 tamam. Tarla genişletme (9 -> 16, EXPANSION) ve mevsimlik ürünler: çilek, mısır, kabak, elma (yalnızca kendi mevsiminde ekilir). 4 yeni ürünün görselleri (tools/art/gen_assets.py).

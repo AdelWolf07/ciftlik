@@ -20,7 +20,7 @@ function newState() {
     version: CONFIG.saveVersion,
     money: CONFIG.startMoney,
     // plots[i] = null (boş) ya da { crop, growth } (growth 0..1)
-    plots: new Array(CONFIG.plotCols * CONFIG.plotRows).fill(null),
+    plots: new Array(EXPANSION.startPlots).fill(null),
     inventory: {},
     seasonClock: 0, // oyun içi saniye
     farmers: 0,

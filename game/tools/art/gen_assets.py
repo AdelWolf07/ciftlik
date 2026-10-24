@@ -1,5 +1,5 @@
-"""Adım 3 görselleri: palet, ilk 3 ürünün büyüme kareleri, tarla karoları.
-Çalıştır: python3 game/tools/art/gen_step3.py  (rastgelelik yok, çıktı hep aynı)
+"""Oyun görselleri: palet, ürünlerin büyüme kareleri, tarla karoları.
+Çalıştır: python3 game/tools/art/gen_assets.py  (rastgelelik yok, çıktı hep aynı)
 """
 import json, os
 from PIL import Image
@@ -17,6 +17,8 @@ PALETTE = {
     "tomato": "#e74c3c", "tomatoLight": "#ff8f7d", "tomatoDark": "#a8281f",
     "potato": "#c9a66b", "potatoLight": "#e3c791", "potatoDark": "#8f6f3f",
     "flower": "#f4f1de",
+    "corn": "#f4d03f", "cornLight": "#fbe88a", "cornDark": "#b8941c",
+    "pumpkin": "#e8731a", "pumpkinLight": "#f59a4a", "pumpkinDark": "#a8480f",
 }
 RGB = {k: tuple(int(v[i:i + 2], 16) for i in (1, 3, 5)) + (255,) for k, v in PALETTE.items()}
 
@@ -105,6 +107,62 @@ def potato(stage):
     return i
 
 
+def strawberry(stage):
+    i = blank(); bush(i, 1)
+    px = i.load()
+    if stage == 2:
+        px[6, 9] = px[10, 10] = px[8, 12] = RGB["flower"]
+    else:
+        for cx, cy in ((4.5, 12.5), (8, 13), (11.5, 12.5), (7, 9.5)):
+            blob(i, cx, cy, 1.7, 1.9, "tomato")
+        for p in ((4, 12), (8, 12), (11, 12), (7, 9)):
+            px[p] = RGB["flower"]
+    return i
+
+
+def corn(stage):
+    i = blank(); stem(i, 8, 3, 14); stem(i, 7, 3, 14)
+    blob(i, 4.5, 9, 3, 1.4, "leaf"); blob(i, 11.5, 7, 3, 1.4, "leaf"); blob(i, 4.5, 5, 2.6, 1.3, "leaf")
+    px = i.load()
+    if stage == 2:
+        px[7, 2] = px[8, 2] = RGB["cornDark"]
+    else:
+        blob(i, 11, 10, 1.8, 3.2, "corn")
+        blob(i, 5, 11, 1.8, 3.2, "corn")
+        px[7, 2] = px[8, 2] = px[7, 1] = RGB["corn"]
+    return i
+
+
+def pumpkin(stage):
+    i = blank()
+    if stage == 2:
+        bush(i, 1)
+        px = i.load(); px[7, 12] = px[8, 12] = RGB["pumpkin"]
+    else:
+        blob(i, 4, 9, 3, 2.2, "leaf"); blob(i, 12, 9, 3, 2.2, "leaf")
+        blob(i, 8, 11, 6, 4, "pumpkin")
+        px = i.load()
+        for x in (6, 10):
+            for y in range(8, 14):
+                px[x, y] = RGB["pumpkinDark"]
+        px[8, 6] = px[8, 7] = RGB["leafDark"]; px[9, 6] = RGB["outline"]
+    return i
+
+
+def apple(stage):
+    i = blank()
+    px = i.load()
+    for y in range(8, 15):
+        px[7, y] = px[8, y] = RGB["potatoDark"]
+    blob(i, 8, 6, 6, 4.5, "leaf")
+    if stage == 3:
+        for cx, cy in ((5, 7), (11, 6), (8, 9)):
+            blob(i, cx, cy, 1.6, 1.6, "tomato")
+    else:
+        px[5, 5] = px[10, 4] = px[8, 8] = RGB["flower"]
+    return i
+
+
 def tiles():
     t = Image.new("RGBA", (S * 3, S), (0, 0, 0, 0)); px = t.load()
     # 0 toprak, 1 çimen, 2 toprak (sürülmüş, hasat bitti vurgusu için hafif farklı)
@@ -129,8 +187,9 @@ def main():
     os.makedirs(ASSETS, exist_ok=True)
     with open(os.path.join(ASSETS, "palette.json"), "w") as f:
         json.dump(PALETTE, f, indent=2); f.write("\n")
-    crops = ["carrot", "tomato", "potato"]
-    makers = {"carrot": carrot, "tomato": tomato, "potato": potato}
+    crops = ["carrot", "tomato", "potato", "strawberry", "corn", "pumpkin", "apple"]
+    makers = {"carrot": carrot, "tomato": tomato, "potato": potato,
+              "strawberry": strawberry, "corn": corn, "pumpkin": pumpkin, "apple": apple}
     sheet = Image.new("RGBA", (S * 4, S * len(crops)), (0, 0, 0, 0))
     for r, c in enumerate(crops):
         frames = [sprout(), young(), makers[c](2), makers[c](3)]
@@ -140,7 +199,7 @@ def main():
     tiles().save(os.path.join(ASSETS, "tiles.png"))
     manifest = {
         "crops": {"file": "crops.png", "frameSize": S, "frames": 4, "rows": crops,
-                  "description": "Satır = ürün (carrot, tomato, potato), sütun = büyüme: 0 filiz, 1 genç, 2 büyük, 3 olgun"},
+                  "description": "Satır = ürün (rows sırası), sütun = büyüme: 0 filiz, 1 genç, 2 büyük, 3 olgun"},
         "tiles": {"file": "tiles.png", "frameSize": S, "frames": 3,
                   "description": "Kare 0 toprak, 1 çimen, 2 sürülmüş toprak"},
     }
@@ -149,9 +208,9 @@ def main():
     # önizleme (x8, kontrol için; repoya girmez)
     prev = os.environ.get("ART_PREVIEW")
     if prev:
-        w = Image.new("RGBA", (S * 4, S * 3 + S), (255, 255, 255, 255))
-        w.alpha_composite(tiles(), (0, S * 3))
-        for r in range(3):
+        w = Image.new("RGBA", (S * 4, S * len(crops) + S), (255, 255, 255, 255))
+        w.alpha_composite(tiles(), (0, S * len(crops)))
+        for r in range(len(crops)):
             for k in range(4):
                 w.alpha_composite(tiles().crop((0, 0, S, S)), (k * S, r * S))
         w.alpha_composite(sheet, (0, 0))
