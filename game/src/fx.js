@@ -111,7 +111,7 @@ function drawAwayReport() {
   ctx.font = "10px monospace"; ctx.fillStyle = "#fff"; ctx.fillText("X", AWAY_CLOSE.x + 4, AWAY_CLOSE.y + 11);
   ctx.fillText("Hoş geldin!", b.x + 8, b.y + 14);
   ctx.font = "9px monospace"; ctx.fillStyle = "#e6d9bd";
-  ctx.fillText(`Yokluk: ${formatDuration(a.seconds)}`, b.x + 8, b.y + 30);
+  ctx.fillText(`Yokluk: ${formatDuration(a.seconds)} (verim %${Math.round((a.rate || 1) * 100)})`, b.x + 8, b.y + 30, b.w - 16);
   ctx.fillStyle = "#ffd54f";
   ctx.fillText(`Para değişimi: ${a.moneyDelta >= 0 ? "+" : ""}${formatNumber(a.moneyDelta)}`, b.x + 8, b.y + 43);
   ctx.fillStyle = "#e6d9bd";
