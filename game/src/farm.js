@@ -146,6 +146,30 @@ function advance(state, dt) {
   runHelpers(state, dt);
   runCoop(state, dt);
   runBarn(state, dt);
+  runOrchard(state, dt);
+}
+
+// Meyve bahçesi (K47): ağaç yaşı grow saniyeye kadar artar; olgun ağaç mevsim hızıyla her interval saniyede 1 meyve bırakır (envantere, yumurta gibi)
+function treeReady(state, i) { const t = state.orchard[i]; return !!t && t.age >= ORCHARD.trees[i].grow; }
+function buyTree(state, i) {
+  const info = ORCHARD.trees[i];
+  if (!info || state.orchard[i] || state.money < info.cost) return false;
+  state.money -= info.cost;
+  state.orchard[i] = { age: 0, clock: 0 };
+  return true;
+}
+function runOrchard(state, dt) {
+  for (let i = 0; i < ORCHARD.trees.length; i++) {
+    const t = state.orchard[i], info = ORCHARD.trees[i];
+    if (!t) continue;
+    if (t.age < info.grow) { t.age = Math.min(info.grow, t.age + dt); continue; }
+    t.clock += dt * ORCHARD.rate[currentSeason(state).id];
+    while (t.clock >= info.interval) {
+      state.inventory[info.fruit] = (state.inventory[info.fruit] || 0) + 1;
+      state.stats.fruit++;
+      t.clock -= info.interval;
+    }
+  }
 }
 
 // Kümes: tavuk * dt kadar birikir, her layInterval bir yem harcanıp yumurta çıkar. Yem yoksa bekler.
@@ -758,13 +782,13 @@ function harvestPlot(state, i, toCarry = false) {
 // Birim satış fiyatı (yumurta ve balıkta ilerlemeye göre ölçeklenir)
 function itemPrice(state, id) {
   const base = itemInfo(id).sellPrice * marketMult(state, id);
-  if (!PRODUCE[id] && !(EVOLVED[id] && EVOLVED[id].scaled)) return base;
+  if (!PRODUCE[id] && !FRUITS[id] && !(EVOLVED[id] && EVOLVED[id].scaled)) return base;
   return base * Math.max(1, Math.sqrt(state.soldTotal) / PRODUCE_SCALE.divisor);
 }
 
 // Pazar dalgalanması (data/weather.js MARKET): ürünün güncel talep çarpanı (pazar yoksa 1)
 function marketMult(state, id) { return (state.market && state.market[id]) || 1; }
-const marketIds = () => Object.keys(CROPS).concat(Object.keys(EVOLVED), Object.keys(PRODUCE));
+const marketIds = () => Object.keys(CROPS).concat(Object.keys(EVOLVED), Object.keys(PRODUCE), Object.keys(FRUITS));
 function tickMarket(state, dt, rng = Math.random) {
   if (state.soldTotal < MARKET.minSold) return;
   state.marketClock -= dt;
@@ -789,7 +813,7 @@ function marketHighlight(state) {
 
 // Normal ya da evrimleşmiş ürün bilgisi: { name, sellPrice, color }
 function itemInfo(id) {
-  return CROPS[id] || EVOLVED[id] || PRODUCE[id];
+  return CROPS[id] || EVOLVED[id] || PRODUCE[id] || FRUITS[id];
 }
 
 // "Hepsini sat" ile satılacak (saklanmayan) ürünlerin değeri
