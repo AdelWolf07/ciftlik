@@ -56,3 +56,6 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Meydan (çeşme, lambalar) sağ sütunda y56-110; Y6'da sipariş panosu ve tezgâh buraya gelir.
 - Bildirim şeridi geniş düzende y38'de (hotbar'ı örtmez). Hava rozeti (130,3), pazar etiketi (96,38).
 - Kodcuya düşen: yok (tıklama geometrisi main.js'te; mantık değişmedi).
+
+## Y6 (tasarımcı): meydan panosu ve tezgâh
+- Meydanda sipariş panosu (`BOARD_BOX`, rozetli, dokununca sipariş penceresi) ve satış tezgâhı (`STALL_BOX`, dokununca hepsini sat, altında satılabilir değer). Meydan oyun alanı dışında olduğu için yürüme hedefi değil, düğme gibi çalışır; kodcudan iş beklenmiyor. Yalnız geniş düzende (dikey düzen Y7).
