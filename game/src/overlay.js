@@ -144,6 +144,12 @@ function skillPos(sk) {
 }
 const skillRect = (sk) => { const p = skillPos(sk); return { x: p.x - SK_NODE / 2, y: p.y - SK_NODE / 2, w: SK_NODE, h: SK_NODE }; };
 const skillById = (id) => SKILLS.find((x) => x.id === id);
+const SKILL_ICONS = ["core", "growth", "harvest", "sell", "plot", "flower", "leaf", "snow", "cauldron", "double", "boot", "bag"]; // skills.png sütun sırası
+const SKILL_ICON_BY_EFFECT = { growth: "growth", harvest: "harvest", sell: "sell", plotCost: "plot", spring: "flower", summer: "flower", autumn: "leaf", winter: "snow", mergeCost: "cauldron", mergeDouble: "double", speed: "boot", carry: "bag" };
+const skillIcon = (sk) => (sk.branch < 0 ? "core" : SKILL_ICON_BY_EFFECT[Object.keys(sk.effect)[0]] || "core");
+function drawSkillIcon(sk, x, y, size) {
+  if (ready(images.skills)) ctx.drawImage(images.skills, SKILL_ICONS.indexOf(skillIcon(sk)) * 8, 0, 8, 8, x, y, size, size);
+}
 const skillColor = (sk) => (sk.branch < 0 ? "#cfd8dc" : SKILL_BRANCHES[sk.branch].color);
 
 function skillRequirementText(sk) {
@@ -175,16 +181,18 @@ function drawSkillTab() {
     }
   }
   for (const sk of SKILLS) {
+    // 3 durum: kilitli (gri, soluk simge), alınabilir (koyu zemin, gen renkli çerçeve; puan yetiyorsa altın), alınmış (gen rengi dolu)
     const r = skillRect(sk), owned = state.skills[sk.id], avail = skillAvailable(state, sk), col = skillColor(sk);
-    ctx.fillStyle = owned ? col : avail && state.skillPoints >= sk.cost ? "#8a6d1f" : avail ? "#5a4630" : "#2d2d2d";
+    const can = avail && state.skillPoints >= sk.cost;
+    ctx.fillStyle = can ? "#8a6d1f" : avail ? "#5a4630" : "#2d2d2d";
     ctx.fillRect(r.x, r.y, r.w, r.h);
+    if (owned) { ctx.fillStyle = "#1f160d"; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.globalAlpha = 0.5; ctx.fillStyle = col; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.globalAlpha = 1; }
     ctx.strokeStyle = overlay.skillSel === sk.id ? "#ffffff" : avail || owned ? col : "#555";
-    ctx.lineWidth = overlay.skillSel === sk.id ? 2 : 1;
+    ctx.lineWidth = overlay.skillSel === sk.id || owned ? 2 : 1;
     ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
-    ctx.fillStyle = owned ? "#1d1d1d" : avail ? "#fff" : "#777";
-    ctx.textAlign = "center";
-    ctx.fillText(sk.branch < 0 ? "*" : String(sk.tier), r.x + r.w / 2, r.y + 14);
-    ctx.textAlign = "left";
+    ctx.globalAlpha = owned || avail ? 1 : 0.3;
+    drawSkillIcon(sk, r.x + 1, r.y + 1, 16);
+    ctx.globalAlpha = 1;
   }
   // bilgi çubuğu: ad, açıklama ve şartlar; sağ üstte satın alma düğmesi
   const sel = skillById(overlay.skillSel), bx = SK_BAR.x, by = SK_BAR.y, owned = state.skills[sel.id];
@@ -193,9 +201,10 @@ function drawSkillTab() {
   ctx.fillStyle = skillColor(sel);
   ctx.fillRect(bx, by, 3, SK_BAR.h);
   ctx.font = "9px monospace";
-  const branchName = sel.branch < 0 ? "Çekirdek" : SKILL_BRANCHES[sel.branch].name;
+  const branchName = sel.branch < 0 ? "" : ` (${SKILL_BRANCHES[sel.branch].name} ${sel.tier}. kademe)`;
   ctx.fillStyle = "#fff";
-  ctx.fillText(`${sel.name} (${branchName}) - ${owned ? "açık" : sel.cost + " puan"}`, bx + 7, by + 12);
+  drawSkillIcon(sel, bx + 7, by + 3, 8);
+  ctx.fillText(`${sel.name}${branchName} - ${owned ? "açık" : sel.cost + " puan"}`, bx + 18, by + 12);
   ctx.fillStyle = "#ddd";
   ctx.fillText(sel.desc, bx + 7, by + 23);
   ctx.fillStyle = owned ? "#9be37a" : skillAvailable(state, sel) ? "#ffd54f" : "#e57373";
