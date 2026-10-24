@@ -16,3 +16,7 @@ const WEATHER = {
 // Pazar dalgalanması: her ürünün talep çarpanı MARKET.minMult-maxMult arasında, interval saniyede bir kayan yürüyüşle değişir (ortalama ~1).
 // Satış fiyatı bu çarpanla çarpılır; saklamak ve doğru zamanda satmak anlamlı olur. Oturuma özeldir, kaydedilmez; çevrimdışıyken 1 sayılır. minSold: bu kadar satıştan önce pazar işlemez (ilk dakikalarda fiyat sabit).
 const MARKET = { interval: 180, minMult: 0.7, maxMult: 1.4, step: 0.4, pull: 0.2, minSold: 6000, showHigh: 1.15, showLow: 0.85 };
+
+// Hasat Festivali (K46): çevrimiçi her minGap-maxGap saniyede bir duration saniye sürer. Altın Başak sıklığı x goldenRate, satış x sellMult, siparişler orderMult kat ödül.
+// Oturuma özeldir, kaydedilmez; çevrimdışıyken çıkmaz; hava olayı sürerken başlamaz, festival sürerken hava olayı başlamaz.
+const FESTIVAL = { minGap: 1200, maxGap: 1500, duration: 180, goldenRate: 3, sellMult: 1.5, orderMult: 2 };

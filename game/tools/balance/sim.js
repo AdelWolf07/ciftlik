@@ -9,7 +9,7 @@ const dir = path.join(__dirname, "..", "..", "src");
 global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/weather", "data/upgrades", "data/achievements", "data/recipes", "data/orders", "data/skills", "format", "save", "farm"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const api = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, BARN, buyBarn, buyCow, cowCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, buyUpgrade, upgradeCost, UPGRADE_ORDER, tickWeather, sellableCount, rebirth, prestigeMult, sellMult, buyGreenhouse, greenhouseCost, seasonMultFor, buyHelper, helperCost, tickMarket, canRebirth, rebirthGain, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkValue, offlineCap, tickOrders, deliverOrder, canDeliver, fxEvents, coordActive };")();
+const api = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, BARN, buyBarn, buyCow, cowCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, buyUpgrade, upgradeCost, UPGRADE_ORDER, tickWeather, sellableCount, rebirth, prestigeMult, sellMult, buyGreenhouse, greenhouseCost, seasonMultFor, buyHelper, helperCost, tickMarket, canRebirth, rebirthGain, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkValue, offlineCap, tickFestival, tickOrders, deliverOrder, canDeliver, fxEvents, coordActive };")();
 const { CONFIG, CROPS, CROP_ORDER, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, skillBonus, buyHen, henCost, BARN, buyBarn, buyCow, cowCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice } = api;
 
 const total = +process.argv[2] || 3600;
@@ -41,6 +41,7 @@ function step(quiet) {
   const t = ++tick;
   {
   if (!process.env.NOMARKET) { api.tickMarket(s, 1, mrng); if (process.env.FLAT) s.market = null; }
+  if (!process.env.NOFESTIVAL) api.tickFestival(s, 1, wrng); // NOFESTIVAL=1: Hasat Festivali kapalı karşılaştırma
   if (!process.env.NOWEATHER) api.tickWeather(s, 1, wrng); // NOWEATHER=1: hava olayları kapalı karşılaştırma
   advance(s, 1);
   for (const e of api.fxEvents) if (e.order) income.order += e.amount; // Koordinatör ya da oyuncu teslimi: sipariş geliri
@@ -121,7 +122,7 @@ if (stagnation.length) console.log("  (not: tek turda 2 saatten sonra gelir sabi
 console.log(`gelir payı: ekin ${pct(income.crop)}  yumurta ${pct(income.egg)}  balık ${pct(income.fish)}  süt/peynir ${pct(income.cow)}  sipariş ${pct(income.order)} (siparişler ${s.stats.orders} adet; hayvan+balık ${pct(income.egg + income.fish + income.cow)}, inek ${pct(income.cow)})`);
 
 function buyPerks() { // harcanabilir tohumları öncelik sırasıyla yükseltmelere ver (NOPERKS=1: karşılaştırma)
-  const pri = ["startMoney", "gain", "plots", "startFarmer", "discount", "weather", "offline"];
+  const pri = ["startMoney", "gain", "plots", "startFarmer", "discount", "weather", "offline", "orders", "hands", "golden"];
   for (let again = true; again;) { again = false; for (const id of pri) if (api.buyPerk(s, id)) { again = true; break; } }
   s.money = Math.max(s.money, api.perkValue(s, "startMoney")); s.farmers = api.perkValue(s, "startFarmer");
   while (s.plots.length < 9 + api.perkValue(s, "plots")) s.plots.push(null);

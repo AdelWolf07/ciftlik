@@ -118,7 +118,7 @@ function weatherMult(state) {
 
 // Çevrimiçi oynarken main.js update çağırır: olay başlatır. rng test için dışarıdan verilebilir
 function tickWeather(state, dt, rng = Math.random) {
-  if (state.weather) return;
+  if (state.weather || state.festival) return;
   state.weatherClock -= dt;
   if (state.weatherClock > 0) return;
   if (state.farmers < 1 || state.seasonClock < WEATHER.minStart) return; // ilk çiftçiden ve 8. dakikadan önce başlamaz (erken oyunda ceza yok)
@@ -202,14 +202,15 @@ function tickFishing(state, dt) {
   return "Balık kaçtı";
 }
 
+function goldenGap(state, rng) { return (GOLDEN.minGap + rng() * (GOLDEN.maxGap - GOLDEN.minGap)) / (1 + perkValue(state, "golden")); }
 // Altın Başak: yalnızca çevrimiçi oynarken (main.js update) ilerler; çevrimdışıyken çıkmaz
 function tickGolden(state, dt, rng = Math.random) {
   if (state.golden) {
     state.golden.left -= dt;
-    if (state.golden.left <= 0) { state.golden = null; state.goldenClock = GOLDEN.minGap + rng() * (GOLDEN.maxGap - GOLDEN.minGap); }
+    if (state.golden.left <= 0) { state.golden = null; state.goldenClock = goldenGap(state, rng); }
     return;
   }
-  state.goldenClock -= dt;
+  state.goldenClock -= dt * (state.festival ? FESTIVAL.goldenRate : 1);
   if (state.goldenClock > 0) return;
   const planted = state.plots.map((p, i) => (p && p.growth < 1 ? i : -1)).filter((i) => i >= 0);
   if (!planted.length) { state.goldenClock = 10; return; } // ekili tarla yok, kısa süre sonra tekrar dene
@@ -222,7 +223,7 @@ function clickGolden(state, i, rng = Math.random) {
   state.golden = null;
   state.boostLeft = GOLDEN.boostSeconds;
   state.stats.golden++;
-  state.goldenClock = GOLDEN.minGap + rng() * (GOLDEN.maxGap - GOLDEN.minGap);
+  state.goldenClock = goldenGap(state, rng);
   return true;
 }
 
@@ -309,7 +310,7 @@ function runHelpers(state, dt) {
     if (n <= 0) continue;
     const interval = HELPERS[id].interval;
     const steer = id === "fisher" && coordActive(state) && coordFishLow(state) ? COORD.fisherBoost : 1; // koordinatör balık stoğu düşükse balıkçıyı öne alır
-    let clock = helperClock(state, id) + dt * n * skillBonus(state, "harvest") * steer;
+    let clock = helperClock(state, id) + dt * n * skillBonus(state, "harvest") * (1 + perkValue(state, "hands")) * steer;
     while (clock >= interval) {
       if (!HELPER_WORK[id](state)) { clock = interval; break; } // işi yok, bekleme birikmez
       clock -= interval;
@@ -575,7 +576,8 @@ function orderValue(state, o) {
   for (const id in o.items) v += itemPrice(state, id) * o.items[id]; // güncel satış değeri (pazar dahil): ödül her zaman en az 2x
   return v;
 }
-function orderReward(state, o) { return Math.floor(orderValue(state, o) * o.mult * sellMult(state)); }
+function orderReward(state, o) { return Math.floor(orderValue(state, o) * o.mult * sellMult(state) / festivalSellMult(state) * (state.festival ? FESTIVAL.orderMult : 1) * (1 + perkValue(state, "orders") / 4)); } // festivalde satış x1,5 yerine sipariş x2
+function orderRefill(state) { return ORDERS.refillSeconds * (1 - perkValue(state, "orders")); }
 
 // Aktif siparişlerin ana ürünleri (ilk anahtar değil: evrimleşmiş varsa o) farklı olsun diye yeni sipariş diğer yuvalardaki ürünleri dışlar
 function orderItemsOf(o) { return o && o.items ? Object.keys(o.items) : []; }
@@ -643,7 +645,7 @@ function deliverOrder(state, i) {
   state.money += reward;
   state.stats.orders++;
   state.skillPoints += o.points + (state.stats.orders % ORDERS.pointEvery === 0 ? 1 : 0); // her 3. sipariş 1 yetenek puanı verir
-  state.orders[i] = { wait: ORDERS.refillSeconds };
+  state.orders[i] = { wait: orderRefill(state) };
   fxPush({ kind: "sell", amount: reward, order: true });
   return true;
 }
@@ -798,12 +800,30 @@ function sellableCount(state, id) {
 }
 
 // Gelir çarpanı: satış yetenekleri x Altın Tohum bonusu
-function prestigeMult(state) {
-  return 1 + PRESTIGE.bonusPerSeed * state.prestige.seeds;
+function effectiveSeeds(seeds) {
+  return seeds <= PRESTIGE.knee ? seeds : PRESTIGE.knee + Math.pow(seeds - PRESTIGE.knee, PRESTIGE.softPow);
+}
+function seedMult(seeds) { return 1 + PRESTIGE.bonusPerSeed * effectiveSeeds(seeds); }
+function prestigeMult(state) { return seedMult(state.prestige.seeds); }
+
+function festivalSellMult(state) { return state.festival ? FESTIVAL.sellMult : 1; }
+function sellMult(state) {
+  return skillBonus(state, "sell") * prestigeMult(state) * festivalSellMult(state);
 }
 
-function sellMult(state) {
-  return skillBonus(state, "sell") * prestigeMult(state);
+// Hasat Festivali: "start" / "end" döndürür (main.js bildirir); çevrimdışı oynatma bunu çağırmaz
+function tickFestival(state, dt, rng = Math.random) {
+  if (state.festival) {
+    state.festival.left -= dt;
+    if (state.festival.left > 0) return null;
+    state.festival = null; state.festivalClock = FESTIVAL.minGap + rng() * (FESTIVAL.maxGap - FESTIVAL.minGap);
+    return "end";
+  }
+  state.festivalClock -= dt;
+  if (state.festivalClock > 0) return null;
+  if (state.weather) { state.festivalClock = 10; return null; } // hava olayı bitince başlar
+  state.festival = { left: FESTIVAL.duration };
+  return "start";
 }
 
 // Şimdi yeniden doğulursa kazanılacak Altın Tohum (0: henüz yok)

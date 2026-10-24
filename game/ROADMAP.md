@@ -55,7 +55,7 @@ Ayrıntı: `game/research/gorev-listesi.md` "DÖRDÜNCÜ DENETİM". K26-K29 ve T
 
 ### Saat 5 planı (beşinci denetim)
 Ayrıntı: `game/research/gorev-listesi.md` "BEŞİNCİ DENETİM".
-- [ ] KODCU: K41 çevrimdışı zarar hatası (bitti), K42 hayvan yem akışı/uyarı (bitti), K43 sim v6 (bitti), K44 göç fixture testleri (bitti), K45 prestij uzun vade, K46 Hasat Festivali, K47 meyve bahçesi (K48-K49 yedek)
+- [ ] KODCU: K41 çevrimdışı zarar hatası (bitti), K42 hayvan yem akışı/uyarı (bitti), K43 sim v6 (bitti), K44 göç fixture testleri (bitti), K45 prestij uzun vade (bitti: çarpan azalan getiri, 10 kalıcı yükseltme), K46 Hasat Festivali (bitti: state.festival {left}, state.festivalClock; arayüz T41), K47 meyve bahçesi (K48-K49 yedek)
 - [ ] TASARIMCI: T38 ahır/inek ve yapı yerleşimi, T39 yem göstergesi, T40 mobil ikincil metin, T41 festival/bahçe görselleri, T42 erişilebilirlik ayarları
 
 12 adım bittiğinde görev yeni özellik fikirlerini `game/NOTES.md` içine "Öneriler" olarak yazar ve yeni adım eklemeden durur. (13-17 kullanıcının isteğiyle sonradan eklendi: Crops & Coops incelemesinden bize uyanlar.)
