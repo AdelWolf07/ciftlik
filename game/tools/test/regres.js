@@ -68,6 +68,7 @@ async function pass(browser, mode) {
       if (big && !BIG.has(label)) return;
       await page.evaluate(setup);
       if (extra) await page.evaluate(extra, arg);
+      await page.evaluate(() => { if (typeof ovAnimSnap === "function") ovAnimSnap(); }); // T71: pencere animasyonu bitmiş görünsün
       await page.clock.runFor(100);
       const file = `${name}-${label}.png`, p = path.join(BASE, file), buf = await page.locator("#game").screenshot();
       screens.push(file); hashes[file] = crypto.createHash("sha1").update(buf).digest("hex");

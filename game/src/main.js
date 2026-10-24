@@ -125,6 +125,7 @@ canvas.addEventListener("wheel", (e) => {
 let touchY = null;
 let pressTimer = 0;
 canvas.addEventListener("touchstart", (e) => {
+  ovDown = true; // T71
   haptic.touch = true; // T61: dokunmatik cihaz: titreşim açılır
   touchY = e.touches[0].clientY;
   { const p = canvasXY(e.touches[0].clientX, e.touches[0].clientY); dragStart(p.x, p.y); hotbarSwipe(e.touches[0].clientX, e.touches[0].clientY, "start"); }
@@ -132,7 +133,7 @@ canvas.addEventListener("touchstart", (e) => {
   clearTimeout(pressTimer);
   pressTimer = setTimeout(() => { if (hintAreas().some((r) => hit(r, tx, ty))) { mouse.x = tx; mouse.y = ty; hintTouch.until = Date.now() + 3500; } }, 450); // uzun basış: ipucu
 }, { passive: true });
-canvas.addEventListener("touchend", () => { clearTimeout(pressTimer); dragEnd(); if (hbSwipe && hbSwipe.moved) { drag.suppress = true; setTimeout(() => { drag.suppress = false; }, 80); } hbSwipe = null; }, { passive: true });
+canvas.addEventListener("touchend", () => { ovDown = false; clearTimeout(pressTimer); dragEnd(); if (hbSwipe && hbSwipe.moved) { drag.suppress = true; setTimeout(() => { drag.suppress = false; }, 80); } hbSwipe = null; }, { passive: true });
 canvas.addEventListener("touchcancel", dragEnd, { passive: true });
 // T54: hotbar'da yana sürükleme ekin penceresini kaydırır (her hotbar adımında bir ürün)
 let hbSwipe = null;
@@ -195,7 +196,9 @@ function dragEnd() {
 }
 canvas.addEventListener("mousedown", (e) => { if (e.button === 0) { const p = canvasXY(e.clientX, e.clientY); dragStart(p.x, p.y); } });
 canvas.addEventListener("mousemove", (e) => { if (drag.down && (e.buttons & 1)) { const p = canvasXY(e.clientX, e.clientY); dragMove(p.x, p.y); } else if (drag.down) dragEnd(); });
-window.addEventListener("mouseup", dragEnd);
+window.addEventListener("mouseup", () => { ovDown = false; dragEnd(); });
+canvas.addEventListener("mousedown", (e) => { if (e.button === 0) ovDown = true; }); // T71: düğme basılı görünümü
+window.addEventListener("blur", () => { ovDown = false; });
 
 // Q: karakterin menzilindeki tüm olgun tarlaları çanta dolana kadar toplar
 function harvestAllInReach() {

@@ -958,6 +958,37 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T71: ortak düğme durumları, eksik miktar, 120 ms açılış/kapanış (hareketi azalt: anında)
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+      const r = await page.evaluate(() => {
+        welcomeOpen = false; state.guide = 99; state.settings.reduceMotion = false;
+        const cols = []; const fr = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "fillStyle");
+        const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); };
+        const fills = []; const fr0 = ctx.fillRect.bind(ctx); ctx.fillRect = (x, y, w, h) => { fills.push([ctx.fillStyle, x, y, w, h]); return fr0(x, y, w, h); };
+        const b = { x: 40, y: 40, w: 76, h: 24 }, color = (kind) => { fills.length = 0; mouse.x = -1; ovDown = false; ovBtn(b, "X", kind); return fills[0][0]; };
+        const normal = color("ok"); fills.length = 0; mouse.x = 50; mouse.y = 50; ovBtn(b, "X", "ok"); const hover = fills[0][0];
+        fills.length = 0; ovDown = true; ovBtn(b, "X", "ok"); const pressed = fills[0][0]; ovDown = false;
+        fills.length = 0; ovBtn(b, "X", "no"); const noHover = fills[0][0]; mouse.x = -1;
+        // eksik miktar: yardımcı sekmesi, parasız
+        state.money = 5; overlay.open = true; overlay.tab = 4; ovAnimSnap(); texts.length = 0; draw(); const missing = texts.filter((t) => /^eksik /.test(t));
+        // animasyon: kapat, bir kare sonra hâlâ görünür (p > 0), 150 ms sonra tamamen gitmiş
+        overlay.open = false; const t0 = performance.now(); ovAnim.t = t0 - 60; ovAnimStep(); const mid = ovAnim.p;
+        ovAnim.t = performance.now() - 100; ovAnimStep(); ovAnim.t = performance.now() - 100; ovAnimStep(); const gone = ovAnim.p;
+        state.settings.reduceMotion = true; overlay.open = true; ovAnimStep(); const instant = ovAnim.p; state.settings.reduceMotion = false;
+        ctx.fillText = ft; ctx.fillRect = fr0; overlay.open = false; ovAnimSnap();
+        return { normal, hover, pressed, noHover, missing, mid, gone, instant };
+      });
+      ok(r.normal !== r.hover && r.hover !== r.pressed && r.normal !== r.pressed, `${name}: düğme normal/hover/basılı renkleri ayrı (${r.normal}, ${r.hover}, ${r.pressed})`);
+      ok(r.noHover === "#5a2a2a", `${name}: devre dışı (parasız) düğme üzerine gelince değişmez`);
+      ok(r.missing.length >= 3, `${name}: parası yetmeyen "Al" düğmelerinde eksik miktar yazar (${r.missing.slice(0, 2).join(", ")})`);
+      ok(r.mid > 0 && r.mid < 1 && r.gone === 0, `${name}: kapanış 120 ms'de biter (ara ${r.mid.toFixed(2)}, sonra ${r.gone})`);
+      ok(r.instant === 1, `${name}: hareketi azalt açıkken pencere anında açılır`);
+      await page.close();
+    }
+  }
   { // T61: index.html güvenli alan ve viewport-fit desteği
     const html = fs.readFileSync(path.join(__dirname, "..", "..", "index.html"), "utf8");
     ok(/viewport-fit=cover/.test(html) && /env\(safe-area-inset-top/.test(html) && /env\(safe-area-inset-bottom/.test(html), "index.html: viewport-fit=cover ve safe-area-inset dolgusu var");

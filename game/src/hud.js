@@ -186,7 +186,7 @@ function draw() {
     const hintText = UI.hint;
     ctx.fillText(hintText, 6, canvas.height - 6, canvas.width - 12); // maxWidth: taşarsa sıkıştırır
   }
-  if (overlay.open) drawOverlay();
+  drawOverlayAnimated(); // T71: açılış/kapanış 120 ms
 }
 
 // Sera: seviyeye göre tarla üstünde cam (1 açık cam, 2 çerçeve ve parlama, 3 altın köşeler)
