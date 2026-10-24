@@ -191,17 +191,18 @@ function applyLayout(mode) {
     UI.panelBack = null; UI.hint = "";
     Object.assign(INV, { x: 260, y: 126, w: 28, h: 20, gap: 2, cols: 4, rows: 3 }); // T54: görev rozeti kendi satırında (y112-124); ızgara onun altında
   } else {
-    Object.assign(FARMER_BTN, { y: 229, h: 26 }); Object.assign(EXPAND_BTN, { y: 229, h: 26 }); Object.assign(ORDER_BTN, { x: 178, y: 229, w: 90, h: 26 });
+    // T61: dikey düzende her dokunma hedefi en dar ekranda (360 px => ölçek 1,32) en az 44 CSS px = 33,3 mantıksal px
+    Object.assign(FARMER_BTN, { y: 229, h: 32 }); Object.assign(EXPAND_BTN, { y: 229, h: 32 }); Object.assign(ORDER_BTN, { x: 178, y: 229, w: 90, h: 32 });
     PANEL_X = 10000; // dünya arka planı panel için yer ayırmasın
     Object.assign(HUD.goal, { x: 4, y: 33, w: 242 }); Object.assign(HUD.boost, { x: 100, y: 20, w: 46 }); Object.assign(HUD.season, { x: 150, y: 1 }); // T47/T51: rehber çubuğu çatılara inmesin (y33-44), puan satırı üstte
     Object.assign(MONEY_BOX, { x: 4, y: 2, w: 88, h: 16 });
     Object.assign(UI.list, { x: 4, y: 40, w: 264 }); UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
-    Object.assign(INV, { x: 5, y: 292, w: 31, h: 26, gap: 2, cols: 8, rows: 2 }); // dikeyde 8x2 ızgara, hotbar'ın altında
-    const yD = 352, yM = yD + 35;
-    Object.assign(UI.depo, { x: 4, y: yD, w: 130, h: 31 });
-    Object.assign(SELL_BTN, { x: 138, y: yD, w: 86, h: 31 }); Object.assign(ACH_BTN, { x: 226, y: yD, w: 42, h: 31 });
-    MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 4 + i * 67, y: yM, w: 64, h: 30 }));
-    canvas.width = 272; canvas.height = yM + 30 + 6 + 14;
+    Object.assign(INV, { x: 2, y: 299, w: 32, h: 32, gap: 1.5, cols: 8, rows: 2 }); // dikeyde 8x2 ızgara, hotbar'ın altında
+    const yD = 369, yM = yD + 37;
+    Object.assign(UI.depo, { x: 4, y: yD, w: 130, h: 34 });
+    Object.assign(SELL_BTN, { x: 138, y: yD, w: 86, h: 34 }); Object.assign(ACH_BTN, { x: 226, y: yD, w: 42, h: 34 });
+    MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 4 + i * 67, y: yM, w: 64, h: 34 }));
+    canvas.width = 272; canvas.height = yM + 34 + 6 + 14;
     UI.panelBack = { y: 228 }; UI.hint = "Dokun: tarla, düğme ve menüler";
   }
   ctx.imageSmoothingEnabled = false;

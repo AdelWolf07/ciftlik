@@ -71,7 +71,19 @@ function setAudioActive(on) {
 }
 
 // Çalınacak sesi çıkış fonksiyonuna verir; test bu fonksiyonu değiştirebilir. Çalındıysa true
+// T61: dokunma titreşimi (yalnız dokunmatik cihazda ve Ayarlar > "Dokunma titreşimi" açıkken); ses kapalı olsa da çalışır. Desen ms cinsinden.
+const HAPTIC = { click: 6, plant: 8, harvest: 8, sell: 12, buy: 14, bite: [12, 30, 12], catch: 22, order: [15, 40, 15], quest: [20, 50, 20], golden: [10, 30, 10, 30, 10], achievement: [15, 40, 15, 40, 25], birth: [20, 40, 20, 40, 40] };
+const haptic = { touch: false, last: {}, count: 0, lastPattern: null };
+function buzz(name, now = Date.now()) {
+  const p = HAPTIC[name];
+  if (p === undefined || !haptic.touch || (state && state.settings && state.settings.haptic === false)) return false;
+  if (now - (haptic.last[name] || 0) < 120) return false; // arka arkaya çok çiftçi olayı titreşimi bulandırmasın
+  haptic.last[name] = now; haptic.count++; haptic.lastPattern = p;
+  try { if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* desteklenmiyor */ }
+  return true;
+}
 function sfx(name, now = Date.now()) {
+  buzz(name, now);
   const def = SFX[name];
   if (!def || !state.settings.sound || !audio.ctx) return false;
   if (def.gap && now - (audio.last[name] || 0) < def.gap) return false; // çok sık tekrarı sınırla (çok çiftçi)

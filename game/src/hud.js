@@ -87,7 +87,7 @@ function draw() {
   drawAmbient(season);
   drawFestivalWorld();
   drawPlayer();
-  drawParts(); // T57: tarla efektleri (ekme, parıltı, hasat); gün ışığı katmanından önce
+  drawDragTrail(); drawParts(); // T57: tarla efektleri (ekme, parıltı, hasat); gün ışığı katmanından önce
   drawDaylight(); // gün ışığı tonu ve pencere ışıkları: yalnız oyun alanı, HUD ve paneller karartılmaz
   drawNightLights();
 
@@ -254,7 +254,16 @@ function hintAreas() {
     { const t1 = feedGaugeText(COOP_BOX, state.hens, COOP.feed, COOP.feedReserve, "Tavuk"), t2 = state.barn ? feedGaugeText(BARN_BOX, state.cows, BARN.feed, BARN.feedReserve, "İnek") : null; if (t1) out.push(t1); if (t2) out.push(t2); }
     if (state.festival) out.push({ x: tall ? 94 : 130, y: tall ? 4 : 3, w: tall ? 54 : 76, h: 14, text: `Hasat Festivali: satış x${FESTIVAL.sellMult}, sipariş x${FESTIVAL.orderMult}, Altın Başak x${FESTIVAL.goldenRate}` });
     { const qc = questChipRect(); if (qc) out.push({ ...qc, text: questHint() }); }
-    out.push({ ...hotbarRects()[8], text: `Tüm ürünler (Tab). Gezmek için [ ] ya da Shift+ok; kaydır: tekerlek ya da yana sürükle` });
+    { // T61: uzun basış (ya da fareyle üzerine gelme): hotbar yuvası ve envanter yuvası kısa açıklama verir
+      const hb = hotbarRects(), season = currentSeason(state).id;
+      hotbarEntries().forEach((id, i) => {
+        const c = cropInfo(id), m = c.evolved ? 1 : c.seasonMult[season], locked = !!c.plantSeasons && !c.plantSeasons.includes(season);
+        out.push({ ...hb[i], text: c.evolved ? `${c.name}: ${state.inventory[id] || 0} adet, ekim için 1 harcanır` : `${c.name}: tohum ${formatNumber(c.seedCost)}, ${c.growSeconds} sn${locked ? ", bu mevsim ekilmez" : m !== 1 ? `, bu mevsim x${m}` : ""}` });
+      });
+      const ir = invRects(), iids = invIds();
+      iids.forEach((id, i) => { const n = state.inventory[id] || 0; out.push({ ...ir[i], text: `${itemInfo(id).name}: ${formatNumber(n)} adet, birim ${formatNumber(itemPrice(state, id))}${state.hold[id] ? " (saklanıyor)" : ""}` }); });
+    }
+    out.push({ ...hbMoreRect(), text: `Tüm ürünler (Tab). Gezmek için [ ] ya da Shift+ok; kaydır: tekerlek ya da yana sürükle` });
     out.push({ ...gearBtn(), text: "Ayarlar: ses, yazı boyutu, kontrast, renk körü yardımı" });
     out.push({ ...soundBtn(), text: `Ses ${soundOn() ? "açık" : "kapalı"} (N)` });
     const oc = offlineChipRect(); if (oc) out.push({ ...oc, text: offlineHint() });
@@ -375,16 +384,20 @@ function stallLabel() {
 
 // Hotbar (Y4): altta 8 ekin yuvası + "daha fazla" yuvası (seçici penceresi). Tohum fiyatı yuva içinde, mevsim oku köşede.
 // Yuva sırası 11 ekinin penceresidir (hbScroll); seçili ürün evrimleşmişse son yuvada görünür. Kısayol tuşları ürünün kendi tuşudur (1-9, 0, -).
+// T61: dikeyde 7 ekin + "…" yuvası: her yuva 33,5 mantıksal px (en dar 360 px ekranda 44 CSS px), geniş düzende 8 ekin + "…"
+const hbCount = () => (LAYOUT.mode === "tall" ? 7 : 8);
 function hotbarRects() {
-  const tall = LAYOUT.mode === "tall", w = tall ? 28 : 24, h = tall ? 30 : 22, pitch = tall ? 30 : 25, x0 = tall ? 2 : 8, y = tall ? 258 : 250;
-  return Array.from({ length: 9 }, (_, i) => ({ x: x0 + i * pitch, y, w, h }));
+  const tall = LAYOUT.mode === "tall", w = tall ? 32 : 24, h = tall ? 34 : 22, pitch = tall ? 33.5 : 25, x0 = tall ? 2 : 8, y = tall ? 263 : 250;
+  return Array.from({ length: hbCount() + 1 }, (_, i) => ({ x: x0 + i * pitch, y, w, h }));
 }
+const hbMoreRect = () => hotbarRects()[hbCount()];
 function hotbarEntries() {
   const base = SELECTABLE_CROPS.filter((id) => !cropInfo(id).evolved), idx = base.indexOf(state.selectedCrop);
-  if (idx >= 0) { if (idx < hbScroll) hbScroll = idx; else if (idx >= hbScroll + 8) hbScroll = idx - 7; }
-  hbScroll = clamp(hbScroll, 0, Math.max(0, base.length - 8));
-  const list = base.slice(hbScroll, hbScroll + 8);
-  if (idx < 0 && state.selectedCrop) list[7] = state.selectedCrop;
+  const n = hbCount();
+  if (idx >= 0) { if (idx < hbScroll) hbScroll = idx; else if (idx >= hbScroll + n) hbScroll = idx - (n - 1); }
+  hbScroll = clamp(hbScroll, 0, Math.max(0, base.length - n));
+  const list = base.slice(hbScroll, hbScroll + n);
+  if (idx < 0 && state.selectedCrop) list[n - 1] = state.selectedCrop;
   return list;
 }
 function drawHotbar() {
@@ -407,7 +420,7 @@ function drawHotbar() {
     if (locked) drawIconSized("lock", r.x + r.w - 10, r.y + 1, 9);
     if (key && !tall) { ctx.font = "6px monospace"; ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.fillText(key, r.x + 2, r.y + 7); }
   });
-  const m = rects[8];
+  const m = hbMoreRect();
   ctx.fillStyle = selOpen ? "#ffd54f" : "#3b3b3b"; ctx.fillRect(m.x, m.y, m.w, m.h);
   ctx.strokeStyle = "#1d1d1d"; ctx.strokeRect(m.x + 0.5, m.y + 0.5, m.w - 1, m.h - 1);
   ctx.fillStyle = selOpen ? "#2a1f0a" : "#ddd";

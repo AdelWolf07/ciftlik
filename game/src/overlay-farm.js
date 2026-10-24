@@ -100,17 +100,18 @@ function drawQuestTab() {
 // Çiftlik sekmesi: sera, kalıcı yatırımlar ve Yeniden Doğuş paneli
 const ovFarmGH = () => ({ x: OV.x + 8, y: OV.y + 28, w: OV.w - 16, h: 30 });
 const ovFarmGHBtn = () => { const r = ovFarmGH(); return { x: r.x + r.w - OV_WIDE.btn - 6, y: r.y + 4, w: OV_WIDE.btn, h: 22 }; };
-const ovUpgradeRow = (i) => ({ x: OV.x + 8, y: OV.y + 62 + i * 30, w: OV.w - 16, h: 26 });
+let UP_PITCH = 30, UP_Y = 62; // yatırım satırı aralığı (dikeyde 34, applyOverlayLayout)
+const ovUpgradeRow = (i) => ({ x: OV.x + 8, y: OV.y + UP_Y + i * UP_PITCH, w: OV.w - 16, h: UP_PITCH - 4 });
 const ovUpgradeBtn = (i) => { const r = ovUpgradeRow(i); return { x: r.x + r.w - OV_WIDE.btn - 6, y: r.y + 2, w: OV_WIDE.btn, h: 22 }; };
-const ovRebirthPanel = () => ({ x: OV.x + 8, y: OV.y + 62 + 3 * 30 + 2, w: OV.w - 16, h: OV.h - (62 + 3 * 30 + 2) - 6 });
+const ovRebirthPanel = () => ({ x: OV.x + 8, y: OV.y + UP_Y + 3 * UP_PITCH + 2, w: OV.w - 16, h: OV.h - (UP_Y + 3 * UP_PITCH + 2) - 6 });
 const ovRebirthBtn = () => { const r = ovRebirthPanel(); return { x: r.x + 6, y: r.y + r.h - 24, w: Math.round((r.w - 12) * 0.6) - 2, h: 20 }; };
 const ovPerkOpenBtn = () => { const r = ovRebirthPanel(), b = ovRebirthBtn(); return { x: b.x + b.w + 4, y: b.y, w: r.x + r.w - 6 - (b.x + b.w + 4), h: 20 }; };
-const ovPerkBack = () => ({ x: OV.x + OV.w - 58, y: OV.y + 25, w: 50, h: 18 });
-const PERK_PITCH = 25;
+const ovPerkBack = () => (LAYOUT.mode === "tall" ? { x: OV.x + OV.w - 66, y: OV.y + 10, w: 58, h: 34 } : { x: OV.x + OV.w - 58, y: OV.y + 25, w: 50, h: 18 });
+let PERK_PITCH = 25; // dikeyde 34 (applyOverlayLayout)
 let PERK_ROWS = 7; // pencereye sığan yükseltme satırı; fazlası kaydırılır (applyOverlayLayout)
-const ovPerkRow = (i) => ({ x: OV.x + 8, y: OV.y + 46 + (i - overlay.perkScroll) * PERK_PITCH, w: OV.w - 16, h: 23 });
+const ovPerkRow = (i) => ({ x: OV.x + 8, y: OV.y + 46 + (i - overlay.perkScroll) * PERK_PITCH, w: OV.w - 16, h: PERK_PITCH - 2 });
 const perkVisible = (i) => i >= overlay.perkScroll && i < overlay.perkScroll + PERK_ROWS;
-const ovPerkBtn = (i) => { const r = ovPerkRow(i); return { x: r.x + r.w - OV_WIDE.btn + 14, y: r.y + 2, w: OV_WIDE.btn - 20, h: 19 }; };
+const ovPerkBtn = (i) => { const r = ovPerkRow(i); return { x: r.x + r.w - OV_WIDE.btn + 14, y: r.y + 2, w: OV_WIDE.btn - 20, h: PERK_PITCH - 6 }; };
 
 function drawBuyBtn(b, label, afford, maxed) {
   ctx.fillStyle = maxed ? "#444" : afford ? "#2e7d32" : "#5a2a2a";
