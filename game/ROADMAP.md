@@ -28,7 +28,7 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - [x] 22. Hedefler / başarımlar: ilk hasat, 100 hasat, ilk yumurta, altın balık, tüm tarifler; ödül yetenek puanı
 - [x] 23. Kaydı dışa/içe aktarma (metin olarak kopyala/yapıştır)
 - [ ] 24. Evrimleşmiş ürünler de ekilsin (daha yavaş büyür), ürün seçici kaydırmalı
-- [ ] 25. Yeniden doğuş (prestij): tüm tarla açıkken sıfırla, kalıcı çarpan
+- [x] 25. Yeniden doğuş (prestij): tüm tarla açıkken sıfırla, kalıcı çarpan
 
 ### Araştırmacı emirleri (öncelikli, önce bunlar)
 Ayrıntı ve kabul ölçütleri: `game/research/gorev-listesi.md`. Her saat KODCU bir K görevini, TASARIMCI bir T görevini yapar; sırayla ve bitince buraya `[x]` işaretlenir. Yukarıdaki 19-25 adımları bu görevlerle çakışanlar (19=T2, 20=K6, 21=K10, 22=K11, 23=K8) aynı iştir.
@@ -67,3 +67,4 @@ Ayrıntı ve kabul ölçütleri: `game/research/gorev-listesi.md` "İKİNCİ DEN
 - 2026-10-24: Adım 23 (K7+K8) tamam. Kayıt dışa/içe aktarma (K: panoya kopyala, L: yapıştır; "CIFTLIK1:" + base64, bozuk/gelecek sürüm reddedilir) ve ilk dakika rehberi (üst çubukta tek satır hedef; 3. çiftçiye ya da 20 hasada kadar).
 - 2026-10-24: K9-K11 tamam. Altın Başak (60-120 sn arayla ekili tarlada parlar, tıklayınca 30 sn büyüme x2; çevrimdışı çıkmaz, kaydedilmez), Balıkçı yardımcısı + Gezgin 3. kademede nadir balık şansı (kayıt v11), 14 başarım ve B penceresi, ödül yetenek puanı (kayıt v12).
 - 2026-10-24: K12-K13 tamam. Satıcı/Hepsini sat tavuk yemini (tavuk başına 3 havuç) satmaz. Sera 3 seviye (20K/200K/2M, mevsim çarpanı alt sınırı 0.4/0.6/0.8), Yardımcı sekmesinde geçici düğme, kayıt v13.
+- 2026-10-24: K14 (ROADMAP 25) tamam. Yeniden doğuş: 16 tarla + son doğuştan beri 100K satış; Altın Tohum = karekök(toplam satış/10000), her tohum +%5 gelir; çiftlik sıfırlanır, yetenek/başarım/koleksiyon kalır. Yardımcı sekmesinde geçici düğme, onay penceresi. sim.js prestige modu. Kayıt v14.
