@@ -58,7 +58,12 @@ jobs:
       - name: Pillow kur (ui.js görsel denetimleri python3 kullanır)
         run: python3 -m pip install --user pillow
       - name: ui
-        run: node game/tools/test/ui.js
+        run: |
+          set -o pipefail
+          node game/tools/test/ui.js 2>&1 | tee ui.log
+      - name: ui hataları (özet)
+        if: failure()
+        run: grep -n "HATA" ui.log || true
       - name: play
         run: node game/tools/test/play.js
       - name: akış
