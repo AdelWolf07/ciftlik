@@ -189,6 +189,46 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
       await page.evaluate(() => { setOpen = false; });
     }
 
+    // T53: gün ışığı: palet içi renkler, okunurluk, ayar, kare süresi
+    {
+      const pal = Object.values(JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "assets", "palette.json"), "utf8"))).map((h) => h.toLowerCase());
+      const r = await page.evaluate(async () => {
+        welcomeOpen = false; overlay.open = false; achOpen = false; ordOpen = false; setOpen = false; state.guide = 99; state.settings.daylight = true; state.settings.contrast = false; state.weather = null;
+        const lum = (rgb) => { const f = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
+        const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+        const hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+        const base = { spring: "#7fcf68", summer: "#559e3f", autumn: "#b89b4a", winter: "#f2f7fa" }, text = { spring: "#fff", summer: "#fff", autumn: "#fff", winter: "#1d2b36" };
+        const out = { maxA: 0, worst: [], pal: Object.values(LIGHT_PAL), keys: LIGHT_KEYS.map((k) => k[1]) };
+        for (let i = 0; i <= 100; i++) for (const rain of [false, true]) {
+          const t = lightTint(i / 100, rain); out.maxA = Math.max(out.maxA, t.alpha);
+          for (const sn in base) {
+            const bg = hx(base[sn]).map((v, k) => Math.round(v * (1 - t.alpha) + t.rgb[k] * t.alpha)), c0 = cr(hx(text[sn]), hx(base[sn])), c1 = cr(hx(text[sn]), bg);
+            if (c1 < c0 - 0.35 && c1 < 4.5) out.worst.push(`${sn}@${i / 100}${rain ? " yağmur" : ""}: ${c1.toFixed(1)} < ${c0.toFixed(1)}`);
+          }
+        }
+        // ayar: kapalıyken aynı ekran ışıksız; açıkken gece pikseli koyu
+        state.farmers = 1; state.seasonClock = 0.9 * CONFIG.seasonSeconds + 4 * CONFIG.seasonSeconds; await new Promise((r) => setTimeout(r, 150));
+        const orig = ctx.fillRect, lr = lightWorldRect(); let seen = false; // tuval file:// altında okunamaz: ışık dolgusunun çizilip çizilmediğine bakılır
+        ctx.fillRect = function (x, y, w, h) { if (x === 0 && y === 0 && w === lr.w && h === lr.h && /^rgba\(\d+,\d+,\d+,0\.\d+\)$/.test(String(ctx.fillStyle).replace(/ /g, ""))) seen = true; return orig.call(this, x, y, w, h); };
+        const tinted = (set) => { seen = false; Object.assign(state.settings, set); draw(); return seen; };
+        state.seasonClock = 0.9 * CONFIG.seasonSeconds + 4 * CONFIG.seasonSeconds;
+        const onSeen = tinted({ daylight: true, contrast: false }), offSeen = tinted({ daylight: false }), hcSeen = tinted({ daylight: true, contrast: true });
+        state.settings.contrast = false; state.seasonClock = 0.5 * CONFIG.seasonSeconds; const noonSeen = tinted({ daylight: true });
+        out.darker = onSeen && !offSeen && !noonSeen; out.hcSame = !hcSeen; ctx.fillRect = orig;
+        state.settings.daylight = true; state.seasonClock = 0.9 * CONFIG.seasonSeconds;
+        const t0 = performance.now(); for (let i = 0; i < 60; i++) draw(); out.ms = (performance.now() - t0) / 60;
+        state.settings.daylight = false; const t1 = performance.now(); for (let i = 0; i < 60; i++) draw(); out.msOff = (performance.now() - t1) / 60; state.settings.daylight = true; state.seasonClock = 0;
+        return out;
+      });
+      ok(r.pal.concat(r.pal).every((c) => pal.includes(c.toLowerCase())), `${name}: ışık renkleri palette var`);
+      ok(r.maxA <= 0.38 + 1e-9, `${name}: ışık katmanı en çok %38 saydamlık (${r.maxA.toFixed(2)})`);
+      ok(r.worst.length === 0, `${name}: gece ve yağmurda HUD yazı kontrastı gündüzden belirgin kötüleşmez${r.worst.length ? " (" + r.worst.slice(0, 3).join(", ") + ")" : ""}`);
+      ok(r.darker, `${name}: gece katmanı dünyayı karartır, ayarla kapanır`);
+      ok(r.hcSame, `${name}: yüksek kontrastta gün ışığı katmanı devre dışı`);
+      const lim = name === "masaustu" ? 25 : 20;
+      ok(r.ms < lim, `${name}: ışıkla kare çizimi ${r.ms.toFixed(1)} ms (<= ${lim}; ışıksız ${r.msOff.toFixed(1)} ms)`);
+    }
+
     // başarım penceresi
     await page.keyboard.press("b");
     await page.waitForTimeout(150);

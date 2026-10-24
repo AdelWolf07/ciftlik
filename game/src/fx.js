@@ -286,12 +286,13 @@ const SET_ROWS = [
   { key: "sound", name: "Efekt sesi", on: "Açık", off: "Kapalı" },
   { key: "music", name: "Müzik, doğa sesi", on: "Açık", off: "Kapalı" },
   { key: "volume", name: "Ses seviyesi", stepper: true },
+  { key: "daylight", name: "Gün ışığı efekti", on: "Açık", off: "Kapalı" },
   { key: "bigText", name: "Yazı boyutu", on: "Büyük", off: "Normal" },
   { key: "contrast", name: "Yüksek kontrast", on: "Açık", off: "Kapalı" },
   { key: "colorblind", name: "Renk körü yardımı", on: "Açık", off: "Kapalı" },
 ];
 const SET_PITCH = 26; // 6 satır geniş düzende (272 px yükseklik) pencereye sığar
-const setBox = () => { const w = Math.min(250, canvas.width - 16), h = 34 + SET_ROWS.length * SET_PITCH + 8; return { x: Math.round((canvas.width - w) / 2), y: LAYOUT.mode === "tall" ? 90 : 34, w, h }; };
+const setBox = () => { const w = Math.min(250, canvas.width - 16), h = 34 + SET_ROWS.length * SET_PITCH + 8; return { x: Math.round((canvas.width - w) / 2), y: LAYOUT.mode === "tall" ? 90 : 20, w, h }; };
 const setRowRect = (i) => { const b = setBox(); return { x: b.x + 8, y: b.y + 32 + i * SET_PITCH, w: b.w - 16, h: SET_PITCH - 3 }; };
 const setStepRects = (i) => { const r = setRowRect(i), w = 22, x = r.x + r.w - 66 - 3; return { minus: { x, y: r.y + 1, w, h: r.h - 2 }, plus: { x: x + 66 - w, y: r.y + 1, w, h: r.h - 2 } }; }; // ses seviyesi: [−] değer [+]
 const SET_CLOSE = () => { const b = setBox(); return { x: b.x + b.w - 24, y: b.y + 5, w: 18, h: 18 }; };

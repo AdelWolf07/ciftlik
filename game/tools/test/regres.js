@@ -81,6 +81,7 @@ function setup() {
     await shot("basarim", () => { achOpen = true; });
     await shot("siparis", () => { ordOpen = true; });
     await shot("hava-festival", () => { state.weather = { type: "drought", left: 60 }; state.festival = { left: 90 }; });
+    for (const [lbl, ph] of [["isik-sabah", 0.3], ["isik-aksam", 0.7], ["isik-gece", 0.9]]) await shot(lbl, (ph) => { state.seasonClock = ph * CONFIG.seasonSeconds; }, ph); // T53: gün ışığı evreleri (sabah uzun sol gölge, akşam turuncu, gece pencere ışığı)
     await page.close();
   }
   ok(errors.length === 0, "konsolda hata yok" + (errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""));
