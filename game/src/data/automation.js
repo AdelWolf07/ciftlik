@@ -1,7 +1,7 @@
 // Yardımcılar: her biri interval saniyede bir iş yapar. Çiftçi olgun tarlayı toplayıp yeniden eker,
 // satıcı depoyu satar (saklananlar hariç), ekici boş tarlaya seçili ürünü eker.
 const HELPERS = {
-  farmer: { name: "Çiftçi", desc: "Toplar ve yeniden eker", baseCost: 100, costGrowth: 1.7, interval: 6 },
+  farmer: { name: "Çiftçi", desc: "Toplar ve yeniden eker", baseCost: 160, costGrowth: 1.7, interval: 6 },
   seller: { name: "Satıcı", desc: "Depoyu satar (saklananlar hariç)", baseCost: 400, costGrowth: 1.9, interval: 20 },
   fisher: { name: "Balıkçı", desc: "Gölde balık tutar", baseCost: 600, costGrowth: 1.9, interval: 25 },
   coord: { name: "Koordinatör", desc: "Sipariş, yem ve teslim yönetir", baseCost: 12000, costGrowth: 3, interval: 15 },
@@ -46,17 +46,17 @@ const PERK_ORDER = ["startMoney", "startFarmer", "plots", "gain", "discount", "o
 // Yeniden doğuş (K35): tur başına satış `sold` ise gereken en az minSold * tourGrowth^tur; kazanç = floor(sqrt(sold / divisor) * (1 + tourBonus * tur)).
 // Tur arttıkça hem eşik hem tohum kazancı yükselir; Altın Tohum geliri hızlandırdığı için tur süreleri kısalır.
 // K45: gelir çarpanı için etkin tohum = seed (knee'ye kadar), sonrası knee + (seed - knee)^softPow (azalan getiri; 8. turda çarpan ~x30'u geçmez).
-const PRESTIGE = { minSold: 1550000, divisor: 10000, bonusPerSeed: 0.04, tourGrowth: 1.75, tourBonus: 0.25, knee: 150, softPow: 0.9,
+const PRESTIGE = { minSold: 1750000, divisor: 20000, bonusPerSeed: 0.04, tourGrowth: 1.75, tourBonus: 0.25, knee: 150, softPow: 0.9,
   // K50: tur başına gereken satış = minSold * minSoldScale[tur]; tablo bittikten sonra son değer her tur tourGrowth katına çıkar
-  minSoldScale: [1, 2.0, 4.2, 8.4, 16, 29, 46, 62],
+  minSoldScale: [1, 2.6, 4.5, 9.5, 22, 42, 70, 100],
   // K50: tur süresi hedefleri (dakika, çok tohumlu medyan; sim.js --turlar bunlara karşı denetler: her biri ±%15, monoton azalan, 8. tur 20-30 dk, çarpan <= maxMult)
-  targets: [100, 60, 45, 38, 34, 31, 28, 26], tolerance: 0.15, maxMult: 30 };
+  targets: [140, 85, 63, 53, 48, 43, 39, 36], tolerance: 0.15, maxMult: 30 };
 
 // Tarla genişletme: başlangıçta startPlots tarla var, her satın alma bir tarla ekler.
 const EXPANSION = {
   startPlots: 9,
   maxPlots: 16,
-  baseCost: 150,
+  baseCost: 260,
   costGrowth: 2.1,
 };
 

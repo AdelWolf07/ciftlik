@@ -8,7 +8,8 @@ function itemCard(state, id) {
   if (!c) return null;
   const lines = [], season = currentSeason(state).id, crop = cropInfo(id), plantable = !!(crop && (crop.seedCost !== undefined || crop.evolved));
   const stock = state.inventory[id] || 0, hold = state.hold && state.hold[id];
-  lines.push(`Satış: ${formatNumber(itemPrice(state, id))}  Stok: ${formatNumber(stock)}${hold ? " (saklanıyor)" : ""}`);
+  const sup = supplyInfo(state, id); // K74: doygunluk (taze piyasada gösterilmez)
+  lines.push(`Satış: ${formatNumber(Math.round(itemPrice(state, id) * sup.mult))}${sup.sat >= 0.1 ? ` (${sup.label.toLowerCase()}, x${sup.mult.toFixed(2).replace(".", ",")})` : ""}  Stok: ${formatNumber(stock)}${hold ? " (saklanıyor)" : ""}`);
   if (plantable) {
     lines.push(crop.evolved ? `Ekim: 1 adet harcanır  Süre: ${cardTime(crop.growSeconds)}` : `Tohum: ${formatNumber(crop.seedCost)}  Süre: ${cardTime(crop.growSeconds)}`);
     if (crop.seasonMult) lines.push("Sezon: " + SEASONS.map((s) => `${s.id === season ? "*" : ""}${s.name.slice(0, 3)} x${crop.seasonMult[s.id]}`).join(" "));
