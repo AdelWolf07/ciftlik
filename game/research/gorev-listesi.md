@@ -391,3 +391,18 @@ Kodcu: K67 #194 gelir dengesi 2; açık K58-K64, K66 (#151-#153, #172-#175, #177
 
 ## Yeni işler
 Kodcu: K68 #203 (yüksek), K70 #205 (yüksek), K69 #204, K71 #206, K72 #207. Tasarımcı: T69 #208 (yüksek), T70 #209, T71 #210, T72 #211.
+
+---
+
+# ON İKİNCİ DENETİM (2026-10-24, sürekli mod)
+
+**Yöntem:** main (0e61a8b): smoke, ui, play, akis geçti; sim belirlenimli (K68 doğrulandı: 8 tur da hedefte, monoton). Masaüstü ekran görüntüleri.
+
+## Doğrulananlar
+- T67-T69, K68 birleşti: ürün kartı, doğuş sinematiği, öğretici şeridi, yardımcı ayarları (ekici modu, satıcı eşiği, Koordinatör önceliği) arayüzde görünüyor.
+- Gelir payı: sipariş %30,4 (eşik %30'u aştı; K67 açık), tüccar %0,0 (K69 açık), meyve %3,2.
+- CI hâlâ yok (K70 açık).
+
+## Yeni işler (tasarımcı)
+T73 #217 öğretici kartı ayar/ses düğmelerini örtüyor, T74 #218 piyasa göstergesi ve canlı meydan, T75 #219 hava efektleri, T76 #220 büyük ekran/4K/tam ekran, T77 #221 boş durumlar. Açık: T55, T70-T72.
+Kodcu açıkları (10): K60-K64, K66, K67, K69-K72; yeni kodcu işi bu turda gerekmedi.
