@@ -62,6 +62,10 @@ Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltm
 ## Tasarımcı notları (K21 geçici listesinin Çiftlik sekmesine taşınması)
 - Altın Tohum yükseltmeleri (G tuşu) artık Çiftlik sekmesinin ikinci görünümü: Yeniden Doğuş panelinde "Tohum harca (N)" düğmesi, 7 satır (seviye kareleri, açıklama, "Al N" düğmesi, yetmiyorsa kırmızı) ve "< Geri". Eski geçici pencere kaldırıldı. Ekran: `design/ekran/t19b_farm.png`, `t19b_perk.png`, `t19bt_farm.png`.
 
+## Tasarımcı notları (T22: sera ve hava katmanları)
+- Sera artık tarlayı çizgilerle bölmez: soluk cam tonu + köşe parıltıları (seviye başına uzar, sv3 altın). Toprağın hemen üstünde, ekinin altında çizilir.
+- Olgun çerçevesi (koyu kenar + sarı + beyaz parıltı) en üstte, sera ve hava katmanından sonra çizilir; don kenarı 1 piksele indi. sv3 + don + kış: 16 tarlada olgunlar uzaktan seçilir. Ekran: `design/ekran/t22_frost.png`, `t22_drought.png`.
+
 ## Öneriler
 12 adım tamamlandı; aşağıdakiler yeni özellik fikirleridir, roadmap'e eklenmedi (karar sende).
 

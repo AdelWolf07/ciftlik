@@ -434,6 +434,7 @@ function draw() {
     if (ready(images.seasons)) ctx.drawImage(images.seasons, seasonCol * ART, ART, ART, ART, r.x, r.y, r.w, r.h);
     else if (ready(images.tiles)) ctx.drawImage(images.tiles, 0, 0, ART, ART, r.x, r.y, r.w, r.h);
     else { ctx.fillStyle = "#8b5a2b"; ctx.fillRect(r.x, r.y, r.w, r.h); }
+    drawGreenhouse(r);
     if (!plot) { drawPlotHint(r, plantBlockReason(state, i) ? 0.35 : 0.8); return; }
     const p = plotProgress(plot);
     if (ready(images.crops)) {
@@ -450,10 +451,11 @@ function draw() {
       ctx.fillRect(r.x + 3, r.y + r.h - bh - 3, r.w - 6, bh);
       ctx.fillStyle = "#7CFC00";
       ctx.fillRect(r.x + 3, r.y + r.h - bh - 3, (r.w - 6) * p, bh);
-    } else drawRipeGlow(r);
+    }
   });
   const wx = weatherNow();
-  state.plots.forEach((plot, i) => { const r = plotRect(state, i); drawGreenhouse(r); if (wx && (wx.type === "drought" || wx.type === "frost")) drawWeatherPlot(r, wx.type); });
+  state.plots.forEach((plot, i) => { const r = plotRect(state, i); if (wx && (wx.type === "drought" || wx.type === "frost")) drawWeatherPlot(r, wx.type); });
+  state.plots.forEach((plot, i) => { if (plot && plotProgress(plot) >= 1) drawRipeGlow(plotRect(state, i)); }); // olgun çerçevesi en üstte: sera ve hava katmanı örtmez
 
   if (wx) drawWeatherOverlay(wx.type);
   drawWorld(seasonCol);
@@ -533,21 +535,14 @@ function draw() {
 }
 
 // Sera: seviyeye göre tarla üstünde cam (1 açık cam, 2 çerçeve ve parlama, 3 altın köşeler)
-function drawGreenhouse(r) {
+function drawGreenhouse(r) { // yalnızca soluk cam rengi ve köşe parıltıları; çizgi yok (olgun çerçevesi okunur kalsın)
   const lv = state.greenhouse || 0;
   if (!lv) return;
-  ctx.fillStyle = "rgba(170, 225, 255, 0.13)"; ctx.fillRect(r.x, r.y, r.w, r.h);
-  ctx.fillStyle = "rgba(255,255,255,0.5)";
-  ctx.fillRect(r.x, r.y, r.w, 1); ctx.fillRect(r.x, r.y + r.h - 1, r.w, 1); ctx.fillRect(r.x, r.y, 1, r.h); ctx.fillRect(r.x + r.w - 1, r.y, 1, r.h);
-  if (lv >= 2) { // orta çıta ve çapraz parlama
-    ctx.fillRect(r.x + (r.w >> 1), r.y, 1, r.h);
-    ctx.fillStyle = "rgba(255,255,255,0.35)"; for (let k = 0; k < 8; k++) ctx.fillRect(r.x + 4 + k, r.y + 12 - k, 1, 1);
-  }
-  if (lv >= 3) { // altın köşe parçaları
-    ctx.fillStyle = "#ffc107";
-    for (const [cx, cy, sx, sy] of [[r.x, r.y, 1, 1], [r.x + r.w - 1, r.y, -1, 1], [r.x, r.y + r.h - 1, 1, -1], [r.x + r.w - 1, r.y + r.h - 1, -1, -1]]) {
-      ctx.fillRect(Math.min(cx, cx + sx * 4), cy, 5, 1); ctx.fillRect(cx, Math.min(cy, cy + sy * 4), 1, 5);
-    }
+  ctx.fillStyle = `rgba(170, 225, 255, ${0.06 + 0.03 * lv})`; ctx.fillRect(r.x, r.y, r.w, r.h);
+  ctx.fillStyle = lv >= 3 ? "#ffc107" : "rgba(255,255,255,0.6)";
+  const n = 2 + lv; // köşe kolu uzunluğu seviyeyle büyür
+  for (const [cx, cy, sx, sy] of [[r.x, r.y, 1, 1], [r.x + r.w - 1, r.y, -1, 1], [r.x, r.y + r.h - 1, 1, -1], [r.x + r.w - 1, r.y + r.h - 1, -1, -1]]) {
+    ctx.fillRect(sx > 0 ? cx : cx - n + 1, cy, n, 1); ctx.fillRect(cx, sy > 0 ? cy : cy - n + 1, 1, n);
   }
 }
 
@@ -566,7 +561,7 @@ function drawWeatherPlot(r, type) { // tarla başına küçük katman (toprak so
   } else if (type === "frost") {
     ctx.fillStyle = "rgba(150, 200, 235, 0.22)"; ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.fillStyle = "#d8f0ff";
-    ctx.fillRect(r.x, r.y, r.w, 2); ctx.fillRect(r.x, r.y + r.h - 2, r.w, 2); ctx.fillRect(r.x, r.y, 2, r.h); ctx.fillRect(r.x + r.w - 2, r.y, 2, r.h);
+    ctx.fillRect(r.x, r.y, r.w, 1); ctx.fillRect(r.x, r.y + r.h - 1, r.w, 1); ctx.fillRect(r.x, r.y, 1, r.h); ctx.fillRect(r.x + r.w - 1, r.y, 1, r.h);
     ctx.fillStyle = "#fff"; for (const [x, y] of [[3, 3], [r.w - 6, 3], [3, r.h - 6], [r.w - 6, r.h - 6]]) { ctx.fillRect(r.x + x - 1, r.y + y, 3, 1); ctx.fillRect(r.x + x, r.y + y - 1, 1, 3); } // buz kristalleri
   }
 }
