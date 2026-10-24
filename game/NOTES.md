@@ -69,3 +69,6 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 ## T46 (tasarımcı): kapalı arsa ve gölet
 - Satın alınmamış tarla yuvaları (`drawLots`) çimle örtülü çıtalı boş arsa; sıradaki arsada fiyat tabelası (yeşil = alınabilir), arsaya dokununca `buyPlot`; satın alınca genişleyen parıltı. `plotRect` ve çarpışma değişmedi.
 - Gölet kumlu kıyıyla çevrili, sağında balıkçı iskelesi; iskele için havuz yanındaki ağaç kaldırıldı. Gölet 16 tarlalık sınırda hiçbir yuvayla örtüşmez (yuva 16-17 yok).
+
+## T45 (tasarımcı): karakter ölçeği
+- `PLAYER_SIZE` 32 → 16 (bir karo); karakter artık tarlayı örtmüyor, ayak gölgesi eklendi, çanta simgesi 8 px, olta ucu ve çizgisi yeniden ölçüldü. REACH ve çizim sırası aynı; kaydedilmiş konumlar yeni sınırlara göre kırpılır. Mantık değişmedi (yalnız duvar payı 8 px).

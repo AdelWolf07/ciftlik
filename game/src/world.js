@@ -11,7 +11,7 @@ const COOP_BOX = { x: 152, y: 46, w: 48, h: 48 }; // kümes
 const BARN_BOX = { x: 200, y: 46, w: 48, h: 48 }; // ahır (alınmadan soluk)
 const POND = { x: 164, y: 190, w: 68, h: 32 }; // gölet: parsel B'nin son sırasında boş kalan iki göze oturur
 const PATH_Y = 106; // yatay taş patika y aralığı 106-118; dikey patika x 116-128
-const PLAYER_SIZE = 32;
+const PLAYER_SIZE = 16; // T45: karakter bir karo (16 px) boyunda; eski 32 px parseli örtüyordu
 const REACH = 14; // karakter, hedefin kenarına bu kadar yakınsa etkileşebilir
 
 const hit = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
