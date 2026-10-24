@@ -48,10 +48,9 @@ function drawFx() {
   drawGolden();
   drawGoal();
   drawSoundIcon();
-  drawWeatherBadge();
   drawAchievements();
   drawOrders();
-  drawPerks();
+  drawTooltip();
   if (awayReport) drawAwayReport();
 }
 
@@ -88,11 +87,6 @@ function fxClick(x, y) {
   if (!overlay.open && hit(soundBtn(), x, y)) { toggleSound(); return true; }
   if (awayReport && hit(AWAY_CLOSE, x, y)) { awayReport = null; return true; }
   if (achOpen) { if (hit(ACH_CLOSE, x, y)) achOpen = false; return true; }
-  if (perkOpen) {
-    if (hit(PERK_CLOSE, x, y)) perkOpen = false;
-    PERK_ORDER.forEach((id, i) => { if (hit(perkBtn(i), x, y) && buyPerk(state, id)) { sfx("achievement", performance.now()); notify(`${PERKS[id].name} alındı`, 1500); } });
-    return true;
-  }
   if (ordOpen) {
     if (hit(ORD_CLOSE, x, y)) ordOpen = false;
     for (let i = 0; i < ORDERS.slots; i++) if (hit(ordBtn(i), x, y) && deliverOrder(state, i)) { sfx("sell", performance.now()); notify("Sipariş teslim edildi", 1500); }
@@ -165,7 +159,7 @@ function drawAchievements() {
 }
 
 // Ses simgesi (N tuşu): hoparlör + dalga ya da çarpı; yerleşime göre HUD'un boş köşesinde
-const soundBtn = () => (LAYOUT.mode === "tall" ? { x: 254, y: 33, w: 14, h: 12 } : { x: 240, y: 20, w: 14, h: 12 });
+const soundBtn = () => (LAYOUT.mode === "tall" ? { x: 254, y: 36, w: 14, h: 12 } : { x: 240, y: 20, w: 14, h: 12 });
 function drawSoundIcon() {
   if (overlay.open) return;
   const b = soundBtn(), on = state.settings.sound;
@@ -222,32 +216,3 @@ function drawOrders() {
   }
 }
 
-// Altın Tohum yükseltmeleri penceresi (G tuşu) — geçici basit liste; tasarımcı bunu "Çiftlik" sekmesine taşır (T19)
-const PERK_BOX = { x: 48, y: 28, w: 288, h: 196 };
-const PERK_CLOSE = { x: PERK_BOX.x + PERK_BOX.w - 18, y: PERK_BOX.y + 4, w: 14, h: 14 };
-let perkOpen = false;
-function togglePerks() { perkOpen = !perkOpen; }
-const perkRowY = (i) => PERK_BOX.y + 24 + i * 24;
-const perkBtn = (i) => ({ x: PERK_BOX.x + PERK_BOX.w - 64, y: perkRowY(i) + 3, w: 54, h: 16 });
-
-function drawPerks() {
-  if (!perkOpen) return;
-  const b = PERK_BOX;
-  Object.assign(b, { x: LAYOUT.mode === "tall" ? 2 : 48, w: LAYOUT.mode === "tall" ? 268 : 288 }); Object.assign(PERK_CLOSE, { x: b.x + b.w - 18 });
-  ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = "#3b2a1a"; ctx.fillRect(b.x, b.y, b.w, b.h);
-  ctx.strokeStyle = "#c9955a"; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
-  ctx.font = "10px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(`Altın Tohum: ${perkAvailable(state)} harcanabilir`, b.x + 8, b.y + 13);
-  ctx.fillStyle = "#a33"; ctx.fillRect(PERK_CLOSE.x, PERK_CLOSE.y, PERK_CLOSE.w, PERK_CLOSE.h);
-  ctx.fillStyle = "#fff"; ctx.fillText("X", PERK_CLOSE.x + 4, PERK_CLOSE.y + 11);
-  ctx.font = "9px monospace";
-  PERK_ORDER.forEach((id, i) => {
-    const p = PERKS[id], l = perkLevel(state, id), y = perkRowY(i), cost = perkCost(state, id), can = cost <= perkAvailable(state);
-    ctx.fillStyle = i % 2 ? "#33261a" : "#2d2116"; ctx.fillRect(b.x + 6, y, b.w - 12, 22);
-    ctx.fillStyle = "#fff"; ctx.fillText(`${p.name} ${l}/${p.costs.length}`, b.x + 10, y + 9);
-    ctx.fillStyle = "#cdbfa8"; ctx.fillText(p.desc(p.values[Math.min(l, p.values.length - 1)]), b.x + 10, y + 19, b.w - 80);
-    const t = perkBtn(i);
-    ctx.fillStyle = cost === Infinity ? "#33261a" : can ? "#2e7d32" : "#4a4033"; ctx.fillRect(t.x, t.y, t.w, t.h);
-    ctx.fillStyle = can ? "#fff" : "#8a7d68"; ctx.fillText(cost === Infinity ? "Maks" : `Al ${cost}`, t.x + 8, t.y + 11);
-  });
-}

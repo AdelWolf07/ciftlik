@@ -14,7 +14,7 @@ const ovDepoHold = (i) => { const r = ovDepoRow(i); return { x: r.x + r.w - 76, 
 const ovDepoSell = (i) => { const r = ovDepoRow(i); return { x: r.x + r.w - 33, y: r.y + 3, w: 31, h: 14 }; };
 const depoVisible = (i) => i >= overlay.depoScroll && i < overlay.depoScroll + DEPO_ROWS;
 function scrollDepo(d) { overlay.depoScroll = clamp(overlay.depoScroll + d, 0, Math.max(0, depoIds().length - DEPO_ROWS)); }
-const overlay = { open: false, tab: 0, depoScroll: 0 };
+const overlay = { open: false, tab: 0, depoScroll: 0, farmView: 0 }; // farmView: 0 çiftlik, 1 Altın Tohum yükseltmeleri
 
 const ITEM_ROWS = EVOLVED_ORDER.concat(Object.keys(PRODUCE)); // items.png satır sırası
 const depoIds = () => CROP_ORDER.concat(EVOLVED_ORDER, Object.keys(PRODUCE)).filter((id) => state.inventory[id] > 0);
@@ -191,7 +191,11 @@ const ovFarmGHBtn = () => { const r = ovFarmGH(); return { x: r.x + r.w - OV_WID
 const ovUpgradeRow = (i) => ({ x: OV.x + 8, y: OV.y + 62 + i * 30, w: OV.w - 16, h: 26 });
 const ovUpgradeBtn = (i) => { const r = ovUpgradeRow(i); return { x: r.x + r.w - OV_WIDE.btn - 6, y: r.y + 2, w: OV_WIDE.btn, h: 22 }; };
 const ovRebirthPanel = () => ({ x: OV.x + 8, y: OV.y + 62 + 3 * 30 + 2, w: OV.w - 16, h: OV.h - (62 + 3 * 30 + 2) - 6 });
-const ovRebirthBtn = () => { const r = ovRebirthPanel(); return { x: r.x + 6, y: r.y + r.h - 24, w: r.w - 12, h: 20 }; };
+const ovRebirthBtn = () => { const r = ovRebirthPanel(); return { x: r.x + 6, y: r.y + r.h - 24, w: Math.round((r.w - 12) * 0.6) - 2, h: 20 }; };
+const ovPerkOpenBtn = () => { const r = ovRebirthPanel(), b = ovRebirthBtn(); return { x: b.x + b.w + 4, y: b.y, w: r.x + r.w - 6 - (b.x + b.w + 4), h: 20 }; };
+const ovPerkBack = () => ({ x: OV.x + OV.w - 58, y: OV.y + 28, w: 50, h: 14 });
+const ovPerkRow = (i) => ({ x: OV.x + 8, y: OV.y + 46 + i * 25, w: OV.w - 16, h: 23 });
+const ovPerkBtn = (i) => { const r = ovPerkRow(i); return { x: r.x + r.w - OV_WIDE.btn + 14, y: r.y + 3, w: OV_WIDE.btn - 20, h: 17 }; };
 
 function drawBuyBtn(b, label, afford, maxed) {
   ctx.fillStyle = maxed ? "#444" : afford ? "#2e7d32" : "#5a2a2a";
@@ -201,6 +205,7 @@ function drawBuyBtn(b, label, afford, maxed) {
 }
 
 function drawFarmTab() {
+  if (overlay.farmView === 1) { drawPerkView(); return; }
   const g = ovFarmGH(), gb = ovFarmGHBtn(), gc = greenhouseCost(state);
   ctx.fillStyle = "#4d3a25"; ctx.fillRect(g.x, g.y, g.w, g.h);
   drawIconSized("greenhouse", g.x + 6, g.y + 5, 20);
@@ -238,8 +243,32 @@ function drawFarmTab() {
   ctx.fillText("Kalır: yetenek, başarım, koleksiyon, Altın Tohum", p.x + 6, p.y + 51, p.w - 12);
   ctx.fillStyle = can ? "#b8860b" : "#444"; ctx.fillRect(rb.x, rb.y, rb.w, rb.h);
   ctx.fillStyle = can ? "#fff" : "#999"; ctx.textAlign = "center";
-  ctx.fillText(can ? `YENİDEN DOĞ (+${gain} tohum)` : "Henüz hazır değil", rb.x + rb.w / 2, rb.y + 13);
+  ctx.fillText(can ? `YENİDEN DOĞ +${gain}` : "Henüz hazır değil", rb.x + rb.w / 2, rb.y + 13, rb.w - 4);
+  const pb = ovPerkOpenBtn(), av = perkAvailable(state);
+  ctx.fillStyle = av > 0 ? "#2e7d32" : "#4a4033"; ctx.fillRect(pb.x, pb.y, pb.w, pb.h);
+  ctx.fillStyle = av > 0 ? "#fff" : "#bbb";
+  ctx.fillText(`Tohum harca (${av})`, pb.x + pb.w / 2, pb.y + 13, pb.w - 4);
   ctx.textAlign = "left";
+}
+
+// Altın Tohum yükseltmeleri: kalıcı, yeniden doğuşta kalır
+function drawPerkView() {
+  const av = perkAvailable(state), bk = ovPerkBack();
+  ctx.fillStyle = "#fff";
+  drawIconSized("seed", OV.x + 8, OV.y + 27, 14);
+  ctx.fillText(`Altın Tohum: ${av} harcanabilir`, OV.x + 26, OV.y + 38, bk.x - OV.x - 30);
+  ctx.fillStyle = "#6b5a40"; ctx.fillRect(bk.x, bk.y, bk.w, bk.h);
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("< Geri", bk.x + bk.w / 2, bk.y + 10); ctx.textAlign = "left";
+  PERK_ORDER.forEach((id, i) => {
+    const p = PERKS[id], l = perkLevel(state, id), r = ovPerkRow(i), b = ovPerkBtn(i), cost = perkCost(state, id), can = cost <= av;
+    ctx.fillStyle = "#4d3a25"; ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = "#fff"; ctx.fillText(p.name, r.x + 5, r.y + 10, b.x - r.x - 40);
+    for (let k = 0; k < p.costs.length; k++) { ctx.fillStyle = k < l ? "#e6c36a" : "#2a1f14"; ctx.fillRect(b.x - 6 - (p.costs.length - k) * 6, r.y + 4, 5, 5); }
+    ctx.fillStyle = "#cdbb9a"; ctx.fillText(p.desc(p.values[Math.min(l, p.values.length - 1)]), r.x + 5, r.y + 20, b.x - r.x - 10);
+    ctx.fillStyle = cost === Infinity ? "#33261a" : can ? "#2e7d32" : "#5a2a2a"; ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = cost === Infinity ? "#8a7d68" : can ? "#fff" : "#ff9a8a"; ctx.textAlign = "center";
+    ctx.fillText(cost === Infinity ? "Maks" : `Al ${cost}`, b.x + b.w / 2, b.y + 12, b.w - 4); ctx.textAlign = "left";
+  });
 }
 const UPGRADE_ICONS = { growth: "fertilizer", sell: "stall", harvest: "training" };
 const UPGRADE_EFFECT = { growth: "Büyüme hızı", sell: "Satış geliri", harvest: "Yardımcı hızı" };
@@ -384,12 +413,17 @@ function nextPointHarvests(st) {
 function overlayClick(x, y) {
   // dokunmatik için tıklama alanı en az 44 CSS px; komşular arasında en yakını seçilir (pickButton, main.js)
   const top = pickButton(OV_TABS.map((_, t) => ({ ...ovTabRect(t), t })).concat([{ ...OV_CLOSE, close: true }]), x, y);
-  if (top) { if (top.close) overlay.open = false; else overlay.tab = top.t; return true; }
+  if (top) { if (top.close) overlay.open = false; else { overlay.tab = top.t; overlay.farmView = 0; } return true; }
   if (overlay.tab === 0) { const b = pickButton(RECIPES.map((rec, i) => ({ ...ovCraftBtn(i), rec })), x, y); if (b) craft(state, b.rec); }
   else if (overlay.tab === 4) { const b = pickButton(HELPER_ORDER.map((id, i) => ({ ...ovHelperBtn(i), id })), x, y); if (b) buyHelper(state, b.id); }
   else if (overlay.tab === 5) {
-    const b = pickButton(UPGRADE_ORDER.map((id, i) => ({ ...ovUpgradeBtn(i), up: id })).concat([{ ...ovFarmGHBtn(), gh: true }, { ...ovRebirthBtn(), rb: true }]), x, y);
-    if (b && b.up) buyUpgrade(state, b.up); else if (b && b.gh) buyGreenhouse(state); else if (b && b.rb) rebirthUI();
+    if (overlay.farmView === 1) {
+      const b = pickButton(PERK_ORDER.map((id, i) => ({ ...ovPerkBtn(i), perk: id })).concat([{ ...ovPerkBack(), back: true }]), x, y);
+      if (b && b.back) overlay.farmView = 0; else if (b && buyPerk(state, b.perk)) { sfx("achievement", performance.now()); notify(`${PERKS[b.perk].name} alındı`, 1500); }
+      return true;
+    }
+    const b = pickButton(UPGRADE_ORDER.map((id, i) => ({ ...ovUpgradeBtn(i), up: id })).concat([{ ...ovFarmGHBtn(), gh: true }, { ...ovRebirthBtn(), rb: true }, { ...ovPerkOpenBtn(), perks: true }]), x, y);
+    if (b && b.up) buyUpgrade(state, b.up); else if (b && b.gh) buyGreenhouse(state); else if (b && b.rb) rebirthUI(); else if (b && b.perks) overlay.farmView = 1;
   }
   else if (overlay.tab === 2) {
     const vis = depoIds().map((id, i) => ({ id, i })).filter((r) => depoVisible(r.i));

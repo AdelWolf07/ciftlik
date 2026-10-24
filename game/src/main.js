@@ -61,7 +61,7 @@ const SELL_BTN = { x: 0, y: 0, w: 82, h: 20 };
 const ACH_BTN = { x: 0, y: 0, w: 34, h: 20 };
 const SEASON_TO = { spring: "İlkbahar'a", summer: "Yaz'a", autumn: "Sonbahar'a", winter: "Kış'a" };
 const SEASON_NAME = { spring: "ilkbahar", summer: "yaz", autumn: "sonbahar", winter: "kış" };
-const HUD = { goal: { x: 98, y: 4, w: 158 }, boost: { x: 98, y: 20, w: 100 }, season: { x: 262, y: 6, w: 118, h: 26 } };
+const HUD = { goal: { x: 98, y: 4, w: 158 }, boost: { x: 98, y: 20, w: 100 }, season: { x: 262, y: 1, w: 118, h: 33 } };
 const UI = { list: { x: 262, y: 36, w: 118 }, rowsVisible: 7, depo: { x: 262, y: 157, w: 118, h: 31 }, panelBack: null, hint: "", rowFont: "9px monospace", menuFont: "8px monospace" };
 const SELECT_KEYS = "1234567890-"; // ürün seçici kısayolları (sırayla)
 let cropScroll = 0; // geniş düzende listenin ilk görünen satırı
@@ -107,7 +107,7 @@ function applyLayout(mode) {
   const entries = selectorEntries();
   if (!tall) {
     canvas.width = 384; canvas.height = 272; PANEL_X = 262;
-    Object.assign(HUD.goal, { x: 98, y: 4, w: 158 }); Object.assign(HUD.boost, { x: 98, y: 20, w: 100 }); Object.assign(HUD.season, { x: 262, y: 6 });
+    Object.assign(HUD.goal, { x: 98, y: 4, w: 158 }); Object.assign(HUD.boost, { x: 98, y: 20, w: 100 }); Object.assign(HUD.season, { x: 262, y: 1 });
     Object.assign(UI.list, { x: 262, y: 36, w: 118 }); UI.rowsVisible = 6; UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
     Object.assign(UI.depo, { x: 262, y: 157, w: 118, h: 31 });
     MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 262 + (i % 2) * 60, y: 190 + Math.floor(i / 2) * 17, w: 58, h: 15 }));
@@ -115,7 +115,7 @@ function applyLayout(mode) {
     UI.panelBack = null; UI.hint = "WASD yürü · E eylem · X sat · M menü · B başarım · N ses · K/L kayıt · R sıfırla";
   } else {
     PANEL_X = 10000; // dünya arka planı panel için yer ayırmasın
-    Object.assign(HUD.goal, { x: 4, y: 33, w: 246 }); Object.assign(HUD.boost, { x: 88, y: 20, w: 58 }); Object.assign(HUD.season, { x: 150, y: 4 });
+    Object.assign(HUD.goal, { x: 4, y: 36, w: 246 }); Object.assign(HUD.boost, { x: 88, y: 20, w: 58 }); Object.assign(HUD.season, { x: 150, y: 1 });
     Object.assign(UI.list, { x: 4, y: 258, w: 264 }); UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
     const listH = selectorRects(entries).height, yD = 258 + listH + 4, yM = yD + 35;
     Object.assign(UI.depo, { x: 4, y: yD, w: 130, h: 31 });
@@ -417,18 +417,16 @@ function draw() {
   const sb = HUD.season;
   ctx.fillRect(sb.x, sb.y, sb.w, sb.h);
   drawIcon(season.id, sb.x + 3, sb.y + 2);
-  ctx.fillStyle = "#000"; ctx.fillRect(sb.x + 22, sb.y + 15, sb.w - 25, 10);
-  ctx.fillStyle = season.color; ctx.globalAlpha = 0.85;
-  ctx.fillRect(sb.x + 23, sb.y + 16, (sb.w - 27) * seasonProgress(state), 8);
+  ctx.fillStyle = "#000"; ctx.fillRect(sb.x + 22, sb.y + 15, sb.w - 38, 6);
+  ctx.fillStyle = season.color; ctx.globalAlpha = 0.9;
+  ctx.fillRect(sb.x + 23, sb.y + 16, (sb.w - 40) * seasonProgress(state), 4);
   ctx.globalAlpha = 1;
   ctx.fillStyle = "#fff";
   ctx.fillText(season.name, sb.x + 24, sb.y + 11);
-  // sonraki mevsime geri sayım ("Yaz'a 0:42"), çubuğun içinde
+  // sonraki mevsime geri sayım ("Yaz'a 0:42"): çubuğun altında kendi satırında
   const nextS = SEASONS[(SEASONS.indexOf(season) + 1) % SEASONS.length], left = Math.ceil((1 - seasonProgress(state)) * CONFIG.seasonSeconds);
-  ctx.font = "8px monospace";
-  const cd = `${SEASON_TO[nextS.id]} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
-  ctx.fillStyle = "#000"; ctx.fillText(cd, sb.x + 26, sb.y + 24);
-  ctx.fillStyle = "#fff"; ctx.fillText(cd, sb.x + 25, sb.y + 23);
+  ctx.font = "8px monospace"; ctx.fillStyle = "#e8e0c8";
+  ctx.fillText(`${SEASON_TO[nextS.id]} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, sb.x + 24, sb.y + 29);
   ctx.font = "10px monospace";
 
   state.plots.forEach((plot, i) => {
@@ -604,6 +602,31 @@ function drawHudBadges(textColor) { // üst: hava rozeti, sera seviyesi, Altın 
   }
 }
 
+// İpuçları: simgelerin üstüne gelince (fare) ya da uzun basınca (dokunmatik) kısa açıklama
+const hintTouch = { until: 0 };
+function hintAreas() {
+  const sb = HUD.season, tall = LAYOUT.mode === "tall", w = weatherNow(), out = [];
+  if (!overlay.open) {
+    out.push({ ...soundBtn(), text: `Ses ${state.settings.sound ? "açık" : "kapalı"} (N)` });
+    if (w) { const bx = tall ? 90 : 98, by = tall ? 4 : 34; out.push({ x: bx, y: by, w: tall ? 54 : 100, h: 14, text: `${WEATHER_NAMES[w.type]}: ürünler x${WEATHER.types[w.type].mult} hızda büyür, ${Math.ceil(w.left)} sn` }); }
+    if (state.greenhouse > 0) out.push({ x: sb.x + sb.w - 15, y: sb.y + 1, w: 14, h: 16, text: `Sera sv${state.greenhouse}: mevsim cezası azalır` });
+    if (state.prestige && state.prestige.seeds > 0) out.push({ x: sb.x + sb.w - 45, y: sb.y + 1, w: 30, h: 14, text: `Altın Tohum ${state.prestige.seeds}: gelir +%${Math.round(state.prestige.seeds * PRESTIGE.bonusPerSeed * 100)}` });
+    out.push({ x: sb.x, y: sb.y, w: sb.w - 46, h: sb.h, text: "Mevsim ürün büyümesini değiştirir" });
+  }
+  return out;
+}
+function drawTooltip() {
+  const active = Date.now() < hintTouch.until || mouse.x >= 0;
+  if (!active) return;
+  const a = hintAreas().find((r) => hit(r, mouse.x, mouse.y));
+  if (!a) return;
+  ctx.font = "8px monospace";
+  const tw = Math.ceil(ctx.measureText(a.text).width) + 8, x = clamp(a.x + a.w / 2 - tw / 2, 2, canvas.width - tw - 2), y = a.y + a.h + 3;
+  ctx.fillStyle = "rgba(10,6,2,0.92)"; ctx.fillRect(x, y, tw, 13);
+  ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, tw - 1, 12);
+  ctx.fillStyle = "#fff"; ctx.fillText(a.text, x + 4, y + 9);
+}
+
 // Mevsim geçişi: 2 sn'lik parçacık yağmuru (bahar yaprak/çiçek, yaz parıltı, sonbahar yaprak, kış kar). Başta ve çevrimdışı dönüşte tetiklenmez.
 const seasonFx = { id: null, until: 0, parts: [] };
 const SEASON_FX_COLORS = { spring: ["#f6a5c0", "#ffd1e0", "#a2e08a"], summer: ["#ffe082", "#fff59d", "#ffc107"], autumn: ["#e67e22", "#c9501c", "#d0b560"], winter: ["#ffffff", "#f2f7fa", "#c5d8e6"] };
@@ -617,13 +640,15 @@ function drawSeasonFx(season) {
   }
   if (now >= seasonFx.until) return;
   const t = 1 - (seasonFx.until - now) / 2200, fade = t > 0.75 ? 1 - (t - 0.75) * 4 : 1;
-  ctx.globalAlpha = fade;
+  ctx.save(); // yalnız oyun alanında: üst şerit (HUD) ve sağ panel parçacıksız kalır
+  ctx.beginPath(); ctx.rect(0, PLAY.y, LAYOUT.mode === "wide" ? PANEL_X : canvas.width, PLAY.h + 14); ctx.clip();
+  ctx.globalAlpha = fade * 0.75;
   for (const p of seasonFx.parts) {
     const dt = t * 2.2, x = p.x + p.vx * dt + Math.sin(dt * 4 + p.x) * 4, y = p.y + p.vy * dt;
     ctx.fillStyle = "#2b1d14"; ctx.fillRect(x - 1, y - 1, p.s + 2, p.s + 2);
     ctx.fillStyle = p.c; ctx.fillRect(x, y, p.s, p.s);
   }
-  ctx.globalAlpha = 1;
+  ctx.restore();
 }
 
 // Bildirim rozeti: sağ üst köşede koyu kenarlı kırmızı kutu + sayı
@@ -765,7 +790,14 @@ canvas.addEventListener("wheel", (e) => {
   if (!overlay.open && LAYOUT.mode === "wide" && mouse.x >= UI.list.x && mouse.y >= UI.list.y && mouse.y < UI.list.y + 13 + UI.rowsVisible * SEL_ROW) { cropScroll += e.deltaY > 0 ? 1 : -1; e.preventDefault(); return; } if (overlay.open && overlay.tab === 2) { scrollDepo(e.deltaY > 0 ? 1 : -1); e.preventDefault(); } }, { passive: false });
 // dokunmatik: Depo listesini parmakla yukarı/aşağı sürükle
 let touchY = null;
-canvas.addEventListener("touchstart", (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+let pressTimer = 0;
+canvas.addEventListener("touchstart", (e) => {
+  touchY = e.touches[0].clientY;
+  const b = canvas.getBoundingClientRect(), tx = (e.touches[0].clientX - b.left) * canvas.width / b.width, ty = (e.touches[0].clientY - b.top) * canvas.height / b.height;
+  clearTimeout(pressTimer);
+  pressTimer = setTimeout(() => { if (hintAreas().some((r) => hit(r, tx, ty))) { mouse.x = tx; mouse.y = ty; hintTouch.until = Date.now() + 2500; } }, 450); // uzun basış: ipucu
+}, { passive: true });
+canvas.addEventListener("touchend", () => clearTimeout(pressTimer), { passive: true });
 canvas.addEventListener("touchmove", (e) => {
   if (!overlay.open || overlay.tab !== 2 || touchY === null) return;
   const dy = e.touches[0].clientY - touchY, step = 14 * canvas.getBoundingClientRect().height / canvas.height;
@@ -807,7 +839,7 @@ window.addEventListener("keydown", (e) => {
   else if (k === "x") sellAll(state);
   else if (k === "b") toggleAchievements();
   else if (k === "o") toggleOrders();
-  else if (k === "g") togglePerks();
+  else if (k === "g") { overlay.open = true; overlay.tab = 5; overlay.farmView = 1; }
   else if (k === "k") exportSaveUI();
   else if (k === "l") importSaveUI();
   else if (k === "e" || k === " ") { const t = nearestTarget(state); if (t) actOn(t); e.preventDefault(); }
