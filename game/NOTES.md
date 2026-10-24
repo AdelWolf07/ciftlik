@@ -29,6 +29,7 @@ Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltm
 - **Balıkçı simgesi** (`fisher`) ve **kupa** (`trophy`) `ui.png`'de; Yardımcı sekmesi 4 satıra sığacak şekilde sıkılaştırıldı: `design/ekran/yardimci-balikci.png`.
 - **Başarım penceresi** (B ya da kupa düğmesi): kupa simgeli satırlar, ilerleme çubuğu, arka plan kararır: `design/ekran/basarim-penceresi.png`. Alt ipucu: "M menü · B başarım · K/L kayıt".
 - **Altın Başak**: başak çizimi, titreşen çerçeve, parıltılar ve kalan süre çubuğu; pencere açıkken gizlenir.
+- **T10 yardımcılar dünyada**: en çok 4 küçük figür (önce her türden bir tane, kalan yer fazladan çiftçilere). Çiftçi/ekici tarlalar arasında gezip durur, satıcı depo önünde gidip gelir, balıkçı gölet kenarında bekler; konumlar zamandan hesaplanır, kayda girmez: `design/ekran/t10-yardimcilar-dunyada.png`.
 
 ## Öneriler
 12 adım tamamlandı; aşağıdakiler yeni özellik fikirleridir, roadmap'e eklenmedi (karar sende).

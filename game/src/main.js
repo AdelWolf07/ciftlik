@@ -163,6 +163,38 @@ function drawBackground(seasonCol, season) {
   return true;
 }
 
+// Yardımcılar dünyada görünür: sayısı kadar küçük figür (en çok 4); konum zamandan hesaplanır, durum saklanmaz.
+// Önce her türden bir tane, kalan yer fazladan çiftçilere gider.
+function drawHelpers() {
+  if (!ready(images.ui)) return;
+  const kinds = [];
+  if (state.farmers > 0) kinds.push("farmer");
+  for (const id of ["planter", "seller", "fisher"]) if (state.helpers[id] > 0) kinds.push(id);
+  for (let n = 1; n < state.farmers; n++) kinds.push("farmer");
+  const now = Date.now() / 1000, seen = {};
+  kinds.slice(0, 4).forEach((id, k) => {
+    const idx = seen[id] = (seen[id] || 0) + 1, np = state.plots.length;
+    let x, y, dir = 1;
+    if (id === "farmer" || id === "planter") {
+      // plotlar arasında gezer: 3 sn'de bir sıradaki tarlaya 1 sn'de yürür, sonra durup çalışır
+      const step = Math.floor(now / 3 + k * 2.3), f = Math.min(1, (now / 3 + k * 2.3 - step) * 3);
+      const a = plotRect(state, (step * 5 + k * 3) % np), b = plotRect(state, (step * 5 + 5 + k * 3) % np);
+      x = a.x + a.w / 2 + (b.x - a.x) * f - 8; y = a.y + a.h * 0.55 + (b.y - a.y) * f - 8;
+      dir = b.x >= a.x ? 1 : -1;
+    } else if (id === "seller") {
+      const s = (Math.sin(now * 0.5) + 1) / 2;
+      x = 178 + s * 30; y = DEPO.y + DEPO.h + 11; dir = Math.cos(now * 0.5) >= 0 ? 1 : -1;
+    } else { x = POND.x - 12; y = POND.y + 6; dir = 1; }
+    const bob = Math.floor(now * 4 + k) % 2;
+    ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(Math.round(x) + 3, Math.round(y) + 14, 10, 2);
+    ctx.save();
+    const sx = Math.round(x), sy = Math.round(y) - bob;
+    if (dir < 0) { ctx.translate(sx + ART, 0); ctx.scale(-1, 1); ctx.drawImage(images.ui, UI_ICONS.indexOf(id) * ART, 0, ART, ART, 0, sy, ART, ART); }
+    else ctx.drawImage(images.ui, UI_ICONS.indexOf(id) * ART, 0, ART, ART, sx, sy, ART, ART);
+    ctx.restore();
+  });
+}
+
 // Kümesin yanında gezinen tavuklar (en çok 4); konum zamanla hesaplanır, durum saklanmaz
 function drawHens() {
   if (!ready(images.world)) return;
@@ -335,6 +367,7 @@ function draw() {
 
   drawWorld(seasonCol);
   drawHens();
+  drawHelpers();
   drawPlayer();
 
   ctx.font = "10px monospace";
