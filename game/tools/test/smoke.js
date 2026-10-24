@@ -780,6 +780,8 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
   // eski kayıtta kazanılmış başarım korunur ve yeniden ödüllenmez
   const old = g.newState(); old.achievements = { harvest1: true }; old.harvests = 5; old.skillPoints = 7; g.checkAchievements(old); eq(old.skillPoints, 7, "kazanılmış başarım yeniden ödül vermez");
   store[g.CONFIG.saveKey] = JSON.stringify(old); const lo = g.loadGame(); ok(lo.achievements.harvest1, "başarım kayıttan döner");
+}
+
 // --- T66: öğretici (6 adım, durumdan türer, kayıtta, eski kayıtlar bitmiş sayılır)
 {
   const t = g.newState(); eq(t.tutorial.step, 0, "yeni oyunda öğretici 0. adımda"); ok(g.tutorialActive(t) === false || t.guide < g.GUIDE.length, "yeni oyunda öğretici etkin"); ok(g.tutorialActive(t), "öğretici yeni oyunda etkin");

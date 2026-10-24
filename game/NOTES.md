@@ -201,7 +201,7 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Ekranlar: design/ekran/t63-*.png
 
 ## T66: ilk 10 dakika öğreticisi (#191)
-- Mantık `src/tutorial.js`: 6 adım (ekim, hasat, hepsini sat, çiftçi al, tarla aç, sipariş); her adımın bitişi oyun durumundan türer (`TUTORIAL_STEPS[i].done`), `tutorialTick` her karede ilerletir. Kayıt: `state.tutorial = { step, done, manual }` (kayıt sürümü 26; v25 → eski oyuncular bitmiş sayılır, yeni oyun 0. adımda). Yeniden doğuş öğreticiyi korur. Tüm metin rehberi bitmişse (ya da testlerdeki `guide = 99`) öğretici çıkmaz.
+- Mantık `src/tutorial.js`: 6 adım (ekim, hasat, hepsini sat, çiftçi al, tarla aç, sipariş); her adımın bitişi oyun durumundan türer (`TUTORIAL_STEPS[i].done`), `tutorialTick` her karede ilerletir. Kayıt: `state.tutorial = { step, done, manual }` (kayıt sürümü 27 (K58 26 almıştı); v26 → eski oyuncular bitmiş sayılır, yeni oyun 0. adımda). Yeniden doğuş öğreticiyi korur. Tüm metin rehberi bitmişse (ya da testlerdeki `guide = 99`) öğretici çıkmaz.
 - Görsel `fx.js`: hedef altın nabızlı çerçeve + iç parıltı, hedefe bakan zıplayan ok, hedefin karşı yanında kart (adım adı, 6 ilerleme noktası, en çok 3 satır metin, Atla / İleri). Vurgu yalnız çizimdir: tıklama hedefe geçer, yalnız kart düğmeleri tıklamayı tüketir. Hoş geldin kartı açıkken, pencere/ayar/sipariş açıkken ve çevrimdışı raporda gizlenir; öğretici varken üstteki rehber hapı çıkmaz.
 - Mobil metni "dokun", masaüstü "tıkla"; Atla düğmesi mobilde etkin 44 CSS px (ölçümlü).
 - Ayarlar > "Öğreticiyi tekrarla": elle kip (koşullar sağlanmış olsa da adımlar "İleri" ile geçilir). Ayarlar penceresi 9 satır (geniş düzende satır aralığı 24).
