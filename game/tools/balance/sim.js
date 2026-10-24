@@ -9,7 +9,7 @@ const dir = path.join(__dirname, "..", "..", "src");
 global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/weather", "data/upgrades", "data/achievements", "data/recipes", "data/orders", "data/skills", "format", "save", "farm"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const api = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, buyUpgrade, upgradeCost, UPGRADE_ORDER, tickWeather, sellableCount, rebirth, prestigeMult, sellMult, buyGreenhouse, greenhouseCost, seasonMultFor, canRebirth, rebirthGain, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkValue, offlineCap };")();
+const api = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, buyUpgrade, upgradeCost, UPGRADE_ORDER, tickWeather, sellableCount, rebirth, prestigeMult, sellMult, buyGreenhouse, greenhouseCost, seasonMultFor, tickMarket, canRebirth, rebirthGain, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkValue, offlineCap };")();
 const { CONFIG, CROPS, CROP_ORDER, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice } = api;
 
 const total = +process.argv[2] || 3600;
@@ -19,6 +19,7 @@ const firsts = {};
 const income = { crop: 0, egg: 0, fish: 0 };
 let seed = +process.env.SEED || 12345; const rng = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296; // sabit tohum: çıktı hep aynı
 let wseed = +process.env.WSEED || 777; const wrng = () => (wseed = (wseed * 1664525 + 1013904223) % 4294967296) / 4294967296; // hava için ayrı tohum (balık rastgeleliğini bozmasın)
+let mseed = +process.env.MSEED || (+process.env.SEED || 12345) * 7919 + 4242; const mrng = () => (mseed = (mseed * 1664525 + 1013904223) % 4294967296) / 4294967296; // pazar için ayrı tohum (NOMARKET=1: kapalı)
 let spent = 0; const spentAt = {}; // harcama oranı için saat başı toplam harcama
 const note = (k, t) => { if (!(k in firsts)) firsts[k] = t; };
 
@@ -39,6 +40,7 @@ const totalValue = () => s.money + spent; // toplam değer = para + harcananlar 
 function step(quiet) {
   const t = ++tick;
   {
+  if (!process.env.NOMARKET) { api.tickMarket(s, 1, mrng); if (process.env.FLAT) s.market = null; }
   if (!process.env.NOWEATHER) api.tickWeather(s, 1, wrng); // NOWEATHER=1: hava olayları kapalı karşılaştırma
   advance(s, 1);
   if (t % 2 === 0) {

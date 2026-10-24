@@ -48,6 +48,7 @@ function drawFx() {
   drawGolden();
   drawGoal();
   drawSoundIcon();
+  drawMarketLabel();
   drawAchievements();
   drawOrders();
   drawTooltip();
@@ -216,3 +217,14 @@ function drawOrders() {
   }
 }
 
+
+// "Pazar: Domates yüksek +%32" etiketi: hedef pill'inin hemen altında (HUD düzenini tasarımcı belirler)
+function drawMarketLabel() {
+  const h = marketHighlight(state);
+  if (!h || overlay.open) return;
+  const text = `Pazar: ${itemInfo(h.id).name} ${h.mult >= 1 ? "yüksek +" : "düşük -"}%${Math.round(Math.abs(h.mult - 1) * 100)}`;
+  ctx.font = "9px monospace";
+  const w = Math.ceil(ctx.measureText(text).width) + 8, x = HUD.goal.x, y = HUD.goal.y + 16;
+  ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(x, y, w, 12);
+  ctx.fillStyle = h.mult >= 1 ? "#8bc34a" : "#ff8a65"; ctx.fillText(text, x + 4, y + 9);
+}
