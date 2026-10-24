@@ -1,6 +1,6 @@
 // Kümes: tavuklar depodaki havucu yer ve yumurta bırakır. Yumurta depoya girer ve satılır.
 const COOP = {
-  baseCost: 120,
+  baseCost: 300,
   costGrowth: 1.6, // her yeni tavuk bir öncekinin 1.6 katı
   maxHens: 6,
   layInterval: 30, // bir tavuğun iki yumurtası arası (saniye)

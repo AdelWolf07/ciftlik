@@ -132,8 +132,9 @@ function drawDepoTab() {
 }
 
 // Yardımcılar sekmesi: her satırda ad, açıklama, sayı ve satın alma düğmesi
-const ovHelperRow = (i) => ({ x: OV.x + 8, y: OV.y + 28 + i * 41, w: OV.w - 16, h: 38 });
-const ovHelperBtn = (i) => { const r = ovHelperRow(i); return { x: r.x + r.w - OV_WIDE.btn - 6, y: r.y + 8, w: OV_WIDE.btn, h: 24 }; };
+const ovHelperRow = (i) => ({ x: OV.x + 8, y: OV.y + 26 + i * 32, w: OV.w - 16, h: 30 });
+const ovUpgradeRow = (i) => ({ x: OV.x + 8, y: OV.y + 156 + i * 14, w: OV.w - 16, h: 13 });
+const ovHelperBtn = (i) => { const r = ovHelperRow(i); return { x: r.x + r.w - OV_WIDE.btn - 6, y: r.y + 4, w: OV_WIDE.btn, h: 22 }; };
 const GREENHOUSE_BTN = { x: OV.x + OV.w - 124, y: OV.y + OV.h - 16, w: 116, h: 13 };
 const REBIRTH_BTN = { x: OV.x + 8, y: OV.y + OV.h - 16, w: 150, h: 13 };
 const HELPER_COLORS = { farmer: "#e0b84a", seller: "#d4572e", planter: "#4caf50", fisher: "#4f9ad6" };
@@ -143,16 +144,24 @@ function drawHelperTab() {
     const r = ovHelperRow(i), b = ovHelperBtn(i), h = HELPERS[id], cost = helperCost(state, id);
     ctx.fillStyle = "#4d3a25";
     ctx.fillRect(r.x, r.y, r.w, r.h);
-    if (ready(images.ui) && UI_ICONS.includes(id)) ctx.drawImage(images.ui, UI_ICONS.indexOf(id) * ART, 0, ART, ART, r.x + 6, r.y + 7, 24, 24);
-    else { ctx.fillStyle = HELPER_COLORS[id]; ctx.fillRect(r.x + 6, r.y + 8, 24, 24); }
+    if (ready(images.ui) && UI_ICONS.includes(id)) ctx.drawImage(images.ui, UI_ICONS.indexOf(id) * ART, 0, ART, ART, r.x + 6, r.y + 3, 24, 24);
+    else { ctx.fillStyle = HELPER_COLORS[id]; ctx.fillRect(r.x + 6, r.y + 3, 24, 24); }
     ctx.fillStyle = "#fff";
-    ctx.fillText(`${h.name} x${helperCount(state, id)}`, r.x + 38, r.y + 15);
+    ctx.fillText(`${h.name} x${helperCount(state, id)}`, r.x + 38, r.y + 13);
     ctx.fillStyle = "#cdbb9a";
-    ctx.fillText(h.desc, r.x + 38, r.y + 28, b.x - r.x - 42);
+    ctx.fillText(h.desc, r.x + 38, r.y + 25, b.x - r.x - 42);
     ctx.fillStyle = state.money >= cost ? "#2e7d32" : "#444";
     ctx.fillRect(b.x, b.y, b.w, b.h);
     ctx.fillStyle = "#fff";
-    ctx.fillText(`Al ${formatNumber(cost)}`, b.x + 6, b.y + 16);
+    ctx.fillText(`Al ${formatNumber(cost)}`, b.x + 6, b.y + 15);
+  });
+  UPGRADE_ORDER.forEach((id, i) => {
+    const r = ovUpgradeRow(i), u = UPGRADES[id], cost = upgradeCost(state, id), lv = state.upgrades[id];
+    ctx.fillStyle = state.money >= cost ? "#2e7d32" : "#4d3a25";
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = "#fff";
+    ctx.fillText(`${u.name} sv${lv} (+%${Math.round(lv * u.per * 100)})`, r.x + 4, r.y + 10, r.w - 90);
+    ctx.textAlign = "right"; ctx.fillText(`Al ${formatNumber(cost)}`, r.x + r.w - 4, r.y + 10); ctx.textAlign = "left";
   });
   const gb = GREENHOUSE_BTN, gc = greenhouseCost(state);
   ctx.fillStyle = gc === Infinity ? "#444" : state.money >= gc ? "#2e7d32" : "#555";
@@ -313,8 +322,8 @@ function overlayClick(x, y) {
   if (top) { if (top.close) overlay.open = false; else overlay.tab = top.t; return true; }
   if (overlay.tab === 0) { const b = pickButton(RECIPES.map((rec, i) => ({ ...ovCraftBtn(i), rec })), x, y); if (b) craft(state, b.rec); }
   else if (overlay.tab === 4) {
-    const b = pickButton(HELPER_ORDER.map((id, i) => ({ ...ovHelperBtn(i), id })).concat([{ ...GREENHOUSE_BTN, gh: true }, { ...REBIRTH_BTN, rb: true }]), x, y);
-    if (b && b.gh) buyGreenhouse(state); else if (b && b.rb) rebirthUI(); else if (b) buyHelper(state, b.id);
+    const b = pickButton(HELPER_ORDER.map((id, i) => ({ ...ovHelperBtn(i), id })).concat(UPGRADE_ORDER.map((id, i) => ({ ...ovUpgradeRow(i), up: id })), [{ ...GREENHOUSE_BTN, gh: true }, { ...REBIRTH_BTN, rb: true }]), x, y);
+    if (b && b.up) buyUpgrade(state, b.up); else if (b && b.gh) buyGreenhouse(state); else if (b && b.rb) rebirthUI(); else if (b) buyHelper(state, b.id);
   }
   else if (overlay.tab === 2) { const b = pickButton(depoIds().map((id, i) => ({ ...ovDepoRow(i), id, vis: depoVisible(i) })).filter((r) => r.vis), x, y); if (b) state.hold[b.id] = !state.hold[b.id]; }
   else if (overlay.tab === 3) {
