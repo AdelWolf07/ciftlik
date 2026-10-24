@@ -18,9 +18,11 @@ function stepFx(dt) {
     if (e.kind === "harvest") {
       const r = plotRect(state, e.i);
       addFloater(r.x + r.w / 2, r.y + 8, "+1", cropInfo(e.id).color);
+      sfx("harvest");
     } else if (e.kind === "sell") {
       addFloater(DEPO.x + DEPO.w / 2, DEPO.y, "+" + formatNumber(e.amount), "#ffd54f");
       moneyGlow = 0.6;
+      sfx("sell");
     }
   }
   for (const f of floaters) f.age += dt;
@@ -45,6 +47,7 @@ function drawFx() {
   ctx.textAlign = "left";
   drawGolden();
   drawGoal();
+  drawSoundIcon();
   drawAchievements();
   if (awayReport) drawAwayReport();
 }
@@ -79,6 +82,7 @@ function drawAwayReport() {
 
 // Özet kutusu yalnızca kendi X düğmesine tıklanınca kapanır; kutu açıkken oyun girdisi engellenmez. true: tıklama tüketildi
 function fxClick(x, y) {
+  if (!overlay.open && hit(soundBtn(), x, y)) { toggleSound(); return true; }
   if (awayReport && hit(AWAY_CLOSE, x, y)) { awayReport = null; return true; }
   if (achOpen) { if (hit(ACH_CLOSE, x, y)) achOpen = false; return true; }
   return false;
@@ -145,4 +149,16 @@ function drawAchievements() {
     ctx.fillText(`+${a.reward}`, b.x + b.w - 20, y + 9); ctx.textAlign = "left";
     drawIconSized("star", b.x + b.w - 18, y, 10);
   });
+}
+
+// Ses simgesi (N tuşu): hoparlör + dalga ya da çarpı; yerleşime göre HUD'un boş köşesinde
+const soundBtn = () => (LAYOUT.mode === "tall" ? { x: 254, y: 20, w: 14, h: 12 } : { x: 240, y: 20, w: 14, h: 12 });
+function drawSoundIcon() {
+  if (overlay.open) return;
+  const b = soundBtn(), on = state.settings.sound;
+  ctx.fillStyle = "rgba(20,12,6,0.6)"; ctx.fillRect(b.x, b.y, b.w, b.h);
+  ctx.fillStyle = on ? "#ffd54f" : "#8a7d68";
+  ctx.fillRect(b.x + 2, b.y + 4, 3, 4); ctx.fillRect(b.x + 5, b.y + 3, 2, 6); ctx.fillRect(b.x + 7, b.y + 2, 1, 8);
+  if (on) { ctx.fillRect(b.x + 9, b.y + 4, 1, 4); ctx.fillRect(b.x + 11, b.y + 3, 1, 6); }
+  else { ctx.fillStyle = "#e57373"; ctx.fillRect(b.x + 9, b.y + 3, 1, 1); ctx.fillRect(b.x + 10, b.y + 4, 1, 1); ctx.fillRect(b.x + 11, b.y + 5, 1, 2); ctx.fillRect(b.x + 10, b.y + 7, 1, 1); ctx.fillRect(b.x + 9, b.y + 8, 1, 1); ctx.fillRect(b.x + 11, b.y + 3, 1, 1); ctx.fillRect(b.x + 11, b.y + 8, 1, 1); }
 }
