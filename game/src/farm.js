@@ -75,10 +75,33 @@ function buyGreenhouse(state) {
   return true;
 }
 
+// Hava olayının büyüme çarpanı (sera olumsuzu hafifletir); olay yoksa 1
+function weatherMult(state) {
+  if (!state.weather) return 1;
+  const m = WEATHER.types[state.weather.type].mult;
+  return m >= 1 ? m : 1 - (1 - m) * (1 - Math.min(1, state.greenhouse * WEATHER.mitigation));
+}
+
+// Çevrimiçi oynarken main.js update çağırır: olay başlatır. rng test için dışarıdan verilebilir
+function tickWeather(state, dt, rng = Math.random) {
+  if (state.weather) return;
+  state.weatherClock -= dt;
+  if (state.weatherClock > 0) return;
+  const season = currentSeason(state).id;
+  const ids = Object.keys(WEATHER.types).filter((id) => !WEATHER.types[id].season || WEATHER.types[id].season === season);
+  const total = ids.reduce((a, id) => a + WEATHER.types[id].weight, 0);
+  let r = rng() * total, pick = ids[0];
+  for (const id of ids) { r -= WEATHER.types[id].weight; if (r < 0) { pick = id; break; } }
+  state.weather = { type: pick, left: WEATHER.duration };
+  state.weatherClock = WEATHER.minGap + rng() * (WEATHER.maxGap - WEATHER.minGap);
+  return pick;
+}
+
 function advance(state, dt) {
   state.seasonClock += dt;
   const season = currentSeason(state).id;
   let growthMult = skillBonus(state, "growth") + skillSum(state, season); // mevsim yetenekleri o mevsimde eklenir
+  if (state.weather) { growthMult *= weatherMult(state); state.weather.left -= dt; if (state.weather.left <= 0) state.weather = null; }
   if (state.boostLeft > 0) { growthMult *= GOLDEN.boostMult; state.boostLeft = Math.max(0, state.boostLeft - dt); }
   for (const plot of state.plots) {
     if (!plot || plot.growth >= 1) continue;

@@ -72,6 +72,8 @@ function newState() {
     golden: null, // geçici: Altın Başak { i, left }, kaydedilmez
     goldenClock: 60, // geçici: sonraki başağa kalan süre
     boostLeft: 0, // geçici: büyüme çarpanı kalan süre
+    weather: null, // geçici: { type, left }, kaydedilmez
+    weatherClock: 240, // geçici: sonraki olaya kalan süre
     fishing: null, // geçici: olta durumu, kaydedilmez
     selectedCrop: CROP_ORDER[0],
     savedAt: Date.now(),
@@ -89,7 +91,7 @@ function sanitize(s) {
   const st = s.stats && typeof s.stats === "object" ? s.stats : {};
   s.stats = {};
   for (const k of ["eggs", "fish", "goldenFish", "golden"]) s.stats[k] = Math.floor(num(st[k], 0));
-  s.fishing = null; s.golden = null; s.goldenClock = d.goldenClock; s.boostLeft = 0;
+  s.fishing = null; s.weather = null; s.weatherClock = d.weatherClock; s.golden = null; s.goldenClock = d.goldenClock; s.boostLeft = 0;
   const pr = s.prestige && typeof s.prestige === "object" ? s.prestige : {};
   s.prestige = { seeds: Math.floor(num(pr.seeds, 0)), count: Math.floor(num(pr.count, 0)), soldAtLast: num(pr.soldAtLast, 0) };
   s.settings = { sound: !(s.settings && s.settings.sound === false) };

@@ -5,9 +5,9 @@ const path = require("path");
 const store = {};
 global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
 const dir = path.join(__dirname, "..", "..", "src");
-const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/achievements", "data/recipes", "data/skills", "format", "save", "farm", "world", "sound"];
+const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/weather", "data/achievements", "data/recipes", "data/skills", "format", "save", "farm", "world", "sound"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const g = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, sfx, audio, SFX, cropInfo, spriteRow, SELECTABLE_CROPS, EVOLVED_CROPS, rebirth, rebirthGain, canRebirth, prestigeMult, PRESTIGE, buyGreenhouse, greenhouseCost, GREENHOUSE, seasonMultFor, sellableCount, checkAchievements, ACHIEVEMENTS, tickGolden, clickGolden, GOLDEN, nextGoal, exportSave, importSave, itemPrice, fxEvents, plantableCrop, fishingAction, tickFishing, pickFish, FISHING, buyHen, henCost, COOP, buyHelper, helperCost, buyPlot, expansionCost, buySkill, skillAvailable, simulateOffline, plantBlockReason, harvestPoints, inventoryValue, skillSum, SKILL_BRANCHES, carryCount, carryCap, depositCarry, movePlayer, walkToward, nearestTarget, inReach, plotRect, DEPO, PLAY, PLAYER_SIZE, worldTargets, targetAt };")();
+const g = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, weatherMult, tickWeather, WEATHER, sfx, audio, SFX, cropInfo, spriteRow, SELECTABLE_CROPS, EVOLVED_CROPS, rebirth, rebirthGain, canRebirth, prestigeMult, PRESTIGE, buyGreenhouse, greenhouseCost, GREENHOUSE, seasonMultFor, sellableCount, checkAchievements, ACHIEVEMENTS, tickGolden, clickGolden, GOLDEN, nextGoal, exportSave, importSave, itemPrice, fxEvents, plantableCrop, fishingAction, tickFishing, pickFish, FISHING, buyHen, henCost, COOP, buyHelper, helperCost, buyPlot, expansionCost, buySkill, skillAvailable, simulateOffline, plantBlockReason, harvestPoints, inventoryValue, skillSum, SKILL_BRANCHES, carryCount, carryCap, depositCarry, movePlayer, walkToward, nearestTarget, inReach, plotRect, DEPO, PLAY, PLAYER_SIZE, worldTargets, targetAt };")();
 
 let failed = 0;
 const ok = (cond, msg) => { if (!cond) { failed++; console.log("HATA:", msg); } };
@@ -316,6 +316,23 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
   const oc = g.newState(); oc.savedAt = 1000; oc.farmers = 1; oc.plots[0] = { crop: "carrot", growth: 0 }; g.audio.ctx = { currentTime: 0, destination: {}, createOscillator: node, createGain: node };
   global.state = oc; const p0 = g.audio.played; g.simulateOffline(oc, 1000 + 3600 * 1000); ok(g.audio.played === p0, "çevrimdışı oynatma ses çıkarmaz"); g.audio.ctx = null;
   const pr = g.newState(); pr.settings.sound = false; pr.plots = new Array(16).fill(null); pr.soldTotal = 4e5; g.rebirth(pr); ok(pr.settings.sound === false, "yeniden doğuş ses ayarını korur");
+}
+{
+  // K17: hava olayları
+  const gr = (st) => { st.plots[0] = { crop: "carrot", growth: 0 }; g.advance(st, 5); return st.plots[0].growth; };
+  const base = gr(g.newState());
+  const rain = g.newState(); rain.weather = { type: "rain", left: 45 }; ok(Math.abs(gr(rain) / base - 1.5) < 1e-9, "yağmur büyümeyi x1.5 yapar");
+  const dr = g.newState(); dr.weather = { type: "drought", left: 45 }; ok(Math.abs(gr(dr) / base - 0.6) < 1e-9, "kuraklık x0.6");
+  const fr = g.newState(); fr.weather = { type: "frost", left: 45 }; ok(Math.abs(gr(fr) / base - 0.5) < 1e-9, "don x0.5");
+  const gh = g.newState(); gh.greenhouse = 2; gh.weather = { type: "drought", left: 45 }; ok(Math.abs(g.weatherMult(gh) - 0.8) < 1e-9, "sera 2 kuraklık cezasını yarıya indirir");
+  gh.greenhouse = 3; gh.weather = { type: "rain", left: 45 }; eq(g.weatherMult(gh), 1.5, "sera yağmuru etkilemez");
+  const w = g.newState(); w.weather = { type: "rain", left: 3 }; g.advance(w, 4); ok(!w.weather, "olay 45 sn sonunda biter (çevrimdışı oynatmada da süresi dolar)");
+  const tw = g.newState(); tw.weatherClock = 10; ok(!g.tickWeather(tw, 9) && !tw.weather, "olay erken başlamaz"); ok(g.tickWeather(tw, 2, () => 0) === "rain" && tw.weather.left === 45, "süre dolunca olay başlar");
+  ok(tw.weatherClock >= 180 && tw.weatherClock <= 300, "sonraki olay 3-5 dk sonra");
+  const sm = g.newState(); sm.seasonClock = 0; let frost = 0; for (let i = 0; i < 200; i++) { sm.weather = null; sm.weatherClock = 0; if (g.tickWeather(sm, 1, () => (i + 0.5) / 200) === "frost") frost++; } eq(frost, 0, "don yalnızca kışın");
+  const sw = g.newState(); sw.seasonClock = 3 * 120 + 1; let frostW = 0; for (let i = 0; i < 200; i++) { sw.weather = null; sw.weatherClock = 0; if (g.tickWeather(sw, 1, () => (i + 0.5) / 200) === "frost") frostW++; } ok(frostW > 0, "kışın don çıkabilir");
+  const sv = g.newState(); sv.weather = { type: "rain", left: 30 }; store[g.CONFIG.saveKey] = JSON.stringify(sv); ok(g.loadGame().weather === null, "hava olayı kayıttan yüklenmez");
+  const oc = g.newState(); oc.savedAt = 1000; oc.plots[0] = { crop: "carrot", growth: 0 }; g.simulateOffline(oc, 1000 + 3600 * 1000); ok(!oc.weather, "çevrimdışıyken olay çıkmaz");
 }
 store[g.CONFIG.saveKey] = JSON.stringify({ version: 9, money: 5, plots: [null], inventory: { egg: 2 }, seasonClock: 0, farmers: 0, farmerClock: 0, helpers: { seller: 0, planter: 0 }, helperClocks: { seller: 0, planter: 0 }, crafted: {}, hold: {}, skills: {}, skillPoints: 0, harvests: 0, soldTotal: 0, harvestPointsGiven: 0, sellPointsGiven: 0, selectedCrop: "carrot", savedAt: 1, player: { x: 100, y: 100, facing: 1 }, carry: {} });
 { const m = g.loadGame(); ok(m.hens === 0 && m.inventory.egg === 2, "v9 kaydı v10'a taşındı, yumurta korunur"); }
