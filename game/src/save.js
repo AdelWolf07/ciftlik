@@ -44,6 +44,37 @@ function newState() {
   };
 }
 
+// Bozuk ya da eski/elle değiştirilmiş kaydı güvenli hâle getir: sayılar sonlu ve eksi değil, bilinmeyen ürün/yetenek atılır
+function sanitize(s) {
+  const d = newState();
+  const num = (v, def, min = 0) => (Number.isFinite(v) ? Math.max(min, v) : def);
+  for (const k of ["money", "seasonClock", "farmerClock", "skillPoints", "harvests", "soldTotal", "harvestPointsGiven", "sellPointsGiven"]) {
+    s[k] = num(s[k], d[k]);
+  }
+  s.farmers = Math.floor(num(s.farmers, 0));
+  s.savedAt = num(s.savedAt, Date.now());
+  const plots = Array.isArray(s.plots) ? s.plots.slice(0, EXPANSION.maxPlots) : [];
+  while (plots.length < EXPANSION.startPlots) plots.push(null);
+  s.plots = plots.map((p) => (p && CROPS[p.crop] ? { crop: p.crop, growth: Math.min(num(p.growth, 0), 1) } : null));
+  const known = (map, valid) => {
+    const out = {};
+    for (const id in (map && typeof map === "object" ? map : {})) if (valid(id)) out[id] = map[id];
+    return out;
+  };
+  const isItem = (id) => !!(CROPS[id] || EVOLVED[id]);
+  s.inventory = known(s.inventory, isItem);
+  for (const id in s.inventory) {
+    s.inventory[id] = Math.floor(num(s.inventory[id], 0));
+    if (s.inventory[id] <= 0) delete s.inventory[id];
+  }
+  s.hold = known(s.hold, isItem);
+  s.crafted = known(s.crafted, (id) => !!EVOLVED[id]);
+  for (const id in s.crafted) s.crafted[id] = Math.floor(num(s.crafted[id], 0));
+  s.skills = known(s.skills, (id) => SKILLS.some((x) => x.id === id));
+  if (!CROPS[s.selectedCrop]) s.selectedCrop = d.selectedCrop;
+  return s;
+}
+
 function saveGame(state) {
   state.savedAt = Date.now();
   try {
@@ -60,12 +91,13 @@ function loadGame() {
   if (!raw) return newState();
   try {
     let s = JSON.parse(raw);
+    if (!s || typeof s !== "object" || !Number.isInteger(s.version)) return newState();
     while (s.version < CONFIG.saveVersion) {
       const migrate = MIGRATIONS[s.version];
       if (!migrate) return newState();
       s = migrate(s);
     }
-    return Object.assign(newState(), s);
+    return sanitize(Object.assign(newState(), s));
   } catch (e) {
     return newState();
   }

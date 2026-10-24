@@ -110,6 +110,18 @@ function canPlant(state, id) {
   return !!c && (!c.plantSeasons || c.plantSeasons.includes(currentSeason(state).id));
 }
 
+// Ekilemeyen tarlada kullanıcıya gösterilecek sebep (null: sebep yok ya da tarla dolu)
+function plantBlockReason(state, i) {
+  const c = CROPS[state.selectedCrop];
+  if (!c || state.plots[i]) return null;
+  if (!canPlant(state, state.selectedCrop)) {
+    const names = c.plantSeasons.map((id) => SEASONS.find((x) => x.id === id).name).join(" / ");
+    return `${c.name} yalnızca ${names} mevsiminde ekilir`;
+  }
+  if (state.money < c.seedCost) return `Yetersiz para: tohum ${formatNumber(c.seedCost)}`;
+  return null;
+}
+
 function plantPlot(state, i) {
   const crop = CROPS[state.selectedCrop];
   if (!crop || state.plots[i] || state.money < crop.seedCost || !canPlant(state, state.selectedCrop)) return false;
