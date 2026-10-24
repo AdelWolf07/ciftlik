@@ -14,8 +14,13 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - [x] 10. Piksel görseller v2: evrimleşmiş ürünler, mevsim arka planları, arayüz simgeleri
 - [x] 11. Denge ayarı: ilk 1 saatlik ilerleme hızını gözden geçir, sayıları data dosyalarında düzelt
 - [x] 12. Cilalama: hata taraması, kayıt geçişleri, küçük kullanılabilirlik düzeltmeleri
+- [x] 13. Hareketli karakter ve depo alanı: WASD/ok ve tıkla-git, çanta (kapasite) ve dünyada depo binası; tuval 384x272
+- [ ] 14. Yetenek ağacı 6 gen (dal) olarak yeniden tasarım: tek yönlü ilerleme yok, dallar arası çapraz bağlantılar
+- [ ] 15. Yardımcılar: otomatik satıcı ve diğer yardımcılar (maliyet, hız, yeteneklerle gelişme)
+- [ ] 16. Tavuk ve kümes: tavuk satın alma, yem, yumurta, satış
+- [ ] 17. Balık tutma: gölet, olta zamanlaması, balık türleri, satış
 
-12 adım bittiğinde görev yeni özellik fikirlerini `game/NOTES.md` içine "Öneriler" olarak yazar ve yeni adım eklemeden durur.
+12 adım bittiğinde görev yeni özellik fikirlerini `game/NOTES.md` içine "Öneriler" olarak yazar ve yeni adım eklemeden durur. (13-17 kullanıcının isteğiyle sonradan eklendi: Crops & Coops incelemesinden bize uyanlar.)
 
 ## Günlük
 - 2026-10-24: Adım 1 tamam. index.html, Canvas döngüsü, para, formatNumber, sürümlü localStorage kaydı (src/data/config.js, format.js, save.js, main.js).
@@ -30,3 +35,4 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - 2026-10-24: Adım 10 tamam. Mevsim arka planları ve mevsimlik tarla toprağı (assets/seasons.png), arayüz simgeleri: para, puan, satış, pencere, 4 mevsim (assets/ui.png). Evrimleşmiş ürün görselleri adım 7 ile gelmişti (assets/items.png). Kış zemininde okunur yazı için koyu zemin/yazı rengi.
 - 2026-10-24: Adım 11 tamam. Denge simülasyonu eklendi (tools/balance/sim.js). Ürün fiyatları/süreleri, mevsim 120 sn, çiftçi (100, x1.7, 6 sn), tarla (150, x2.1), yetenek puanı (giderek zorlaşan hasat eşiği, 15000 satışta 1) data dosyalarında yeniden ayarlandı; kayıt v6.
 - 2026-10-24: Adım 12 tamam. Kayıt sağlamlaştırma (bozuk/eksik/eski kayıt temizlenir), duman testi (tools/test/smoke.js), mevsim dışı/parasız ekimde uyarı, R ile sıfırlamada onay, arka plandan dönünce geçen sürenin oynatılması, çok büyük sayılarda bilimsel gösterim.
+- 2026-10-24: Adım 13 tamam. Hareketli karakter (WASD/ok, tıkla-git, E/boşluk eylem), çanta (8 ürün) ve dünyada depo binası: elle hasat çantaya girer, depoya yaklaşınca depoya geçer; çiftçiler doğrudan depoya koyar. Satış tuşu X oldu. Tuval 384x272. Kayıt v7.

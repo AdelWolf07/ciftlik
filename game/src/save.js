@@ -19,6 +19,8 @@ const MIGRATIONS = {
   4: (s) => ({ ...s, version: 5, skills: {}, skillPoints: 0, harvests: 0, soldTotal: 0, sellPointsGiven: 0 }),
   // v5 -> v6: hasat puanı artık giderek zorlaşır; eski kuralla (10 hasat = 1 puan) verilenler sayılmış olur
   5: (s) => ({ ...s, version: 6, harvestPointsGiven: Math.floor((s.harvests || 0) / 10), sellPointsGiven: Math.floor((s.soldTotal || 0) / CONFIG.sellPerPoint) }),
+  // v6 -> v7: hareketli karakter ve çanta
+  6: (s) => ({ ...s, version: 7, player: { x: 120, y: 205, facing: 1 }, carry: {} }),
 };
 
 function newState() {
@@ -27,7 +29,9 @@ function newState() {
     money: CONFIG.startMoney,
     // plots[i] = null (boş) ya da { crop, growth } (growth 0..1)
     plots: new Array(EXPANSION.startPlots).fill(null),
-    inventory: {},
+    inventory: {}, // depodaki ürünler
+    carry: {}, // karakterin çantası (depoya bırakılana kadar)
+    player: { x: 120, y: 205, facing: 1 }, // dünya koordinatı (world.js)
     seasonClock: 0, // oyun içi saniye
     farmers: 0,
     farmerClock: 0,
@@ -72,6 +76,17 @@ function sanitize(s) {
   for (const id in s.crafted) s.crafted[id] = Math.floor(num(s.crafted[id], 0));
   s.skills = known(s.skills, (id) => SKILLS.some((x) => x.id === id));
   if (!CROPS[s.selectedCrop]) s.selectedCrop = d.selectedCrop;
+  const pl = s.player && typeof s.player === "object" ? s.player : {};
+  s.player = {
+    x: clamp(num(pl.x, d.player.x), PLAY.x + PLAYER_SIZE / 2, PLAY.x + PLAY.w - PLAYER_SIZE / 2),
+    y: clamp(num(pl.y, d.player.y), PLAY.y + PLAYER_SIZE / 2, PLAY.y + PLAY.h - PLAYER_SIZE / 2),
+    facing: pl.facing === -1 ? -1 : 1,
+  };
+  s.carry = known(s.carry, isItem);
+  for (const id in s.carry) {
+    s.carry[id] = Math.floor(num(s.carry[id], 0));
+    if (s.carry[id] <= 0) delete s.carry[id];
+  }
   return s;
 }
 
