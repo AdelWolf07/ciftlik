@@ -297,3 +297,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Doğuş kilidi (K60): kilitli ürünler hotbar ve seçicide kilit simgesi alır, ipucu "N. yeniden doğuştan sonra açılır" der.
 - Olta yemi: Koleksiyon sekmesinin başlığında "Yem: Solucan" + sonraki yemi alma düğmesi (`buyBait`). Balık koleksiyonu sekmesi zaten K56'dan vardı.
 - regres.js: tuccar-dunya, tuccar-pencere, balik-koleksiyon, yeni-urunler. ui.js T55 bloğu.
+
+## T78: erişilebilirlik 2
+- `src/a11y.js`: klavye odağı. Tab (tuvaldeyken) hedefleri gezer: ana ekranda düğmeler, hotbar, tarlalar (ad ve olgunluk), depo, gölet, kümes, ahır, tüccar; pencere açıkken yalnız o pencerenin hedefleri (Çiftlik, ayarlar, sipariş, başarım, tüccar, karşılama). Ok tuşları odağı yöne taşır, Enter/Boşluk tıklar (aynı tıklama yolundan, davranış aynı), Esc kapatır. Son hedeften sonra Tab odağı sayfaya bırakır (tuzak yok). Fare/dokunma odağı kapatır. Odak halkası: sarı çift kenarlık, siyah dış çerçeve (`drawFocusRing`).
+- Tuval: `tabindex=0`, `role=application`, `aria-label` (kısa kullanım). Gizli `#live` (aria-live=polite): her `notify()` oraya da yazılır; aynı metin 4 sn tekrarlanmaz, kuyruk en çok 3. Odak değişince hedef adı okunur.
+- Kısayol değişikliği: ürün seçici Tab'dan I tuşuna taşındı (Tab artık odak gezintisi). 1-9, O, M, H, E/Boşluk, F, G, X, Q aynen.
+- Sınama: ui.js T78 bloğu (yalnız klavye ile tarla hedefleme/ekme, pencere, tuzak yok, canlı bölge). regres.js odak-halkasi.

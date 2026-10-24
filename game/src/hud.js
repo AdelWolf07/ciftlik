@@ -327,7 +327,7 @@ function hintAreas() {
       const ir = invRects(), iids = invIds();
       iids.forEach((id, i) => { const n = state.inventory[id] || 0; out.push({ ...ir[i], card: id, text: `${itemInfo(id).name}: ${formatNumber(n)} adet, birim ${formatNumber(itemPrice(state, id))}${state.hold[id] ? " (saklanıyor)" : ""}` }); });
     }
-    out.push({ ...hbMoreRect(), text: `Tüm ürünler (Tab). Gezmek için [ ] ya da Shift+ok; kaydır: tekerlek ya da yana sürükle` });
+    out.push({ ...hbMoreRect(), text: `Tüm ürünler (I). Gezmek için [ ] ya da Shift+ok; kaydır: tekerlek ya da yana sürükle` });
     out.push({ ...gearBtn(), text: "Ayarlar: ses, yazı boyutu, kontrast, renk körü yardımı" });
     out.push({ ...soundBtn(), text: `Ses ${soundOn() ? "açık" : "kapalı"} (N)` });
     const oc = offlineChipRect(); if (oc) out.push({ ...oc, text: offlineHint() });

@@ -285,7 +285,7 @@ window.addEventListener("keydown", (e) => {
   if (!overlay.open) keysDown.add(k);
   if (k === "m") overlay.open = !overlay.open;
   else if (k === "escape") { overlay.open = false; selOpen = false; invSel = null; setOpen = false; traderOpen = false; }
-  else if (k === "tab") { if (!overlay.open) selOpen = !selOpen; e.preventDefault(); }
+  else if (k === "i") { if (!overlay.open) selOpen = !selOpen; } // T78: Tab artık odak gezintisi; ürün seçici I tuşunda
   else if (overlay.open) return;
   else if (k === "r") {
     if (Date.now() < resetArmedUntil) { state = resetGame(); resetArmedUntil = 0; notify("Oyun sıfırlandı"); }
