@@ -92,6 +92,9 @@ Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltm
 - İnek/ahır/süt/peynir görselleri K27 kimlikleri gelince eklenecek.
 - Ekran: `design/ekran/t26_sheet.png` (8x büyütülmüş), `t26_ana.png`, `t26_depo.png`, `t26_koleksiyon.png`.
 
+## Tasarımcı notları (T28: ürün seçici fiyat ve çarpan)
+- Masaüstü hücresi iki satır (22 px): ad, altında tohum fiyatı ve mevsim çarpanı rozeti (▲ yeşil >1, ▼ kırmızı <1, = gri); mevsim dışında kilit + ekilebildiği mevsim simgeleri, evrimleşmişte "elde N". 4 satır x 2 sütun = 8 ürün kaydırmasız (7 normal ürün tek bakışta), fazlası kaydırma çubuğuyla; alt şerit seçili ürünün ayrıntısı. Dikeyde 2 sütun, ad + fiyat solda, rozet sağda (9 px yazı). Ekran: `design/ekran/t28_ekin.png`, `t28_evrim.png`, `t28t_ekin.png`, `t28t_evrim.png`.
+
 ## Öneriler
 12 adım tamamlandı; aşağıdakiler yeni özellik fikirleridir, roadmap'e eklenmedi (karar sende).
 
