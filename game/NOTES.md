@@ -78,3 +78,6 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 
 ## T47 (tasarımcı): mobil üst HUD
 - Dikeyde üst şerit yeniden dizildi: para (y2-18), "Puan: n" (y18-34) ve yanında uyku deposu çipi (x68), takviye hapı (x100), mevsim kutusu, altta rehber/hedef çubuğu y34-46 (12 px; çatılara inmez), ses simgesi sağda. Sığmayan bina etiketleri "+" işaretini bırakır (yazı sıkışmaz). `ui.js` mobil kontrolü bu kutuların kesişmediğini ölçer.
+
+## T39 (tasarımcı): hayvan yem göstergesi
+- Kümes ve ahırın alt kenarında yem çubuğu (`feedGauge`): dolu = stok ≥ 2x rezerv (yeşil), < 2x amber, < rezerv kırmızı; yarım çizgi rezerv eşiğini gösterir. Stok rezervin altına inince tavan köşesinde "!" rozeti çıkar (turuncu), yem bitince kırmızı ve yanıp söner; yem ürününün simgesi çubuğun solunda. Üzerine gelince ipucu: "Tavuk yemi (Havuç): 5/12 azalıyor". Mantık (K42 `feedWarning`) değişmedi.

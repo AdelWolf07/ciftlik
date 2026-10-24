@@ -407,12 +407,30 @@ function drawPond() {
 }
 
 // Ahır: alınmadan soluk ve fiyat etiketi; alınınca tam renk, etikette sonraki inek fiyatı (inekler patikada gezer)
+// T39: yem göstergesi (K42): binanın alt kenarında yem çubuğu (stok / hayvan başına rezerv x2); rezervin altında kırmızı, bitince yanıp sönen "!" ve boş çubuk
+function feedGauge(b, n, id, per) {
+  if (n <= 0) return;
+  const stock = state.inventory[id] || 0, need = n * per, frac = Math.min(1, stock / (need * 2)), low = stock < need, empty = stock <= 0;
+  const x = b.x + 12, y = b.y + b.h - 8, w = b.w - 16, h = 6, row = spriteRow(id);
+  ctx.fillStyle = "#2b1d14"; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  ctx.fillStyle = "#4a4033"; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = empty ? "#4a4033" : low ? "#e53935" : frac < 0.75 ? "#ffb74d" : "#8bc34a"; ctx.fillRect(x, y, Math.round(w * frac), h);
+  ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(x + Math.round(w * 0.5), y, 1, h); // rezerv eşiği (stok/2x) çizgisi
+  if (ready(images.crops) && row < images.crops.naturalHeight / ART) { ctx.fillStyle = "#2b1d14"; ctx.fillRect(b.x + 1, y - 3, 11, 12); ctx.drawImage(images.crops, 3 * ART, row * ART, ART, ART, b.x + 2 - 2, y - 4, 14, 14); }
+  if (low && (!empty || Math.floor(Date.now() / 450) % 2 === 0)) { // uyarı rozeti: tavan köşesinde kırmızı "!" (2 metreden görünür)
+    const bx = b.x + b.w - 14, by = b.y + 4;
+    ctx.fillStyle = "#fff"; ctx.fillRect(bx - 1, by - 1, 12, 12); ctx.fillStyle = empty ? "#e53935" : "#ff9800"; ctx.fillRect(bx, by, 10, 10);
+    ctx.fillStyle = "#fff"; ctx.fillRect(bx + 4, by + 2, 2, 4); ctx.fillRect(bx + 4, by + 7, 2, 2);
+  }
+}
+const feedGaugeText = (b, n, id, per, label) => { if (n <= 0) return null; const stock = state.inventory[id] || 0; return { ...b, text: `${label} yemi (${cropInfo(id).name}): ${stock}/${n * per}${stock < n * per ? " azalıyor" : ""}` }; };
 function drawBarn() {
   const b = BARN_BOX;
   if (ready(images.world)) { ctx.globalAlpha = state.barn ? 1 : 0.5; ctx.drawImage(images.world, WORLD_ICONS.indexOf("barn") * ART, 0, ART, ART, b.x, b.y, b.w, b.h); ctx.globalAlpha = 1; }
   else { ctx.fillStyle = state.barn ? "#7a3b24" : "#4a4033"; ctx.fillRect(b.x, b.y + 8, b.w, b.h - 8); }
   const cc = cowCost(state);
   buildingLabel(b, !state.barn ? `Ahır ${formatNumber(BARN.barnCost)}` : cc === Infinity ? `İnek x${state.cows}` : `+İnek ${formatNumber(cc)}`, state.barn ? "rgba(122,59,36,0.8)" : "rgba(0,0,0,0.55)");
+  if (state.barn) feedGauge(b, state.cows, BARN.feed, BARN.feedReserve);
 }
 
 function drawCoop() {
@@ -421,6 +439,7 @@ function drawCoop() {
   else { ctx.fillStyle = "#8a5a2b"; ctx.fillRect(c.x, c.y + 8, c.w, c.h - 8); }
   const hc = henCost(state);
   buildingLabel(c, hc === Infinity ? `Tavuk x${state.hens}` : `+Tavuk ${formatNumber(hc)}`, "rgba(0,0,0,0.55)");
+  feedGauge(c, state.hens, COOP.feed, COOP.feedReserve);
 }
 
 // Boş tarla ipucu: ortada küçük "+" (koyu kenarlı, her zeminde okunur); ekilemiyorsa soluk
@@ -742,6 +761,7 @@ function hintAreas() {
   const sb = HUD.season, tall = LAYOUT.mode === "tall", w = weatherNow(), out = [];
   if (!overlay.open) {
     if (!tall) out.push({ ...BOARD_BOX, text: "Sipariş panosu (O): teslim edilecek siparişler" }, { ...STALL_BOX, text: "Tezgâh (X): satılabilir her şeyi sat" });
+    { const t1 = feedGaugeText(COOP_BOX, state.hens, COOP.feed, COOP.feedReserve, "Tavuk"), t2 = state.barn ? feedGaugeText(BARN_BOX, state.cows, BARN.feed, BARN.feedReserve, "İnek") : null; if (t1) out.push(t1); if (t2) out.push(t2); }
     out.push({ ...soundBtn(), text: `Ses ${state.settings.sound ? "açık" : "kapalı"} (N)` });
     const oc = offlineChipRect(); if (oc) out.push({ ...oc, text: offlineHint() });
     const ml = marketLabelRect(); if (ml) out.push({ ...ml, text: `Pazar: ${itemInfo(ml.id).name} ${ml.up ? "talebi yüksek, satış fiyatı" : "talebi düşük, satış fiyatı"} ${ml.text.split(" ").pop()}` });
