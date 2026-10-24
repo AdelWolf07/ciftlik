@@ -801,6 +801,7 @@ function drawHudBadges(textColor) { // üst: hava rozeti, sera seviyesi, Altın 
 const hintTouch = { until: 0 };
 function hintAreas() {
   const sb = HUD.season, tall = LAYOUT.mode === "tall", w = weatherNow(), out = [];
+  if (overlay.open && !tall) OV_TABS.forEach((n, t) => out.push({ ...ovTabRect(t), text: n })); // T40: simgeyle gösterilen sekmelerin adı
   if (!overlay.open) {
     if (!tall) out.push({ ...BOARD_BOX, text: "Sipariş panosu (O): teslim edilecek siparişler" }, { ...STALL_BOX, text: "Tezgâh (X): satılabilir her şeyi sat" });
     { const t1 = feedGaugeText(COOP_BOX, state.hens, COOP.feed, COOP.feedReserve, "Tavuk"), t2 = state.barn ? feedGaugeText(BARN_BOX, state.cows, BARN.feed, BARN.feedReserve, "İnek") : null; if (t1) out.push(t1); if (t2) out.push(t2); }
