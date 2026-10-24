@@ -200,6 +200,7 @@ function drawFx() {
   drawMarketLabel();
   drawAchievements();
   drawOrders();
+  drawTrader(); // T55
   drawAnimalCard(); drawTooltip(); // T72
   if (awayReport) drawAwayReport();
   else drawWelcome();
@@ -240,7 +241,7 @@ function welcomeBox() {
 function welcomeShown() {
   if (welcomeOpen === null) welcomeOpen = state.harvests === 0 && state.soldTotal === 0 && state.guide === 0 && !state.plots.some((p) => p);
   if (welcomeOpen && (state.plots.some((p) => p) || state.harvests > 0)) welcomeOpen = false;
-  return !!welcomeOpen && !overlay.open && !achOpen && !ordOpen;
+  return !!welcomeOpen && !overlay.open && !achOpen && !ordOpen && !traderOpen;
 }
 function drawWelcome() {
   if (!welcomeShown()) return;
@@ -307,7 +308,7 @@ function drawAwayReport() {
 
 
 // T66: oklu öğretici (görsel). Hedef öğe altın nabızla çerçevelenir, kart ve ok hedefin karşı yanında durur; tıklamalar karttaki düğmeler dışında olduğu gibi geçer.
-function tutorialShowing() { return tutorialActive(state) && !overlay.open && !setOpen && !achOpen && !ordOpen && !awayReport && !welcomeShown(); }
+function tutorialShowing() { return tutorialActive(state) && !overlay.open && !setOpen && !achOpen && !ordOpen && !traderOpen && !awayReport && !welcomeShown(); }
 const tapWord = () => (LAYOUT.mode === "tall" ? "dokun" : "tıkla");
 // Adımın hedef dikdörtgeni ve metni: veriler (fiyat, durum) oyun durumundan alınır
 function tutorialTarget(s) {
@@ -386,6 +387,7 @@ function fxClick(x, y) {
   if (!awayReport && welcomeShown() && pickButton([welcomeBox().btn], x, y)) { welcomeOpen = false; return true; }
   if (awayReport && hit(AWAY_CLOSE, x, y)) { awayReport = null; return true; }
   if (achOpen) return achClick(x, y);
+  if (traderOpen) return traderClick(x, y); // T55
   if (ordOpen) {
     layoutOrders();
     const list = [{ ...ORD_CLOSE, close: true }]; for (let i = 0; i < ORDERS.slots; i++) list.push({ ...ordBtn(i), i });

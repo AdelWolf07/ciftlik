@@ -87,6 +87,11 @@ function pickButton(list, x, y) {
 // Ana ekranın tıklanabilir görünür dikdörtgenleri (dokunmatik denetimi için; hit alanı pickButton ile 44 CSS px'e genişler)
 function mainTargets() {
   const out = [], hb = hotbarRects();
+  if (traderOpen && traderPresent()) { // T55: tüccar penceresi
+    layoutTrader(); out.push({ name: "tüccar kapat", rect: TRD_CLOSE });
+    state.trader.offers.forEach((o, i) => out.push({ name: "tüccar teklif " + i, rect: trdBtn(i) }));
+    return out;
+  }
   if (setOpen) { // ayarlar penceresi kiplidir: yalnız kendi hedefleri tıklanır
     out.push({ name: "ayar kapat", rect: SET_CLOSE() });
     SET_ROWS.forEach((r, i) => { if (r.stepper) { const st = setStepRects(i); out.push({ name: "ayar " + r.name + " azalt", rect: st.minus }, { name: "ayar " + r.name + " artır", rect: st.plus }); } else out.push({ name: "ayar " + r.name, rect: setRowRect(i) }); });
@@ -162,7 +167,7 @@ canvas.addEventListener("touchmove", (e) => {
 // K31: basılı sürükleme: üzerinden geçilen her tarlada tek eylem (olgunsa hasat çantaya, boşsa ekim). Menzil aranmaz; çanta dolunca durur.
 // Tek tıklama davranışı aynı kalır: sürükleme başlamadıysa click olayı yürüme/eylem yapar.
 const drag = { down: false, on: false, first: -1, visited: new Set(), stopped: false, warned: false, count: 0, suppress: false };
-const dragBlocked = () => overlay.open || achOpen || ordOpen || setOpen;
+const dragBlocked = () => overlay.open || achOpen || ordOpen || traderOpen || setOpen;
 function canvasXY(cx, cy) { const b = canvas.getBoundingClientRect(); return { x: (cx - b.left) * canvas.width / b.width, y: (cy - b.top) * canvas.height / b.height }; }
 function plotIndexAt(x, y) { if (!hit(PLAY, x, y)) return -1; const t = targetAt(state, x, y); return t && t.kind === "plot" ? t.i : -1; }
 function dragStart(x, y) {
@@ -259,6 +264,7 @@ canvas.addEventListener("click", (e) => {
   if (pressed) { pressed.run(); return; }
   if (hit(PLAY, x, y)) {
     const an = animalAt(x, y); if (an) { animalPoke(an); return; } // T72: hayvana tıkla
+    if (traderCampHit(x, y)) { toggleTrader(); return; } // T55: tüccara tıkla
     if (buildingClick(x, y)) return; // T72: ev ve sera Çiftlik sekmesini açar
     // oyun alanına tıklayınca karakter oraya yürür; nesneye tıklandıysa yaklaşınca etkileşir
     const t = targetAt(state, x, y);
@@ -278,7 +284,7 @@ window.addEventListener("keydown", (e) => {
   if (achOpen && (k === "arrowleft" || k === "arrowright")) { achSetTab(achTab + (k === "arrowright" ? 1 : -1)); return; } // T70: kategori sekmesi
   if (!overlay.open) keysDown.add(k);
   if (k === "m") overlay.open = !overlay.open;
-  else if (k === "escape") { overlay.open = false; selOpen = false; invSel = null; setOpen = false; }
+  else if (k === "escape") { overlay.open = false; selOpen = false; invSel = null; setOpen = false; traderOpen = false; }
   else if (k === "tab") { if (!overlay.open) selOpen = !selOpen; e.preventDefault(); }
   else if (overlay.open) return;
   else if (k === "r") {

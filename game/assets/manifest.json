@@ -14,7 +14,10 @@
       "cabbage",
       "pepper",
       "melon",
-      "grape"
+      "grape",
+      "lavender",
+      "saffron",
+      "dragonfruit"
     ],
     "description": "Satır = ürün (rows sırası), sütun = büyüme: 0 filiz, 1 genç, 2 büyük, 3 olgun"
   },
@@ -33,7 +36,10 @@
       "cabbage",
       "pepper",
       "melon",
-      "grape"
+      "grape",
+      "lavender",
+      "saffron",
+      "dragonfruit"
     ],
     "kinds": {
       "carrot": "sq",
@@ -46,7 +52,10 @@
       "apple": "tall",
       "pumpkin": "big",
       "melon": "big",
-      "cabbage": "big"
+      "cabbage": "big",
+      "lavender": "tall",
+      "saffron": "sq",
+      "dragonfruit": "big"
     },
     "description": "T60: satır = ürün (crops sırası, satır yüksekliği 16); x 0-31: 8x8 küçük bitki (4 büyüme karesi), x 32-63: 8x16 uzun bitki; kinds: sq / tall / big (yayılan: büyük kare)"
   },
@@ -75,7 +84,19 @@
       "fruit_apple",
       "fruit_pear",
       "fruit_cherry",
-      "fruit_peach"
+      "fruit_peach",
+      "fish_soup",
+      "smoked_fish",
+      "perch",
+      "pike",
+      "salmon",
+      "eel",
+      "koi",
+      "lavender_tea",
+      "saffron_rice",
+      "lavender_wine",
+      "royal_banquet",
+      "dragon_sorbet"
     ],
     "description": "Satır = evrimleşmiş ürün (rows sırası), tek kare"
   },
@@ -94,7 +115,7 @@
   "ui": {
     "file": "ui.png",
     "frameSize": 16,
-    "frames": 28,
+    "frames": 29,
     "columns": [
       "coin",
       "star",
@@ -123,7 +144,8 @@
       "orders",
       "coord",
       "festival",
-      "gear"
+      "gear",
+      "merchant"
     ],
     "description": "Tek satır simge: sütun sırası columns"
   },
@@ -162,7 +184,8 @@
       "planter",
       "seller",
       "fisher",
-      "coord"
+      "coord",
+      "trader"
     ],
     "columns": [
       "down0",
@@ -207,7 +230,7 @@
   "world": {
     "file": "world.png",
     "frameSize": 16,
-    "frames": 61,
+    "frames": 62,
     "columns": [
       "depo",
       "coop",
@@ -269,7 +292,8 @@
       "snow_coop3",
       "snow_barn",
       "snow_barn2",
-      "snow_barn3"
+      "snow_barn3",
+      "trader_cart"
     ],
     "description": "Dünya nesneleri: sütun sırası columns"
   },

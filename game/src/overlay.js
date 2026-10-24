@@ -184,10 +184,14 @@ function collHint(id) {
   if (!f) return recipeHint(id);
   return [f.seasons ? f.seasons.map((x) => SEASON_NAME_COLL[x]).join("/") : "", f.weather ? "yağmurda" : "", f.minBait ? FISHING.bait[f.minBait].name : ""].filter(Boolean).join(", ");
 }
+// T55: olta yemi (K56) alma düğmesi; Koleksiyon sekmesinin başlık satırında
+const ovBaitBtn = () => ({ x: OV.x + OV.w - OV_WIDE.btn - 10, y: OV.y + 24, w: OV_WIDE.btn, h: 20 });
 function drawCollectionTab() {
   const found = COLLECTION.filter(collGot).length;
   ctx.fillStyle = "#fff";
   ctx.fillText(`Keşfedilen: ${found}/${COLLECTION.length}`, OV.x + 10, OV.y + 38);
+  { const bc = baitCost(state), bb = ovBaitBtn(); ctx.fillStyle = "#cdbb9a"; ctx.fillText(`Yem: ${FISHING.bait[state.bait].name}`, OV.x + 94, OV.y + 38, bb.x - OV.x - 98);
+    if (bc === null) ovBtn(bb, "Maks", "max"); else ovBtn(bb, `${FISHING.bait[state.bait + 1].name.split(" ")[0]} ${formatNumber(bc)}`, state.money >= bc ? "ok" : "no", state.money >= bc ? "" : `eksik ${formatNumber(bc - state.money)}`); }
   overlay.collScroll = clamp(overlay.collScroll, 0, Math.max(0, COLLECTION.length - COLL_ROWS));
   COLLECTION.forEach((id, i) => {
     if (!collVisible(i)) return;
