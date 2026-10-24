@@ -321,3 +321,26 @@ K53 (sim v7), K54 (akış testi), K55 (çevrimdışı alanlar). Tasarımcı: T49
 
 ## Bir sonraki kontrol
 K53-K55, T48-T50 ve Y3-Y7 birleşince aynı yöntem.
+
+---
+
+# SEKİZİNCİ DENETİM (2026-10-24, saat 8)
+
+**Yöntem:** main (5b8ba46, kayıt sürümü 23) çekildi; smoke, ui, play, akis testleri ve `sim.js 20000 --turlar 8` çalıştırıldı (hepsi geçti, kare 2,4 ms); masaüstü ve mobil ekran görüntüleri alındı. Açık iş kalmamıştı (K49-K60 öncesi tüm Issue'lar kapalı).
+
+## Doğrulananlar
+- K49 (dosyalar bölündü), K53-K55, T39-T42, T48-T50 birleşti; akış testi doğuş sonrası ilk 10 dk'da 44 yeni hedef, en uzun boşluk 80 sn.
+- Sim tur süreleri hedefte (106/59/46/38/32/30/30/28 dk).
+- Referansa yakınlık: **≈ %60-65** (önce %40-45). Meydan, envanter, hotbar, takvim/altın sağ panelde; taş patikalı çitli parseller, bina sırası. Kalan fark: tarla içi bitki yoğunluğu hâlâ az (parselde 2-4 bitki), ışık/gölge yok, çevre dekoru seyrek.
+
+## Bulgular
+1. Gelir payı dengesiz: ekin %4,6, birleştirme %34,6, balık %0,2 (#149 K56, #150 K57).
+2. Başarım sayısı 19; ses yalnızca 5 efekt, müzik yok; gece-gündüz ve ışık yok.
+3. Rastgele olay (gezgin tüccar) ve doğuşa bağlı yeni içerik yok (#152 K59, #153 K60).
+4. Mobil sol üst "Puan" ve "30 dk" çipi hâlâ çakışıyor (#154 T51); meydan alt çubuğu ve hotbar "…" (#157 T54).
+
+## Yeni işler
+Kodcu: K56 #149, K57 #150, K58 #151, K59 #152, K60 #153. Tasarımcı: T51 #154, T52 #155 (ses/müzik), T53 #156 (ışık/gölge), T54 #157, T55 #158 (tüccar ve yeni içerik görselleri, K56/K59/K60 sonrası).
+
+## Benzer oyunlarda eksik kalanlar (genel gözlem)
+Müzik ve ambiyans, günün saati, kademeli başarımlar, rastgele ziyaretçi/takas, doğuş katmanında yeni oyuncaklar; bunlar yukarıdaki işlere dağıtıldı. İstatistik ekranı ve rekor takibi sonraki denetime bırakıldı.
