@@ -49,6 +49,7 @@ function drawFx() {
   drawGolden();
   drawGoal();
   drawSoundIcon();
+  drawOfflineChip();
   drawMarketLabel();
   drawAchievements();
   drawOrders();
@@ -103,6 +104,23 @@ function drawWelcome() {
   ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("Başla", b.btn.x + b.btn.w / 2, b.btn.y + 13); ctx.textAlign = "left";
 }
 
+// Çevrimdışı depo çubuğu (T37): kapasite (dk) ve 90 dk tavana oranı; 30 dk mavi, uzadıkça mor, tavanda altın. Kapalıyken oynanacak verimli süre ipucunda.
+function offlineChipRect() {
+  if (overlay.open) return null;
+  return LAYOUT.mode === "wide" ? { x: 4, y: 37, w: 88, h: 8 } : { x: 121, y: 27, w: 27, h: 8 };
+}
+function offlineColor(frac) { return frac >= 0.999 ? "#e0b84a" : frac > 0.34 ? "#8e5bd6" : "#4f9ad6"; }
+function drawOfflineChip() {
+  const r = offlineChipRect();
+  if (!r) return;
+  const bar = offlineBar(state), mins = Math.round(bar.cap / 60), frac = Math.min(1, bar.cap / CONFIG.maxOfflineCap);
+  ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(r.x, r.y, r.w, r.h);
+  ctx.fillStyle = offlineColor(frac); ctx.globalAlpha = 0.55; ctx.fillRect(r.x, r.y, Math.round(r.w * frac), r.h); ctx.globalAlpha = 1;
+  ctx.font = "7px monospace"; ctx.fillStyle = "#fff";
+  ctx.fillText(LAYOUT.mode === "wide" ? `Uyku deposu ${mins} dk` : `${mins} dk`, r.x + 3, r.y + 7, r.w - 4);
+}
+function offlineHint() { const b = offlineBar(state); return `Çevrimdışı depo ${Math.round(b.cap / 60)} dk, verim %${Math.round(b.rate * 100)} (en çok ${Math.round(CONFIG.maxOfflineCap / 60)} dk)`; }
+
 function drawAwayReport() {
   const b = AWAY_BOX, a = awayReport;
   ctx.fillStyle = "rgba(20,12,6,0.93)"; ctx.fillRect(b.x, b.y, b.w, b.h);
@@ -118,6 +136,12 @@ function drawAwayReport() {
   const ids = Object.keys(a.gained).slice(0, 5);
   if (!ids.length) ctx.fillText("Toplanan ürün yok", b.x + 8, b.y + 58);
   ids.forEach((id, i) => ctx.fillText(`${itemInfo(id).name} +${formatNumber(a.gained[id])}`, b.x + 8, b.y + 58 + i * 11));
+  if (a.cap) { // depo doluluğu: yokluk süresi / kapasite
+    const by = b.y + b.h - 24, bw = b.w - 16, fill = Math.min(1, a.fill || 0);
+    ctx.fillStyle = "rgba(255,255,255,0.15)"; ctx.fillRect(b.x + 8, by, bw, 7);
+    ctx.fillStyle = a.capped ? "#e0b84a" : offlineColor(Math.min(1, a.cap / CONFIG.maxOfflineCap)); ctx.fillRect(b.x + 8, by, Math.round(bw * fill), 7);
+    ctx.font = "7px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(`Depo ${Math.round(fill * 100)}% · ${Math.round(a.cap / 60)} dk`, b.x + 11, by + 6, bw - 6); ctx.font = "9px monospace";
+  }
   if (a.capped) { ctx.fillStyle = "#ff8a65"; ctx.fillText(`Depo doldu (en çok ${Math.round(offlineCap(state) / 60)} dk)`, b.x + 8, b.y + b.h - 8); }
 }
 
