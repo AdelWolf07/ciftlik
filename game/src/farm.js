@@ -102,15 +102,38 @@ function harvestPlot(state, i) {
   return true;
 }
 
+// Normal ya da evrimleşmiş ürün bilgisi: { name, sellPrice, color }
+function itemInfo(id) {
+  return CROPS[id] || EVOLVED[id];
+}
+
+// "Hepsini sat" ile satılacak (saklanmayan) ürünlerin değeri
 function inventoryValue(state) {
   let total = 0;
-  for (const id in state.inventory) if (CROPS[id]) total += state.inventory[id] * CROPS[id].sellPrice;
+  for (const id in state.inventory) {
+    if (itemInfo(id) && !state.hold[id]) total += state.inventory[id] * itemInfo(id).sellPrice;
+  }
   return total;
 }
 
 function sellAll(state) {
   const total = inventoryValue(state);
-  state.inventory = {};
+  for (const id of Object.keys(state.inventory)) if (!state.hold[id]) delete state.inventory[id];
   state.money += total;
   return total;
+}
+
+function canCraft(state, recipe) {
+  return Object.keys(recipe.inputs).every((id) => (state.inventory[id] || 0) >= recipe.inputs[id]);
+}
+
+function craft(state, recipe) {
+  if (!canCraft(state, recipe)) return false;
+  for (const id in recipe.inputs) {
+    state.inventory[id] -= recipe.inputs[id];
+    if (state.inventory[id] <= 0) delete state.inventory[id];
+  }
+  state.inventory[recipe.output] = (state.inventory[recipe.output] || 0) + 1;
+  state.crafted[recipe.output] = (state.crafted[recipe.output] || 0) + 1;
+  return true;
 }

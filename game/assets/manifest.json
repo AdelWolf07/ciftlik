@@ -14,6 +14,18 @@
     ],
     "description": "Satır = ürün (rows sırası), sütun = büyüme: 0 filiz, 1 genç, 2 büyük, 3 olgun"
   },
+  "items": {
+    "file": "items.png",
+    "frameSize": 16,
+    "frames": 1,
+    "rows": [
+      "fire_tomato",
+      "golden_potato",
+      "sweet_apple",
+      "royal_pumpkin"
+    ],
+    "description": "Satır = evrimleşmiş ürün (rows sırası), tek kare"
+  },
   "tiles": {
     "file": "tiles.png",
     "frameSize": 16,

@@ -163,6 +163,48 @@ def apple(stage):
     return i
 
 
+def item_fire_tomato():
+    i = blank(); blob(i, 8, 9, 5.5, 5, "tomato"); px = i.load()
+    for p in ((7, 3), (8, 3), (9, 3), (8, 4)):
+        px[p] = RGB["leaf"]
+    for p in ((8, 7), (7, 9), (9, 9), (8, 11), (8, 10)):  # alev işareti
+        px[p] = RGB["corn"]
+    px[8, 9] = RGB["cornLight"]
+    return i
+
+
+def item_golden_potato():
+    i = blank(); blob(i, 8, 9, 6, 4.5, "corn"); px = i.load()
+    for p in ((5, 10), (9, 11), (11, 9), (7, 8)):
+        px[p] = RGB["cornDark"]
+    for p in ((4, 6), (12, 5), (11, 12)):  # parıltı
+        px[p] = RGB["flower"]
+    return i
+
+
+def item_sweet_apple():
+    i = blank(); blob(i, 8, 9.5, 5.5, 5, "tomato"); px = i.load()
+    for y in range(2, 5):
+        px[8, y] = RGB["potatoDark"]
+    px[9, 3] = px[10, 3] = px[10, 2] = RGB["leaf"]
+    for p in ((5, 7), (5, 8), (11, 10), (7, 12)):  # şeker serpintisi
+        px[p] = RGB["flower"]
+    return i
+
+
+def item_royal_pumpkin():
+    i = blank(); blob(i, 8, 10, 6, 4.5, "pumpkin"); px = i.load()
+    for x in (6, 10):
+        for y in range(7, 14):
+            px[x, y] = RGB["pumpkinDark"]
+    for x in range(5, 12):  # taç
+        px[x, 5] = RGB["corn"]
+    for x in (5, 8, 11):
+        px[x, 4] = px[x, 3] = RGB["corn"]
+    px[8, 2] = RGB["cornLight"]
+    return i
+
+
 def tiles():
     t = Image.new("RGBA", (S * 3, S), (0, 0, 0, 0)); px = t.load()
     # 0 toprak, 1 çimen, 2 toprak (sürülmüş, hasat bitti vurgusu için hafif farklı)
@@ -197,9 +239,17 @@ def main():
             sheet.paste(fr, (k * S, r * S))
     sheet.save(os.path.join(ASSETS, "crops.png"))
     tiles().save(os.path.join(ASSETS, "tiles.png"))
+    evolved = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin"]
+    item_makers = [item_fire_tomato, item_golden_potato, item_sweet_apple, item_royal_pumpkin]
+    items = Image.new("RGBA", (S, S * len(evolved)), (0, 0, 0, 0))
+    for r, mk in enumerate(item_makers):
+        items.paste(mk(), (0, r * S))
+    items.save(os.path.join(ASSETS, "items.png"))
     manifest = {
         "crops": {"file": "crops.png", "frameSize": S, "frames": 4, "rows": crops,
                   "description": "Satır = ürün (rows sırası), sütun = büyüme: 0 filiz, 1 genç, 2 büyük, 3 olgun"},
+        "items": {"file": "items.png", "frameSize": S, "frames": 1, "rows": evolved,
+                  "description": "Satır = evrimleşmiş ürün (rows sırası), tek kare"},
         "tiles": {"file": "tiles.png", "frameSize": S, "frames": 3,
                   "description": "Kare 0 toprak, 1 çimen, 2 sürülmüş toprak"},
     }
