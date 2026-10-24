@@ -43,7 +43,18 @@ function drawFx() {
   }
   ctx.globalAlpha = 1;
   ctx.textAlign = "left";
+  drawGoal();
   if (awayReport) drawAwayReport();
+}
+
+// İlk dakika rehberi: üst çubukta tek satır (nextGoal null ise görünmez)
+function drawGoal() {
+  const g = nextGoal(state);
+  if (!g || overlay.open) return;
+  ctx.font = "9px monospace";
+  const w = Math.min(158, Math.ceil(ctx.measureText("> " + g).width) + 8);
+  ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(98, 4, w, 14);
+  ctx.fillStyle = "#ffd54f"; ctx.fillText("> " + g, 102, 14);
 }
 
 function drawAwayReport() {

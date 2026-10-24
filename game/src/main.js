@@ -321,6 +321,22 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+// Kayıt yedeği: K metni panoya kopyalar (olmazsa kutuda gösterir), L yapıştırılan metni yükler
+function exportSaveUI() {
+  saveGame(state);
+  const text = exportSave(state);
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => notify("Kayıt panoya kopyalandı", 2500), () => window.prompt("Kayıt metnini kopyala:", text));
+  else window.prompt("Kayıt metnini kopyala:", text);
+}
+
+function importSaveUI() {
+  const text = window.prompt("Yedek kayıt metnini yapıştır (mevcut kayıt değişir):");
+  if (!text) return;
+  const s = importSave(text);
+  if (!s) { notify("Kayıt metni geçersiz, hiçbir şey değişmedi", 3500); return; }
+  state = s; saveGame(state); overlay.open = false; notify("Kayıt yüklendi", 2500);
+}
+
 // Tuvali pencereye sığan en büyük tam sayı katında göster (küçük ekranda kesirli küçült)
 function fitCanvas() {
   const fit = Math.min(window.innerWidth / canvas.width, window.innerHeight / canvas.height);
@@ -363,6 +379,8 @@ window.addEventListener("keydown", (e) => {
     else { resetArmedUntil = Date.now() + 3000; notify("Sıfırlamak için R'ye tekrar bas"); }
   }
   else if (k === "x") sellAll(state);
+  else if (k === "k") exportSaveUI();
+  else if (k === "l") importSaveUI();
   else if (k === "e" || k === " ") { const t = nearestTarget(state); if (t) actOn(t); e.preventDefault(); }
   else if (k === "f") buyFarmer(state);
   else if (k === "h") { overlay.open = true; overlay.tab = 4; }

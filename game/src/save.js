@@ -123,21 +123,43 @@ function saveGame(state) {
   }
 }
 
-function loadGame() {
-  let raw;
-  try { raw = localStorage.getItem(CONFIG.saveKey); } catch (e) { return newState(); }
-  if (!raw) return newState();
+// Kayıt metnini (JSON) güvenli duruma çevir; geçersizse null
+function parseSave(raw) {
   try {
     let s = JSON.parse(raw);
-    if (!s || typeof s !== "object" || !Number.isInteger(s.version)) return newState();
+    if (!s || typeof s !== "object" || !Number.isInteger(s.version) || s.version < 1 || s.version > CONFIG.saveVersion) return null;
     while (s.version < CONFIG.saveVersion) {
       const migrate = MIGRATIONS[s.version];
-      if (!migrate) return newState();
+      if (!migrate) return null;
       s = migrate(s);
     }
     return sanitize(Object.assign(newState(), s));
   } catch (e) {
-    return newState();
+    return null;
+  }
+}
+
+function loadGame() {
+  let raw;
+  try { raw = localStorage.getItem(CONFIG.saveKey); } catch (e) { return newState(); }
+  if (!raw) return newState();
+  return parseSave(raw) || newState();
+}
+
+// Dışa/içe aktarma: "CIFTLIK1:" + base64(JSON). Bozuk metin null döndürür, mevcut kayda dokunmaz.
+const EXPORT_PREFIX = "CIFTLIK1:";
+
+function exportSave(state) {
+  return EXPORT_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+}
+
+function importSave(text) {
+  try {
+    const t = String(text).trim();
+    if (!t.startsWith(EXPORT_PREFIX)) return null;
+    return parseSave(decodeURIComponent(escape(atob(t.slice(EXPORT_PREFIX.length)))));
+  } catch (e) {
+    return null;
   }
 }
 
