@@ -433,27 +433,39 @@ function buyPlot(state) {
 // Pazar siparişleri (data/orders.js). Slot: { items:{id:adet}, mult, points, left } ya da { wait: sn } (yenisi gelene kadar).
 function orderValue(state, o) {
   let v = 0;
-  for (const id in o.items) v += itemInfo(id).sellPrice * o.items[id];
+  for (const id in o.items) v += itemPrice(state, id) * o.items[id]; // güncel satış değeri (pazar dahil): ödül her zaman en az 2x
   return v;
 }
 function orderReward(state, o) { return Math.floor(orderValue(state, o) * o.mult * sellMult(state)); }
 
-function newOrder(state, rng = Math.random) {
+// Aktif siparişlerin ana ürünleri (ilk anahtar değil: evrimleşmiş varsa o) farklı olsun diye yeni sipariş diğer yuvalardaki ürünleri dışlar
+function orderItemsOf(o) { return o && o.items ? Object.keys(o.items) : []; }
+function newOrder(state, rng = Math.random, others = []) {
   const sold = state.soldTotal, items = {};
-  const crops = Object.keys(ORDERS.crops).filter((id) => ORDERS.crops[id][1] <= sold);
-  const evo = Object.keys(ORDERS.evolved).filter((id) => ORDERS.evolved[id][1] <= sold);
-  const useEvo = evo.length && rng() < ORDERS.evolvedChance;
-  const main = crops[Math.floor(rng() * crops.length)];
+  const taken = new Set(); others.forEach((o) => orderItemsOf(o).forEach((id) => taken.add(id)));
+  const pick = (list) => list[Math.floor(rng() * list.length)];
+  let crops = Object.keys(ORDERS.crops).filter((id) => ORDERS.crops[id][1] <= sold);
+  let evo = Object.keys(ORDERS.evolved).filter((id) => ORDERS.evolved[id][1] <= sold);
+  // diğer yuvalarda kullanılmayan ürünleri tercih et (hepsi doluysa serbest)
+  const freeCrops = crops.filter((id) => !taken.has(id)), freeEvo = evo.filter((id) => !taken.has(id));
+  if (freeCrops.length) crops = freeCrops;
+  if (freeEvo.length) evo = freeEvo;
+  // havuç dışı bir ürün açıksa en az bir sipariş havuç dışı olsun
+  const nonCarrot = crops.filter((id) => id !== "carrot");
+  if (nonCarrot.length && !others.some((o) => orderItemsOf(o).some((id) => id !== "carrot")) && others.length >= ORDERS.slots - 1) crops = nonCarrot;
+  const evoChance = Math.min(ORDERS.evolvedMaxChance, ORDERS.evolvedChance * Object.keys(ORDERS.evolved).filter((id) => ORDERS.evolved[id][1] <= sold).length); // açılan tarif sayısı arttıkça sık
+  const useEvo = evo.length > 0 && rng() < evoChance;
+  const main = pick(crops);
   if (useEvo) {
-    const e = evo[Math.floor(rng() * evo.length)];
+    const e = pick(evo);
     items[e] = ORDERS.evolved[e][0];
     items[main] = Math.max(2, Math.ceil(ORDERS.crops[main][0] * 0.6));
   } else {
     items[main] = ORDERS.crops[main][0];
   }
   return {
-    items, points: useEvo ? ORDERS.evolvedPoints : 0,
-    mult: ORDERS.rewardMin + rng() * (ORDERS.rewardMax - ORDERS.rewardMin),
+    items, points: 0,
+    mult: useEvo ? ORDERS.evolvedReward : ORDERS.rewardMin + rng() * (ORDERS.rewardMax - ORDERS.rewardMin),
     left: ORDERS.minSeconds + rng() * (ORDERS.maxSeconds - ORDERS.minSeconds),
   };
 }
@@ -467,10 +479,10 @@ function tickOrders(state, dt, rng = Math.random) {
     const o = state.orders[i];
     if (o.wait !== undefined) {
       o.wait -= dt;
-      if (o.wait <= 0) { state.orders[i] = newOrder(state, rng); changed = true; }
+      if (o.wait <= 0) { state.orders[i] = newOrder(state, rng, state.orders.filter((x, k) => k !== i)); changed = true; }
     } else {
       o.left -= dt;
-      if (o.left <= 0) { state.orders[i] = newOrder(state, rng); changed = true; }
+      if (o.left <= 0) { state.orders[i] = newOrder(state, rng, state.orders.filter((x, k) => k !== i)); changed = true; }
     }
   }
   return changed;
@@ -490,8 +502,8 @@ function deliverOrder(state, i) {
   const o = state.orders[i], reward = orderReward(state, o);
   for (const id in o.items) { state.inventory[id] -= o.items[id]; if (state.inventory[id] <= 0) delete state.inventory[id]; }
   state.money += reward;
-  state.skillPoints += o.points;
   state.stats.orders++;
+  state.skillPoints += o.points + (state.stats.orders % ORDERS.pointEvery === 0 ? 1 : 0); // her 3. sipariş 1 yetenek puanı verir
   state.orders[i] = { wait: ORDERS.refillSeconds };
   fxPush({ kind: "sell", amount: reward });
   return true;
