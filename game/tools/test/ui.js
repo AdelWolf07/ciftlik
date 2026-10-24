@@ -833,6 +833,45 @@ function t63Check() {
       ok(r.ms < 25, `${name}: canlı meydan kare ${r.ms.toFixed(1)} ms ≤ 25`);
     }
 
+    { // T75: hava efektleri: her tür için çizim, parçacık bütçesi, hareketi azalt, olay bandı ve 30 sn uyarı
+      const r = await page.evaluate(() => {
+        const o = {}, sv = { w: state.weather, wc: state.weatherClock, rm: state.settings.reduceMotion, fest: state.festival, farmers: state.farmers, sc: state.seasonClock };
+        overlay.open = false; welcomeOpen = false; achOpen = false; ordOpen = false; setOpen = false; state.settings.reduceMotion = false; state.festival = null;
+        const EX = { storm: { name: "Fırtına", mult: 0.8, weight: 0 }, hail: { name: "Dolu", mult: 0.7, weight: 0 } }; const added = []; for (const k in EX) if (!WEATHER.types[k]) { WEATHER.types[k] = EX[k]; added.push(k); }
+        const spy = (fn) => { const calls = [], f0 = ctx.fillRect.bind(ctx); ctx.fillRect = (x, y, w, h) => { calls.push({ x, y, w, h, c: String(ctx.fillStyle) }); return f0(x, y, w, h); }; try { fn(); } finally { ctx.fillRect = f0; } return calls; };
+        o.types = {}; o.budget = wxCount(1e9) === WX_BUDGET - parts.length && WX_BUDGET <= 80; o.tone = {};
+        for (const ty of ["rain", "drought", "frost", "storm", "hail"]) {
+          state.weather = { type: ty, left: 40 }; let err = null;
+          try { const c = spy(() => { draw(); drawFx(); }); o.types[ty] = c.length; } catch (e) { err = String(e); o.types[ty] = -1; }
+          // parçacık bütçesi: havuz 60 doluyken hava parçacıkları 80'i aşmaz (bütçe 20)
+          parts.length = 0; for (let i = 0; i < 60; i++) addPart({ kind: "dot", x: 5, y: 5, life: 9 });
+          const full = spy(() => drawWeatherOverlay(ty)).length; parts.length = 0;
+          const empty = spy(() => drawWeatherOverlay(ty)).length;
+          if (ty !== "drought" && !(full < empty)) o.budget = false; // havuz doluyken hava parçacıkları kısılır
+          state.settings.reduceMotion = true; const rm = spy(() => drawWeatherOverlay(ty)).length; state.settings.reduceMotion = false; const mv = spy(() => drawWeatherOverlay(ty)).length; o.tone[ty] = rm <= mv;
+          if (err) o.types[ty] = err;
+        }
+        // şimşek: fırtınada parlama anı vardır, hareketi azaltta yoktur
+        const flash = (rm) => { state.settings.reduceMotion = rm; state.weather = { type: "storm", left: 40 }; const d0 = Date.now; let seen = false; for (const base of [0, 0.05, 0.28, 0.5, 3]) { Date.now = () => 7000 * 1000 + base * 1000; const c = spy(() => drawWeatherOverlay("storm")); if (c.some((q) => /^rgba\(242, ?247, ?250, 0\.4\)$/.test(q.c))) seen = true; } Date.now = d0; state.settings.reduceMotion = false; return seen; };
+        o.flash = flash(false); o.flashRm = flash(true);
+        // olay bandı: yeni olay başlayınca 3 sn ve adı
+        state.weather = null; weatherWatch(); state.weather = { type: "rain", left: 40 }; weatherWatch(); const tx = []; const of = ctx.fillText.bind(ctx); ctx.fillText = (s, ...a) => { tx.push(String(s)); return of(s, ...a); }; draw(); ctx.fillText = of; o.banner = tx.includes("Yağmur başladı");
+        // 30 sn önceden uyarı
+        state.weather = null; state.farmers = 1; state.seasonClock = Math.max(state.seasonClock, WEATHER.minStart + 1); state.weatherClock = 25; o.warn = weatherWarning() === 25; state.weatherClock = 90; o.noWarn = weatherWarning() === 0; state.weatherClock = 25; const tw = []; ctx.fillText = (s, ...a) => { tw.push(String(s)); return of(s, ...a); }; draw(); ctx.fillText = of; o.warnDrawn = tw.some((s) => /^(Hava! 25s|! 25 sn)$/.test(s));
+        for (const k of added) delete WEATHER.types[k];
+        state.weather = sv.w; state.weatherClock = sv.wc; state.settings.reduceMotion = sv.rm; state.festival = sv.fest; state.farmers = sv.farmers; state.seasonClock = sv.sc;
+        const t0 = performance.now(); state.weather = { type: "storm", left: 40 }; WEATHER.types.storm = EX.storm; for (let i = 0; i < 40; i++) { draw(); drawFx(); } o.ms = (performance.now() - t0) / 40; delete WEATHER.types.storm; state.weather = sv.w;
+        return o;
+      });
+      ok(Object.values(r.types).every((n) => typeof n === "number" && n > 0), `${name}: yağmur, kuraklık, don, fırtına ve dolu hatasız çizilir (${JSON.stringify(r.types)})`);
+      ok(r.budget, `${name}: hava parçacıkları havuzla birlikte 80 bütçesini aşmaz`);
+      ok(Object.values(r.tone).every(Boolean), `${name}: hareketi azaltta efektler sadeleşir (çizim sayısı artmaz)`);
+      ok(r.flash && !r.flashRm, `${name}: fırtınada şimşek var, hareketi azaltta yok`);
+      ok(r.banner, `${name}: olay başlayınca "Yağmur başladı" bandı`);
+      ok(r.warn && r.noWarn && r.warnDrawn, `${name}: olaya 30 sn kala uyarı çipi çıkar`);
+      ok(r.ms < (name === "masaustu" ? 25 : 20), `${name}: fırtına karesi ${r.ms.toFixed(1)} ms (${name === "masaustu" ? "≤ 25" : "mobil ≤ 20"})`);
+    }
+
     // kare süresi (60 kare)
     const avg = await page.evaluate(() => new Promise((res) => { let n = 0, t0 = performance.now(); const f = () => { if (++n === 60) res((performance.now() - t0) / 60); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
     ok(avg < 40, `${name}: ortalama kare süresi ${avg.toFixed(1)} ms`);

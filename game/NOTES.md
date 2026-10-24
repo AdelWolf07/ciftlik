@@ -256,3 +256,10 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Geniş düzende meydanda 3 köylü (chars.png) gezer; satış olayında en yakını tezgâha gelir, verir ve döner (`plazaVisit`, 3 sn). Çeşmede su damlaları. Dikeyde köylü ve çeşme gizli (yer yok); oklar dikeyde de var.
 - "Hareketi azalt": köylüler durur, damlalar yok, vurgu nabızsız. Pano rozeti (sipariş sayısı) zaten vardı.
 - Sınama: ui.js T74 bloğu.
+
+## T75: hava efektleri
+- `hud.js` `drawWeatherOverlay`: yağmur (su birikintisi ve halkalar), fırtına (eğik yağmur, kararma, ~7 sn'de şimşek ve yıldırım), kuraklık (çatlak toprak, yükselen toz), don (köşe buz kristali, mavi ton), dolu (sekerek düşen parçacık). K62 türleri `WEATHER.types`'a (`storm`, `hail`) eklenince adı ve çarpanı veriden gelir; `weatherNow` artık veri tabanlı, bilinmeyen simge yağmura düşer.
+- Parçacık bütçesi: ambient hava parçacıkları havuzla birlikte en çok `WX_BUDGET` = 80 (`wxCount`). "Hareketi azalt": sabit ton ve sabit çizgiler, şimşek ve hareket yok.
+- Olay bandı: olay başlayınca 3 sn ("Yağmur başladı"); olaya ≤ 30 sn kala "Hava! 25s" uyarı çipi (tür önceden bilinmez; `weatherWarning`).
+- Rüzgârda bitki sallanması yapılmadı (K62 rüzgâr olayı yok; eklenirse `drawWeatherOverlay`'a türü eklenir).
+- regres.js: hava-yagmur, hava-kurak, hava-don, hava-firtina, hava-dolu (fırtına ve dolu için türler görsel amaçlı geçici eklenir).

@@ -98,6 +98,8 @@ async function pass(browser, mode) {
     await shot("basarim", () => { achOpen = true; });
     await shot("siparis", () => { ordOpen = true; });
     await shot("hava-festival", () => { state.weather = { type: "drought", left: 60 }; state.festival = { left: 90 }; });
+    const WX_EXTRA = { storm: { name: "Fırtına", mult: 0.8, weight: 0 }, hail: { name: "Dolu", mult: 0.7, weight: 0 } }; // K62 türleri henüz yoksa görsel için eklenir
+    for (const [lbl, ty] of [["hava-yagmur", "rain"], ["hava-kurak", "drought"], ["hava-don", "frost"], ["hava-firtina", "storm"], ["hava-dolu", "hail"]]) await shot(lbl, ([ty, ex]) => { for (const k in ex) if (!WEATHER.types[k]) WEATHER.types[k] = ex[k]; state.weather = { type: ty, left: 40 }; }, [ty, WX_EXTRA]); // T75: hava olayları
     for (const [lbl, ph] of DAYS) await shot(lbl, (ph) => { state.seasonClock = ph * CONFIG.seasonSeconds; }, ph);
     for (const [lbl, k] of SEASONS_SHOT) await shot(lbl, (k) => { state.seasonClock = k * CONFIG.seasonSeconds + 30; }, k); // T62: dört mevsim (ilkbahar, yaz, sonbahar, kış)
     await shot("ayarlar", () => { setOpen = true; }); // T52/T61: ses, titreşim, gün ışığı, yazı ayarları

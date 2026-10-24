@@ -9,7 +9,7 @@ function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const season = currentSeason(state);
   const seasonCol = SEASONS.indexOf(season);
-  seasonWatch(season);
+  seasonWatch(season); weatherWatch();
   if (drawBackground(seasonCol, season)) seasonBlendBg(); // önbellekten çizildi; geçişte eski mevsim sönerek karışır (T64)
   else if (ready(images.seasons)) {
     for (let y = 0; y < canvas.height; y += ART)
@@ -99,7 +99,7 @@ function draw() {
   drawDaylight(); // gün ışığı tonu ve pencere ışıkları: yalnız oyun alanı, HUD ve paneller karartılmaz
   drawNightLights();
 
-  drawSeasonFx(season);
+  drawSeasonFx(season); drawWeatherBanner();
   drawHudBadges(textColor);
   drawFestivalHud();
   if (UI.panelBack) { ctx.fillStyle = "rgba(20,12,6,0.6)"; ctx.fillRect(0, UI.panelBack.y, canvas.width, canvas.height - UI.panelBack.y); }
@@ -205,9 +205,10 @@ function drawGreenhouse(r) { // yalnızca soluk cam rengi ve köşe parıltılar
 function weatherNow() {
   const w = state.weather;
   const type = w && (w.type || w.id);
-  return type === "rain" || type === "drought" || type === "frost" ? { type, left: w.left ?? w.remaining ?? 0 } : null;
+  return type && WEATHER.types[type] ? { type, left: w.left ?? w.remaining ?? 0 } : null; // T75: yeni olay türleri (K62: fırtına, dolu) veriye eklenince çalışır
 }
-const WEATHER_NAMES = { rain: "Yağmur", drought: "Kuraklık", frost: "Don" };
+const WEATHER_NAMES = new Proxy({}, { get: (_, k) => (WEATHER.types[k] ? WEATHER.types[k].name : String(k)) });
+const weatherIcon = (type) => (UI_ICONS.includes(type) ? type : "rain");
 function drawWeatherPlot(r, type) { // tarla başına küçük katman (toprak soluklaşır / buz kenar)
   if (type === "drought") {
     ctx.fillStyle = "rgba(235, 205, 140, 0.32)"; ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -220,28 +221,79 @@ function drawWeatherPlot(r, type) { // tarla başına küçük katman (toprak so
     ctx.fillStyle = "#fff"; for (const [x, y] of [[3, 3], [r.w - 6, 3], [3, r.h - 6], [r.w - 6, r.h - 6]]) { ctx.fillRect(r.x + x - 1, r.y + y, 3, 1); ctx.fillRect(r.x + x, r.y + y - 1, 1, 3); } // buz kristalleri
   }
 }
-function drawWeatherOverlay(type) { // oyun alanı üstü: yağmur çizgileri, kuraklıkta sıcaklık, donda kar tozu
-  const t = Date.now() / 1000, W = PLAY.w, H = PLAY.h;
-  if (type === "rain") {
-    ctx.fillStyle = "rgba(30, 60, 110, 0.14)"; ctx.fillRect(PLAY.x, PLAY.y, W, H);
+// T75: hava katmanı. Parçacıklar ambient (havuz dışı); toplam bütçe havuzla birlikte en çok 80. "Hareketi azalt": sabit ton ve seyrek sabit çizgiler, hareket ve şimşek yok.
+const WX_BUDGET = 80;
+const wxCount = (n) => Math.max(0, Math.min(n, WX_BUDGET - parts.length));
+const WX_PUDDLES = [[22, 128], [86, 110], [150, 150], [60, 170], [200, 128], [120, 196]];
+function drawWeatherOverlay(type) { // oyun alanı üstü: yağmur ve su birikintisi, kuraklık sıcağı, don kristali, fırtına şimşeği, dolu
+  const t = Date.now() / 1000, W = PLAY.w, H = PLAY.h, rm = reducedMotion();
+  if (type === "rain" || type === "storm") {
+    const storm = type === "storm";
+    ctx.fillStyle = `rgba(30, 60, 110, ${storm ? 0.26 : 0.14})`; ctx.fillRect(PLAY.x, PLAY.y, W, H);
+    for (const [px, py] of WX_PUDDLES) { // su birikintisi: açık mavi leke, halkalar yağmurla genişler
+      ctx.fillStyle = "rgba(143, 193, 227, 0.35)"; ctx.fillRect(px, py, 14, 4); ctx.fillRect(px + 2, py - 1, 10, 6);
+      if (!rm) { const ph = (t * 1.3 + px * 0.13) % 1; ctx.strokeStyle = `rgba(242, 247, 250, ${(0.6 * (1 - ph)).toFixed(2)})`; ctx.lineWidth = 1; ctx.strokeRect(px + 7 - ph * 6 + 0.5, py + 2 - ph * 2 + 0.5, ph * 12, ph * 4); }
+    }
     ctx.fillStyle = "rgba(190, 225, 255, 0.75)";
-    for (let k = 0; k < 46; k++) { const x = (k * 53) % W, y = (k * 37 + t * 150) % H; ctx.fillRect(PLAY.x + x, PLAY.y + y, 1, 5); }
+    const n = rm ? 12 : wxCount(storm ? 60 : 40), slant = storm ? 3 : 0;
+    for (let k = 0; k < n; k++) { const x = (k * 53) % W, y = rm ? (k * 37) % H : (k * 37 + t * (storm ? 230 : 150)) % H; ctx.fillRect(PLAY.x + x + (storm ? Math.round(y / 40) : 0), PLAY.y + y, 1, 5 + slant); }
+    if (storm && !rm) { // şimşek: ~7 sn'de bir kısa parlama ve çatallı yıldırım
+      const c = t % 7, flash = c < 0.1 || (c > 0.25 && c < 0.32);
+      if (flash) {
+        ctx.fillStyle = "rgba(242, 247, 250, 0.4)"; ctx.fillRect(PLAY.x, PLAY.y, W, H);
+        const sx = 40 + (Math.floor(t / 7) * 67) % (W - 80); ctx.fillStyle = "#fff6c9";
+        for (let y = 0, x = sx; y < 70; y += 7) { x += ((y / 7) % 2 ? 5 : -5); ctx.fillRect(PLAY.x + x, PLAY.y + y, 3, 8); }
+      }
+    }
   } else if (type === "drought") {
-    ctx.fillStyle = `rgba(255, 190, 60, ${0.08 + 0.04 * Math.sin(t * 2)})`; ctx.fillRect(PLAY.x, PLAY.y, W, H);
+    ctx.fillStyle = `rgba(255, 190, 60, ${rm ? 0.1 : 0.08 + 0.04 * Math.sin(t * 2)})`; ctx.fillRect(PLAY.x, PLAY.y, W, H);
+    ctx.fillStyle = "rgba(107, 66, 32, 0.55)"; // çatlak toprak: yol ve çayır kenarlarında kısa kırık çizgiler
+    for (const [x, y, n] of [[20, 112, 6], [96, 124, 5], [180, 150, 7], [40, 176, 5], [150, 205, 6], [212, 118, 4]]) for (let q = 0; q < n; q++) ctx.fillRect(x + q * 2, y + (q % 3) * 2, 2, 1);
+    if (!rm) { ctx.fillStyle = "rgba(251, 232, 138, 0.45)"; for (let k = 0; k < wxCount(8); k++) { const ph = (t * 0.2 + k / 8) % 1; ctx.fillRect(Math.round(10 + (k * 41) % (W - 20) + Math.sin(t + k) * 4), PLAY.y + Math.round(H - ph * H * 0.5), 1, 1 + (k % 2)); } } // sıcak havada yükselen toz
   } else if (type === "frost") {
     ctx.fillStyle = "rgba(140, 190, 235, 0.14)"; ctx.fillRect(PLAY.x, PLAY.y, W, H);
+    ctx.fillStyle = "rgba(216, 240, 255, 0.5)"; // köşelerde buz kristali kenarı
+    for (const [cx, cy, sx, sy] of [[0, PLAY.y, 1, 1], [W - 1, PLAY.y, -1, 1], [0, PLAY.y + H - 1, 1, -1], [W - 1, PLAY.y + H - 1, -1, -1]]) for (let q = 0; q < 14; q++) { ctx.fillRect(cx + sx * q, cy + sy * Math.floor(q * 0.4), 1, 1 + (q % 3 === 0 ? 2 : 0)); ctx.fillRect(cx + sx * Math.floor(q * 0.4), cy + sy * q, 1 + (q % 3 === 0 ? 2 : 0), 1); }
     ctx.fillStyle = "rgba(255,255,255,0.85)";
-    for (let k = 0; k < 24; k++) { const x = (k * 71 + Math.sin(t + k) * 6 + W) % W, y = (k * 41 + t * 22) % H; ctx.fillRect(PLAY.x + x, PLAY.y + y, 2, 2); }
+    const n = rm ? 8 : wxCount(24);
+    for (let k = 0; k < n; k++) { const x = (k * 71 + (rm ? 0 : Math.sin(t + k) * 6) + W) % W, y = rm ? (k * 41) % H : (k * 41 + t * 22) % H; ctx.fillRect(PLAY.x + x, PLAY.y + y, 2, 2); }
+  } else if (type === "hail") {
+    ctx.fillStyle = "rgba(70, 90, 120, 0.2)"; ctx.fillRect(PLAY.x, PLAY.y, W, H);
+    const n = rm ? 10 : wxCount(32);
+    for (let k = 0; k < n; k++) {
+      const sp = 190 + (k % 4) * 30, y = rm ? (k * 53) % H : (k * 53 + t * sp) % H, x = (k * 47 + (rm ? 0 : Math.round(y / 25))) % W, bounce = !rm && y > H - 12 ? 3 : 0;
+      ctx.fillStyle = "#2b1d14"; ctx.fillRect(PLAY.x + x - 1, PLAY.y + y - bounce - 1, 4, 4); ctx.fillStyle = k % 2 ? "#f2f7fa" : "#c5d8e6"; ctx.fillRect(PLAY.x + x, PLAY.y + y - bounce, 2, 2);
+    }
   }
+}
+// olay bandı (başlayınca 3 sn) ve 30 sn önceden uyarı çipi
+const wxFx = { type: null, start: 0 };
+function weatherWatch() {
+  const w = weatherNow(), id = w ? w.type : null;
+  if (wxFx.type === undefined) wxFx.type = null;
+  if (id !== wxFx.type) { if (id && wxFx.seen) wxFx.start = Date.now(); wxFx.type = id; }
+  wxFx.seen = true;
+}
+function weatherWarning() { // sonraki olaya <= 30 sn kala (olay türü önceden bilinmez: genel uyarı)
+  if (state.weather || state.festival || state.farmers < 1 || state.seasonClock < WEATHER.minStart) return 0;
+  return state.weatherClock > 0 && state.weatherClock <= 30 ? Math.ceil(state.weatherClock) : 0;
+}
+function drawWeatherBanner() {
+  const age = Date.now() - wxFx.start, w = weatherNow();
+  if (!w || age < 0 || age > 3000 || overlay.open) return;
+  const fade = age > 2400 ? 1 - (age - 2400) / 600 : age < 200 ? age / 200 : 1, W = LAYOUT.mode === "wide" ? PANEL_X : canvas.width, bw = 124, bx = Math.round((W - bw) / 2), by = PLAY.y + 6 + (Date.now() < seasonFx.until ? 21 : 0);
+  ctx.save(); ctx.globalAlpha = fade; ctx.fillStyle = "#2b1d14"; ctx.fillRect(bx - 1, by - 1, bw + 2, 19); ctx.fillStyle = "#8fc1e3"; ctx.fillRect(bx, by, bw, 17); ctx.fillStyle = "#f2f7fa"; ctx.fillRect(bx + 2, by + 2, bw - 4, 13);
+  drawIconSized(weatherIcon(w.type), bx + 3, by + 2, 13); ctx.fillStyle = "#2b1d14"; ctx.font = "9px monospace"; ctx.textAlign = "center"; ctx.fillText(`${WEATHER_NAMES[w.type]} başladı`, bx + 20 + (bw - 22) / 2, by + 11, bw - 24); ctx.textAlign = "left"; ctx.restore();
 }
 function drawHudBadges(textColor) { // üst: hava rozeti, sera seviyesi, Altın Tohum
   const sb = HUD.season, w = weatherNow(), tall = LAYOUT.mode === "tall";
   if (w) { // geniş düzende ad + süre, dikeyde yalnızca simge + süre
     const bx = tall ? 94 : 130, by = tall ? 4 : 3, bw = tall ? 54 : 76;
     ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(bx, by, bw, 14);
-    drawIconSized(w.type, bx + 2, by + 1, 12);
+    drawIconSized(weatherIcon(w.type), bx + 2, by + 1, 12);
     ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(tall ? `${Math.ceil(w.left)} sn` : `${WEATHER_NAMES[w.type]} ${Math.ceil(w.left)}s`, bx + 17, by + 10, bw - 19);
   }
+  { const wn = weatherWarning(); if (wn && !w) { const bx = tall ? 94 : 130, by = tall ? 4 : 3, bw = tall ? 54 : 76, pulse = reducedMotion() || Math.floor(Date.now() / 500) % 2 === 0; ctx.fillStyle = pulse ? "rgba(122,59,36,0.9)" : "rgba(20,12,6,0.75)"; ctx.fillRect(bx, by, bw, 14); drawIconSized("rain", bx + 2, by + 1, 12); ctx.font = "9px monospace"; ctx.fillStyle = "#ffe082"; ctx.fillText(tall ? `! ${wn} sn` : `Hava! ${wn}s`, bx + 17, by + 10, bw - 19); } } // T75: 30 sn önceden uyarı
   if (state.greenhouse > 0) { // sera simgesi ve seviye çubuğu, sezon kutusunun sağ üst köşesi
     drawIconSized("greenhouse", sb.x + sb.w - 15, sb.y + 2, 12);
     ctx.fillStyle = "#ffc107"; for (let k = 0; k < state.greenhouse; k++) ctx.fillRect(sb.x + sb.w - 15 + k * 4, sb.y + 15, 3, 2);
