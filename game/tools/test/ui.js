@@ -346,6 +346,45 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
       ok(uniq === total && fam >= 4, `ürünler ayırt edilir: ${total} küçük bitkinin hepsi farklı çizim, ${fam} ayrı vurgu rengi ailesi`);
     }
 
+    // T59: bina aşamaları (ev, sera, kümes, ahır, depo doluluğu), kapı önü hayvanları, kış çatı karı, baca dumanı; etiketler okunur kalır
+    {
+      const r = await page.evaluate(async () => {
+        const out = {}, keep = JSON.stringify({ plots: state.plots, hens: state.hens, cows: state.cows, barn: state.barn, gh: state.greenhouse, inv: state.inventory, clock: state.seasonClock, daylight: state.settings.daylight, pc: state.prestige.count });
+        welcomeOpen = false; state.guide = 99; state.settings.daylight = false; state.prestige.count = 0;
+        const set = (o) => { state.plots = new Array(o.plots).fill(null); state.hens = o.hens; state.cows = o.cows; state.barn = o.cows > 0; state.greenhouse = o.gh; state.inventory = o.inv ? { carrot: o.inv } : {}; state.seasonClock = (o.winter ? 3 : 0) * CONFIG.seasonSeconds + 30; };
+        out.stages = [[9, 0, 0], [12, 3, 2], [16, 6, 4]].map(([pl, h, c]) => { set({ plots: pl, hens: h, cows: c, gh: 0, inv: 0 }); return [houseStage(state), coopStage(state), barnStage(state)].join(""); });
+        out.fills = [0, 5, 30, 150].map((n) => { set({ plots: 9, hens: 0, cows: 0, gh: 0, inv: n }); return depoFill(state); });
+        // çizim: hangi world.png kareleri ve hayvan görselleri çizildi, hangi yazılar çıktı
+        const spyDraw = (fn) => {
+          const od = ctx.drawImage, of = ctx.fillText, ofr = ctx.fillRect, d = { world: [], animals: 0, text: [], smoke: 0 };
+          ctx.drawImage = function (im, sx) { if (im === images.world && arguments.length === 9) d.world.push(WORLD_ICONS[Math.round(sx / ART)]); if (im === images.animals) d.animals++; return od.apply(ctx, arguments); };
+          ctx.fillText = function (t) { d.text.push(String(t)); return of.apply(ctx, arguments); };
+          ctx.fillRect = function () { if (/^rgba\(243,\s*234,\s*210/.test(String(ctx.fillStyle))) d.smoke++; return ofr.apply(ctx, arguments); };
+          try { fn(); } finally { ctx.drawImage = od; ctx.fillText = of; ctx.fillRect = ofr; }
+          return d;
+        };
+        set({ plots: 16, hens: 6, cows: 4, gh: 3, inv: 300 }); draw();
+        const full = spyDraw(() => draw());
+        out.fullSprites = ["greenhouse3", "coop3", "barn3", "depo_fill3"].every((n) => full.world.includes(n)); out.fullAnimals = full.animals;
+        out.smoke = full.smoke; out.labels = ["Sera sv3", "DEPO", "Tavuk x6", "İnek x4"].every((t) => full.text.includes(t)); out.noSnow = !full.world.some((n) => n.startsWith("snow_"));
+        out.bgHouse3 = bgCache[currentSeason(state).id].stage === 2;
+        set({ plots: 16, hens: 6, cows: 4, gh: 3, inv: 300, winter: true }); draw();
+        const wi = spyDraw(() => draw());
+        out.snow = ["snow_greenhouse3", "snow_coop3", "snow_barn3", "snow_depo"].every((n) => wi.world.includes(n));
+        set({ plots: 9, hens: 0, cows: 0, gh: 0, inv: 0 }); draw();
+        const base = spyDraw(() => draw());
+        out.baseSprites = !base.world.some((n) => /2$|3$|^depo_fill/.test(n)); out.baseAnimals = base.animals;
+        const k = JSON.parse(keep); state.plots = k.plots; state.hens = k.hens; state.cows = k.cows; state.barn = k.barn; state.greenhouse = k.gh; state.inventory = k.inv; state.seasonClock = k.clock; state.settings.daylight = k.daylight; state.prestige.count = k.pc;
+        return out;
+      });
+      ok(r.stages.join() === "000,111,222", `${name}: ev, kümes ve ahır aşamaları duruma göre (${r.stages.join(" ")})`);
+      ok(r.fills.join() === "0,1,2,3", `${name}: depo doluluğu 0/1/2/3 (${r.fills.join("")})`);
+      ok(r.fullSprites && r.bgHouse3, `${name}: tam gelişmiş çiftlikte üçüncü aşama görselleri ve dolu depo çizilir`);
+      ok(r.fullAnimals >= 4 && r.baseAnimals === 0, `${name}: kapı önü hayvanları (dolu ${r.fullAnimals}, boş ${r.baseAnimals}, tavuk ve inek yalnız sahibi olunca)`);
+      ok(r.labels && r.smoke >= 6, `${name}: bina etiketleri okunur, bacadan duman çıkar (${r.smoke} parça)`);
+      ok(r.snow && r.noSnow && r.baseSprites, `${name}: kışın çatılarda kar var, diğer mevsimlerde yok, başlangıçta ilk aşama görselleri`);
+    }
+
     // T58: çevre zenginliği: manifest/sütun uyumu, çim varyasyon satırları, dört mevsim arka planı önbellekli ve hızlı
     {
       const man = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "assets", "manifest.json"), "utf8"));

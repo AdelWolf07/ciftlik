@@ -169,3 +169,11 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Dekor bina ve tarla alanlarını örtmez (arka plan katmanı, tıklanabilir öğelerin altında); önbellek: dört mevsimde kare süresi < 1 ms.
 - Test: T58 bloğu (manifest uyumu, çim satırları, önbellek, kare süresi). T57 olgunluk testi saate bağlıydı; nabız en açık ana sabitlendi.
 - Ekranlar: design/ekran/t58-*.png
+
+## T59: bina aşamaları (#167)
+- Aşamalar durumdan türer, kayıt sürümü değişmez: ev (tarla sayısı >=12 → 2. aşama, 16 tarla ya da doğuş → malikâne), sera (seviye 1-3), kümes (tavuk >=3, 6), ahır (inek >=2, 4), depo doluluğu (eşyalar 1-29, 30-149, 150+; kasa ve çuval yığını).
+- world.png'ye 24 sütun eklendi (house2/3, greenhouse2/3, coop2/3, barn2/3, depo_fill1-3, snow_<bina>); `WORLD_ICONS` ve manifest aynı sırada. Kar kapakları (`snow_cap`) her bina varyantının üst kenarından üretilir; yalnız kar pikselleri vardır.
+- Ev arka plan önbelleğinde çizilir: `bgCache[mevsim] = {stage, c}`; ev aşaması değişince yeniden kurulur.
+- Çalışma zamanında: baca dumanı (üç yumuşak tütün, kışın yoğun; malikânede iki baca), kapı önü hayvanları (kümeste en çok 2 tavuk, ahırda en çok 2 inek; yemler), kışın çatı karı.
+- Etiketler ve "!" rozeti değişmedi (hayvanlar etiket ve yem çubuğunun üstünde kalır).
+- Ekranlar: design/ekran/t59-asama1/2/3.png, t59-asama3-kis.png
