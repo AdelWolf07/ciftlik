@@ -48,9 +48,9 @@ function drawFx() {
   drawGolden();
   drawGoal();
   drawSoundIcon();
-  drawWeatherBadge();
   drawAchievements();
   drawOrders();
+  drawTooltip();
   if (awayReport) drawAwayReport();
 }
 
@@ -159,7 +159,7 @@ function drawAchievements() {
 }
 
 // Ses simgesi (N tuşu): hoparlör + dalga ya da çarpı; yerleşime göre HUD'un boş köşesinde
-const soundBtn = () => (LAYOUT.mode === "tall" ? { x: 254, y: 33, w: 14, h: 12 } : { x: 240, y: 20, w: 14, h: 12 });
+const soundBtn = () => (LAYOUT.mode === "tall" ? { x: 254, y: 36, w: 14, h: 12 } : { x: 240, y: 20, w: 14, h: 12 });
 function drawSoundIcon() {
   if (overlay.open) return;
   const b = soundBtn(), on = state.settings.sound;
