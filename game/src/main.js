@@ -35,7 +35,7 @@ images.player.src = "assets/player.png";
 images.world.src = "assets/world.png";
 images.skills.src = "assets/skills.png";
 const WORLD_ICONS = ["depo", "coop", "pond", "tree", "tree_autumn", "tree_winter", "bush", "fence", "tuft", "flower", "stone", "path", "hen"]; // world.png sütun sırası
-const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy"]; // ui.png sütun sırası
+const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed"]; // ui.png sütun sırası
 function drawIcon(name, x, y) {
   if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf(name) * ART, 0, ART, ART, x, y, ART, ART);
 }
@@ -439,12 +439,16 @@ function draw() {
       ctx.fillRect(r.x + 3, r.y + r.h - bh - 3, (r.w - 6) * p, bh);
     } else drawRipeGlow(r);
   });
+  const wx = weatherNow();
+  state.plots.forEach((plot, i) => { const r = plotRect(state, i); drawGreenhouse(r); if (wx && (wx.type === "drought" || wx.type === "frost")) drawWeatherPlot(r, wx.type); });
 
+  if (wx) drawWeatherOverlay(wx.type);
   drawWorld(seasonCol);
   drawHens();
   drawHelpers();
   drawPlayer();
 
+  drawHudBadges(textColor);
   if (UI.panelBack) { ctx.fillStyle = "rgba(20,12,6,0.6)"; ctx.fillRect(0, UI.panelBack.y, canvas.width, canvas.height - UI.panelBack.y); }
   drawSelector();
 
@@ -509,6 +513,76 @@ function draw() {
     ctx.fillText(hintText, 6, canvas.height - 6, canvas.width - 12); // maxWidth: taşarsa sıkıştırır
   }
   if (overlay.open) drawOverlay();
+}
+
+// Sera: seviyeye göre tarla üstünde cam (1 açık cam, 2 çerçeve ve parlama, 3 altın köşeler)
+function drawGreenhouse(r) {
+  const lv = state.greenhouse || 0;
+  if (!lv) return;
+  ctx.fillStyle = "rgba(170, 225, 255, 0.13)"; ctx.fillRect(r.x, r.y, r.w, r.h);
+  ctx.fillStyle = "rgba(255,255,255,0.5)";
+  ctx.fillRect(r.x, r.y, r.w, 1); ctx.fillRect(r.x, r.y + r.h - 1, r.w, 1); ctx.fillRect(r.x, r.y, 1, r.h); ctx.fillRect(r.x + r.w - 1, r.y, 1, r.h);
+  if (lv >= 2) { // orta çıta ve çapraz parlama
+    ctx.fillRect(r.x + (r.w >> 1), r.y, 1, r.h);
+    ctx.fillStyle = "rgba(255,255,255,0.35)"; for (let k = 0; k < 8; k++) ctx.fillRect(r.x + 4 + k, r.y + 12 - k, 1, 1);
+  }
+  if (lv >= 3) { // altın köşe parçaları
+    ctx.fillStyle = "#ffc107";
+    for (const [cx, cy, sx, sy] of [[r.x, r.y, 1, 1], [r.x + r.w - 1, r.y, -1, 1], [r.x, r.y + r.h - 1, 1, -1], [r.x + r.w - 1, r.y + r.h - 1, -1, -1]]) {
+      ctx.fillRect(Math.min(cx, cx + sx * 4), cy, 5, 1); ctx.fillRect(cx, Math.min(cy, cy + sy * 4), 1, 5);
+    }
+  }
+}
+
+// Hava olayları (state.weather = { type: "rain" | "drought" | "frost", left }): tarla üstü katman, parçacık ve üst rozet
+function weatherNow() {
+  const w = state.weather;
+  const type = w && (w.type || w.id);
+  return type === "rain" || type === "drought" || type === "frost" ? { type, left: w.left ?? w.remaining ?? 0 } : null;
+}
+const WEATHER_NAMES = { rain: "Yağmur", drought: "Kuraklık", frost: "Don" };
+function drawWeatherPlot(r, type) { // tarla başına küçük katman (toprak soluklaşır / buz kenar)
+  if (type === "drought") {
+    ctx.fillStyle = "rgba(235, 205, 140, 0.32)"; ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = "rgba(60, 35, 15, 0.55)";
+    for (const [x, y] of [[4, 6], [5, 7], [6, 8], [7, 9], [8, 8], [9, 7], [10, 6], [12, 11], [13, 12], [14, 13], [13, 14]]) ctx.fillRect(r.x + x * (r.w / 16), r.y + y * (r.h / 16), 2, 2); // çatlaklar
+  } else if (type === "frost") {
+    ctx.fillStyle = "rgba(150, 200, 235, 0.22)"; ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = "#d8f0ff";
+    ctx.fillRect(r.x, r.y, r.w, 2); ctx.fillRect(r.x, r.y + r.h - 2, r.w, 2); ctx.fillRect(r.x, r.y, 2, r.h); ctx.fillRect(r.x + r.w - 2, r.y, 2, r.h);
+    ctx.fillStyle = "#fff"; for (const [x, y] of [[3, 3], [r.w - 6, 3], [3, r.h - 6], [r.w - 6, r.h - 6]]) { ctx.fillRect(r.x + x - 1, r.y + y, 3, 1); ctx.fillRect(r.x + x, r.y + y - 1, 1, 3); } // buz kristalleri
+  }
+}
+function drawWeatherOverlay(type) { // oyun alanı üstü: yağmur çizgileri, kuraklıkta sıcaklık, donda kar tozu
+  const t = Date.now() / 1000, W = PLAY.w, H = PLAY.h;
+  if (type === "rain") {
+    ctx.fillStyle = "rgba(30, 60, 110, 0.14)"; ctx.fillRect(PLAY.x, PLAY.y, W, H);
+    ctx.fillStyle = "rgba(190, 225, 255, 0.75)";
+    for (let k = 0; k < 46; k++) { const x = (k * 53) % W, y = (k * 37 + t * 150) % H; ctx.fillRect(PLAY.x + x, PLAY.y + y, 1, 5); }
+  } else if (type === "drought") {
+    ctx.fillStyle = `rgba(255, 190, 60, ${0.08 + 0.04 * Math.sin(t * 2)})`; ctx.fillRect(PLAY.x, PLAY.y, W, H);
+  } else if (type === "frost") {
+    ctx.fillStyle = "rgba(140, 190, 235, 0.14)"; ctx.fillRect(PLAY.x, PLAY.y, W, H);
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    for (let k = 0; k < 24; k++) { const x = (k * 71 + Math.sin(t + k) * 6 + W) % W, y = (k * 41 + t * 22) % H; ctx.fillRect(PLAY.x + x, PLAY.y + y, 2, 2); }
+  }
+}
+function drawHudBadges(textColor) { // üst: hava rozeti, sera seviyesi, Altın Tohum
+  const sb = HUD.season, w = weatherNow(), tall = LAYOUT.mode === "tall";
+  if (w) { // geniş düzende ad + süre, dikeyde yalnızca simge + süre
+    const bx = tall ? 90 : 98, by = tall ? 4 : 34, bw = tall ? 54 : 100;
+    ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(bx, by, bw, 14);
+    drawIconSized(w.type, bx + 2, by + 1, 12);
+    ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(tall ? `${Math.ceil(w.left)} sn` : `${WEATHER_NAMES[w.type]} ${Math.ceil(w.left)} sn`, bx + 17, by + 10, bw - 19);
+  }
+  if (state.greenhouse > 0) { // sera simgesi ve seviye çubuğu, sezon kutusunun sağ üst köşesi
+    drawIconSized("greenhouse", sb.x + sb.w - 15, sb.y + 2, 12);
+    ctx.fillStyle = "#ffc107"; for (let k = 0; k < state.greenhouse; k++) ctx.fillRect(sb.x + sb.w - 15 + k * 4, sb.y + 15, 3, 2);
+  }
+  if (state.prestige && state.prestige.seeds > 0) { // Altın Tohum sayısı, sera simgesinin solunda
+    drawIconSized("seed", sb.x + sb.w - 50, sb.y + 2, 11);
+    ctx.font = "9px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText(String(state.prestige.seeds), sb.x + sb.w - 37, sb.y + 11);
+  }
 }
 
 function drawSelector() {

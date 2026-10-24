@@ -157,12 +157,14 @@ function drawHelperTab() {
   ctx.fillStyle = gc === Infinity ? "#444" : state.money >= gc ? "#2e7d32" : "#555";
   ctx.fillRect(gb.x, gb.y, gb.w, gb.h);
   ctx.fillStyle = "#fff";
-  ctx.fillText(gc === Infinity ? "Sera: maks (3)" : `Sera ${state.greenhouse + 1} ${formatNumber(gc)}`, gb.x + 4, gb.y + 10, gb.w - 6);
+  ctx.fillText(gc === Infinity ? "Sera: maks (3)" : `Sera ${state.greenhouse + 1} ${formatNumber(gc)}`, gb.x + 16, gb.y + 10, gb.w - 18);
   const rb = REBIRTH_BTN, can = canRebirth(state);
   ctx.fillStyle = can ? "#b8860b" : "#444";
   ctx.fillRect(rb.x, rb.y, rb.w, rb.h);
   ctx.fillStyle = "#fff";
-  ctx.fillText(can ? `Yeniden Doğ: +${rebirthGain(state)} tohum` : `Yeniden Doğ (tohum ${state.prestige.seeds})`, rb.x + 4, rb.y + 10, rb.w - 6);
+  drawIconSized("seed", rb.x + 2, rb.y + 1, 11);
+  ctx.fillText(can ? `Yeniden Doğ: +${rebirthGain(state)} tohum` : `Yeniden Doğ (tohum ${state.prestige.seeds})`, rb.x + 16, rb.y + 10, rb.w - 18);
+  drawIconSized("greenhouse", gb.x + 2, gb.y + 1, 11);
 }
 
 // Yetenek ağacı: çekirdek ortada, 6 gen halka biçiminde; düğüme tıkla = seç, "AL" = satın al
