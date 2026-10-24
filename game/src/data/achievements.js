@@ -10,6 +10,8 @@ const ACHIEVEMENTS = [
   { id: "helpers4", name: "Tüm yardımcılar", reward: 2, check: (s) => s.farmers > 0 && s.helpers.seller > 0 && s.helpers.planter > 0 && s.helpers.fisher > 0 },
   { id: "egg1", name: "İlk yumurta", reward: 1, check: (s) => s.stats.eggs >= 1 },
   { id: "egg100", name: "100 yumurta", reward: 2, check: (s) => s.stats.eggs >= 100 },
+  { id: "orchard1", name: "Bahçıvan", reward: 2, check: (s) => s.orchard.some((t) => t) },
+  { id: "fruit100", name: "100 meyve", reward: 2, check: (s) => s.stats.fruit >= 100 },
   { id: "fish1", name: "İlk balık", reward: 1, check: (s) => s.stats.fish >= 1 },
   { id: "goldfish", name: "Altın balık", reward: 3, check: (s) => s.stats.goldenFish >= 1 },
   { id: "golden1", name: "Altın Başak", reward: 1, check: (s) => s.stats.golden >= 1 },
