@@ -49,6 +49,7 @@ function drawFx() {
   drawGolden();
   drawGoal();
   drawSoundIcon();
+  drawGear();
   drawOfflineChip();
   drawMarketLabel();
   drawAchievements();
@@ -56,6 +57,7 @@ function drawFx() {
   drawTooltip();
   if (awayReport) drawAwayReport();
   else drawWelcome();
+  drawSettings();
 }
 
 // Hedef çubuğu: rehber adımı varsa tek satır (tıklayınca / H ile atlanır); rehber yoksa K33 sonraki hedefi (en ucuz alım) ilerleme çubuğuyla gösterir
@@ -147,8 +149,14 @@ function drawAwayReport() {
 
 // Özet kutusu yalnızca kendi X düğmesine tıklanınca kapanır; kutu açıkken oyun girdisi engellenmez. true: tıklama tüketildi
 function fxClick(x, y) {
+  if (setOpen) { // ayar penceresi açıkken tıklamaları o tüketir
+    const list = [{ ...SET_CLOSE(), close: true }].concat(SET_ROWS.map((r, i) => ({ ...setRowRect(i), key: r.key })));
+    const bt = pickButton(list, x, y);
+    if (bt && bt.close) setOpen = false; else if (bt) toggleSetting(bt.key); else if (!hit(setBox(), x, y)) setOpen = false;
+    return true;
+  }
+  if (!overlay.open) { const bt = pickButton([{ ...gearBtn(), g: true }, { ...soundBtn(), g: false }], x, y); if (bt) { if (bt.g) setOpen = true; else toggleSound(); return true; } }
   if (!achOpen && !ordOpen) { const gr = goalRect(); if (gr && gr.guide && hit(gr, x, y)) { skipGuide(state); notify("Rehber adımı atlandı", 1200); return true; } } // pill'e tıklamak adımı atlar
-  if (!overlay.open && pickButton([soundBtn()], x, y)) { toggleSound(); return true; }
   if (!awayReport && welcomeShown() && pickButton([welcomeBox().btn], x, y)) { welcomeOpen = false; return true; }
   if (awayReport && hit(AWAY_CLOSE, x, y)) { awayReport = null; return true; }
   if (achOpen) { if (hit(ACH_CLOSE, x, y)) achOpen = false; return true; }
@@ -223,6 +231,45 @@ function drawAchievements() {
     ctx.textAlign = "right"; ctx.fillStyle = got ? "#ffd54f" : "#8a7d68";
     ctx.fillText(`+${a.reward}`, b.x + b.w - 20, y + 9); ctx.textAlign = "left";
     drawIconSized("star", b.x + b.w - 18, y, 10);
+  });
+}
+
+// T42: Ayarlar penceresi (dişli düğmesi): ses, yazı boyutu, yüksek kontrast, renk körü yardımı; seçim kayıtta tutulur
+let setOpen = false;
+const gearBtn = () => (LAYOUT.mode === "tall" ? { x: 250, y: 57, w: 20, h: 20 } : { x: 240, y: 5, w: 14, h: 12 });
+const SET_ROWS = [
+  { key: "sound", name: "Ses", on: "Açık", off: "Kapalı" },
+  { key: "bigText", name: "Yazı boyutu", on: "Büyük", off: "Normal" },
+  { key: "contrast", name: "Yüksek kontrast", on: "Açık", off: "Kapalı" },
+  { key: "colorblind", name: "Renk körü yardımı", on: "Açık", off: "Kapalı" },
+];
+const setBox = () => { const w = Math.min(250, canvas.width - 16), h = 34 + SET_ROWS.length * 30 + 10; return { x: Math.round((canvas.width - w) / 2), y: LAYOUT.mode === "tall" ? 90 : 60, w, h }; };
+const setRowRect = (i) => { const b = setBox(); return { x: b.x + 8, y: b.y + 32 + i * 30, w: b.w - 16, h: 26 }; };
+const SET_CLOSE = () => { const b = setBox(); return { x: b.x + b.w - 24, y: b.y + 5, w: 18, h: 18 }; };
+function toggleSetting(key) {
+  if (key === "sound") { toggleSound(); return; }
+  state.settings[key] = !state.settings[key];
+  saveGame(state);
+}
+function drawGear() {
+  if (overlay.open) return;
+  const b = gearBtn();
+  ctx.fillStyle = "rgba(20,12,6,0.6)"; ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2);
+  drawIconSized("gear", b.x + (b.w - 16) / 2 - 1, b.y + (b.h - 16) / 2 - 2, 16);
+}
+function drawSettings() {
+  if (!setOpen) return;
+  ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const b = setBox(), c = SET_CLOSE();
+  ctx.fillStyle = "#3b2a1a"; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeStyle = "#c9955a"; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+  ctx.font = "11px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText("Ayarlar", b.x + 10, b.y + 19);
+  ctx.fillStyle = "#a33"; ctx.fillRect(c.x, c.y, c.w, c.h); ctx.fillStyle = "#fff"; ctx.font = "10px monospace"; ctx.textAlign = "center"; ctx.fillText("X", c.x + c.w / 2, c.y + 13); ctx.textAlign = "left";
+  SET_ROWS.forEach((r, i) => {
+    const rr = setRowRect(i), on = r.key === "sound" ? state.settings.sound : !!state.settings[r.key], vw = 66;
+    ctx.fillStyle = "#4d3a25"; ctx.fillRect(rr.x, rr.y, rr.w, rr.h);
+    ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(r.name, rr.x + 6, rr.y + 16, rr.w - vw - 14);
+    ctx.fillStyle = on ? "#2e7d32" : "#5a4630"; ctx.fillRect(rr.x + rr.w - vw - 3, rr.y + 3, vw, rr.h - 6);
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(on ? r.on : r.off, rr.x + rr.w - vw / 2 - 3, rr.y + 16, vw - 4); ctx.textAlign = "left";
   });
 }
 

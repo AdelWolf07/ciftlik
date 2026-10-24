@@ -90,3 +90,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 ## T40 (tasarımcı): mobil ikincil metin ve kısaltmalar
 - Mobil yazı boyutu denetimi (`ui.js`) tüm sekmelerde ≥ 11 CSS px'i ölçer (geçiyor). Geniş düzende kısaltılan sekme adları ("Birleş.", "Koleks.", "Yardım", "Görev") simgeyle değişti, adı üstüne gelince ipucunda çıkar; Görevler sekmesine kendi simgesi (siparişler) verildi.
 - Görüntüler: `design/ekran/t40-masaustu_ciftlik.png`, `t40-masaustu_yardimci.png`, `t40-mobil_ciftlik.png`, `t40-mobil_yardimci.png`.
+
+## T42 (tasarımcı): erişilebilirlik ayarları
+- Dişli düğmesi (geniş: sağ üst, dikey: ses simgesinin altı) Ayarlar penceresini açar: Ses, Yazı boyutu (Normal/Büyük = x1,2), Yüksek kontrast, Renk körü yardımı. Esc ya da dışına basmak kapatır; ayar anında `saveGame` ile kaydedilir.
+- Uygulama: `ctx.font` ve `ctx.fillStyle` atamaları main.js başında sarılır (`A11Y`); büyük yazıda px boyutu x1,2, yüksek kontrastta koyu yarı saydam zeminler neredeyse opak olur ve soluk yazılar açılır (`MUTED_TEXT`). Renk körü yardımı: olgun tarlada renkten bağımsız ✓ rozeti. Çizim kodu tek tek değişmedi.
+- Kayıt sürümü 23: `settings.bigText/contrast/colorblind` (varsayılan false). `ui.js` büyük yazıda tüm sekmelerin ve pencerelerin kanvas dışına taşmadığını ve ayarların kayda yazıldığını ölçer. Görüntüler: `design/ekran/t42-*.png`.

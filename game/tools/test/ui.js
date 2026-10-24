@@ -83,6 +83,24 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
     }
     }
 
+    // T42: büyük yazı + yüksek kontrast + renk körü açıkken hiçbir sekme ve pencere kanvasın dışına taşmaz; ayarlar kayda yazılır
+    {
+      const res = await page.evaluate(async () => {
+        const wait = () => new Promise((r) => setTimeout(r, 80)), out = { over: [], saved: null };
+        state.settings.bigText = true; state.settings.contrast = true; state.settings.colorblind = true; welcomeOpen = false;
+        const orig = ctx.fillText;
+        ctx.fillText = function (t, x, y, mw) { const w = ctx.measureText(String(t)).width, a = ctx.textAlign, eff = mw ? Math.min(w, mw) : w, left = a === "center" ? x - eff / 2 : a === "right" ? x - eff : x; if (left < -1 || left + eff > canvas.width + 1) out.over.push(String(t).slice(0, 24)); return orig.call(this, t, x, y, mw); };
+        for (let t = -1; t < OV_TABS.length; t++) { overlay.open = t >= 0; if (t >= 0) overlay.tab = t; await wait(); }
+        overlay.open = false; setOpen = true; await wait(); setOpen = false; selOpen = true; await wait(); selOpen = false;
+        ctx.fillText = orig;
+        saveGame(state); out.saved = JSON.parse(localStorage.getItem(CONFIG.saveKey)).settings;
+        state.settings.bigText = false; state.settings.contrast = false; state.settings.colorblind = false; await wait();
+        return out;
+      });
+      ok(res.over.length === 0, `${name}: büyük yazıda metin taşmaz${res.over.length ? " (" + [...new Set(res.over)].slice(0, 6).join(" | ") + ")" : ""}`);
+      ok(res.saved && res.saved.bigText === true && res.saved.contrast === true && res.saved.colorblind === true, `${name}: erişilebilirlik ayarları kayda yazılır`);
+    }
+
     // başarım penceresi
     await page.keyboard.press("b");
     await page.waitForTimeout(150);

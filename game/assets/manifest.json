@@ -62,7 +62,7 @@
   "ui": {
     "file": "ui.png",
     "frameSize": 16,
-    "frames": 27,
+    "frames": 28,
     "columns": [
       "coin",
       "star",
@@ -90,7 +90,8 @@
       "training",
       "orders",
       "coord",
-      "festival"
+      "festival",
+      "gear"
     ],
     "description": "Tek satır simge: sütun sırası columns"
   },
