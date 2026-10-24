@@ -406,3 +406,16 @@ Kodcu: K68 #203 (yüksek), K70 #205 (yüksek), K69 #204, K71 #206, K72 #207. Tas
 ## Yeni işler (tasarımcı)
 T73 #217 öğretici kartı ayar/ses düğmelerini örtüyor, T74 #218 piyasa göstergesi ve canlı meydan, T75 #219 hava efektleri, T76 #220 büyük ekran/4K/tam ekran, T77 #221 boş durumlar. Açık: T55, T70-T72.
 Kodcu açıkları (10): K60-K64, K66, K67, K69-K72; yeni kodcu işi bu turda gerekmedi.
+
+---
+
+# ON ÜÇÜNCÜ DENETİM (2026-10-24, sürekli mod)
+
+**Yöntem:** main (9afd299): smoke, ui, akis geçti; **play.js başarısız** ("ilk çiftçi alınamadı (<= 240)", 8 dk sonunda 0 çiftçi, para 941; iki çalıştırmada aynı). Önceki turda geçiyordu.
+
+## Doğrulananlar
+- T70, T73, T75-T77, K60, K67 birleşti (başarım ekranı, hava efektleri, büyük ekran, boş durumlar, doğuşa bağlı ürünler, gelir dengesi).
+
+## Yeni işler
+Kodcu: **K74 #233 (hata, en yüksek öncelik) play.js kırık, kök neden bulunsun.**
+Tasarımcı: T78 #234 klavye ve ekran okuyucu, T79 #235 performans/pil, T80 #236 fotoğraf modu ve paylaşım kartı; açık T55, T71, T72.
