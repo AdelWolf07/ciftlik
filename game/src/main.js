@@ -46,12 +46,19 @@ function importSaveUI() {
 }
 
 // Tuvali pencereye sığan en büyük tam sayı katında göster (küçük ekranda kesirli küçült)
+// T61: güvenli alan (çentik, alt çubuk): body dolgusu env(safe-area-inset-*) ile gelir; tuval yalnız dolgunun içindeki alana sığar
+function safeArea() {
+  const cs = getComputedStyle(document.body), n = (v) => parseFloat(v) || 0;
+  return { l: n(cs.paddingLeft), r: n(cs.paddingRight), t: n(cs.paddingTop), b: n(cs.paddingBottom) };
+}
 function fitCanvas() {
-  const fit = Math.min(window.innerWidth / canvas.width, window.innerHeight / canvas.height);
-  const k = fit >= 1 && LAYOUT.mode === "wide" ? Math.floor(fit) : fit; // dikey düzende kesirli ölçek (dar ekranda sığsın)
+  const sa = safeArea(), aw = window.innerWidth - sa.l - sa.r, ah = window.innerHeight - sa.t - sa.b;
+  const fit = Math.min(aw / canvas.width, ah / canvas.height);
+  const phoneLandscape = window.innerHeight < 500 || (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches); // yatay telefon: tam sayıya yuvarlamak tuvali küçültür, kesirli ölçek
+  const k = fit >= 1 && LAYOUT.mode === "wide" && !(phoneLandscape && fit < 3) ? Math.floor(fit) : fit; // dikey düzende kesirli ölçek (dar ekranda sığsın)
   canvas.style.width = canvas.width * k + "px";
   canvas.style.height = canvas.height * k + "px";
-  fontFloor = LAYOUT.mode === "tall" ? Math.ceil(11 / k) : 0;
+  fontFloor = LAYOUT.mode === "tall" || (phoneLandscape && k < 2) ? Math.ceil(11 / k) : 0;
 }
 window.addEventListener("resize", () => { const l = chooseLayout(); if (l !== LAYOUT.mode) applyLayout(l); else fitCanvas(); });
 applyLayout(chooseLayout());
@@ -71,8 +78,13 @@ function pickButton(list, x, y) {
 // Ana ekranın tıklanabilir görünür dikdörtgenleri (dokunmatik denetimi için; hit alanı pickButton ile 44 CSS px'e genişler)
 function mainTargets() {
   const out = [], hb = hotbarRects();
+  if (setOpen) { // ayarlar penceresi kiplidir: yalnız kendi hedefleri tıklanır
+    out.push({ name: "ayar kapat", rect: SET_CLOSE() });
+    SET_ROWS.forEach((r, i) => { if (r.stepper) { const st = setStepRects(i); out.push({ name: "ayar " + r.name + " azalt", rect: st.minus }, { name: "ayar " + r.name + " artır", rect: st.plus }); } else out.push({ name: "ayar " + r.name, rect: setRowRect(i) }); });
+    return out;
+  }
   hotbarEntries().forEach((id, i) => out.push({ name: "hotbar " + id, rect: hb[i] }));
-  out.push({ name: "hotbar daha fazla", rect: hb[8] });
+  out.push({ name: "hotbar daha fazla", rect: hbMoreRect() });
   { const ir = invRects(), ids = invIds(); ir.forEach((r, i) => { if (ids[i]) out.push({ name: "envanter " + ids[i], rect: r }); }); }
   if (selOpen) {
     const e = selectorEntries(), { rects } = selectorRects(e);
@@ -84,7 +96,6 @@ function mainTargets() {
   MENU_BTNS.forEach((mb) => out.push({ name: "menü " + mb.name, rect: mb }));
   out.push({ name: "ayarlar", rect: gearBtn() });
   { const qc = questChipRect(); if (qc) out.push({ name: "görev rozeti", rect: qc }); }
-  if (setOpen) { SET_ROWS.forEach((r, i) => { if (r.stepper) { const st = setStepRects(i); out.push({ name: "ayar " + r.name + " azalt", rect: st.minus }, { name: "ayar " + r.name + " artır", rect: st.plus }); } else out.push({ name: "ayar " + r.name, rect: setRowRect(i) }); }); out.push({ name: "ayar kapat", rect: SET_CLOSE() }); }
   out.push({ name: "hepsini sat", rect: SELL_BTN }, { name: "başarım", rect: ACH_BTN }, { name: "çiftçi al", rect: FARMER_BTN }, { name: "tarla al", rect: EXPAND_BTN }, { name: "sipariş", rect: ORDER_BTN }, { name: "ses", rect: soundBtn() });
   return out;
 }
@@ -96,13 +107,14 @@ canvas.addEventListener("mousemove", (e) => {
 canvas.addEventListener("wheel", (e) => {
   const d = e.deltaY > 0 ? 1 : -1;
   if (!overlay.open && selOpen && LAYOUT.mode === "wide" && mouse.x >= UI.list.x && mouse.y >= UI.list.y && mouse.y < UI.list.y + 13 + UI.rowsVisible * SEL_ROW) { cropScroll += d; e.preventDefault(); return; }
-  if (!overlay.open && mouse.y >= hotbarRects()[0].y - 2 && mouse.x < hotbarRects()[8].x + hotbarRects()[8].w) { hbScroll += d; e.preventDefault(); return; }
+  if (!overlay.open && mouse.y >= hotbarRects()[0].y - 2 && mouse.x < hbMoreRect().x + hbMoreRect().w) { hbScroll += d; e.preventDefault(); return; }
   if (overlay.open && overlayScrolls()) { scrollOverlay(d); e.preventDefault(); }
 }, { passive: false });
 // dokunmatik: Depo listesini parmakla yukarı/aşağı sürükle
 let touchY = null;
 let pressTimer = 0;
 canvas.addEventListener("touchstart", (e) => {
+  haptic.touch = true; // T61: dokunmatik cihaz: titreşim açılır
   touchY = e.touches[0].clientY;
   { const p = canvasXY(e.touches[0].clientX, e.touches[0].clientY); dragStart(p.x, p.y); hotbarSwipe(e.touches[0].clientX, e.touches[0].clientY, "start"); }
   const b = canvas.getBoundingClientRect(), tx = (e.touches[0].clientX - b.left) * canvas.width / b.width, ty = (e.touches[0].clientY - b.top) * canvas.height / b.height;
@@ -114,10 +126,10 @@ canvas.addEventListener("touchcancel", dragEnd, { passive: true });
 // T54: hotbar'da yana sürükleme ekin penceresini kaydırır (her hotbar adımında bir ürün)
 let hbSwipe = null;
 function hotbarSwipe(clientX, clientY, phase) {
-  const p = canvasXY(clientX, clientY), r0 = hotbarRects()[0], r8 = hotbarRects()[8];
+  const p = canvasXY(clientX, clientY), r0 = hotbarRects()[0], r8 = hbMoreRect();
   if (phase === "start") { hbSwipe = !overlay.open && !setOpen && p.y >= r0.y && p.y < r0.y + r0.h && p.x >= r0.x && p.x < r8.x + r8.w ? { x: p.x, moved: false } : null; return false; }
   if (!hbSwipe) return false;
-  const step = r8.x - hotbarRects()[7].x;
+  const step = r8.x - hotbarRects()[hbCount() - 1].x;
   if (Math.abs(p.x - hbSwipe.x) >= step) { hbScroll += p.x < hbSwipe.x ? 1 : -1; hbSwipe.x = p.x; hbSwipe.moved = true; }
   return hbSwipe.moved;
 }
@@ -155,6 +167,7 @@ function dragAct(i) {
 }
 function dragMove(x, y) {
   if (!drag.down || dragBlocked()) return;
+  drag.px = x; drag.py = y;
   const i = plotIndexAt(x, y);
   if (i < 0 || drag.visited.has(i)) return;
   if (!drag.on) { drag.on = true; dragAct(drag.first); } // ilk tarla sürükleme başlayınca işlenir
@@ -205,7 +218,7 @@ canvas.addEventListener("click", (e) => {
   }
   const hb = hotbarRects(), hids = hotbarEntries();
   hids.forEach((id, i) => buttons.push({ ...hb[i], run: () => selectCrop(id) }));
-  buttons.push({ ...hb[8], run: () => { selOpen = !selOpen; } });
+  buttons.push({ ...hbMoreRect(), run: () => { selOpen = !selOpen; } });
   {
     const ir = invRects(), iids = invIds();
     ir.forEach((r, i) => {

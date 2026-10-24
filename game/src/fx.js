@@ -256,6 +256,23 @@ function fxClick(x, y) {
   return false;
 }
 
+// T61: sürükleyerek toplu ekme/hasat izi: geçilen tarlalar altın çerçevelenir, merkezleri kesikli çizgiyle bağlanır, parmağın yanında işlem sayısı görünür
+function drawDragTrail() {
+  if (!drag.down || !drag.on || overlay.open) return;
+  const rects = [...drag.visited].map((i) => plotRect(state, i)).filter(Boolean);
+  if (!rects.length) return;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, LAYOUT.mode === "wide" ? PANEL_X : canvas.width, PLAY.y + PLAY.h + 14); ctx.clip();
+  for (const r of rects) { ctx.fillStyle = "rgba(255,213,79,0.22)"; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeStyle = "rgba(255,213,79,0.95)"; ctx.lineWidth = 2; ctx.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2); }
+  const pts = rects.map((r) => [r.x + r.w / 2, r.y + r.h / 2]); if (drag.px !== undefined) pts.push([drag.px, drag.py]);
+  ctx.setLineDash([3, 3]); ctx.lineDashOffset = -Math.floor(Date.now() / 90) % 6; ctx.strokeStyle = "#2b1d14"; ctx.lineWidth = 3; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+  if (drag.px !== undefined) { // parmak halkası ve sayaç
+    ctx.strokeStyle = "#2b1d14"; ctx.lineWidth = 3; ctx.strokeRect(drag.px - 6, drag.py - 6, 12, 12); ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 1; ctx.strokeRect(drag.px - 6, drag.py - 6, 12, 12);
+    if (drag.count > 0) { ctx.font = "9px monospace"; ctx.textAlign = "center"; ctx.fillStyle = "#2b1d14"; ctx.fillText("+" + drag.count, drag.px + 1, drag.py - 9); ctx.fillStyle = "#ffe082"; ctx.fillText("+" + drag.count, drag.px, drag.py - 10); ctx.textAlign = "left"; }
+  }
+  ctx.restore();
+}
+
 // Altın Başak: tarlada parlayan başak, üst çubukta kalan x2 süresi
 function drawGolden() {
   const g = state.golden;
@@ -328,7 +345,7 @@ function drawQuestIcon(type, x, y, size) {
   else if (ready(images.crops)) ctx.drawImage(images.crops, 3 * ART, spriteRow(ic[1]) * ART, ART, ART, x, y, size, size);
 }
 let questFlash = null; // { t, text }: görev tamamlanınca rozet parlar ve ödül yazısı çıkar
-const questChipRect = () => (overlay.open ? null : LAYOUT.mode === "tall" ? { x: 252, y: 80, w: 20, h: 40 } : { x: 262, y: 112, w: 118, h: 12 });
+const questChipRect = () => (overlay.open ? null : LAYOUT.mode === "tall" ? { x: 238, y: 104, w: 34, h: 68 } : { x: 262, y: 112, w: 118, h: 12 });
 function drawQuestChip() {
   const r = questChipRect();
   if (!r) return;
@@ -353,7 +370,7 @@ const questHint = () => `Görevler: ${state.quests.map((q) => (q && q.type ? `${
 
 // T42: Ayarlar penceresi (dişli düğmesi): ses, yazı boyutu, yüksek kontrast, renk körü yardımı; seçim kayıtta tutulur
 let setOpen = false;
-const gearBtn = () => (LAYOUT.mode === "tall" ? { x: 250, y: 57, w: 20, h: 20 } : { x: 244, y: 3, w: 14, h: 12 });
+const gearBtn = () => (LAYOUT.mode === "tall" ? { x: 238, y: 69, w: 34, h: 33 } : { x: 244, y: 3, w: 14, h: 12 });
 const SET_ROWS = [
   { key: "sound", name: "Efekt sesi", on: "Açık", off: "Kapalı" },
   { key: "music", name: "Müzik, doğa sesi", on: "Açık", off: "Kapalı" },
@@ -362,51 +379,55 @@ const SET_ROWS = [
   { key: "bigText", name: "Yazı boyutu", on: "Büyük", off: "Normal" },
   { key: "contrast", name: "Yüksek kontrast", on: "Açık", off: "Kapalı" },
   { key: "colorblind", name: "Renk körü yardımı", on: "Açık", off: "Kapalı" },
+  { key: "haptic", name: "Dokunma titreşimi", on: "Açık", off: "Kapalı" },
 ];
-const SET_PITCH = 26; // 6 satır geniş düzende (272 px yükseklik) pencereye sığar
-const setBox = () => { const w = Math.min(250, canvas.width - 16), h = 34 + SET_ROWS.length * SET_PITCH + 8; return { x: Math.round((canvas.width - w) / 2), y: LAYOUT.mode === "tall" ? 90 : 20, w, h }; };
-const setRowRect = (i) => { const b = setBox(); return { x: b.x + 8, y: b.y + 32 + i * SET_PITCH, w: b.w - 16, h: SET_PITCH - 3 }; };
-const setStepRects = (i) => { const r = setRowRect(i), w = 22, x = r.x + r.w - 66 - 3; return { minus: { x, y: r.y + 1, w, h: r.h - 2 }, plus: { x: x + 66 - w, y: r.y + 1, w, h: r.h - 2 } }; }; // ses seviyesi: [−] değer [+]
-const SET_CLOSE = () => { const b = setBox(); return { x: b.x + b.w - 24, y: b.y + 5, w: 18, h: 18 }; };
+// T61: dikeyde (mobil) satır aralığı 34 (>= 44 CSS px), geniş düzende 26; 8 satır 272 px yüksekliğe sığar
+const setPitch = () => (LAYOUT.mode === "tall" ? 34 : 26);
+const setBox = () => { const w = Math.min(250, canvas.width - 16), h = 34 + SET_ROWS.length * setPitch() + 8; return { x: Math.round((canvas.width - w) / 2), y: LAYOUT.mode === "tall" ? 60 : 8, w, h }; };
+const setRowRect = (i) => { const b = setBox(), p = setPitch(); return { x: b.x + 8, y: b.y + 32 + i * p, w: b.w - 16, h: p - 3 }; };
+const setStepRects = (i) => { const r = setRowRect(i), w = LAYOUT.mode === "tall" ? 31 : 22, span = LAYOUT.mode === "tall" ? 84 : 66, x = r.x + r.w - span - 3; return { minus: { x, y: r.y + 1, w, h: r.h - 2 }, plus: { x: x + span - w, y: r.y + 1, w, h: r.h - 2 } }; }; // ses seviyesi: [−] değer [+]
+const SET_CLOSE = () => { const b = setBox(), t = LAYOUT.mode === "tall"; return t ? { x: b.x + b.w - 40, y: b.y - 2, w: 40, h: 37 } : { x: b.x + b.w - 24, y: b.y + 5, w: 18, h: 18 }; };
 function toggleSetting(key) {
   if (key === "sound") { toggleEffects(); return; }
   if (key === "music") { toggleMusic(); return; }
   state.settings[key] = !state.settings[key];
   saveGame(state);
 }
+// T61: dikeyde dokunma alanı büyük (30x33), görünen düğme 22x22 ortada kalır
+const visBtn = (b) => (LAYOUT.mode === "tall" ? { x: b.x + (b.w - 22) / 2 - 2, y: b.y + (b.h - 22) / 2, w: 22, h: 22 } : b);
 function drawGear() {
   if (overlay.open) return;
-  const b = gearBtn();
+  const b = visBtn(gearBtn());
   ctx.fillStyle = "rgba(20,12,6,0.6)"; ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2);
   drawIconSized("gear", b.x + (b.w - 16) / 2 - 1, b.y + (b.h - 16) / 2 - 2, 16);
 }
 function drawSettings() {
   if (!setOpen) return;
   ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const b = setBox(), c = SET_CLOSE();
+  const b = setBox(), c0 = SET_CLOSE(), c = { x: c0.x + (c0.w - 18) / 2, y: c0.y + (c0.h - 18) / 2, w: 18, h: 18 };
   ctx.fillStyle = "#3b2a1a"; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeStyle = "#c9955a"; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
   ctx.font = "11px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText("Ayarlar", b.x + 10, b.y + 19);
   ctx.fillStyle = "#a33"; ctx.fillRect(c.x, c.y, c.w, c.h); ctx.fillStyle = "#fff"; ctx.font = "10px monospace"; ctx.textAlign = "center"; ctx.fillText("X", c.x + c.w / 2, c.y + 13); ctx.textAlign = "left";
   SET_ROWS.forEach((r, i) => {
-    const rr = setRowRect(i), on = !!state.settings[r.key], vw = 66;
+    const rr = setRowRect(i), on = !!state.settings[r.key], vw = 66, tallSet = LAYOUT.mode === "tall", ty = rr.y + rr.h / 2 + 3; // ty: metin tabanı (satır ortası)
     ctx.fillStyle = "#4d3a25"; ctx.fillRect(rr.x, rr.y, rr.w, rr.h);
-    ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(r.name, rr.x + 6, rr.y + 15, rr.w - vw - 14);
+    ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(r.name, rr.x + 6, ty, rr.w - (tallSet && r.stepper ? 84 : vw) - 14);
     if (r.stepper) { // ses seviyesi: [−] %70 [+]
       const st = setStepRects(i), v = Math.round(state.settings.volume);
-      for (const [rect, sign, dis] of [[st.minus, "-", v <= 0], [st.plus, "+", v >= 10]]) { ctx.fillStyle = dis ? "#3d3226" : "#6b4f2e"; ctx.fillRect(rect.x, rect.y, rect.w, rect.h); ctx.fillStyle = dis ? "#7a6a52" : "#fff"; ctx.font = "11px monospace"; ctx.textAlign = "center"; ctx.fillText(sign, rect.x + rect.w / 2, rect.y + rect.h - 6); }
-      ctx.font = "9px monospace"; ctx.fillStyle = "#ffd54f"; ctx.textAlign = "center"; ctx.fillText(`%${v * 10}`, (st.minus.x + st.minus.w + st.plus.x) / 2, rr.y + 15); ctx.textAlign = "left";
+      for (const [rect, sign, dis] of [[st.minus, "-", v <= 0], [st.plus, "+", v >= 10]]) { ctx.fillStyle = dis ? "#3d3226" : "#6b4f2e"; ctx.fillRect(rect.x, rect.y, rect.w, rect.h); ctx.fillStyle = dis ? "#7a6a52" : "#fff"; ctx.font = (LAYOUT.mode === "tall" ? "14px" : "11px") + " monospace"; ctx.textAlign = "center"; ctx.fillText(sign, rect.x + rect.w / 2, rect.y + rect.h / 2 + 4); }
+      ctx.font = "9px monospace"; ctx.fillStyle = "#ffd54f"; ctx.textAlign = "center"; ctx.fillText(`%${v * 10}`, (st.minus.x + st.minus.w + st.plus.x) / 2, ty); ctx.textAlign = "left";
       return;
     }
-    ctx.fillStyle = on ? "#2e7d32" : "#5a4630"; ctx.fillRect(rr.x + rr.w - vw - 3, rr.y + 3, vw, rr.h - 6);
-    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(on ? r.on : r.off, rr.x + rr.w - vw / 2 - 3, rr.y + 15, vw - 4); ctx.textAlign = "left";
+    const ph = tallSet ? rr.h - 8 : rr.h - 6; ctx.fillStyle = on ? "#2e7d32" : "#5a4630"; ctx.fillRect(rr.x + rr.w - vw - 3, rr.y + (rr.h - ph) / 2, vw, ph);
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(on ? r.on : r.off, rr.x + rr.w - vw / 2 - 3, ty, vw - 4); ctx.textAlign = "left";
   });
 }
 
 // Ses simgesi (N tuşu): hoparlör + dalga ya da çarpı; yerleşime göre HUD'un boş köşesinde
-const soundBtn = () => (LAYOUT.mode === "tall" ? { x: 250, y: 35, w: 20, h: 20 } : { x: 244, y: 17, w: 14, h: 12 });
+const soundBtn = () => (LAYOUT.mode === "tall" ? { x: 238, y: 34, w: 34, h: 33 } : { x: 244, y: 17, w: 14, h: 12 });
 function drawSoundIcon() {
   if (overlay.open) return;
-  const b = soundBtn(), on = soundOn();
+  const b = visBtn(soundBtn()), on = soundOn();
   ctx.fillStyle = "rgba(20,12,6,0.6)"; ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2);
   drawIconSized(on ? "sound_on" : "sound_off", b.x + (b.w - 16) / 2 - 1, b.y + (b.h - 16) / 2 - 2, 16);
 }

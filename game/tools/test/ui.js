@@ -487,11 +487,77 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
     ok(touched === 9, `${name}: dokunmatik sürüklemede 9 tarla ekilir`);
     await page.evaluate(() => { state.plots = new Array(9).fill(null); state.player.x = 120; state.player.y = 205; });
 
+    // T61: mobil dokunmatik cila: etkin dokunma hedefi (>= 44 CSS px), güvenli alan, rehber çubuğu, uzun basış ipucu, titreşim, sürükleme izi
+    {
+      const r = await page.evaluate(async () => {
+        const out = {}; welcomeOpen = false; state.guide = 0; state.settings.daylight = false; state.inventory = { carrot: 14, tomato: 6, corn: 2, potato: 5, egg: 3 }; overlay.open = false; setOpen = false;
+        const k = canvas.getBoundingClientRect().width / canvas.width;
+        // etkin hedef: pickButton ızgara örneklemesiyle her hedefin gerçekte yakaladığı en küçük kenar (CSS px)
+        const eff = (T) => { const list = T.map((t) => t.rect); return T.map((t) => { const cx = t.rect.x + t.rect.w / 2, cy = t.rect.y + t.rect.h / 2; let w = 0, h = 0; for (let x = 0; x < canvas.width; x += 0.25) if (pickButton(list, x, cy) === t.rect) w += 0.25; for (let y = 0; y < canvas.height; y += 0.25) if (pickButton(list, cx, y) === t.rect) h += 0.25; return { n: t.name, m: Math.min(w, h) * k }; }); }; // merkezden geçen yatay ve dikey doğrularda 0,25 px adımla ölçülür
+        out.k = k; out.mode = LAYOUT.mode;
+        out.main = eff(mainTargets()); state.money = 1e6; out.ov = []; overlay.open = true; for (let t = 0; t < OV_TABS.length; t++) { overlay.tab = t; overlay.farmView = 0; out.ov.push(...eff(overlayTargets())); } overlay.tab = 5; overlay.farmView = 1; out.ov.push(...eff(overlayTargets())); overlay.farmView = 0; overlay.open = false; setOpen = true; out.setT = eff(mainTargets().filter((t) => /^ayar|kapat/.test(t.name))); setOpen = false;
+        // rehber çubuğu: geniş düzende en çok 2 satırlık bildirim de dâhil, bina çatısının (y 46) üstünde kalır; hiçbir bina ya da etiketi örtmez
+        const g = goalRect(), boxes = [HOUSE, SERA, DEPO, COOP_BOX, BARN_BOX].map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h + 11 })), wide = LAYOUT.mode === "wide";
+        const bars = [g, wide ? { x: HUD.goal.x, y: HUD.goal.y, w: 232, h: 24 } : null].filter(Boolean);
+        out.goal = !!g; out.overlap = bars.some((a) => boxes.some((b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y));
+        // güvenli alan: çentik ve alt çubuk payı verilince tuval bunların içinde kalır
+        document.body.style.padding = "24px 12px 34px 12px"; fitCanvas(); const rc = canvas.getBoundingClientRect();
+        out.safe = rc.top >= 24 - 0.5 && rc.bottom <= innerHeight - 34 + 0.5 && rc.left >= 12 - 0.5 && rc.right <= innerWidth - 12 + 0.5;
+        document.body.style.padding = ""; fitCanvas();
+        // uzun basış ipucu: dokunmatik touchstart + 450 ms bekleme; hotbar yuvası ve envanter yuvası
+        const touch = (type, x, y) => { const b = canvas.getBoundingClientRect(), cx = b.left + x * b.width / canvas.width, cy = b.top + y * b.height / canvas.height, t = new Touch({ identifier: 1, target: canvas, clientX: cx, clientY: cy }); canvas.dispatchEvent(new TouchEvent(type, { touches: type === "touchend" ? [] : [t], changedTouches: [t], bubbles: true, cancelable: true })); };
+        const hb = hotbarRects()[1], inv = invRects()[0]; out.hints = [];
+        for (const r of [hb, inv]) { hintTouch.until = 0; touch("touchstart", r.x + r.w / 2, r.y + r.h / 2); await new Promise((res) => setTimeout(res, 520)); const a = hintAreas().find((h) => hit(h, mouse.x, mouse.y)); out.hints.push(hintTouch.until > Date.now() && !!a && /adet|tohum/.test(a.text) ? a.text : "yok"); touch("touchend", 0, 0); }
+        // titreşim: dokunmatik algılanınca ve ayar açıkken çağrılır; ayar kapalıyken çağrılmaz
+        const calls = []; const ov = navigator.vibrate; navigator.vibrate = (p) => { calls.push(p); return true; };
+        haptic.touch = false; haptic.last = {}; buzz("buy"); out.noTouch = calls.length;
+        touch("touchstart", 10, 10); touch("touchend", 0, 0); haptic.last = {}; buzz("buy"); out.vib = calls.length;
+        state.settings.haptic = false; haptic.last = {}; buzz("buy"); out.vibOff = calls.length;
+        state.settings.haptic = true; haptic.last = {}; buzz("buy"); buzz("buy"); out.vibRate = calls.length; navigator.vibrate = ov;
+        // sürükleme izi: geçilen her tarla altın dolguyla çizilir
+        state.plots = new Array(9).fill(null); const of = ctx.fillRect; let gold = 0; ctx.fillRect = function () { if (/^rgba\(255,\s*213,\s*79,\s*0\.22\)/.test(String(ctx.fillStyle))) gold++; return of.apply(ctx, arguments); };
+        Object.assign(drag, { down: true, on: true, visited: new Set([0, 1, 4]), px: 80, py: 150, count: 3 }); drawDragTrail(); ctx.fillRect = of; out.trail = gold; Object.assign(drag, { down: false, on: false, visited: new Set(), count: 0 });
+        return out;
+      });
+      const tall = r.mode === "tall";
+      if (tall) {
+        const bad = r.main.concat(r.setT, r.ov).filter((t) => t.m < 43.5).map((t) => `${t.n} ${t.m.toFixed(0)}px`);
+        ok(bad.length === 0, `${name}: etkin dokunma hedefi en az 44 CSS px${bad.length ? " (küçük: " + bad.join(", ") + ")" : ""}`);
+      }
+      ok(r.goal ? !r.overlap : true, `${name}: rehber çubuğu bina ve etiketleri örtmez`);
+      ok(r.safe, `${name}: güvenli alan payında tuval çentik ve alt çubuğun içinde kalır`);
+      ok(r.hints[0] !== "yok" && r.hints[1] !== "yok", `${name}: uzun basış ürün yuvasında ve envanterde ipucu açar (${r.hints.join(" | ")})`);
+      ok(r.noTouch === 0 && r.vib === 1 && r.vibOff === 1 && r.vibRate === 2, `${name}: titreşim yalnız dokunmatikte, ayar açıkken ve aralıklı (${r.noTouch}/${r.vib}/${r.vibOff}/${r.vibRate})`);
+      ok(r.trail === 3, `${name}: sürükleme izi geçilen ${r.trail} tarlayı işaretler`);
+    }
+
     // kare süresi (60 kare)
     const avg = await page.evaluate(() => new Promise((res) => { let n = 0, t0 = performance.now(); const f = () => { if (++n === 60) res((performance.now() - t0) / 60); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
     ok(avg < 40, `${name}: ortalama kare süresi ${avg.toFixed(1)} ms`);
     await page.screenshot({ path: path.join(out, `${name}-oyun.png`) });
     await page.close();
+  }
+  { // T61: yatay telefon (844x390): geniş düzen kesirli ölçekle ekranı doldurur, hedefler en az 32 CSS px, rehber çubuğu binaları örtmez
+    const page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true });
+    page.on("pageerror", (e) => errors.push(`yatay: ${e.message}`)); page.on("console", (m) => { if (m.type() === "error") errors.push(`yatay konsol: ${m.text()}`); });
+    await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(500);
+    const r = await page.evaluate(() => {
+      welcomeOpen = false; state.guide = 0; state.inventory = { carrot: 14, tomato: 6, corn: 2 }; overlay.open = false;
+      const rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width, T = mainTargets(), list = T.map((t) => t.rect), ext = new Map();
+      for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) { const b = pickButton(list, x + 0.5, y + 0.5); if (!b) continue; const e = ext.get(b) || { x0: 1e9, y0: 1e9, x1: -1, y1: -1 }; e.x0 = Math.min(e.x0, x); e.x1 = Math.max(e.x1, x + 1); e.y0 = Math.min(e.y0, y); e.y1 = Math.max(e.y1, y + 1); ext.set(b, e); }
+      const small = T.map((t) => { const e = ext.get(t.rect); return { n: t.name, m: e ? Math.min(e.x1 - e.x0, e.y1 - e.y0) * k : 0 }; }).filter((t) => t.m < (/^(ayarlar|ses)$/.test(t.n) ? 22 : 32)); // ayar ve ses düğmeleri üst köşede dar yerde: en az 22
+      const g = goalRect(), boxes = [HOUSE, SERA, DEPO, COOP_BOX, BARN_BOX].map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h + 11 })), bars = [g, { x: HUD.goal.x, y: HUD.goal.y, w: 232, h: 24 }].filter(Boolean);
+      return { mode: LAYOUT.mode, w: rc.width, h: rc.height, k, inside: rc.left >= -0.5 && rc.right <= innerWidth + 0.5 && rc.bottom <= innerHeight + 0.5, small, overlap: bars.some((a) => boxes.some((b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y)) };
+    });
+    ok(r.mode === "wide" && r.k > 1.2 && r.inside, `yatay 844x390: geniş düzen, kesirli ölçek ${r.k.toFixed(2)} ve tuval ekranın içinde (${Math.round(r.w)}x${Math.round(r.h)})`);
+    ok(r.small.length === 0, `yatay 844x390: dokunma hedefleri en az 32 CSS px (ayar/ses 22)${r.small.length ? " (küçük: " + r.small.map((t) => `${t.n} ${t.m.toFixed(0)}px`).join(", ") + ")" : ""}`);
+    ok(!r.overlap, "yatay 844x390: rehber çubuğu bina ve etiketleri örtmez");
+    await page.screenshot({ path: path.join(out, "yatay-oyun.png") });
+    await page.close();
+  }
+  { // T61: index.html güvenli alan ve viewport-fit desteği
+    const html = fs.readFileSync(path.join(__dirname, "..", "..", "index.html"), "utf8");
+    ok(/viewport-fit=cover/.test(html) && /env\(safe-area-inset-top/.test(html) && /env\(safe-area-inset-bottom/.test(html), "index.html: viewport-fit=cover ve safe-area-inset dolgusu var");
   }
   { // K65: iki sekme, devralma, depolama dolu uyarısı
     const ctx = await browser.newContext({ viewport: { width: 1152, height: 816 } });

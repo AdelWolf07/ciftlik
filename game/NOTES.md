@@ -177,3 +177,14 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Çalışma zamanında: baca dumanı (üç yumuşak tütün, kışın yoğun; malikânede iki baca), kapı önü hayvanları (kümeste en çok 2 tavuk, ahırda en çok 2 inek; yemler), kışın çatı karı.
 - Etiketler ve "!" rozeti değişmedi (hayvanlar etiket ve yem çubuğunun üstünde kalır).
 - Ekranlar: design/ekran/t59-asama1/2/3.png, t59-asama3-kis.png
+
+## T61: mobil dokunmatik cila (#169)
+- Etkin dokunma hedefi: `pickButton` hedefleri 44 CSS px'e genişletir ama komşular payı kısaltır. Dikey düzende (360 px ekran = ölçek 1,32) her ana ekran, ayarlar ve pencere hedefi artık en az 33,3 mantıksal px; ui.js bunu merkezden geçen doğrularda 0,25 px adımla ölçer (ana ekran + ayarlar + 8 sekme + tohum listesi, 360x740 ve 390x844).
+- Dikey düzen değişiklikleri: hotbar 7 ekin + "…" (yuva 32x34), envanter ızgarası 32x32, çiftçi/tarla/sipariş ve menü düğmeleri 32-34 yüksek, ayar/ses/görev rozeti sağ kenarda 34 geniş dokunma alanı (görünür düğme 22x22), tuval yüksekliği 437 → 460. Ayarlar satırı 34; Yetenek düğümleri 30, sekmeler 33, Depo satırları 36, yatırım ve tohum satırları 34.
+- Güvenli alan: `viewport-fit=cover`, body dolgusu `env(safe-area-inset-*)`; `fitCanvas` dolgunun içindeki alana sığar (ui.js dolguyu elle verip denetler).
+- Yatay telefon (844x390): geniş düzen kesirli ölçekle (1,43) ekranı doldurur. Dar yerlerdeki ayar/ses düğmeleri etkin 23-32 CSS px'te kalır; geri kalan hedefler >= 32. Yatayda 44 px için ayrı düzen gerekir (açık sınır).
+- Uzun basış: hotbar yuvası (tohum fiyatı, süre, mevsim çarpanı) ve envanter yuvası (adet, birim fiyat) ipucu açar; hint alanları hud.js `hintAreas`.
+- Titreşim: `buzz(ad)` (sound.js), yalnız dokunmatik algılandıktan sonra ve Ayarlar > "Dokunma titreşimi" açıkken; ses kapalıyken de çalışır. Ayar `settings.haptic` (kayıt sürümü değişmedi, eksik değer açık sayılır).
+- Sürükleyerek ekme/hasat izi: geçilen tarlalar altın çerçeve, merkezleri kesikli çizgiyle bağlanır, parmak halkası ve "+N" sayacı (`drawDragTrail`).
+- Rehber çubuğu: ölçümlü test, üç mobil çözünürlükte bina ve etiketleri örtmediğini doğrular.
+- Ekranlar: design/ekran/t61-*.png
