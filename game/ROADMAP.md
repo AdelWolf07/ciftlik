@@ -9,7 +9,7 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - [x] 5. Çevrimdışı kazanç ve ilk otomasyon (otomatik toplayıcı çiftçi)
 - [x] 6. Tarla genişletme (satın alınabilir yeni parseller) ve mevsimlik yeni ürünler (çilek, mısır, kabak, elma vb.)
 - [x] 7. Birleştirme / evrim sistemi: tarif verisi, birleştirme arayüzü, ilk 3-4 evrimleşmiş ürün, Koleksiyon listesi
-- [ ] 8. Yetenek ağacı v1: veri yapısı, çizim, ilk 6 düğüm (büyüme hızı, toplama hızı)
+- [x] 8. Yetenek ağacı v1: veri yapısı, çizim, ilk 6 düğüm (büyüme hızı, toplama hızı)
 - [ ] 9. Yetenek ağacı genişletme: satış fiyatı, tarla sayısı, mevsim bonusları, birleştirme yetenekleri; bağımlılıklar
 - [ ] 10. Piksel görseller v2: evrimleşmiş ürünler, mevsim arka planları, arayüz simgeleri
 - [ ] 11. Denge ayarı: ilk 1 saatlik ilerleme hızını gözden geçir, sayıları data dosyalarında düzelt
@@ -25,3 +25,4 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - 2026-10-24: Adım 5 tamam. Çevrimdışı kazanç (en çok 8 saat, simulateOffline) ve çiftçi otomasyonu (src/data/automation.js, farm.js). Kayıt v3.
 - 2026-10-24: Adım 6 tamam. Tarla genişletme (9 -> 16, EXPANSION) ve mevsimlik ürünler: çilek, mısır, kabak, elma (yalnızca kendi mevsiminde ekilir). 4 yeni ürünün görselleri (tools/art/gen_assets.py).
 - 2026-10-24: Adım 7 tamam. Birleştirme: tarifler (src/data/recipes.js), Birleştir/Koleksiyon/Depo penceresi (src/overlay.js, M tuşu), 4 evrimleşmiş ürün ve görselleri (assets/items.png). Kayıt v4. Evrimleşmişler ekilmez, yalnızca satılır/malzeme olur.
+- 2026-10-24: Adım 8 tamam. Yetenek ağacı v1: veri (src/data/skills.js, requires bağımlılıkları), Yetenek sekmesi, 6 düğüm (büyüme hızı, toplama hızı). Puan: 10 hasat ya da 500 satış = 1. Kayıt v5.

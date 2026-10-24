@@ -1,7 +1,7 @@
 // Birleştirme / Koleksiyon / Depo penceresi. main.js'teki ctx, state, images, hit, ART'ı kullanır.
 const OV = { x: 16, y: 12, w: 288, h: 216 };
-const OV_TABS = ["Birleştir", "Koleksiyon", "Depo"];
-const ovTabRect = (t) => ({ x: OV.x + 8 + t * 84, y: OV.y + 6, w: 80, h: 16 });
+const OV_TABS = ["Birleştir", "Koleksiyon", "Depo", "Yetenek"];
+const ovTabRect = (t) => ({ x: OV.x + 4 + t * 65, y: OV.y + 6, w: 62, h: 16 });
 const OV_CLOSE = { x: OV.x + OV.w - 22, y: OV.y + 6, w: 16, h: 16 };
 const ovRecipeRow = (i) => ({ x: OV.x + 8, y: OV.y + 30 + i * 44, w: OV.w - 16, h: 40 });
 const ovCraftBtn = (i) => { const r = ovRecipeRow(i); return { x: r.x + r.w - 68, y: r.y + 8, w: 62, h: 24 }; };
@@ -22,14 +22,15 @@ function drawOverlay() {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = "#3b2a1a";
   ctx.fillRect(OV.x, OV.y, OV.w, OV.h);
-  ctx.font = "10px monospace";
+  ctx.font = "9px monospace";
   OV_TABS.forEach((name, t) => {
     const r = ovTabRect(t);
     ctx.fillStyle = overlay.tab === t ? "#2e7d32" : "#5a4630";
     ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.fillStyle = "#fff";
-    ctx.fillText(name, r.x + 6, r.y + 12);
+    ctx.fillText(name, r.x + 4, r.y + 12);
   });
+  ctx.font = "10px monospace";
   ctx.fillStyle = "#a33";
   ctx.fillRect(OV_CLOSE.x, OV_CLOSE.y, OV_CLOSE.w, OV_CLOSE.h);
   ctx.fillStyle = "#fff";
@@ -37,7 +38,8 @@ function drawOverlay() {
 
   if (overlay.tab === 0) drawMergeTab();
   else if (overlay.tab === 1) drawCollectionTab();
-  else drawDepoTab();
+  else if (overlay.tab === 2) drawDepoTab();
+  else drawSkillTab();
 }
 
 function drawMergeTab() {
@@ -100,11 +102,50 @@ function drawDepoTab() {
   ctx.fillText("Satıra tıkla: sakla (Hepsini sat atlar)", OV.x + 10, OV.y + OV.h - 8);
 }
 
+// Yetenek ağacı: dallar sütun, kademeler satır
+const ovSkillRect = (sk) => {
+  const col = SKILL_BRANCHES.findIndex((b) => b.id === sk.branch);
+  return { x: OV.x + 12 + col * 138, y: OV.y + 62 + sk.tier * 48, w: 124, h: 38 };
+};
+
+function drawSkillTab() {
+  ctx.fillStyle = "#fff";
+  ctx.fillText(`Yetenek puanı: ${state.skillPoints}`, OV.x + 10, OV.y + 38);
+  SKILL_BRANCHES.forEach((b, col) => {
+    ctx.fillStyle = "#ffd54f";
+    ctx.fillText(b.name, OV.x + 12 + col * 138, OV.y + 54);
+  });
+  // bağlantı çizgileri
+  ctx.strokeStyle = "#8d6e4a";
+  ctx.lineWidth = 2;
+  for (const sk of SKILLS) {
+    const r = ovSkillRect(sk);
+    for (const req of sk.requires) {
+      const q = ovSkillRect(SKILLS.find((x) => x.id === req));
+      ctx.beginPath(); ctx.moveTo(q.x + q.w / 2, q.y + q.h); ctx.lineTo(r.x + r.w / 2, r.y); ctx.stroke();
+    }
+  }
+  for (const sk of SKILLS) {
+    const r = ovSkillRect(sk), owned = state.skills[sk.id], avail = skillAvailable(state, sk);
+    ctx.fillStyle = owned ? "#2e7d32" : avail && state.skillPoints >= sk.cost ? "#b8860b" : avail ? "#5a4630" : "#333";
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = avail || owned ? "#fff" : "#888";
+    ctx.fillText(sk.name, r.x + 5, r.y + 14);
+    ctx.fillText(sk.desc, r.x + 5, r.y + 28);
+    ctx.textAlign = "right";
+    ctx.fillText(owned ? "AÇIK" : `${sk.cost} puan`, r.x + r.w - 5, r.y + 14);
+    ctx.textAlign = "left";
+  }
+  ctx.fillStyle = "#ccc";
+  ctx.fillText(`Puan: ${CONFIG.harvestsPerPoint} hasat ya da ${formatNumber(CONFIG.sellPerPoint)} satış`, OV.x + 10, OV.y + OV.h - 8);
+}
+
 // Pencere açıkken tıklamayı o işler; true döner
 function overlayClick(x, y) {
   if (hit(OV_CLOSE, x, y)) { overlay.open = false; return true; }
   OV_TABS.forEach((_, t) => { if (hit(ovTabRect(t), x, y)) overlay.tab = t; });
   if (overlay.tab === 0) RECIPES.forEach((rec, i) => { if (hit(ovCraftBtn(i), x, y)) craft(state, rec); });
   else if (overlay.tab === 2) depoIds().forEach((id, i) => { if (hit(ovDepoRow(i), x, y)) state.hold[id] = !state.hold[id]; });
+  else SKILLS.forEach((sk) => { if (hit(ovSkillRect(sk), x, y)) buySkill(state, sk); });
   return true;
 }
