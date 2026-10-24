@@ -18,8 +18,10 @@ function skillBonus(state, effect) {
   return 1 + skillSum(state, effect);
 }
 
+// Alınabilir: henüz açık değil, requires'ın hepsi ve (varsa) requiresAny'den en az biri açık
 function skillAvailable(state, sk) {
-  return !state.skills[sk.id] && sk.requires.every((r) => state.skills[r]);
+  return !state.skills[sk.id] && sk.requires.every((r) => state.skills[r])
+    && (!sk.requiresAny.length || sk.requiresAny.some((r) => state.skills[r]));
 }
 
 function buySkill(state, sk) {

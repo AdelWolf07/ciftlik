@@ -15,7 +15,7 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - [x] 11. Denge ayarı: ilk 1 saatlik ilerleme hızını gözden geçir, sayıları data dosyalarında düzelt
 - [x] 12. Cilalama: hata taraması, kayıt geçişleri, küçük kullanılabilirlik düzeltmeleri
 - [x] 13. Hareketli karakter ve depo alanı: WASD/ok ve tıkla-git, çanta (kapasite) ve dünyada depo binası; tuval 384x272
-- [ ] 14. Yetenek ağacı 6 gen (dal) olarak yeniden tasarım: tek yönlü ilerleme yok, dallar arası çapraz bağlantılar
+- [x] 14. Yetenek ağacı 6 gen (dal) olarak yeniden tasarım: tek yönlü ilerleme yok, dallar arası çapraz bağlantılar
 - [ ] 15. Yardımcılar: otomatik satıcı ve diğer yardımcılar (maliyet, hız, yeteneklerle gelişme)
 - [ ] 16. Tavuk ve kümes: tavuk satın alma, yem, yumurta, satış
 - [ ] 17. Balık tutma: gölet, olta zamanlaması, balık türleri, satış
@@ -36,3 +36,4 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - 2026-10-24: Adım 11 tamam. Denge simülasyonu eklendi (tools/balance/sim.js). Ürün fiyatları/süreleri, mevsim 120 sn, çiftçi (100, x1.7, 6 sn), tarla (150, x2.1), yetenek puanı (giderek zorlaşan hasat eşiği, 15000 satışta 1) data dosyalarında yeniden ayarlandı; kayıt v6.
 - 2026-10-24: Adım 12 tamam. Kayıt sağlamlaştırma (bozuk/eksik/eski kayıt temizlenir), duman testi (tools/test/smoke.js), mevsim dışı/parasız ekimde uyarı, R ile sıfırlamada onay, arka plandan dönünce geçen sürenin oynatılması, çok büyük sayılarda bilimsel gösterim.
 - 2026-10-24: Adım 13 tamam. Hareketli karakter (WASD/ok, tıkla-git, E/boşluk eylem), çanta (8 ürün) ve dünyada depo binası: elle hasat çantaya girer, depoya yaklaşınca depoya geçer; çiftçiler doğrudan depoya koyar. Satış tuşu X oldu. Tuval 384x272. Kayıt v7.
+- 2026-10-24: Adım 14 tamam. Yetenek ağacı 6 gen (Toprak, Hasat, Ticaret, Mevsim, Birleştirme, Gezgin) çekirdek etrafında halka; 1. kademe çekirdekten ya da komşudan, 2. kademe yanlara geçilerek, 3. kademe komşu 2. kademeyle çaprazlanarak açılır (requiresAny). Yeni etkiler: karakter hızı, çanta kapasitesi. Kayıt v8: eski yeteneklere harcanan puanlar iade edilir.

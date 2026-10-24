@@ -21,6 +21,13 @@ const MIGRATIONS = {
   5: (s) => ({ ...s, version: 6, harvestPointsGiven: Math.floor((s.harvests || 0) / 10), sellPointsGiven: Math.floor((s.soldTotal || 0) / CONFIG.sellPerPoint) }),
   // v6 -> v7: hareketli karakter ve çanta
   6: (s) => ({ ...s, version: 7, player: { x: 120, y: 205, facing: 1 }, carry: {} }),
+  // v7 -> v8: yetenek ağacı 6 gen olarak yeniden tasarlandı; eski yeteneklere harcanan puanlar iade edilir
+  7: (s) => {
+    const OLD = { g1: 1, g2: 2, g3: 4, h1: 1, h2: 2, h3: 4, s1: 2, s2: 4, s3: 8, p1: 2, p2: 4, p3: 8, m1: 3, m2: 3, m3: 3, w1: 4, w2: 8, w3: 12, c1: 3, c2: 6, c3: 12 };
+    let refund = 0;
+    for (const id in s.skills || {}) refund += OLD[id] || 0;
+    return { ...s, version: 8, skills: {}, skillPoints: (Number.isFinite(s.skillPoints) ? s.skillPoints : 0) + refund };
+  },
 };
 
 function newState() {
