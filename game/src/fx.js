@@ -385,7 +385,7 @@ function fxClick(x, y) {
   if (!achOpen && !ordOpen) { const gr = goalRect(); if (gr && gr.guide && hit(gr, x, y)) { skipGuide(state); notify("Rehber adımı atlandı", 1200); return true; } } // pill'e tıklamak adımı atlar
   if (!awayReport && welcomeShown() && pickButton([welcomeBox().btn], x, y)) { welcomeOpen = false; return true; }
   if (awayReport && hit(AWAY_CLOSE, x, y)) { awayReport = null; return true; }
-  if (achOpen) { if (hit(ACH_CLOSE, x, y)) achOpen = false; return true; }
+  if (achOpen) return achClick(x, y);
   if (ordOpen) {
     layoutOrders();
     const list = [{ ...ORD_CLOSE, close: true }]; for (let i = 0; i < ORDERS.slots; i++) list.push({ ...ordBtn(i), i });
@@ -451,45 +451,77 @@ function drawGolden() {
 }
 
 // Başarımlar penceresi (B tuşu): kapatmak için tekrar B ya da X
-const ACH_BOX = { x: 48, y: 28, w: 288, h: 216 };
+const ACH_BOX = { x: 48, y: 6, w: 288, h: 260 }; // x ve w yerleşimden (core.js); y ve h achGeo'da
 const ACH_CLOSE = { x: ACH_BOX.x + ACH_BOX.w - 18, y: ACH_BOX.y + 4, w: 14, h: 14 };
-let achOpen = false;
-let achScroll = 0; // K58: liste kaydırma (satır); uzun listede tekerlek, ok tuşları ya da parmakla sürükleme
-const ACH_PITCH = 13.5, ACH_ROWS = Math.floor((ACH_BOX.h - 28) / ACH_PITCH);
-function scrollAch(d) { achScroll = clamp(achScroll + d, 0, Math.max(0, ACHIEVEMENTS.length - ACH_ROWS)); }
-function toggleAchievements() { achOpen = !achOpen; achScroll = 0; }
+let achOpen = false, achTab = 0, achScroll = 0; // T70: kategori sekmesi ve (satır cinsinden) kaydırma
+let achSeenIds = null, achShown = new Set(); // yeni kazanılanlar: panel açılınca vurgulanır, açılışta görülmüş sayılır
+const achDoneIds = () => ACHIEVEMENTS.filter((a) => state.achievements[a.id]).map((a) => a.id);
+function achNewIds() { const d = achDoneIds(); if (achSeenIds === null) achSeenIds = new Set(d); return d.filter((id) => !achSeenIds.has(id)); }
+const achList = (tab = achTab) => ACHIEVEMENTS.filter((a) => a.cat === ACH_CATS[tab][0]);
+// Panel yerleşimi: başlık, kategori sekmeleri ve 3 sütunlu rozet ızgarası; mobilde sekme ve düğmeler >= 44 CSS px
+function achGeo() {
+  const tall = LAYOUT.mode === "tall", H = canvas.height, b = { x: ACH_BOX.x, w: ACH_BOX.w, y: 6, h: tall ? H - 12 : 260 };
+  const hdr = tall ? 34 : 22, close = tall ? { x: b.x + b.w - 36, y: b.y + 1, w: 34, h: 33 } : { x: b.x + b.w - 18, y: b.y + 4, w: 14, h: 14 };
+  const tabH = tall ? 33 : 20, tabW = (b.w - 12) / ACH_CATS.length, tabs = ACH_CATS.map((c, i) => ({ x: b.x + 6 + i * tabW, y: b.y + hdr + 2, w: tabW - 1, h: tabH, i }));
+  const gy = b.y + hdr + tabH + 8, cols = 3, gap = 3, cw = Math.floor((b.w - 12 - gap * (cols - 1)) / cols), ch = tall ? 42 : 38, rows = Math.max(1, Math.floor((b.y + b.h - gy - 4 + gap) / (ch + gap)));
+  return { b, tall, hdr, close, tabs, gy, cols, gap, cw, ch, rows, tabH };
+}
+const achRowCount = () => Math.ceil(achList().length / 3);
+function scrollAch(d) { const g = achGeo(); achScroll = clamp(achScroll + d, 0, Math.max(0, achRowCount() - g.rows)); }
+function achSetTab(i) { achTab = (i + ACH_CATS.length) % ACH_CATS.length; achScroll = 0; }
+function toggleAchievements() {
+  achOpen = !achOpen; achScroll = 0;
+  if (achOpen) { achShown = new Set(achNewIds()); achSeenIds = new Set(achDoneIds()); const first = ACH_CATS.findIndex((c, i) => achList(i).some((a) => achShown.has(a.id))); if (first >= 0) achTab = first; }
+}
+// tıklama: true döner = tüketildi
+function achClick(x, y) {
+  const g = achGeo();
+  if (hit(g.close, x, y)) { achOpen = false; return true; }
+  for (const t of g.tabs) if (hit(t, x, y)) { achSetTab(t.i); return true; }
+  return true;
+}
 
 function drawAchievements() {
   if (!achOpen) return;
-  const b = ACH_BOX, done = ACHIEVEMENTS.filter((a) => state.achievements[a.id]).length;
+  const g = achGeo(), b = g.b, tall = g.tall, done = achDoneIds().length;
   ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(0, 0, canvas.width, canvas.height); // arka plan kararır
   ctx.fillStyle = "#3b2a1a"; ctx.fillRect(b.x, b.y, b.w, b.h);
   ctx.strokeStyle = "#c9955a"; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
-  drawIconSized("trophy", b.x + 6, b.y + 3, 16);
-  ctx.font = "10px monospace"; ctx.fillStyle = "#fff"; ctx.fillText("Başarımlar", b.x + 26, b.y + 13);
-  // ilerleme çubuğu
-  ctx.fillStyle = "#1f160d"; ctx.fillRect(b.x + 100, b.y + 6, 130, 8);
-  ctx.fillStyle = "#ffc107"; ctx.fillRect(b.x + 101, b.y + 7, 128 * done / ACHIEVEMENTS.length, 6);
-  ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(`${done}/${ACHIEVEMENTS.length}`, b.x + 236, b.y + 13);
-  ctx.fillStyle = "#a33"; ctx.fillRect(ACH_CLOSE.x, ACH_CLOSE.y, ACH_CLOSE.w, ACH_CLOSE.h);
-  ctx.font = "10px monospace"; ctx.fillStyle = "#fff"; ctx.fillText("X", ACH_CLOSE.x + 4, ACH_CLOSE.y + 11);
-  ctx.font = "9px monospace";
-  achScroll = clamp(achScroll, 0, Math.max(0, ACHIEVEMENTS.length - ACH_ROWS));
-  ACHIEVEMENTS.forEach((a, n) => {
-    const i = n - achScroll;
-    if (i < 0 || i >= ACH_ROWS) return;
-    const y = b.y + 24 + i * ACH_PITCH, got = state.achievements[a.id];
-    ctx.fillStyle = got ? "#5a4630" : i % 2 ? "#33261a" : "#2d2116"; ctx.fillRect(b.x + 6, y - 1, b.w - 12, 13);
-    ctx.globalAlpha = got ? 1 : 0.25; drawIconSized("trophy", b.x + 8, y - 1, 12); ctx.globalAlpha = 1;
-    ctx.fillStyle = got ? "#fff" : "#8a7d68";
-    ctx.fillText(a.hidden && !got ? "???" : a.name, b.x + 24, y + 9);
-    ctx.textAlign = "right"; ctx.fillStyle = got ? "#ffd54f" : "#8a7d68";
-    ctx.fillText(`+${a.reward}`, b.x + b.w - 20, y + 9); ctx.textAlign = "left";
-    drawIconSized("star", b.x + b.w - 18, y, 10);
+  drawIconSized("trophy", b.x + 6, b.y + (tall ? 8 : 3), 16);
+  ctx.font = tall ? "11px monospace" : "10px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(`${done}/${ACHIEVEMENTS.length}`, b.x + 26, b.y + (tall ? 21 : 13)); // sol üstte n/56
+  ctx.font = tall ? "9px monospace" : "8px monospace"; ctx.fillStyle = "#c9b88a"; ctx.fillText("Başarımlar", b.x + (tall ? 70 : 62), b.y + (tall ? 21 : 13));
+  const bx = b.x + (tall ? 138 : 120), bw = g.close.x - bx - 6; // ilerleme çubuğu
+  ctx.fillStyle = "#1f160d"; ctx.fillRect(bx, b.y + (tall ? 13 : 6), bw, 8); ctx.fillStyle = "#ffc107"; ctx.fillRect(bx + 1, b.y + (tall ? 14 : 7), (bw - 2) * done / ACHIEVEMENTS.length, 6);
+  ctx.fillStyle = "#a33"; ctx.fillRect(g.close.x, g.close.y, g.close.w, g.close.h);
+  ctx.font = "10px monospace"; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("X", g.close.x + g.close.w / 2, g.close.y + g.close.h / 2 + 4); ctx.textAlign = "left";
+  // kategori sekmeleri: ad, kazanılan/toplam, yeni varsa altın nokta
+  g.tabs.forEach((t) => {
+    const list = achList(t.i), got = list.filter((a) => state.achievements[a.id]).length, on = t.i === achTab, fresh = list.some((a) => achShown.has(a.id));
+    ctx.fillStyle = on ? "#5a4630" : "#2d2116"; ctx.fillRect(t.x, t.y, t.w, t.h); if (on) { ctx.fillStyle = "#ffd54f"; ctx.fillRect(t.x, t.y + t.h - 2, t.w, 2); }
+    ctx.textAlign = "center"; ctx.font = tall ? "9px monospace" : "8px monospace"; ctx.fillStyle = on ? "#fff" : "#a89878"; ctx.fillText(ACH_CATS[t.i][1], t.x + t.w / 2, t.y + (tall ? 15 : 9), t.w - 2);
+    ctx.font = tall ? "8px monospace" : "7px monospace"; ctx.fillStyle = got === list.length ? "#8bc34a" : "#8a7d68"; ctx.fillText(`${got}/${list.length}`, t.x + t.w / 2, t.y + (tall ? 27 : 18), t.w - 2); ctx.textAlign = "left";
+    if (fresh) { ctx.fillStyle = "#2b1d14"; ctx.fillRect(t.x + t.w - 7, t.y + 1, 6, 6); ctx.fillStyle = "#ffc107"; ctx.fillRect(t.x + t.w - 6, t.y + 2, 4, 4); }
   });
-  if (ACHIEVEMENTS.length > ACH_ROWS) { // kaydırma çubuğu
-    const th = ACH_ROWS * ACH_PITCH, bh = Math.max(10, th * ACH_ROWS / ACHIEVEMENTS.length);
-    ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(b.x + b.w - 5, b.y + 23, 3, th); ctx.fillStyle = "#ffd54f"; ctx.fillRect(b.x + b.w - 5, b.y + 23 + (th - bh) * achScroll / (ACHIEVEMENTS.length - ACH_ROWS), 3, bh);
+  const list = achList(), pos = Math.min(achScroll, Math.max(0, achRowCount() - g.rows)); achScroll = pos;
+  list.forEach((a, n) => {
+    const r = Math.floor(n / g.cols) - pos, c = n % g.cols;
+    if (r < 0 || r >= g.rows) return;
+    const x = b.x + 6 + c * (g.cw + g.gap), y = g.gy + r * (g.ch + g.gap), p = achProgress(state, a), mask = a.hidden && !p.got, fs = tall ? 9 : 8;
+    ctx.fillStyle = p.got ? "#5a4630" : "#2d2116"; ctx.fillRect(x, y, g.cw, g.ch);
+    if (p.got) { ctx.strokeStyle = "#c9955a"; ctx.strokeRect(x + 0.5, y + 0.5, g.cw - 1, g.ch - 1); }
+    if (mask) { ctx.fillStyle = "#3b2a1a"; ctx.fillRect(x + 3, y + 3, 14, 14); ctx.font = "10px monospace"; ctx.fillStyle = "#8a7d68"; ctx.textAlign = "center"; ctx.fillText("?", x + 10, y + 14); ctx.textAlign = "left"; }
+    else { ctx.globalAlpha = p.got ? 1 : 0.3; drawIconSized("trophy", x + 3, y + 3, 14); ctx.globalAlpha = 1; }
+    ctx.font = `${fs}px monospace`; ctx.fillStyle = p.got ? "#fff" : "#a89878"; ctx.fillText(mask ? "???" : a.name, x + 20, y + 13, g.cw - 24);
+    const ty = y + (tall ? 28 : 25);
+    ctx.font = `${tall ? 8 : 7}px monospace`; ctx.fillStyle = p.got ? "#8bc34a" : "#8a7d68";
+    ctx.fillText(p.got ? "Tamam" : mask ? "Gizli hedef" : p.cur === null ? "Tamamla" : `${formatNumber(p.cur)}/${formatNumber(p.target)}`, x + 3, ty, g.cw - 34);
+    ctx.textAlign = "right"; ctx.fillStyle = p.got ? "#ffd54f" : "#8a7d68"; ctx.fillText(`+${a.reward}`, x + g.cw - 13, ty); ctx.textAlign = "left"; drawIconSized("star", x + g.cw - 12, ty - 8, 10);
+    ctx.fillStyle = "#1f160d"; ctx.fillRect(x + 3, y + g.ch - 7, g.cw - 6, 4); ctx.fillStyle = p.got ? "#8bc34a" : "#ffc107"; ctx.fillRect(x + 3, y + g.ch - 7, Math.round((g.cw - 6) * p.pct), 4);
+    if (achShown.has(a.id)) { ctx.fillStyle = "#2b1d14"; ctx.fillRect(x + g.cw - 8, y + 1, 7, 7); ctx.fillStyle = "#ffc107"; ctx.fillRect(x + g.cw - 7, y + 2, 5, 5); } // yeni
+  });
+  if (achRowCount() > g.rows) { // kaydırma çubuğu
+    const th = g.rows * (g.ch + g.gap) - g.gap, bh = Math.max(10, th * g.rows / achRowCount());
+    ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(b.x + b.w - 4, g.gy, 3, th); ctx.fillStyle = "#ffd54f"; ctx.fillRect(b.x + b.w - 4, g.gy + (th - bh) * pos / (achRowCount() - g.rows), 3, bh);
   }
 }
 

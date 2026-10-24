@@ -407,13 +407,7 @@ function drawBadge(rect, n) {
 }
 const craftableCount = () => RECIPES.filter((rec) => canCraft(state, rec)).length;
 const badgeForTab = (tab) => (tab === 0 ? craftableCount() : tab === 3 ? state.skillPoints : 0);
-let achSeen = null; // son görülen başarım sayısı (oturumluk; açılışta mevcut kadarı "görülmüş" sayılır)
-const achDone = () => ACHIEVEMENTS.filter((a) => state.achievements[a.id]).length;
-function achNewCount() {
-  if (achSeen === null) achSeen = achDone();
-  if (achOpen) achSeen = achDone();
-  return Math.max(0, achDone() - achSeen);
-}
+function achNewCount() { return achOpen ? 0 : achNewIds().length; } // T70: kimlik tabanlı (panel açılınca görülmüş sayılır)
 
 // Mevsim çarpanı rozeti: ↑ yeşil (>1), ↓ kırmızı (<1), = gri; sağa hizalı. big: dikey düzen (9 px yazı, 5 px üçgen)
 function drawMultBadge(rx, ty, mult, font, big) {

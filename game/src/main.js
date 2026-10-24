@@ -139,7 +139,7 @@ canvas.addEventListener("touchmove", (e) => {
   if (hotbarSwipe(e.touches[0].clientX, e.touches[0].clientY, "move")) { e.preventDefault(); clearTimeout(pressTimer); return; }
   if (drag.down) { const p = canvasXY(e.touches[0].clientX, e.touches[0].clientY); dragMove(p.x, p.y); if (drag.on) { e.preventDefault(); clearTimeout(pressTimer); return; } }
   if (achOpen && touchY !== null) { // K58: başarım listesini parmakla kaydır
-    const dy = e.touches[0].clientY - touchY, step = ACH_PITCH * canvas.getBoundingClientRect().height / canvas.height;
+    const dy = e.touches[0].clientY - touchY, step = (achGeo().ch + achGeo().gap) * canvas.getBoundingClientRect().height / canvas.height;
     if (Math.abs(dy) >= step) { scrollAch(dy < 0 ? 1 : -1); touchY = e.touches[0].clientY; }
     e.preventDefault(); return;
   }
@@ -260,6 +260,7 @@ window.addEventListener("keydown", (e) => {
   if (k.startsWith("arrow")) e.preventDefault(); // sayfa kaymasın
   if (e.shiftKey && (k === "arrowleft" || k === "arrowright") && !overlay.open) { cycleCrop(k === "arrowright" ? 1 : -1); return; } // T54: Shift+ok ürün değiştirir, yürütmez
   if (achOpen && (k === "arrowup" || k === "arrowdown")) { scrollAch(k === "arrowdown" ? 1 : -1); return; }
+  if (achOpen && (k === "arrowleft" || k === "arrowright")) { achSetTab(achTab + (k === "arrowright" ? 1 : -1)); return; } // T70: kategori sekmesi
   if (!overlay.open) keysDown.add(k);
   if (k === "m") overlay.open = !overlay.open;
   else if (k === "escape") { overlay.open = false; selOpen = false; invSel = null; setOpen = false; }

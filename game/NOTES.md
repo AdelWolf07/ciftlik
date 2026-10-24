@@ -239,3 +239,10 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - `fx.js` `tutorialLayout`: kart yalnız kenar şeritlerinde durur (geniş: üst bant y 18-42; mobil: bina şeridi y 48 ya da, hedef binalardaysa, envanter şeridi y 300) ve hedefi, tüm tarlaları, açılacak tarlayı ve göleti kesmeyen ilk yuvayı seçer. Metin en çok 2 satır (9 px, sığmazsa 8 px), başında adım numarası (1/6); Atla (ve elle kipte İleri) kartın sağında hep durur.
 - Ok hedefe bakar: kart hedefin üstündeyse ve yer varsa araya, yoksa hedefin öbür yanına konur.
 - Sınama: ui.js T66 bloğu artık kartın hedef/tarla/gölet/açılacak tarla ile kesişmediğini ve elle kipte de sığdığını her adımda, 3 görünümde ölçer.
+
+## T70: başarım ve koleksiyon ekranı
+- Veri `data/achievements.js`: her başarımda `cat` (hasat, para, hayvan, balık, sipariş, doğuş, gizli; gizliler yalnız "Gizli"), sayısal eşiklerde `goal: [mevcut, hedef]`; `ACH_CATS` ve `achProgress(state, a)`. Yeni başarım eklerken `cat` zorunlu.
+- `fx.js`: `achGeo()` yerleşimi (7 sekme, 3 sütunlu rozet ızgarası; mobilde sekmeler ve kapat ≥ 44 CSS px), kazanılan renkli/kazanılmayan soluk, gizli "?" ve "???", rozette ilerleme çubuğu, "cur/hedef" ve ödül, sol üstte n/56, sekmede kazanılan/toplam.
+- Yeni kazanılanlar kimlikle izlenir (`achNewIds`): panel açılınca ilk ilgili sekme seçilir, sekme ve rozette altın nokta; açılışta görülmüş sayılır; HUD rozeti açıkken sıfırlanır.
+- Gezinme: sol/sağ ok sekme, yukarı/aşağı ve tekerlek/sürükleme satır kaydırır.
+- Sınama: ui.js T70 bloğu (56 başarım tek kategoride ve hepsi görünür, ilerleme, gizli maske, yeni vurgusu, klavye/tıklama).

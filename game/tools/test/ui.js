@@ -755,6 +755,52 @@ function t63Check() {
       ok(r.ms < 25, `${name}: festival, huzme ve sinematik birlikte kare ${r.ms.toFixed(1)} ms ≤ 25`);
     }
 
+    { // T70: başarım ekranı: kategori sekmeleri, rozet ızgarası, ilerleme, gizliler, yeni vurgusu, klavye ve tıklama
+      const r = await page.evaluate(() => {
+        const o = { bad: [] }, st0 = { ach: { ...state.achievements }, h: state.harvests, tab: achTab, seen: achSeenIds };
+        overlay.open = false; welcomeOpen = false; ordOpen = false; setOpen = false; achOpen = false; achSeenIds = null; achNewIds();
+        o.total = ACHIEVEMENTS.length;
+        // veri: her başarım tek kategoride; goal'lü olanlar sayı ve hedef döndürür
+        const seen = new Map(); for (let t = 0; t < ACH_CATS.length; t++) for (const a of achList(t)) seen.set(a.id, (seen.get(a.id) || 0) + 1);
+        o.once = ACHIEVEMENTS.every((a) => seen.get(a.id) === 1); o.hiddenOnly = ACHIEVEMENTS.every((a) => !!a.hidden === (a.cat === "gizli"));
+        for (const a of ACHIEVEMENTS) { const p = achProgress(state, a); if (a.goal && !(Number.isFinite(p.cur) && p.target > 0)) o.bad.push(a.id + ":hedef"); if (p.pct < 0 || p.pct > 1) o.bad.push(a.id + ":oran"); }
+        // yerleşim: her sekmede tüm satırlara kaydırınca her rozet kutu içinde tam görünür; hepsi bir kez görülür
+        toggleAchievements(); const g = achGeo(), seenCells = new Set(); o.rows = g.rows;
+        for (let t = 0; t < ACH_CATS.length; t++) {
+          achSetTab(t); const list = achList(), nrows = achRowCount();
+          for (let sc = 0; sc <= Math.max(0, nrows - g.rows); sc++) {
+            achScroll = sc; draw(); drawFx();
+            for (let n = 0; n < list.length; n++) { const rr = Math.floor(n / g.cols) - sc; if (rr < 0 || rr >= g.rows) continue; const x = g.b.x + 6 + (n % g.cols) * (g.cw + g.gap), y = g.gy + rr * (g.ch + g.gap); seenCells.add(list[n].id); if (x < g.b.x || x + g.cw > g.b.x + g.b.w || y < g.gy || y + g.ch > g.b.y + g.b.h || x + g.cw > canvas.width || y + g.ch > canvas.height) o.bad.push(list[n].id + ":taşar"); }
+          }
+        }
+        o.cells = seenCells.size; o.box = g.b.y >= 0 && g.b.y + g.b.h <= canvas.height && g.b.x >= 0 && g.b.x + g.b.w <= canvas.width;
+        // dokunma hedefleri (mobil): sekmeler ve kapat
+        const k = canvas.getBoundingClientRect().width / canvas.width; o.tabMin = Math.min(...g.tabs.map((t) => Math.min(t.w, t.h) * k), Math.min(g.close.w, g.close.h) * k); o.tall = g.tall;
+        // ilerleme: 50/100 hasat; gizli maske; kazanınca ad görünür
+        achClick(-1, -1); achOpen = false; state.achievements = {}; state.harvests = 50; const p100 = achProgress(state, ACHIEVEMENTS.find((a) => a.id === "harvest100")); o.prog = p100.cur === 50 && p100.target === 100 && Math.abs(p100.pct - 0.5) < 1e-9;
+        const t = []; const of = ctx.fillText.bind(ctx); ctx.fillText = (s, ...a) => { t.push(String(s)); return of(s, ...a); };
+        achOpen = true; achSetTab(ACH_CATS.findIndex((c) => c[0] === "gizli")); draw(); drawFx(); o.masked = t.filter((s) => s === "???").length >= 3;
+        achSetTab(0); t.length = 0; draw(); drawFx(); o.counts = t.includes("50/100") && t.includes(`0/${achList(0).length}`); o.n56 = t.includes(`0/${ACHIEVEMENTS.length}`);
+        ctx.fillText = of;
+        // yeni vurgusu: panel kapalıyken kazanılan, açılınca ilgili sekmeyi seçer ve nokta gösterir
+        achOpen = false; achSeenIds = null; achNewIds(); state.achievements.sell1k = true; achOpen = false; o.badge = achNewCount() === 1; toggleAchievements(); o.freshTab = ACH_CATS[achTab][0] === "para" && achShown.has("sell1k"); o.badgeOpen = achNewCount() === 0;
+        // klavye: sağ ok sekmeyi değiştirir; tıklama sekme seçer; X kapatır
+        const t0 = achTab; window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" })); o.keyTab = achTab === (t0 + 1) % ACH_CATS.length;
+        const gg = achGeo(), tb = gg.tabs[3], cb = canvas.getBoundingClientRect(); canvas.dispatchEvent(new MouseEvent("click", { clientX: cb.left + (tb.x + tb.w / 2) * cb.width / canvas.width, clientY: cb.top + (tb.y + tb.h / 2) * cb.height / canvas.height, bubbles: true })); o.clickTab = achTab === 3;
+        const ms0 = performance.now(); for (let i = 0; i < 30; i++) { draw(); drawFx(); } o.ms = (performance.now() - ms0) / 30;
+        canvas.dispatchEvent(new MouseEvent("click", { clientX: cb.left + (gg.close.x + gg.close.w / 2) * cb.width / canvas.width, clientY: cb.top + (gg.close.y + gg.close.h / 2) * cb.height / canvas.height, bubbles: true })); o.closed = !achOpen;
+        state.achievements = st0.ach; state.harvests = st0.h; achTab = st0.tab; achSeenIds = st0.seen; achOpen = false;
+        return o;
+      });
+      ok(r.once && r.hiddenOnly && r.total === 56, `${name}: ${r.total} başarımın her biri tek kategoride, gizliler yalnız "Gizli" sekmesinde`);
+      ok(r.bad.length === 0 && r.cells === r.total && r.box, `${name}: tüm başarımlar taşmadan görünür ya da kaydırılır (${r.cells}/${r.total}, ${r.rows} satır)${r.bad.length ? " sorun: " + r.bad.slice(0, 4).join(", ") : ""}`);
+      ok(r.prog && r.masked && r.counts && r.n56, `${name}: ilerleme çubuğu ve sayaç doğru, gizliler "???", sol üstte n/56`);
+      ok(r.badge && r.freshTab && r.badgeOpen, `${name}: yeni kazanılan başarım rozet ve sekme vurgusu verir`);
+      ok(r.keyTab && r.clickTab && r.closed, `${name}: klavye (sağ ok), tıklama ve kapat çalışır`);
+      if (r.tall) ok(r.tabMin >= 43.5, `${name}: başarım sekmeleri ve kapat düğmesi etkin dokunma hedefi ${r.tabMin.toFixed(1)} CSS px (>= 44)`);
+      ok(r.ms < 25, `${name}: başarım ekranı kare ${r.ms.toFixed(1)} ms ≤ 25`);
+    }
+
     // kare süresi (60 kare)
     const avg = await page.evaluate(() => new Promise((res) => { let n = 0, t0 = performance.now(); const f = () => { if (++n === 60) res((performance.now() - t0) / 60); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
     ok(avg < 40, `${name}: ortalama kare süresi ${avg.toFixed(1)} ms`);
