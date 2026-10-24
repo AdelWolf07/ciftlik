@@ -15,6 +15,8 @@ const MIGRATIONS = {
   2: (s) => ({ ...s, version: 3, farmers: 0, farmerClock: 0 }),
   // v3 -> v4: birleştirme, koleksiyon, saklanan ürünler
   3: (s) => ({ ...s, version: 4, crafted: {}, hold: {} }),
+  // v4 -> v5: yetenek ağacı
+  4: (s) => ({ ...s, version: 5, skills: {}, skillPoints: 0, harvests: 0, soldTotal: 0, sellPointsGiven: 0 }),
 };
 
 function newState() {
@@ -29,6 +31,11 @@ function newState() {
     farmerClock: 0,
     crafted: {}, // evrimleşmiş ürün -> kaç kez birleştirildi (>0 = keşfedildi)
     hold: {}, // ürün -> true ise "Hepsini sat" atlar
+    skills: {}, // id -> true
+    skillPoints: 0,
+    harvests: 0,
+    soldTotal: 0,
+    sellPointsGiven: 0,
     selectedCrop: CROP_ORDER[0],
     savedAt: Date.now(),
   };

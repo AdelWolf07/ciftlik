@@ -7,6 +7,24 @@ function seasonProgress(state) {
   return (state.seasonClock % CONFIG.seasonSeconds) / CONFIG.seasonSeconds;
 }
 
+// Açılmış yeteneklerin bir etki için çarpanı: 1 + toplam bonus
+function skillBonus(state, effect) {
+  let b = 1;
+  for (const sk of SKILLS) if (state.skills[sk.id] && sk.effect[effect]) b += sk.effect[effect];
+  return b;
+}
+
+function skillAvailable(state, sk) {
+  return !state.skills[sk.id] && sk.requires.every((r) => state.skills[r]);
+}
+
+function buySkill(state, sk) {
+  if (!skillAvailable(state, sk) || state.skillPoints < sk.cost) return false;
+  state.skillPoints -= sk.cost;
+  state.skills[sk.id] = true;
+  return true;
+}
+
 function plotProgress(plot) {
   return plot ? plot.growth : 0;
 }
@@ -18,7 +36,7 @@ function advance(state, dt) {
   for (const plot of state.plots) {
     if (!plot || plot.growth >= 1) continue;
     const c = CROPS[plot.crop];
-    plot.growth = Math.min(plot.growth + (dt * c.seasonMult[season]) / c.growSeconds, 1);
+    plot.growth = Math.min(plot.growth + (dt * c.seasonMult[season] * skillBonus(state, "growth")) / c.growSeconds, 1);
   }
   runFarmers(state, dt);
 }
@@ -26,7 +44,7 @@ function advance(state, dt) {
 // Çiftçiler: farmers * dt kadar "çalışma" birikir, her FARMER.interval bir olgun tarla toplanır.
 function runFarmers(state, dt) {
   if (state.farmers <= 0) return;
-  state.farmerClock += dt * state.farmers;
+  state.farmerClock += dt * state.farmers * skillBonus(state, "harvest");
   while (state.farmerClock >= FARMER.interval) {
     const i = state.plots.findIndex((p) => p && p.growth >= 1);
     if (i < 0) { state.farmerClock = FARMER.interval; return; } // işi yok, bekleme birikmez
@@ -98,6 +116,8 @@ function harvestPlot(state, i) {
   const plot = state.plots[i];
   if (!plot || plotProgress(plot) < 1) return false;
   state.inventory[plot.crop] = (state.inventory[plot.crop] || 0) + 1;
+  state.harvests++;
+  if (state.harvests % CONFIG.harvestsPerPoint === 0) state.skillPoints++;
   state.plots[i] = null;
   return true;
 }
@@ -120,6 +140,10 @@ function sellAll(state) {
   const total = inventoryValue(state);
   for (const id of Object.keys(state.inventory)) if (!state.hold[id]) delete state.inventory[id];
   state.money += total;
+  state.soldTotal += total;
+  const earned = Math.floor(state.soldTotal / CONFIG.sellPerPoint);
+  state.skillPoints += earned - state.sellPointsGiven;
+  state.sellPointsGiven = earned;
   return total;
 }
 

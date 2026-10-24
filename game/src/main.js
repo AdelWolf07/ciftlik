@@ -57,6 +57,8 @@ function draw() {
   ctx.fillStyle = "#fff";
   ctx.font = "16px monospace";
   ctx.fillText("Para: " + formatNumber(state.money), 8, 20);
+  ctx.font = "9px monospace";
+  ctx.fillText("Yetenek puanı: " + state.skillPoints, 8, 32);
   const season = currentSeason(state);
   ctx.font = "10px monospace";
   ctx.fillStyle = "rgba(0,0,0,0.45)";
@@ -112,7 +114,7 @@ function draw() {
   ctx.fillStyle = "#6a3fa0";
   ctx.fillRect(MERGE_BTN.x, MERGE_BTN.y, MERGE_BTN.w, MERGE_BTN.h);
   ctx.fillStyle = "#fff";
-  ctx.fillText("Birleştir / Depo", MERGE_BTN.x + 8, MERGE_BTN.y + 13);
+  ctx.fillText("Birleştir / Yetenek", MERGE_BTN.x + 8, MERGE_BTN.y + 13);
   ctx.fillStyle = "#b8860b";
   ctx.fillRect(SELL_BTN.x, SELL_BTN.y, SELL_BTN.w, SELL_BTN.h);
   ctx.fillStyle = "#fff";
@@ -132,7 +134,7 @@ function draw() {
     ctx.fillText(notice.text, 6, 236);
   } else {
     ctx.fillStyle = "#fff";
-    ctx.fillText("S sat  F çiftçi  G tarla  M birleştir", 8, canvas.height - 6);
+    ctx.fillText("S sat  F çiftçi  G tarla  M pencere", 8, canvas.height - 6);
   }
   if (overlay.open) drawOverlay();
 }
