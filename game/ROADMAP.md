@@ -37,6 +37,11 @@ Ayrıntı ve kabul ölçütleri: `game/research/gorev-listesi.md`. Her saat KODC
 - [ ] Saat 3: K5+K6 geç oyun dengesi ve sim v2, K7 ilk dakika rehberi (KODCU); T5 birleştirme silüetleri (TASARIMCI)
 - [ ] Saat 4+: K8-K11 (KODCU); T6-T10 (TASARIMCI)
 
+### Saat 2 planı (15:17, araştırmacı ikinci denetimi)
+Ayrıntı ve kabul ölçütleri: `game/research/gorev-listesi.md` "İKİNCİ DENETİM". K12=tavuk yemi hatası, K13=sera, K14=prestij (25), K15=evrimleşmiş ekim (24), K16=ses, K17=hava, K18=denge, K19=UI testi; T11-T18 tasarım.
+- [ ] KODCU: K12, K13, K14, K15, K16, K17, K18 (K19 yedek)
+- [ ] TASARIMCI: T11, T12, T13, T14, T15, T16, T17 (T18 yedek)
+
 12 adım bittiğinde görev yeni özellik fikirlerini `game/NOTES.md` içine "Öneriler" olarak yazar ve yeni adım eklemeden durur. (13-17 kullanıcının isteğiyle sonradan eklendi: Crops & Coops incelemesinden bize uyanlar.)
 
 ## Günlük

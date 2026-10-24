@@ -54,3 +54,55 @@ Etiket: KODCU = oyun mantığı/hata/denge/giriş-çıkış; TASARIMCI = piksel 
 
 ## Sonraki kontrol
 Her saat başı: yapılanları ekran görüntüsüyle doğrula, yeni sorunları bu dosyaya ekle, bir sonraki saatin görevlerini ver.
+
+
+---
+
+# İKİNCİ DENETİM (2026-10-24, K1-K11 ve T1-T10 birleştikten sonra, main d442270)
+
+Yöntem: oyun yeni oyun, orta oyun, tüm sekmeler, başarım penceresi, 390x844 dokunmatik görünüm ve kare hızı açısından Playwright ile açıldı; `smoke.js` geçti, konsol hatası yok, 60 kare/sn; `sim.js` 1 ve 3 saat çalıştırıldı; kod okundu.
+
+## Doğrulama: ilk görevlerin sonucu
+Tümü görsel olarak doğrulandı ve çalışıyor: 3x ölçekleme (K1), metin taşması düzeldi (T1), yardımcı ve balıkçı simgeleri (T2, T10), olgun/boş tarla vurgusu (T3), yetenek ağacı simgeleri (T4), silüetler (T5), ana panel düğmeleri ve kilitli ürün rozetleri (T6), olta/dünya süsü/başarım penceresi (T7-T9), ilk dakika rehberi (K7), sim v2 (K5, K6). Çok iyi ilerleme; aşağıdakiler yeni bulgulardır.
+
+## Yeni bulgular (kanıtlı)
+1. **Satıcı tavukları aç bırakıyor (hata).** `sellAll` yalnızca oyuncunun elle "sakla" dediği ürünleri atlıyor (`farm.js` ~371-378). Satıcı yardımcısı depodaki yem havuçlarını da satar, yumurta durur. `sim.js` bunu `s.hold[COOP.feed]` hilesiyle gizliyor (oyuncu bunu Depo sekmesinde bulmak zorunda). Depo satırında sakla işareti de görünmüyor.
+2. **Para harcayacak yer ~1,5 saatte bitiyor.** `sim.js 10800`: 5400 sn'de 170K, 7200'de 387K, 10800'de 715K para; 16 tarla ve 8 çiftçi (üstü işe yaramaz çünkü 16 tarlayı 8 çiftçi yetiyor) 3000. sn civarında doluyor, yetenek 19'da duruyor. Sonrası boş bekleme: prestij (ROADMAP 25), sera, daha fazla tarla yok.
+3. **Orta oyunda durgunluk:** sim'de 1200 sn 5478 para, 1800 sn 5528 para (tavuk/çiftçi alımları + kış), yani 10 dakika net ilerleme yok; oyuncu "takıldım" hisseder.
+4. **Mobil kullanılamaz:** 390x844 dikey ekranda oyun 384 px genişlikte yatay düzen olarak 1x çiziliyor, yazılar ~9 px, üst ve alt büyük boş alan. Dokunma alanı büyütüldü ama düzen masaüstüne göre.
+5. **Ürünler büyürken birbirine benziyor:** 2. ve 3. karede havuç, domates, patates, çilek aynı yeşil çalı; hangi ürün olduğu yalnızca olgun karede (ya da liste ile) anlaşılıyor.
+6. **Bildirim rozeti yok:** kullanılabilir yetenek puanı (ör. 11 puan), yapılabilir tarif, yeni başarım için üst düğmelerde işaret yok; oyuncu puanı harcamayı unutuyor.
+7. **Depo sekmesi gizli özellik:** satıra tıklayınca "sakla" oluyor, ama satırda kilit/etiket yok, satır başı "sat" yok; ipucu yalnızca alt yazıda.
+8. **Sera yok:** tasarım belgesi "kış yavaş mevsimdir, seralar hafifletir" diyor; kışta tüm ürünler x0.1-0.5, sera/yetenek dışında yol yok.
+9. **Sesi yok ve ayarlar yok:** hasat/satış/başarım sesi, sessize alma, sayı biçimi gibi ayar yok (NOTES önerisi 7).
+10. **Evrimleşmiş ürünler ekilemiyor, hava olayı yok, yeni ürün yok** (NOTES önerileri 1, 5, 6; ROADMAP 24 ve 25 açık).
+11. **Otomatik UI testi yok:** `smoke.js` mantığı sınıyor ama tuvalde çizim, sekme açılması ve tıklama hiç sınanmıyor; bir görsel/UI gerilemesi fark edilmez.
+
+## Karşılaştırma notu (genel artımlı çiftlik/boşta oyunlar)
+Cookie Clicker, Egg Inc., Farm RPG, Idle Farming Empire gibi örneklerde (genel bilgiden): (a) prestij ilk 1-2 saatte açılır ve oyunu tekrar hızlı oynatır, (b) para harcama yeri hiç bitmez (yeni parsel/bina/yükseltme katmanları), (c) rastgele olay ve küçük aktif ödül otomasyondan sonra da oyuncuyu çeker (bizde Altın Başak var), (d) ses/parıltı geri bildirimi sıkıcılığı azaltır, (e) mobilde tek elle oynanır. Bizde (a), (b) ve (e) eksik.
+
+## SAAT 2 PLANI (15:17): her role 7 görev, kabul ölçütlü
+Sıra önemlidir; saat başı bir role en az 5 iş verilecek şekilde hepsi ≤1 saatlik. Çakışmayı önlemek için KODCU `draw()`/düzen kodlarına, TASARIMCI oyun mantığına dokunmaz; her iki taraf `smoke.js` geçirir.
+
+### KODCU
+- **K12 Tavuk yemini koru.** `sellAll` ve satıcı, tavukların yemi için gereken havucu (örn. `hens * 3` adet) satmasın; manuel "sakla" kalır. Kabul: `smoke.js`'e test: 3 tavuk, depoda 10 havuç, satıcı çalışınca ≥ 9 havuç kalır ve yumurta üretimi devam eder; `sim.js`'ten `s.hold[COOP.feed]` hilesi kalkar ve gelir payları ±%3 içinde aynı kalır.
+- **K13 Sera yükseltmesi (3 seviye).** Seviye 1-3: ürünlerin mevsim çarpanı alt sınırını yükseltir (ör. sınır 0.4 / 0.6 / 0.8; 1'den büyük çarpanlar değişmez). Maliyet `data/` içinde (örn. 20K / 200K / 2M). Alt kısımdaki "Çiftçi/Tarla" satırına ya da Yardımcı sekmesine alım düğmesi (arayüzü TASARIMCI T14 yapar; K13 mantığı ve geçici düğmeyi ekler). Kabul: kış büyümesi seviye 3'te yaza göre ≥ %60; kayıt sürümü artar ve eski kayıt taşınır; sim 3 saatte sera alır.
+- **K14 Yeniden doğuş / prestij (ROADMAP 25).** Tüm tarlalar açıkken ve ≥ 100K kazanılmışken "Yeniden Doğ" düğmesi: para, tarla, çiftçi, yardımcı, tavuk sıfırlanır; yetenek puanları, başarımlar, koleksiyon ve "Altın Tohum" kalıcı kalır; Altın Tohum = toplam satışın kareköküyle orantılı, her tohum kalıcı +%5 gelir çarpanı. Onay penceresi ve kazanılacak tohum önizlemesi. Kabul: sim ile ikinci turun ilk saati birincisinden ≥ %40 hızlı; kayıt dışa/içe aktarma bozulmaz; kayıt sürümü artar.
+- **K15 Evrimleşmişler ekilsin (ROADMAP 24, mantık).** `CROPS`'a 4 evrimleşmiş ürün eklenir (ekim = 1 adet kendi ürünü, 2-3x yavaş büyür, satış fiyatı mevcut değerin üzerinde); ürün seçici mantığı `selectedCrop` listesini genişletir, tohum için depodan eksilir. Kabul: depoda yoksa ekilemez ve neden bildirilir; çiftçi/ekici de aynı kurala uyar; sim bozulmaz; arayüz seçicisi T12 yapar.
+- **K16 Ses ve ayarlar.** WebAudio ile kısa sentezlenmiş sesler (hasat, satış, başarım, altın başak, mevsim değişimi); varsayılan açık ama ilk kullanıcı tıklamasından sonra çalar; `S` tuşu ve panelde küçük bir ses simgesi ile aç/kapa; ayar kayıtta tutulur. Kabul: sessize alınca hiç ses çıkmaz; çevrimdışı oynatma ses çıkarmaz; ses dosyası eklenmez; `smoke.js` geçer.
+- **K17 Hava olayları (yağmur/kuraklık/don).** Çevrimiçiyken 3-5 dk arayla 45 sn'lik olay: yağmur (büyüme x1.5), kuraklık (x0.6), don (yalnızca kış, x0.5); sera seviyesi olumsuzları hafifletir (K13 sonrası); üstte rozet + kalan süre; çevrimdışı oynamaz; kayıtlanmaz. Kabul: `smoke.js`'te olayın büyümeyi doğru çarptığı testi; dengede ortalama etki ±0 civarı.
+- **K18 Denge: durgunluğu ve 1,5 saat sonrasını düzelt.** `sim.js`'e 6 saat (21600 sn) seçeneği ve "para harcama oranı" çıktısı ekle; 1200-1800 sn arası net para artışını ≥ %50 yap (tavuk/çiftçi alım sırasını ya da maliyetleri `data/` içinde ayarla); K13-K14 sonrası 3. saatte harcanabilir hedef kalsın. Kabul: sim çıktısında 1200-1800 sn net artış ≥ %50, 3 saatte para/harcama oranı ≤ 6 (şimdi ~20).
+- (yedek) **K19 Tarayıcı duman testi.** Playwright'lı betik (`tools/test/ui.js`): sayfayı aç, 5 sekmeyi gez, başarım penceresini aç, bir tarlaya tıkla, konsol hatası ve kare süresi kontrolü, ekran görüntüsü kaydı. Kabul: `node game/tools/test/ui.js` hatasız çıkar; CI'sız ama README'ye yazılır.
+
+### TASARIMCI
+- **T11 Mobil dikey düzen.** Genişlik < 600 CSS px ya da dikeyse mantıksal tuvali dikey düzene çevir (ör. 272 geniş x 480 yüksek): tarlalar üstte, dünya ortada, panel ve düğmeler altta; yetenek/başarım pencereleri tam genişlik. Kabul: 390x844'te en küçük yazı ≥ 10 CSS px, tüm düğmeler ≥ 44 px, tek elle oynanır; masaüstü düzeni değişmez; önce/sonra görüntüsü NOTES'ta.
+- **T12 Ürün seçici (11 ürün).** Kaydırmalı ya da 2 sütunlu liste; her satırda tuş kısayol rozeti (1-9, 0), evrimleşmişler ayrı başlıkta (K15 ile); tohumu olmayan evrimleşmişler soluk ve "x0" rozetli. Kabul: 11 ürün panele sığar ve seçili ürün net; dokunmatikte kaydırılır.
+- **T13 Büyüme karelerinde ürün kimliği.** 7 ürünün 2. ve 3. karesine ayırt edici işaret (havuç turuncu tepe, domates kırmızı çiçek/meyve, patates mor çiçek, çilek beyaz çiçek, mısır sarı püskül, kabak turuncu kıvrım, elma ağaç). Kabul: 7 ürünün 3 büyüme karesi yan yana görüntüsü NOTES'ta; 3 metreden hangi ürün olduğu anlaşılır; palet dışına çıkılmaz.
+- **T14 Sera, hava ve prestij görselleri.** Sera simgesi/binası (world.png) ve tarla üstü cam efekti seviyeye göre; yağmur, kuraklık (soluk toprak), don (buz kenarı) parçacık/katman; prestij düğmesi ve "Altın Tohum" simgesi (ui.png). Kabul: üç hava olayı bir bakışta ayırt edilir; kış/yaz zeminlerinde okunur; çizim süresi artmaz.
+- **T15 Mevsim ve zaman göstergesi.** Mevsim çubuğunu genişlet, "Yaz'a 0:42" geri sayımı, geçişte 2 sn'lik yaprak/kar/çiçek parçacıkları. Kabul: mevsim değişimi kaçırılmaz; kış zemininde okunur; kare hızı 55 altına düşmez.
+- **T16 Bildirim rozetleri ve yetenek özeti.** Yetenek düğmesinde harcanabilir puan sayısı, Birleştir düğmesinde yapılabilir tarif sayısı, başarım düğmesinde yeni başarım rozeti (kırmızı nokta + sayı); Yetenek penceresinde toplam bonus özeti ("Büyüme +%25 · Satış +%10 · Yardımcı +%20..."). Kabul: puan varken düğmede rozet görünür, harcanınca kaybolur; özet satırı sığar.
+- **T17 Depo sekmesi okunabilirliği.** Satırlarda kilit ("SAKLA") rozeti ve satır başı "Sat" düğmesi, üstte toplam satılabilir değer, alt yazıda açıklama. Kabul: yeni oyuncu bile sakla/sat seçeneğini bulur; K12'den sonra "yem" satırında "tavuk yemi" ipucu.
+- (yedek) **T18 Yardımcı sekmesi bilgi artırma.** Satırda sahip olunan sayı, saniyede iş, toplam bonus, sonraki maliyet; yetmeyen para kırmızı. Kabul: 4 yardımcı aynı ölçülerle ve okunur.
+
+## Bir sonraki kontrol
+Saat başı 15:17 sonrası: K12-K18 ve T11-T17'yi aynı yöntemle (ekran görüntüsü, smoke, sim, 390x844, kare hızı) doğrula.
