@@ -33,6 +33,7 @@ const MIGRATIONS = {
   // v9 -> v10: kümes ve tavuklar
   9: (s) => ({ ...s, version: 10, hens: 0, henClock: 0 }),
   // v10 -> v11: balıkçı yardımcısı
+  13: (s) => ({ ...s, version: 14, prestige: { seeds: 0, count: 0, soldAtLast: 0 } }),
   12: (s) => ({ ...s, version: 13, greenhouse: 0 }),
   11: (s) => ({ ...s, version: 12, achievements: {}, stats: { eggs: 0, fish: 0, goldenFish: 0, golden: 0 } }),
   10: (s) => ({ ...s, version: 11, helpers: { ...(s.helpers || {}), fisher: 0 }, helperClocks: { ...(s.helperClocks || {}), fisher: 0 } }),
@@ -52,6 +53,7 @@ function newState() {
     farmerClock: 0,
     helpers: { seller: 0, planter: 0, fisher: 0 }, // çiftçi dışındaki yardımcıların sayısı
     helperClocks: { seller: 0, planter: 0, fisher: 0 },
+    prestige: { seeds: 0, count: 0, soldAtLast: 0 }, // Altın Tohum, doğuş sayısı, son doğuştaki toplam satış
     greenhouse: 0, // sera seviyesi (0-3)
     achievements: {}, // id -> true
     stats: { eggs: 0, fish: 0, goldenFish: 0, golden: 0 }, // başarımlar için sayaçlar
@@ -86,6 +88,8 @@ function sanitize(s) {
   s.stats = {};
   for (const k of ["eggs", "fish", "goldenFish", "golden"]) s.stats[k] = Math.floor(num(st[k], 0));
   s.fishing = null; s.golden = null; s.goldenClock = d.goldenClock; s.boostLeft = 0;
+  const pr = s.prestige && typeof s.prestige === "object" ? s.prestige : {};
+  s.prestige = { seeds: Math.floor(num(pr.seeds, 0)), count: Math.floor(num(pr.count, 0)), soldAtLast: num(pr.soldAtLast, 0) };
   s.greenhouse = Math.min(Math.floor(num(s.greenhouse, 0)), GREENHOUSE.costs.length);
   s.hens = Math.min(Math.floor(num(s.hens, 0)), COOP.maxHens);
   s.henClock = num(s.henClock, 0);

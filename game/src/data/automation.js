@@ -15,6 +15,10 @@ const GREENHOUSE = {
   floors: [0.4, 0.6, 0.8],
 };
 
+// Yeniden doğuş: tüm tarlalar açıkken ve son doğuştan beri minSold kazanılmışken yapılır.
+// Altın Tohum toplamı = floor(sqrt(toplam satış / divisor)); her tohum kalıcı +bonusPerSeed gelir.
+const PRESTIGE = { minSold: 100000, divisor: 10000, bonusPerSeed: 0.05 };
+
 // Tarla genişletme: başlangıçta startPlots tarla var, her satın alma bir tarla ekler.
 const EXPANSION = {
   startPlots: 9,

@@ -391,10 +391,41 @@ function sellableCount(state, id) {
   return id === COOP.feed ? Math.max(0, n - state.hens * COOP.feedReserve) : n;
 }
 
+// Gelir çarpanı: satış yetenekleri x Altın Tohum bonusu
+function prestigeMult(state) {
+  return 1 + PRESTIGE.bonusPerSeed * state.prestige.seeds;
+}
+
+function sellMult(state) {
+  return skillBonus(state, "sell") * prestigeMult(state);
+}
+
+// Şimdi yeniden doğulursa kazanılacak Altın Tohum (0: henüz yok)
+function rebirthGain(state) {
+  return Math.max(0, Math.floor(Math.sqrt(state.soldTotal / PRESTIGE.divisor)) - state.prestige.seeds);
+}
+
+function canRebirth(state) {
+  return state.plots.length >= EXPANSION.maxPlots && state.soldTotal - state.prestige.soldAtLast >= PRESTIGE.minSold && rebirthGain(state) >= 1;
+}
+
+// Yeniden doğuş: çiftlik sıfırlanır; yetenekler, başarımlar, koleksiyon, istatistikler ve Altın Tohum kalır. Kazanılan tohumu döndürür (yapılamazsa null)
+function rebirth(state) {
+  if (!canRebirth(state)) return null;
+  const gain = rebirthGain(state);
+  const keep = {
+    skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, crafted: state.crafted, hold: state.hold,
+    harvests: state.harvests, soldTotal: state.soldTotal, harvestPointsGiven: state.harvestPointsGiven, sellPointsGiven: state.sellPointsGiven,
+    stats: state.stats, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal },
+  };
+  Object.assign(state, newState(), keep);
+  return gain;
+}
+
 function inventoryValue(state) {
   let total = 0;
   for (const id in state.inventory) {
-    if (itemInfo(id)) total += Math.floor(sellableCount(state, id) * itemPrice(state, id) * skillBonus(state, "sell"));
+    if (itemInfo(id)) total += Math.floor(sellableCount(state, id) * itemPrice(state, id) * sellMult(state));
   }
   return total;
 }
