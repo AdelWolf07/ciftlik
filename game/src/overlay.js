@@ -284,12 +284,18 @@ function drawQuestTab() {
   for (let i = 0; i < QUESTS.slots; i++) {
     const r = ovQuestRow(i), q = state.quests[i];
     ctx.fillStyle = "#4d3a25"; ctx.fillRect(r.x, r.y, r.w, r.h);
-    if (!q || !q.type) { ctx.fillStyle = "#8a7d68"; ctx.fillText("Yeni görev geliyor...", r.x + 8, r.y + 26); continue; }
-    const t = QUESTS.types[q.type];
-    ctx.fillStyle = "#fff"; ctx.fillText(`${t.name}: ${t.label(q.target)}`, r.x + 8, r.y + 15, r.w - 16);
-    ctx.fillStyle = "#2a1f14"; ctx.fillRect(r.x + 8, r.y + 22, r.w - 16, 8);
-    ctx.fillStyle = "#e6c36a"; ctx.fillRect(r.x + 8, r.y + 22, (r.w - 16) * Math.min(1, q.progress / q.target), 8);
-    ctx.fillStyle = "#cdbb9a"; ctx.fillText(`${formatNumber(Math.floor(q.progress))}/${formatNumber(q.target)} · ${Math.ceil(q.left / 60)} dk kaldı · ödül: ${formatNumber(questReward(state))} para`, r.x + 8, r.y + 40, r.w - 16);
+    ctx.fillStyle = "#33261a"; ctx.fillRect(r.x + 4, r.y + 6, 32, 32);
+    if (!q || !q.type) { ctx.fillStyle = "#8a7d68"; ctx.fillText("Yeni görev geliyor...", r.x + 44, r.y + 26); continue; }
+    const t = QUESTS.types[q.type], f = Math.min(1, q.progress / q.target), rw = 74;
+    drawQuestIcon(q.type, r.x + 8, r.y + 10, 24);
+    ctx.fillStyle = "#fff"; ctx.fillText(`${t.name}: ${t.label(q.target)}`, r.x + 44, r.y + 15, r.w - 48 - rw);
+    const bx = r.x + 44, bw = r.w - 48 - rw;
+    ctx.fillStyle = "#2a1f14"; ctx.fillRect(bx, r.y + 21, bw, 9); ctx.fillStyle = f >= 1 ? "#8bc34a" : "#e6c36a"; ctx.fillRect(bx + 1, r.y + 22, Math.round((bw - 2) * f), 7);
+    ctx.fillStyle = "rgba(0,0,0,0.35)"; for (let k = 1; k < 10; k++) ctx.fillRect(bx + Math.round(bw * k / 10), r.y + 22, 1, 7); // 10 dilimli ölçek
+    ctx.fillStyle = "#cdbb9a"; ctx.fillText(`${formatNumber(Math.floor(q.progress))}/${formatNumber(q.target)} · ${Math.ceil(q.left / 60)} dk kaldı`, bx, r.y + 40, bw);
+    ctx.fillStyle = "#2a1f14"; ctx.fillRect(r.x + r.w - rw - 2, r.y + 8, rw - 2, 28); // ödül kutusu
+    drawIconSized("coin", r.x + r.w - rw, r.y + 12, 14);
+    ctx.fillStyle = "#ffe082"; ctx.fillText("+" + formatNumber(questReward(state)), r.x + r.w - rw + 16, r.y + 26, rw - 22);
   }
 }
 

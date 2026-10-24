@@ -99,3 +99,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 ## T49 (tasarımcı): sol üst HUD yığılması
 - Geniş düzende bildirim rehber çubuğunun yerinde (en çok 2 satır, 232 px) gösterilir; bu sürede rehber ve uyku deposu çipi ile pazar etiketi gizlenir, böylece üst üste binmez. Dikeyde bildirim altta kalır. Bildirimler kuyruğa girer (`noticeQueue`: etkin olan en az 1,2 sn görünür, en çok 3 bekler, aynı metin eklenmez).
 - Rehber çubuğu 232 px'e genişledi (metin kesilmez, `ui.js` ölçer). Takviye hapı kısa ("x2 30sn") ve üst satıra (208,3) taşındı; dişli ve ses düğmeleri x244'te alt alta; dikeyde hava/festival rozeti x94'e kaydı (para kutusuna binmez). `ui.js` üst sol çakışma, kuyruk ve gizleme testleri iki düzende çalışır. Regres temelleri yenilendi.
+
+## T48 (tasarımcı): günlük görev arayüzü
+- Görevler sekmesi yeniden çizildi: görev başına 24 px simge (hasat: havuç, satış: para, sipariş: pano, yumurta, süt, balık, Altın Başak: yıldız, meyve: elma), 10 dilimli ilerleme çubuğu, kalan süre ve ödül kutusu (para simgesi + miktar).
+- HUD rozeti (`drawQuestChip`): 3 görevin simgesi ve mini çubuğu; geniş düzende meydanın altında, dikeyde sağ şeritte; dokununca Görevler sekmesi açılır, üstüne gelince ipucu. Görev tamamlanınca rozet yanıp söner, ödül yazısı süzülür (mevcut bildirim ve ses korunur). Meydandaki çeşme ve saksılar rozet için yukarı alındı.
+- Görüntüler: `design/ekran/t48-gorevler-*.png`. Regres temelleri yenilendi.
