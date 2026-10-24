@@ -290,6 +290,13 @@ function harvestPlot(state, i, toCarry = false) {
   return true;
 }
 
+// Birim satış fiyatı (yumurta ve balıkta ilerlemeye göre ölçeklenir)
+function itemPrice(state, id) {
+  const base = itemInfo(id).sellPrice;
+  if (!PRODUCE[id]) return base;
+  return base * Math.max(1, Math.sqrt(state.soldTotal) / PRODUCE_SCALE.divisor);
+}
+
 // Normal ya da evrimleşmiş ürün bilgisi: { name, sellPrice, color }
 function itemInfo(id) {
   return CROPS[id] || EVOLVED[id] || PRODUCE[id];
@@ -299,7 +306,7 @@ function itemInfo(id) {
 function inventoryValue(state) {
   let total = 0;
   for (const id in state.inventory) {
-    if (itemInfo(id) && !state.hold[id]) total += Math.floor(state.inventory[id] * itemInfo(id).sellPrice * skillBonus(state, "sell"));
+    if (itemInfo(id) && !state.hold[id]) total += Math.floor(state.inventory[id] * itemPrice(state, id) * skillBonus(state, "sell"));
   }
   return total;
 }

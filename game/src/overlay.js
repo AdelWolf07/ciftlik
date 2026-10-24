@@ -97,7 +97,7 @@ function drawDepoTab() {
     ctx.fillRect(r.x, r.y, r.w, r.h);
     drawItemIcon(id, r.x + 1, r.y - 1, 14);
     ctx.fillStyle = "#fff";
-    ctx.fillText(`${itemInfo(id).name} x${formatNumber(state.inventory[id])}  (${formatNumber(itemInfo(id).sellPrice)})`, r.x + 20, r.y + 10);
+    ctx.fillText(`${itemInfo(id).name} x${formatNumber(state.inventory[id])}  (${formatNumber(Math.floor(itemPrice(state, id)))})`, r.x + 20, r.y + 10);
     if (held) { ctx.textAlign = "right"; ctx.fillText("SAKLA", r.x + r.w - 4, r.y + 10); ctx.textAlign = "left"; }
   });
   ctx.fillStyle = "#ccc";
