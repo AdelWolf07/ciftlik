@@ -83,6 +83,30 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
     }
     }
 
+    // T49: üst sol yığın: rehber çubuğu, uyku deposu çipi, pazar etiketi, hava rozeti, takviye ve ayar düğmeleri çakışmaz; bildirimler kuyruğa girer
+    {
+      const res = await page.evaluate(async () => {
+        state.guide = 0; state.skillPoints = 12; state.money = 123456; state.boostLeft = 20; welcomeOpen = false; notice = null; noticeQueue.length = 0;
+        state.weather = { type: "rain", left: 30 };
+        const wide = LAYOUT.mode === "wide";
+        const boxes = { para: MONEY_BOX, mevsim: { ...HUD.season, h: 33 }, ses: soundBtn(), dişli: gearBtn(), rehber: goalRect(), çip: offlineChipRect(), pazar: marketLabelRect(), takviye: { ...HUD.boost, h: 13 },
+          puan: wide ? { x: 6, y: 3, w: 112, h: 14 } : { x: 6, y: 18, w: 62, h: 16 }, hava: wide ? { x: 130, y: 3, w: 76, h: 14 } : { x: 94, y: 4, w: 54, h: 14 } };
+        const names = Object.keys(boxes).filter((n) => boxes[n]), out = [];
+        for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
+          const a = boxes[names[i]], b = boxes[names[j]];
+          if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) out.push(names[i] + "×" + names[j]);
+        }
+        ctx.font = "9px monospace"; const g = goalRect(); if (g && ctx.measureText(g.text).width > g.w - 2) out.push("rehber metni kesilir");
+        state.weather = null;
+        notify("Birinci bildirim", 3000); notify("İkinci bildirim", 3000); notify("Üçüncü bildirim", 3000);
+        const q = { first: notice.text, queued: noticeQueue.length, goalHidden: wide ? goalRect() === null && offlineChipRect() === null : true };
+        return { out, q };
+      });
+      ok(res.out.length === 0, `${name}: üst sol HUD öğeleri çakışmaz, rehber metni kesilmez${res.out.length ? " (" + res.out.join(", ") + ")" : ""}`);
+      ok(res.q.first === "Birinci bildirim" && res.q.queued === 2, `${name}: bildirimler kuyruğa girer (ilk: ${res.q.first}, bekleyen: ${res.q.queued})`);
+      ok(res.q.goalHidden, `${name}: bildirim varken rehber ve çip gizlenir (üst üste binmez)`);
+      await page.evaluate(() => { notice = null; noticeQueue.length = 0; });
+    }
     // T42: büyük yazı + yüksek kontrast + renk körü açıkken hiçbir sekme ve pencere kanvasın dışına taşmaz; ayarlar kayda yazılır
     {
       const res = await page.evaluate(async () => {
@@ -128,7 +152,7 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
     await page.mouse.move(c[0].x, c[0].y); await page.mouse.down();
     for (const i of [1, 2, 5, 4, 3, 6, 7, 8]) await page.mouse.move(c[i].x, c[i].y, { steps: 4 });
     await page.mouse.up(); await page.waitForTimeout(120);
-    const hv = await page.evaluate(() => ({ cap: carryCap(state), carry: carryCount(state), left: state.plots.filter(Boolean).length, note: notice && notice.text }));
+    const hv = await page.evaluate(() => ({ cap: carryCap(state), carry: carryCount(state), left: state.plots.filter(Boolean).length, note: [notice && notice.text, ...noticeQueue.map((q) => q.text)].join(" | ") }));
     ok(hv.carry === hv.cap && hv.left === 9 - hv.cap, `${name}: sürükleyerek hasat çanta dolunca durur (${hv.carry}/${hv.cap}, kalan ${hv.left})`);
     ok(/Çanta dolu/.test(hv.note || ""), `${name}: çanta dolunca "Çanta dolu" bildirilir (${hv.note})`);
     // tıklama davranışı aynı: sürükleme olmadan tek tıklama yürüme/eylem başlatır, sürükleme sonrası click yutulur

@@ -34,8 +34,22 @@ function formatDuration(sec) {
   return h ? `${h} sa ${m} dk` : m ? `${m} dk` : `${Math.floor(sec)} sn`;
 }
 
+// T49: bildirimler kuyruğa girer (üst üste binmez): etkin bildirim en az 1,2 sn görünür, sonrakiler sırayla gelir (en çok 3 bekler, aynı metin tekrar eklenmez)
+const noticeQueue = [];
+const noticeActive = () => !!notice && Date.now() < notice.until;
 function notify(text, ms = 3000) {
-  notice = { text, until: Date.now() + ms };
+  const now = Date.now();
+  if (noticeActive()) {
+    if (notice.text === text) { notice.until = Math.max(notice.until, now + ms); return; }
+    if (noticeQueue.some((q) => q.text === text)) return;
+    notice.until = Math.min(notice.until, Math.max(now, (notice.since || now) + 1200)); // bekleyen varken sürenin kalanını kısalt
+    noticeQueue.push({ text, ms }); if (noticeQueue.length > 3) noticeQueue.shift();
+    return;
+  }
+  notice = { text, until: now + ms, since: now };
+}
+function pumpNotices() {
+  if (!noticeActive() && noticeQueue.length) { const q = noticeQueue.shift(), now = Date.now(); notice = { text: q.text, until: now + q.ms, since: now }; }
 }
 
 // Çevrimdışı/arka planda geçen süreyi oynat ve özetini göster
@@ -140,7 +154,7 @@ function applyLayout(mode) {
   if (!tall) {
     canvas.width = 384; canvas.height = 272; PANEL_X = 262;
     Object.assign(FARMER_BTN, { y: 229, h: 19 }); Object.assign(EXPAND_BTN, { y: 229, h: 19 }); Object.assign(ORDER_BTN, { x: 180, y: 229, w: 72, h: 19 });
-    Object.assign(HUD.goal, { x: 4, y: 22, w: 170 }); Object.assign(HUD.boost, { x: 178, y: 22, w: 76 }); Object.assign(HUD.season, { x: 262, y: 1 });
+    Object.assign(HUD.goal, { x: 4, y: 22, w: 232 }); Object.assign(HUD.boost, { x: 208, y: 3, w: 34 }); Object.assign(HUD.season, { x: 262, y: 1 });
     Object.assign(MONEY_BOX, { x: 262, y: 37, w: 118, h: 16 });
     Object.assign(UI.list, { x: 8, y: 132, w: 236 }); UI.rowsVisible = 4; UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
     Object.assign(UI.depo, { x: 258, y: 192, w: 124, h: 31 });
@@ -567,7 +581,7 @@ function drawFestivalWorld() {
 }
 function drawFestivalHud() {
   if (!state.festival || overlay.open) return;
-  const left = Math.ceil(festivalLeft()), tall = LAYOUT.mode === "tall", bx = tall ? 90 : 130, by = tall ? 4 : 3, bw = tall ? 54 : 76;
+  const left = Math.ceil(festivalLeft()), tall = LAYOUT.mode === "tall", bx = tall ? 94 : 130, by = tall ? 4 : 3, bw = tall ? 54 : 76;
   const pulse = Math.floor(Date.now() / 500) % 2 === 0;
   ctx.fillStyle = pulse ? "rgba(122,59,36,0.9)" : "rgba(160,90,40,0.9)"; ctx.fillRect(bx, by, bw, 14);
   drawIconSized("festival", bx + 1, by, 14);
@@ -734,16 +748,20 @@ function draw() {
   if (wideHud) { drawBadge(BOARD_BOX, ready_n); const sc = inventoryValue(state); if (sc > 0) { ctx.font = "8px monospace"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(20,12,6,0.8)"; ctx.fillRect(STALL_BOX.x - 2, STALL_BOX.y + STALL_BOX.h, STALL_BOX.w + 4, 10); ctx.fillStyle = "#ffe082"; ctx.fillText(formatNumber(sc), STALL_BOX.x + STALL_BOX.w / 2, STALL_BOX.y + STALL_BOX.h + 8, STALL_BOX.w); ctx.textAlign = "left"; } }
   if (selOpen) drawSelector(); // seçici penceresi düğmelerin üstünde
   ctx.font = "10px monospace";
-  if (notice && Date.now() < notice.until) {
-    ctx.fillStyle = "rgba(0,0,0,0.6)";
-    const ny = LAYOUT.mode === "wide" ? 38 : canvas.height - 14; // geniş düzende alttaki hotbar'ı örtmesin
-    const nw = LAYOUT.mode === "wide" ? 256 : canvas.width; // geniş düzende para kutusunu örtmesin
-    ctx.fillRect(0, ny, nw, 14);
-    ctx.fillStyle = "#ffd54f";
+  pumpNotices();
+  if (noticeActive()) {
     ctx.font = "9px monospace";
-    let nt = notice.text;
-    while (nt.length > 4 && ctx.measureText(nt).width > nw - 12) nt = nt.slice(0, -2).replace(/[,\s]+$/, "") + "…"; // taşmasın
-    ctx.fillText(nt, 6, ny + 10);
+    const wide = LAYOUT.mode === "wide", nw = wide ? 232 : canvas.width - 12;
+    let lines = [notice.text];
+    if (wide) { // geniş düzende rehber çubuğunun yerinde, en çok 2 satır; rehber ve uyku deposu çipi bu sürede gizlenir
+      const words = notice.text.split(" "); lines = [""];
+      for (const w of words) { const cand = lines[lines.length - 1] ? lines[lines.length - 1] + " " + w : w; if (ctx.measureText(cand).width <= nw - 8 || !lines[lines.length - 1]) lines[lines.length - 1] = cand; else lines.push(w); }
+      if (lines.length > 2) { lines = lines.slice(0, 2); while (lines[1].length > 4 && ctx.measureText(lines[1] + "…").width > nw - 8) lines[1] = lines[1].slice(0, -1); lines[1] += "…"; }
+    } else { let nt = lines[0]; while (nt.length > 4 && ctx.measureText(nt).width > nw) nt = nt.slice(0, -2).replace(/[,\s]+$/, "") + "…"; lines = [nt]; }
+    const ny = wide ? HUD.goal.y : canvas.height - 14, nh = wide ? 4 + lines.length * 10 : 14, nx = wide ? HUD.goal.x : 0, bw = wide ? nw : canvas.width;
+    ctx.fillStyle = "rgba(0,0,0,0.75)"; ctx.fillRect(nx, ny, bw, nh);
+    ctx.fillStyle = "#ffd54f";
+    lines.forEach((ln, i) => ctx.fillText(ln, nx + (wide ? 4 : 6), ny + 10 + i * 10));
   } else if (UI.hint) {
     ctx.fillStyle = "rgba(0,0,0,0.5)";
     ctx.fillRect(0, canvas.height - 14, canvas.width, 14);
@@ -803,7 +821,7 @@ function drawWeatherOverlay(type) { // oyun alanı üstü: yağmur çizgileri, k
 function drawHudBadges(textColor) { // üst: hava rozeti, sera seviyesi, Altın Tohum
   const sb = HUD.season, w = weatherNow(), tall = LAYOUT.mode === "tall";
   if (w) { // geniş düzende ad + süre, dikeyde yalnızca simge + süre
-    const bx = tall ? 90 : 130, by = tall ? 4 : 3, bw = tall ? 54 : 76;
+    const bx = tall ? 94 : 130, by = tall ? 4 : 3, bw = tall ? 54 : 76;
     ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(bx, by, bw, 14);
     drawIconSized(w.type, bx + 2, by + 1, 12);
     ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(tall ? `${Math.ceil(w.left)} sn` : `${WEATHER_NAMES[w.type]} ${Math.ceil(w.left)}s`, bx + 17, by + 10, bw - 19);
@@ -826,12 +844,12 @@ function hintAreas() {
   if (!overlay.open) {
     if (!tall) out.push({ ...BOARD_BOX, text: "Sipariş panosu (O): teslim edilecek siparişler" }, { ...STALL_BOX, text: "Tezgâh (X): satılabilir her şeyi sat" });
     { const t1 = feedGaugeText(COOP_BOX, state.hens, COOP.feed, COOP.feedReserve, "Tavuk"), t2 = state.barn ? feedGaugeText(BARN_BOX, state.cows, BARN.feed, BARN.feedReserve, "İnek") : null; if (t1) out.push(t1); if (t2) out.push(t2); }
-    if (state.festival) out.push({ x: tall ? 90 : 130, y: tall ? 4 : 3, w: tall ? 54 : 76, h: 14, text: `Hasat Festivali: satış x${FESTIVAL.sellMult}, sipariş x${FESTIVAL.orderMult}, Altın Başak x${FESTIVAL.goldenRate}` });
+    if (state.festival) out.push({ x: tall ? 94 : 130, y: tall ? 4 : 3, w: tall ? 54 : 76, h: 14, text: `Hasat Festivali: satış x${FESTIVAL.sellMult}, sipariş x${FESTIVAL.orderMult}, Altın Başak x${FESTIVAL.goldenRate}` });
     out.push({ ...gearBtn(), text: "Ayarlar: ses, yazı boyutu, kontrast, renk körü yardımı" });
     out.push({ ...soundBtn(), text: `Ses ${state.settings.sound ? "açık" : "kapalı"} (N)` });
     const oc = offlineChipRect(); if (oc) out.push({ ...oc, text: offlineHint() });
     const ml = marketLabelRect(); if (ml) out.push({ ...ml, text: `Pazar: ${itemInfo(ml.id).name} ${ml.up ? "talebi yüksek, satış fiyatı" : "talebi düşük, satış fiyatı"} ${ml.text.split(" ").pop()}` });
-    if (w) { const bx = tall ? 90 : 130, by = tall ? 4 : 3; out.push({ x: bx, y: by, w: tall ? 54 : 76, h: 14, text: `${WEATHER_NAMES[w.type]}: ürünler x${WEATHER.types[w.type].mult} hızda büyür, ${Math.ceil(w.left)} sn` }); }
+    if (w) { const bx = tall ? 94 : 130, by = tall ? 4 : 3; out.push({ x: bx, y: by, w: tall ? 54 : 76, h: 14, text: `${WEATHER_NAMES[w.type]}: ürünler x${WEATHER.types[w.type].mult} hızda büyür, ${Math.ceil(w.left)} sn` }); }
     if (state.greenhouse > 0) out.push({ x: sb.x + sb.w - 15, y: sb.y + 1, w: 14, h: 16, text: `Sera sv${state.greenhouse}: mevsim cezası azalır` });
     if (state.prestige && state.prestige.seeds > 0) out.push({ x: sb.x + sb.w - 45, y: sb.y + 1, w: 30, h: 14, text: `Altın Tohum ${state.prestige.seeds}: gelir +%${Math.round((prestigeMult(state) - 1) * 100)}` });
     out.push({ x: sb.x, y: sb.y, w: sb.w - 46, h: sb.h, text: "Mevsim ürün büyümesini değiştirir" });

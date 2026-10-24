@@ -62,7 +62,7 @@ function drawFx() {
 
 // Hedef çubuğu: rehber adımı varsa tek satır (tıklayınca / H ile atlanır); rehber yoksa K33 sonraki hedefi (en ucuz alım) ilerleme çubuğuyla gösterir
 function goalRect() {
-  if (overlay.open) return null;
+  if (overlay.open || (LAYOUT.mode === "wide" && noticeActive())) return null; // bildirim rehber çubuğunun yerini alır
   ctx.font = "9px monospace";
   const g = guideText(state);
   if (g) return { x: HUD.goal.x, y: HUD.goal.y, w: Math.min(HUD.goal.w, Math.ceil(ctx.measureText("> " + g).width) + 8), h: LAYOUT.mode === "tall" ? 12 : 14, text: "> " + g, guide: true };
@@ -108,7 +108,7 @@ function drawWelcome() {
 
 // Çevrimdışı depo çubuğu (T37): kapasite (dk) ve 90 dk tavana oranı; 30 dk mavi, uzadıkça mor, tavanda altın. Kapalıyken oynanacak verimli süre ipucunda.
 function offlineChipRect() {
-  if (overlay.open) return null;
+  if (overlay.open || (LAYOUT.mode === "wide" && noticeActive())) return null;
   return LAYOUT.mode === "wide" ? { x: 4, y: 37, w: 88, h: 8 } : { x: 68, y: 24, w: 27, h: 8 };
 }
 function offlineColor(frac) { return frac >= 0.999 ? "#e0b84a" : frac > 0.34 ? "#8e5bd6" : "#4f9ad6"; }
@@ -197,7 +197,7 @@ function drawGolden() {
   }
   if (state.boostLeft > 0) {
     ctx.font = "9px monospace"; ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(HUD.boost.x, HUD.boost.y, HUD.boost.w, 13);
-    ctx.fillStyle = "#ffd54f"; ctx.fillText(LAYOUT.mode === "tall" ? `x${GOLDEN.boostMult} ${Math.ceil(state.boostLeft)}sn` : `Büyüme x${GOLDEN.boostMult}  ${Math.ceil(state.boostLeft)} sn`, HUD.boost.x + 4, HUD.boost.y + 10, HUD.boost.w - 6);
+    ctx.fillStyle = "#ffd54f"; ctx.fillText(`x${GOLDEN.boostMult} ${Math.ceil(state.boostLeft)}sn`, HUD.boost.x + 4, HUD.boost.y + 10, HUD.boost.w - 6);
   }
 }
 
@@ -236,7 +236,7 @@ function drawAchievements() {
 
 // T42: Ayarlar penceresi (dişli düğmesi): ses, yazı boyutu, yüksek kontrast, renk körü yardımı; seçim kayıtta tutulur
 let setOpen = false;
-const gearBtn = () => (LAYOUT.mode === "tall" ? { x: 250, y: 57, w: 20, h: 20 } : { x: 240, y: 5, w: 14, h: 12 });
+const gearBtn = () => (LAYOUT.mode === "tall" ? { x: 250, y: 57, w: 20, h: 20 } : { x: 244, y: 3, w: 14, h: 12 });
 const SET_ROWS = [
   { key: "sound", name: "Ses", on: "Açık", off: "Kapalı" },
   { key: "bigText", name: "Yazı boyutu", on: "Büyük", off: "Normal" },
@@ -274,7 +274,7 @@ function drawSettings() {
 }
 
 // Ses simgesi (N tuşu): hoparlör + dalga ya da çarpı; yerleşime göre HUD'un boş köşesinde
-const soundBtn = () => (LAYOUT.mode === "tall" ? { x: 250, y: 35, w: 20, h: 20 } : { x: 240, y: 20, w: 14, h: 12 });
+const soundBtn = () => (LAYOUT.mode === "tall" ? { x: 250, y: 35, w: 20, h: 20 } : { x: 244, y: 17, w: 14, h: 12 });
 function drawSoundIcon() {
   if (overlay.open) return;
   const b = soundBtn(), on = state.settings.sound;
@@ -360,7 +360,7 @@ function drawOrders() {
 // Pazar etiketi (kısa): "Domates +32%"; geniş düzende hava rozetinin solunda (98,34), dikeyde hedef metninin sağında; ayrıntı ipucunda
 function marketLabelRect() {
   const h = marketHighlight(state);
-  if (!h || overlay.open) return null;
+  if (!h || overlay.open || (LAYOUT.mode === "wide" && noticeActive())) return null;
   const text = `${itemInfo(h.id).name} ${h.mult >= 1 ? "+" : "-"}${Math.round(Math.abs(h.mult - 1) * 100)}%`;
   ctx.font = "8px monospace";
   const w = Math.ceil(ctx.measureText(text).width) + 8;

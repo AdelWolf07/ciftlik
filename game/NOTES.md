@@ -95,3 +95,7 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Dişli düğmesi (geniş: sağ üst, dikey: ses simgesinin altı) Ayarlar penceresini açar: Ses, Yazı boyutu (Normal/Büyük = x1,2), Yüksek kontrast, Renk körü yardımı. Esc ya da dışına basmak kapatır; ayar anında `saveGame` ile kaydedilir.
 - Uygulama: `ctx.font` ve `ctx.fillStyle` atamaları main.js başında sarılır (`A11Y`); büyük yazıda px boyutu x1,2, yüksek kontrastta koyu yarı saydam zeminler neredeyse opak olur ve soluk yazılar açılır (`MUTED_TEXT`). Renk körü yardımı: olgun tarlada renkten bağımsız ✓ rozeti. Çizim kodu tek tek değişmedi.
 - Kayıt sürümü 23: `settings.bigText/contrast/colorblind` (varsayılan false). `ui.js` büyük yazıda tüm sekmelerin ve pencerelerin kanvas dışına taşmadığını ve ayarların kayda yazıldığını ölçer. Görüntüler: `design/ekran/t42-*.png`.
+
+## T49 (tasarımcı): sol üst HUD yığılması
+- Geniş düzende bildirim rehber çubuğunun yerinde (en çok 2 satır, 232 px) gösterilir; bu sürede rehber ve uyku deposu çipi ile pazar etiketi gizlenir, böylece üst üste binmez. Dikeyde bildirim altta kalır. Bildirimler kuyruğa girer (`noticeQueue`: etkin olan en az 1,2 sn görünür, en çok 3 bekler, aynı metin eklenmez).
+- Rehber çubuğu 232 px'e genişledi (metin kesilmez, `ui.js` ölçer). Takviye hapı kısa ("x2 30sn") ve üst satıra (208,3) taşındı; dişli ve ses düğmeleri x244'te alt alta; dikeyde hava/festival rozeti x94'e kaydı (para kutusuna binmez). `ui.js` üst sol çakışma, kuyruk ve gizleme testleri iki düzende çalışır. Regres temelleri yenilendi.
