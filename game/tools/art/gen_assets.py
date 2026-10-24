@@ -780,6 +780,18 @@ def icon_orders():
     return outline(i)
 
 
+def icon_coord():
+    """Koordinatör: mor kasketli baş, elinde kâğıt tahta ve altın onay işareti."""
+    i = blank(); px = i.load()
+    rect(i, 4, 2, 10, 3, "magicLight"); rect(i, 3, 4, 12, 4, "magicDark")  # kasket
+    rect(i, 5, 5, 10, 9, "skin"); rect(i, 5, 9, 10, 9, "skinDark")
+    px[6, 6] = px[9, 6] = RGB["outline"]; px[7, 8] = px[8, 8] = RGB["skinDark"]
+    rect(i, 2, 10, 9, 15, "magic"); rect(i, 2, 10, 2, 15, "magicLight"); rect(i, 9, 10, 9, 15, "magicDark")
+    rect(i, 10, 8, 14, 14, "woodDark"); rect(i, 11, 9, 13, 13, "egg"); rect(i, 11, 13, 13, 13, "eggDark")  # kâğıt tahta
+    px[11, 11] = px[12, 12] = px[13, 10] = RGB["gold"]
+    return outline(i)
+
+
 def icon_sound(on):
     """Hoparlör: gövde ve koni; açıkta ses dalgaları, kapalıda kırmızı çarpı."""
     i = blank(); px = i.load()
@@ -934,8 +946,8 @@ def main():
     for r, mk in enumerate(item_makers):
         items.paste(mk(), (0, r * S))
     items.save(os.path.join(ASSETS, "items.png"))
-    ui_names = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training", "orders"]
-    ui_makers = [icon_coin, icon_star, icon_bag, icon_merge, icon_spring, icon_summer, icon_autumn, icon_winter, icon_farmer, icon_seller, icon_planter, icon_lock, icon_fisher, icon_trophy, icon_rain, icon_drought, icon_frost, icon_greenhouse, icon_seed, lambda: icon_sound(True), lambda: icon_sound(False), icon_fertilizer, icon_stall, icon_training, icon_orders]
+    ui_names = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training", "orders", "coord"]
+    ui_makers = [icon_coin, icon_star, icon_bag, icon_merge, icon_spring, icon_summer, icon_autumn, icon_winter, icon_farmer, icon_seller, icon_planter, icon_lock, icon_fisher, icon_trophy, icon_rain, icon_drought, icon_frost, icon_greenhouse, icon_seed, lambda: icon_sound(True), lambda: icon_sound(False), icon_fertilizer, icon_stall, icon_training, icon_orders, icon_coord]
     ui = Image.new("RGBA", (S * len(ui_names), S), (0, 0, 0, 0))
     for k, mk in enumerate(ui_makers):
         ui.paste(mk(), (k * S, 0))

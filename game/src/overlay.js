@@ -207,7 +207,7 @@ const HELPER_SET_KEYS = ["plantMode", "sellMin", "feedFirst", "coordOn", "coordF
 const HELPER_SET_LABEL = { plantMode: "Ekici modu", sellMin: "Satıcı eşiği", feedFirst: "Yem önce", coordOn: "Koordinatör", coordFocus: "Öncelik" };
 const ovHelperSetting = (i) => { const w = Math.floor((OV.w - 16 - 16) / 5); return { x: OV.x + 8 + i * (w + 4), y: OV.y + 206, w, h: OV_TAB.tall ? 30 : 28 }; };
 const HELPER_COLORS = { farmer: "#e0b84a", seller: "#d4572e", planter: "#4caf50", fisher: "#4f9ad6", coord: "#8e63c9" };
-const HELPER_ICON = { coord: "orders" }; // simgesi olmayan yardımcılar için ortak simge (tasarımcı özel simge ekleyebilir)
+const HELPER_ICON = {}; // özel simgesi olmayan yardımcı için ortak simge eşlemesi (şu an hepsinin kendi simgesi var)
 
 function drawHelperTab() {
   HELPER_ORDER.forEach((id, i) => {
