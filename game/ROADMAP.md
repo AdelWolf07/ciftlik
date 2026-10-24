@@ -2,7 +2,7 @@
 
 Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yapılır ve "Günlük" bölümüne bir satır eklenir.
 
-- [ ] 1. İskelet: `game/index.html`, Canvas döngüsü, para birimi, büyük sayı biçimlendirici, sürüm numaralı localStorage kaydı
+- [x] 1. İskelet: `game/index.html`, Canvas döngüsü, para birimi, büyük sayı biçimlendirici, sürüm numaralı localStorage kaydı
 - [ ] 2. Küçük çiftlik: 3x3 tarla, ekme / büyüme / hasat / satış, ilk 3 ürün (havuç, domates, patates), `src/data/crops` dosyası
 - [ ] 3. Piksel görseller v1: palet + ilk 3 ürünün büyüme kareleri + tarla karoları, oyuna bağla
 - [ ] 4. Mevsim döngüsü: 4 mevsim, mevsim göstergesi, ürünlere mevsim çarpanı
@@ -18,4 +18,4 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 12 adım bittiğinde görev yeni özellik fikirlerini `game/NOTES.md` içine "Öneriler" olarak yazar ve yeni adım eklemeden durur.
 
 ## Günlük
-(boş)
+- 2026-10-24: Adım 1 tamam. index.html, Canvas döngüsü, para, formatNumber, sürümlü localStorage kaydı (src/data/config.js, format.js, save.js, main.js).
