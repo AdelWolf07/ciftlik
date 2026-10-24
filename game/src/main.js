@@ -76,13 +76,13 @@ function selectorTabs() {
   const L = UI.list, tall = LAYOUT.mode === "tall", w = (L.w - 2) / 2, h = tall ? 24 : 12;
   return SEL_TABS.map((name, g) => ({ x: L.x + g * (w + 2), y: L.y, w, h, g, name }));
 }
-const SEL_ROW = 16, SEL_STRIP = 11; // geniş düzende satır adımı ve alt bilgi şeridi yüksekliği
+const SEL_ROW = 23, SEL_STRIP = 11; // geniş düzende satır adımı ve alt bilgi şeridi yüksekliği
 function selectorRects(entries) {
-  const L = UI.list, rects = [], tall = LAYOUT.mode === "tall", top = L.y + (tall ? 26 : 13), cw = (L.w - 2) / 2;
+  const L = UI.list, rects = [], tall = LAYOUT.mode === "tall", top = L.y + (tall ? 26 : 13), sb = !tall && Math.ceil(entries.length / 2) > UI.rowsVisible ? 5 : 0, cw = (L.w - 2 - sb) / 2; // sb: kaydırma çubuğu payı
   if (!tall) {
     const rows = Math.ceil(entries.length / 2);
     cropScroll = clamp(cropScroll, 0, Math.max(0, rows - UI.rowsVisible));
-    entries.forEach((e, i) => { const r = Math.floor(i / 2) - cropScroll; rects.push(r >= 0 && r < UI.rowsVisible ? { x: L.x + (i % 2) * (cw + 2), y: top + r * SEL_ROW, w: cw, h: 15 } : null); });
+    entries.forEach((e, i) => { const r = Math.floor(i / 2) - cropScroll; rects.push(r >= 0 && r < UI.rowsVisible ? { x: L.x + (i % 2) * (cw + 2), y: top + r * SEL_ROW, w: cw, h: 22 } : null); });
     return { rects, height: top - L.y + UI.rowsVisible * SEL_ROW + SEL_STRIP };
   }
   entries.forEach((e, i) => rects.push({ x: L.x + (i % 2) * (cw + 2), y: top + Math.floor(i / 2) * 28, w: cw, h: 26 }));
@@ -110,7 +110,7 @@ function applyLayout(mode) {
     canvas.width = 384; canvas.height = 272; PANEL_X = 262;
     Object.assign(FARMER_BTN, { y: 232, h: 20 }); Object.assign(EXPAND_BTN, { y: 232, h: 20 }); Object.assign(ORDER_BTN, { x: 184, y: 232, w: 68, h: 20 });
     Object.assign(HUD.goal, { x: 98, y: 4, w: 158 }); Object.assign(HUD.boost, { x: 98, y: 20, w: 100 }); Object.assign(HUD.season, { x: 262, y: 1 });
-    Object.assign(UI.list, { x: 262, y: 36, w: 118 }); UI.rowsVisible = 6; UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
+    Object.assign(UI.list, { x: 262, y: 36, w: 118 }); UI.rowsVisible = 4; UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
     Object.assign(UI.depo, { x: 262, y: 157, w: 118, h: 31 });
     MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 262 + (i % 2) * 60, y: 190 + Math.floor(i / 2) * 17, w: 58, h: 15 }));
     Object.assign(SELL_BTN, { x: 262, y: 226, w: 82, h: 20 }); Object.assign(ACH_BTN, { x: 346, y: 226, w: 34, h: 20 });
@@ -677,6 +677,16 @@ function achNewCount() {
   return Math.max(0, achDone() - achSeen);
 }
 
+// Mevsim çarpanı rozeti: ↑ yeşil (>1), ↓ kırmızı (<1), = gri; sağa hizalı. big: dikey düzen (9 px yazı, 5 px üçgen)
+function drawMultBadge(rx, ty, mult, font, big) {
+  ctx.font = font;
+  const txt = String(mult), w = Math.ceil(ctx.measureText(txt).width), tri = big ? 5 : 3, col = mult > 1 ? "#8bc34a" : mult < 1 ? "#ff8a65" : "#9a9a9a";
+  const x = rx - w, cy = ty - (big ? 3 : 2);
+  ctx.fillStyle = col; ctx.fillText(txt, x, ty);
+  if (mult === 1) { ctx.fillRect(x - tri - 1, cy - 1, tri, 1); ctx.fillRect(x - tri - 1, cy + 1, tri, 1); return; }
+  for (let k = 0; k < Math.ceil(tri / 2); k++) { const ww = mult > 1 ? 1 + 2 * k : tri - 2 * k; ctx.fillRect(x - tri - 1 + (tri - ww) / 2, cy - 2 + k, ww, 1); }
+}
+
 function drawSelector() {
   const entries = selectorEntries(), { rects, height } = selectorRects(entries), tall = LAYOUT.mode === "tall";
   const season = currentSeason(state).id, L = UI.list;
@@ -697,21 +707,26 @@ function drawSelector() {
     ctx.fillRect(b.x, b.y, b.w, b.h);
     if (sel) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1); }
     ctx.globalAlpha = ok ? 1 : 0.4;
-    const ty = b.y + b.h / 2 + 3, ix = b.x + (tall ? 2 : 8);
-    if (!tall) { ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.font = "7px monospace"; ctx.fillText(key, b.x + 2, ty); } // kısayol rozeti
-    if (ready(images.crops) && row < images.crops.naturalHeight / ART) ctx.drawImage(images.crops, 3 * ART, row * ART, ART, ART, ix, b.y + (b.h - (tall ? 16 : 13)) / 2, tall ? 16 : 13, tall ? 16 : 13);
-    else { ctx.fillStyle = c.color; ctx.fillRect(ix + 2, b.y + 3, 9, b.h - 6); }
+    const ty = b.y + b.h / 2 + 3, ix = b.x + (tall ? 2 : 7), mult = c.evolved ? 1 : c.seasonMult[season];
+    if (!tall) { ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.font = "7px monospace"; ctx.fillText(key, b.x + 2, b.y + 8); } // kısayol rozeti
+    if (ready(images.crops) && row < images.crops.naturalHeight / ART) ctx.drawImage(images.crops, 3 * ART, row * ART, ART, ART, ix, b.y + (b.h - (tall ? 16 : 14)) / 2, tall ? 16 : 14, tall ? 16 : 14);
+    else { ctx.fillStyle = c.color; ctx.fillRect(ix + 2, b.y + 4, 9, b.h - 8); }
     ctx.fillStyle = "#fff"; ctx.font = tall ? "9px monospace" : "8px monospace";
     const lx = ix + (tall ? 18 : 15), room = b.x + b.w - lx - (tall ? 3 : 1);
     if (tall) {
-      ctx.fillText(c.evolved ? c.name : `${c.name} ${formatNumber(c.seedCost)}`, lx, ty, room - (seasonLocked ? 24 : 22));
-      ctx.textAlign = "right";
-      if (!seasonLocked) ctx.fillText(c.evolved ? "x" + formatNumber(state.inventory[id] || 0) : "x" + c.seasonMult[season], b.x + b.w - 3, ty);
-      ctx.textAlign = "left";
-    } else ctx.fillText(c.name, lx, ty, room);
-    if (seasonLocked) { // mevsim dışı: kilit simgesi (ayrıntı alt şeritte)
+      ctx.fillText(c.evolved ? c.name : `${c.name} ${formatNumber(c.seedCost)}`, lx, ty, room - 36);
+      if (!seasonLocked && !c.evolved) drawMultBadge(b.x + b.w - 3, ty, mult, "9px monospace", true);
+      else if (c.evolved) { ctx.textAlign = "right"; ctx.fillText("x" + formatNumber(state.inventory[id] || 0), b.x + b.w - 3, ty); ctx.textAlign = "left"; }
+    } else {
+      ctx.fillText(c.name, lx, b.y + 9, room);
+      ctx.font = "7px monospace";
+      if (c.evolved) { ctx.fillStyle = "#cdbb9a"; ctx.fillText("elde " + formatNumber(state.inventory[id] || 0), lx, b.y + 18, room); }
+      else if (seasonLocked) { c.plantSeasons.forEach((sid, k) => drawIconSized(sid, lx + k * 9, b.y + 10, 8)); }
+      else { ctx.fillStyle = "#cdbb9a"; ctx.fillText(formatNumber(c.seedCost), lx, b.y + 18); drawMultBadge(b.x + b.w - 2, b.y + 18, mult, "7px monospace", false); }
+    }
+    if (seasonLocked) { // mevsim dışı: kilit simgesi
       ctx.globalAlpha = 1;
-      drawIconSized("lock", b.x + b.w - 11, b.y + (b.h - 10) / 2, 10);
+      drawIconSized("lock", b.x + b.w - 11, b.y + (tall ? (b.h - 10) / 2 : 2), 10);
     }
     ctx.globalAlpha = 1;
   });
