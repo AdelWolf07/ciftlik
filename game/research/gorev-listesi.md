@@ -359,3 +359,18 @@ Müzik ve ambiyans, günün saati, kademeli başarımlar, rastgele ziyaretçi/ta
 ## Yeni işler (öncelik sırasıyla)
 Tasarımcı: T56 #164 karakter animasyonu (yüksek), T60 #168 tarla içi yoğunluk (yüksek), T57 #165 etkileşim efektleri (yüksek), T58 #166 çevre zenginliği, T59 #167 bina aşamaları, T61 #169 mobil cila, T62 #171 regresyon genişletme; T55 #158 kodcu işlerine bağlı.
 Kodcu: K65 #176 kayıt güvenliği (yüksek), K61 #172 istatistik/rekor, K62 #173 hava derinliği, K63 #174 Altın Tohum ağacı, K64 #175 yardımcı ayarları, K66 #177 arı/koyun; açık K56-K60 (#149-#153) sürüyor.
+
+---
+
+# ONUNCU DENETİM (2026-10-24, sürekli mod)
+
+**Yöntem:** main (427d15c, kayıt sürümü 25): smoke, ui, play, akis ve sim geçti; masaüstü ve mobil görüntüler alındı.
+
+## Doğrulananlar
+- T56-T61 ve K56-K57, K65 birleşti: karakterler hareketli, parsel içi 4x3 sıralı bitkiler, ekme/hasat efektleri, ev/bina aşamaları, çim varyasyonu, gölet kamışı, mobil dokunmatik cila.
+- Referansa yakınlık: **≈ %75-80** (önce %60-65). Kalan: mevsim farkının görünürlüğü, sahne anları, öğretici, mobil sağ şerit.
+- Sim gelir payı: ekin %12,6, birleştirme %22,8, süt/peynir %23,0, sipariş %29,2 (eşikte), balık %2,7, meyve %2,5; tur 8 = 23 dk (hedef alt sınırı 22,1).
+
+## Yeni işler
+Tasarımcı: T63 #187 mobil sağ şerit kırpılması (yüksek), T66 #190 ilk 10 dk öğretici (yüksek), T64 #189 mevsim paletleri, T65 #191 para/satış geri bildirimi, T67 #192 ürün ayrıntı kartı, T68 #193 sahne anları; açık T55 #158, T62 #171.
+Kodcu: K67 #194 gelir dengesi 2; açık K58-K64, K66 (#151-#153, #172-#175, #177).
