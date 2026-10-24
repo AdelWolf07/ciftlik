@@ -35,8 +35,9 @@ const MIGRATIONS = {
   // v10 -> v11: balıkçı yardımcısı
   15: (s) => ({ ...s, version: 16, upgrades: { growth: 0, sell: 0, harvest: 0 } }),
   16: (s) => ({ ...s, version: 17, orders: [] }),
+  17: (s) => ({ ...s, version: 18, perks: {}, prestige: { ...(s.prestige || {}), base: Math.floor(Number(s.prestige && s.prestige.seeds) || 0) } }),
   14: (s) => ({ ...s, version: 15, settings: { sound: true } }),
-  13: (s) => ({ ...s, version: 14, prestige: { seeds: 0, count: 0, soldAtLast: 0 } }),
+  13: (s) => ({ ...s, version: 14, prestige: { seeds: 0, count: 0, soldAtLast: 0, base: 0 } }),
   12: (s) => ({ ...s, version: 13, greenhouse: 0 }),
   11: (s) => ({ ...s, version: 12, achievements: {}, stats: { eggs: 0, fish: 0, goldenFish: 0, golden: 0, orders: 0 } }),
   10: (s) => ({ ...s, version: 11, helpers: { ...(s.helpers || {}), fisher: 0 }, helperClocks: { ...(s.helperClocks || {}), fisher: 0 } }),
@@ -58,7 +59,8 @@ function newState() {
     helperClocks: { seller: 0, planter: 0, fisher: 0 },
     upgrades: { growth: 0, sell: 0, harvest: 0 }, // yatırım seviyeleri
     settings: { sound: true }, // ses açık/kapalı
-    prestige: { seeds: 0, count: 0, soldAtLast: 0 }, // Altın Tohum, doğuş sayısı, son doğuştaki toplam satış
+    prestige: { seeds: 0, count: 0, soldAtLast: 0, base: 0 }, // Altın Tohum, doğuş sayısı, son doğuştaki toplam satış
+    perks: {}, // Altın Tohum yükseltmeleri: id -> seviye (PERKS)
     greenhouse: 0, // sera seviyesi (0-3)
     achievements: {}, // id -> true
     stats: { eggs: 0, fish: 0, goldenFish: 0, golden: 0, orders: 0 }, // başarımlar için sayaçlar
@@ -99,7 +101,13 @@ function sanitize(s) {
   for (const k of ["eggs", "fish", "goldenFish", "golden", "orders"]) s.stats[k] = Math.floor(num(st[k], 0));
   s.fishing = null; s.weather = null; s.weatherClock = d.weatherClock; s.golden = null; s.goldenClock = d.goldenClock; s.boostLeft = 0;
   const pr = s.prestige && typeof s.prestige === "object" ? s.prestige : {};
-  s.prestige = { seeds: Math.floor(num(pr.seeds, 0, 0, 1e6)), count: Math.floor(num(pr.count, 0, 0, 1e6)), soldAtLast: num(pr.soldAtLast, 0) };
+  s.prestige = { seeds: Math.floor(num(pr.seeds, 0, 0, 1e6)), count: Math.floor(num(pr.count, 0, 0, 1e6)), soldAtLast: num(pr.soldAtLast, 0), base: 0 };
+  s.prestige.base = Math.floor(num(pr.base, s.prestige.seeds, 0, 1e6));
+  const pk = s.perks && typeof s.perks === "object" ? s.perks : {};
+  s.perks = {};
+  let perkCostSum = 0;
+  for (const id of PERK_ORDER) { const l = Math.min(PERKS[id].costs.length, Math.floor(num(pk[id], 0, 0, 100))); if (l > 0) { s.perks[id] = l; perkCostSum += PERKS[id].costs.slice(0, l).reduce((a, b) => a + b, 0); } }
+  if (perkCostSum > s.prestige.seeds) s.perks = {}; // harcanan tohum toplamı aşamaz
   s.settings = { sound: !(s.settings && s.settings.sound === false) };
   const up = s.upgrades && typeof s.upgrades === "object" ? s.upgrades : {};
   s.upgrades = {};
