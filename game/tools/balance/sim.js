@@ -9,7 +9,7 @@ const dir = path.join(__dirname, "..", "..", "src");
 global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/achievements", "data/recipes", "data/skills", "format", "save", "farm"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const api = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, sellableCount };")();
+const api = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, sellableCount, buyGreenhouse, greenhouseCost, seasonMultFor };")();
 const { CONFIG, CROPS, CROP_ORDER, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice } = api;
 
 const total = +process.argv[2] || 3600;
@@ -59,6 +59,7 @@ for (let t = 1; t <= total; t++) {
       if (buySkill(s, sk)) note("yetenek:" + sk.id, t);
     }
     if (farmerCost(s) <= s.money * 0.25 && s.farmers < 8 && buyFarmer(s)) note("çiftçi" + s.farmers, t);
+    if (api.greenhouseCost(s) <= s.money * 0.5 && api.buyGreenhouse(s)) note("sera" + s.greenhouse, t);
     if (expansionCost(s) <= s.money * 0.25 && buyPlot(s)) note("tarla" + s.plots.length, t);
   }
   if (t % 20 === 0) { fishingAction(s, rng); tickFishing(s, 99); fishingAction(s, rng); }

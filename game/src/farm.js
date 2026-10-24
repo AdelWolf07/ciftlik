@@ -36,6 +36,25 @@ function plotProgress(plot) {
 }
 
 // dt saniye ilerlet: mevsim saatini ve tarlaları (mevsim çarpanıyla) büyüt
+// Ürünün o mevsimdeki büyüme çarpanı (sera alt sınırı dahil)
+function seasonMultFor(state, cropId, season) {
+  const m = CROPS[cropId].seasonMult[season];
+  const floor = state.greenhouse > 0 ? GREENHOUSE.floors[state.greenhouse - 1] : 0;
+  return Math.max(m, floor);
+}
+
+function greenhouseCost(state) {
+  return state.greenhouse >= GREENHOUSE.costs.length ? Infinity : GREENHOUSE.costs[state.greenhouse];
+}
+
+function buyGreenhouse(state) {
+  const cost = greenhouseCost(state);
+  if (state.money < cost) return false;
+  state.money -= cost;
+  state.greenhouse++;
+  return true;
+}
+
 function advance(state, dt) {
   state.seasonClock += dt;
   const season = currentSeason(state).id;
@@ -44,7 +63,7 @@ function advance(state, dt) {
   for (const plot of state.plots) {
     if (!plot || plot.growth >= 1) continue;
     const c = CROPS[plot.crop];
-    plot.growth = Math.min(plot.growth + (dt * c.seasonMult[season] * growthMult) / c.growSeconds, 1);
+    plot.growth = Math.min(plot.growth + (dt * seasonMultFor(state, plot.crop, season) * growthMult) / c.growSeconds, 1);
   }
   runHelpers(state, dt);
   runCoop(state, dt);

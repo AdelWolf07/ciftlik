@@ -9,6 +9,12 @@ const HELPERS = {
 const HELPER_ORDER = ["farmer", "seller", "planter", "fisher"];
 const FARMER = HELPERS.farmer;
 
+// Sera: seviye başına ürünlerin mevsim çarpanı en az floors[seviye-1] olur (1'den büyük çarpanlar değişmez).
+const GREENHOUSE = {
+  costs: [20000, 200000, 2000000],
+  floors: [0.4, 0.6, 0.8],
+};
+
 // Tarla genişletme: başlangıçta startPlots tarla var, her satın alma bir tarla ekler.
 const EXPANSION = {
   startPlots: 9,
