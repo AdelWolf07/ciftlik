@@ -9,4 +9,4 @@ const UPGRADE_ORDER = ["growth", "sell", "harvest"];
 
 // Sonraki hedef (K33): görünür alımlar arasında en ucuzu. Kilitli (henüz gösterilmeyen) alımlar aday olmaz.
 // farmersFor: yardımcı satın alınabilmesi için gereken çiftçi; yatırımlar için en az bu kadar hasat.
-const GOAL = { farmersFor: { seller: 1, planter: 1, fisher: 2 }, upgradeHarvests: 100, readyText: "Al!" };
+const GOAL = { farmersFor: { seller: 1, planter: 1, fisher: 2, coord: 3 }, upgradeHarvests: 100, readyText: "Al!" };

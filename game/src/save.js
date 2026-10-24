@@ -57,10 +57,10 @@ function newState() {
     seasonClock: 0, // oyun içi saniye
     farmers: 0,
     farmerClock: 0,
-    helpers: { seller: 0, planter: 0, fisher: 0 }, // çiftçi dışındaki yardımcıların sayısı
-    helperClocks: { seller: 0, planter: 0, fisher: 0 },
+    helpers: { seller: 0, planter: 0, fisher: 0, coord: 0 }, // çiftçi dışındaki yardımcıların sayısı
+    helperClocks: { seller: 0, planter: 0, fisher: 0, coord: 0 },
     upgrades: { growth: 0, sell: 0, harvest: 0 }, // yatırım seviyeleri
-    settings: { sound: true, plantMode: "best", sellMin: 1, feedFirst: false }, // ses; yardımcı davranışları (HELPER_SETTINGS)
+    settings: { sound: true, plantMode: "best", sellMin: 1, feedFirst: false, coordOn: true, coordFocus: "orders" }, // ses; yardımcı davranışları (HELPER_SETTINGS)
     prestige: { seeds: 0, count: 0, soldAtLast: 0, base: 0 }, // Altın Tohum, doğuş sayısı, son doğuştaki toplam satış
     perks: {}, // Altın Tohum yükseltmeleri: id -> seviye (PERKS)
     greenhouse: 0, // sera seviyesi (0-3)
@@ -143,7 +143,7 @@ function sanitize(s) {
   const hs = s.helpers && typeof s.helpers === "object" ? s.helpers : {};
   const hc = s.helperClocks && typeof s.helperClocks === "object" ? s.helperClocks : {};
   s.helpers = {}; s.helperClocks = {};
-  for (const id of ["seller", "planter", "fisher"]) { s.helpers[id] = Math.floor(num(hs[id], 0, 0, 1000)); s.helperClocks[id] = num(hc[id], 0); }
+  for (const id of ["seller", "planter", "fisher", "coord"]) { s.helpers[id] = Math.floor(num(hs[id], 0, 0, 1000)); s.helperClocks[id] = num(hc[id], 0); }
   s.savedAt = num(s.savedAt, Date.now());
   const plots = Array.isArray(s.plots) ? s.plots.slice(0, EXPANSION.maxPlots) : [];
   while (plots.length < EXPANSION.startPlots) plots.push(null);
