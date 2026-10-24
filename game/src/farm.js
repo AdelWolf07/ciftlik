@@ -694,13 +694,16 @@ function sellMult(state) {
 }
 
 // Şimdi yeniden doğulursa kazanılacak Altın Tohum (0: henüz yok)
+function tourSold(state) { return Math.max(0, state.soldTotal - state.prestige.soldAtLast); }
+function rebirthMinSold(state) { return Math.ceil(PRESTIGE.minSold * Math.pow(PRESTIGE.tourGrowth, state.prestige.count)); }
 function rebirthGain(state) {
-  // base: bonussuz formülün önceki doğuştaki değeri; "Bereket" yalnızca yeni kazanca eklenir
-  return Math.max(0, Math.floor((Math.floor(Math.sqrt(state.soldTotal / PRESTIGE.divisor)) - state.prestige.base) * (1 + perkValue(state, "gain"))));
+  // Bu turdaki satışa bağlı; tur sayısı arttıkça çarpan yükselir; "Bereket" kazancı çarpar
+  const base = Math.sqrt(tourSold(state) / PRESTIGE.divisor) * (1 + PRESTIGE.tourBonus * state.prestige.count);
+  return Math.max(0, Math.floor(base * (1 + perkValue(state, "gain"))));
 }
 
 function canRebirth(state) {
-  return state.plots.length >= EXPANSION.maxPlots && state.soldTotal - state.prestige.soldAtLast >= PRESTIGE.minSold && rebirthGain(state) >= 1;
+  return state.plots.length >= EXPANSION.maxPlots && tourSold(state) >= rebirthMinSold(state) && rebirthGain(state) >= 1;
 }
 
 // Yeniden doğuş: çiftlik sıfırlanır; yetenekler, başarımlar, koleksiyon, istatistikler ve Altın Tohum kalır. Kazanılan tohumu döndürür (yapılamazsa null)
@@ -710,7 +713,7 @@ function rebirth(state) {
   const keep = {
     skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, crafted: state.crafted, hold: state.hold,
     harvests: state.harvests, soldTotal: state.soldTotal, harvestPointsGiven: state.harvestPointsGiven, sellPointsGiven: state.sellPointsGiven,
-    stats: state.stats, settings: state.settings, perks: state.perks, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal, base: Math.floor(Math.sqrt(state.soldTotal / PRESTIGE.divisor)) },
+    stats: state.stats, settings: state.settings, perks: state.perks, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal },
   };
   Object.assign(state, newState(), keep);
   state.money = Math.max(state.money, perkValue(state, "startMoney"));

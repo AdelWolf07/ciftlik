@@ -37,7 +37,9 @@ const PERKS = {
 };
 const PERK_ORDER = ["startMoney", "startFarmer", "plots", "gain", "discount", "offline", "weather"];
 
-const PRESTIGE = { minSold: 100000, divisor: 10000, bonusPerSeed: 0.05 };
+// Yeniden doğuş (K35): tur başına satış `sold` ise gereken en az minSold * tourGrowth^tur; kazanç = floor(sqrt(sold / divisor) * (1 + tourBonus * tur)).
+// Tur arttıkça hem eşik hem tohum kazancı yükselir; Altın Tohum geliri hızlandırdığı için tur süreleri kısalır.
+const PRESTIGE = { minSold: 1300000, divisor: 10000, bonusPerSeed: 0.05, tourGrowth: 1.65, tourBonus: 0.25 };
 
 // Tarla genişletme: başlangıçta startPlots tarla var, her satın alma bir tarla ekler.
 const EXPANSION = {
