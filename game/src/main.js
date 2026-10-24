@@ -491,6 +491,7 @@ function draw() {
   drawWorld(seasonCol);
   drawHens();
   drawHelpers();
+  drawAmbient(season);
   drawPlayer();
 
   drawSeasonFx(season);
@@ -658,6 +659,39 @@ function drawTooltip() {
   ctx.fillStyle = "rgba(10,6,2,0.92)"; ctx.fillRect(x, y, tw, 13);
   ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, tw - 1, 12);
   ctx.fillStyle = "#fff"; ctx.fillText(a.text, x + 4, y + 9);
+}
+
+// Ortam animasyonları (T33): zamandan hesaplanır, durum tutmaz; gölet halkaları, baca dumanı, mevsim uçuşanları, bulut gölgesi.
+// Kullanıcı sistemde "hareketi azalt" seçtiyse hiçbiri çizilmez. Hepsi birkaç fillRect/strokeRect: kare başına <1 ms.
+const REDUCE_MOTION = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+function drawAmbient(season) {
+  if (REDUCE_MOTION) return;
+  const t = Date.now() / 1000, W = LAYOUT.mode === "wide" ? PANEL_X : canvas.width;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, PLAY.y, W, PLAY.h + 14); ctx.clip();
+  // bulut gölgesi: oyun alanında yavaşça süzülen yumuşak koyu leke
+  const cx = ((t * 6) % (W + 120)) - 80;
+  ctx.fillStyle = "rgba(0,0,40,0.03)"; ctx.fillRect(cx, PLAY.y + 30, 70, 26); ctx.fillRect(cx + 6, PLAY.y + 26, 58, 34); ctx.fillRect(cx + 14, PLAY.y + 22, 42, 42);
+  // gölet halkaları (kışın buz: yok)
+  if (season.id !== "winter") for (let k = 0; k < 2; k++) {
+    const ph = ((t * 0.35 + k * 0.5) % 1), w = 6 + ph * 30, h = Math.max(2, w / 3), px = POND.x + 22 + k * 22, py = POND.y + 14 + k * 4;
+    ctx.strokeStyle = `rgba(255,255,255,${(0.5 * (1 - ph)).toFixed(2)})`; ctx.lineWidth = 1; ctx.strokeRect(Math.round(px - w / 2) + 0.5, Math.round(py - h / 2) + 0.5, Math.round(w), Math.round(h));
+  }
+  // baca dumanı: depo ve kümes
+  for (const [bx, by] of [[DEPO.x + 33, DEPO.y + 3], [COOP_BOX.x + 31, COOP_BOX.y + 7]]) for (let k = 0; k < 3; k++) {
+    const ph = ((t * 0.3 + k / 3 + bx * 0.01) % 1), sz = 2 + Math.floor(ph * 3);
+    ctx.fillStyle = `rgba(235,235,235,${(0.55 * (1 - ph)).toFixed(2)})`; ctx.fillRect(Math.round(bx + Math.sin(t + k * 2) * 2 + ph * 4), Math.round(by - ph * 16), sz, sz);
+  }
+  // mevsim uçuşanları: bahar/yaz kelebek, sonbahar yaprak, kış kar tanesi
+  if (season.id === "spring" || season.id === "summer") for (let k = 0; k < 2; k++) {
+    const x = 20 + ((Math.sin(t * 0.4 + k * 3) + 1) / 2) * 150, y = PLAY.y + 50 + ((Math.sin(t * 0.55 + k * 1.7) + 1) / 2) * 120 + Math.sin(t * 6 + k) * 3, flap = Math.floor(t * 8 + k) % 2;
+    ctx.fillStyle = k ? "#ffd54f" : "#ff8fb3"; ctx.fillRect(Math.round(x), Math.round(y), 2, 2);
+    ctx.fillRect(Math.round(x) - 2, Math.round(y) - flap, 2, 2 + flap); ctx.fillRect(Math.round(x) + 2, Math.round(y) - flap, 2, 2 + flap);
+  } else for (let k = 0; k < 4; k++) {
+    const ph = ((t * (season.id === "autumn" ? 0.08 : 0.06) + k * 0.25) % 1), x = 12 + (k * 53) % 170 + Math.sin(t * 1.3 + k * 2) * 8, y = PLAY.y + ph * (PLAY.h + 10);
+    ctx.fillStyle = season.id === "autumn" ? (k % 2 ? "#e67e22" : "#c9501c") : "#ffffff"; ctx.fillRect(Math.round(x), Math.round(y), season.id === "autumn" ? 3 : 2, 2);
+  }
+  ctx.restore();
 }
 
 // Mevsim geçişi: 2 sn'lik parçacık yağmuru (bahar yaprak/çiçek, yaz parıltı, sonbahar yaprak, kış kar). Başta ve çevrimdışı dönüşte tetiklenmez.

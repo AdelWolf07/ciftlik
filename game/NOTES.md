@@ -8,6 +8,10 @@
 
 Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltmesi ve T2 yardımcı simgeleri. Ayrıntı: `game/research/gorev-listesi.md`. Saat 2: T3, T4.
 
+## Tasarımcı notları (T33: ortam animasyonları)
+- `drawAmbient(season)` (main.js), tamamı zamandan hesaplanır, durum yok, ölçülen maliyet 0,02 ms/kare: (1) gölet halkaları (kışın yok), (2) depo ve kümes bacasında duman, (3) mevsim uçuşanları: bahar/yaz kelebek, sonbahar yaprak, kış kar, (4) oyun alanında süzülen bulut gölgesi.
+- Oyunda "parçacıkları azalt" ayarı yok; tarayıcı/sistem "hareketi azalt" (`prefers-reduced-motion`) seçiliyse hiçbiri çizilmez. Ekran: `design/ekran/t33_mevsim0..3.png`.
+
 ## Öneriler
 İlk 10 öneri uygulandı (evrimleşmiş ekim, satıcı, başarımlar, prestij, yeni ürünler, hava, ses, mobil, dışa/içe aktarma, denge simi). Güncel fikirler (roadmap'e eklenmedi, karar sefer'de):
 
