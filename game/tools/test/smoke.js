@@ -7,7 +7,7 @@ global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem:
 const dir = path.join(__dirname, "..", "..", "src");
 const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/achievements", "data/recipes", "data/skills", "format", "save", "farm", "world"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const g = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, rebirth, rebirthGain, canRebirth, prestigeMult, PRESTIGE, buyGreenhouse, greenhouseCost, GREENHOUSE, seasonMultFor, sellableCount, checkAchievements, ACHIEVEMENTS, tickGolden, clickGolden, GOLDEN, nextGoal, exportSave, importSave, itemPrice, fxEvents, plantableCrop, fishingAction, tickFishing, pickFish, FISHING, buyHen, henCost, COOP, buyHelper, helperCost, buyPlot, expansionCost, buySkill, skillAvailable, simulateOffline, plantBlockReason, harvestPoints, inventoryValue, skillSum, SKILL_BRANCHES, carryCount, carryCap, depositCarry, movePlayer, walkToward, nearestTarget, inReach, plotRect, DEPO, PLAY, PLAYER_SIZE, worldTargets, targetAt };")();
+const g = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, cropInfo, spriteRow, SELECTABLE_CROPS, EVOLVED_CROPS, rebirth, rebirthGain, canRebirth, prestigeMult, PRESTIGE, buyGreenhouse, greenhouseCost, GREENHOUSE, seasonMultFor, sellableCount, checkAchievements, ACHIEVEMENTS, tickGolden, clickGolden, GOLDEN, nextGoal, exportSave, importSave, itemPrice, fxEvents, plantableCrop, fishingAction, tickFishing, pickFish, FISHING, buyHen, henCost, COOP, buyHelper, helperCost, buyPlot, expansionCost, buySkill, skillAvailable, simulateOffline, plantBlockReason, harvestPoints, inventoryValue, skillSum, SKILL_BRANCHES, carryCount, carryCap, depositCarry, movePlayer, walkToward, nearestTarget, inReach, plotRect, DEPO, PLAY, PLAYER_SIZE, worldTargets, targetAt };")();
 
 let failed = 0;
 const ok = (cond, msg) => { if (!cond) { failed++; console.log("HATA:", msg); } };
@@ -280,6 +280,24 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
   const sold = g.newState(); sold.inventory = { carrot: 10 }; const v0 = g.inventoryValue(sold); sold.prestige.seeds = 10; ok(g.inventoryValue(sold) >= v0 * 1.5 - 1, "tohum satış gelirini artırır");
   const ex = g.importSave(g.exportSave(r)); ok(ex && ex.prestige.seeds === 6 && ex.prestige.count === 1, "dışa/içe aktarma tohumu korur");
   store[g.CONFIG.saveKey] = JSON.stringify({ version: 13, money: 1, plots: [null], savedAt: 1 }); eq(g.loadGame().prestige.seeds, 0, "v13 kaydı v14'e taşındı");
+}
+{
+  // K15: evrimleşmişler ekilir
+  const e = g.newState(); e.selectedCrop = "fire_tomato"; e.money = 1000;
+  ok(!g.plantPlot(e, 0) && /Depoda Ateş Domatesi yok/.test(g.plantBlockReason(e, 0)), "depoda yoksa ekilemez ve neden bildirilir");
+  e.inventory.fire_tomato = 1; ok(g.plantPlot(e, 0), "depoda varsa ekilir"); ok(!e.inventory.fire_tomato && e.money === 1000, "tohum depodan eksilir, para harcanmaz");
+  eq(g.spriteRow("fire_tomato"), g.spriteRow("tomato"), "temel ürünün sprite'ı kullanılır");
+  const t0 = g.newState(); t0.plots[0] = { crop: "tomato", growth: 0 }; t0.plots[1] = { crop: "fire_tomato", growth: 0 }; g.advance(t0, 10);
+  ok(t0.plots[1].growth * 2.9 < t0.plots[0].growth * 1.1 && t0.plots[1].growth < t0.plots[0].growth / 2.5, "evrimleşmiş 3x yavaş büyür");
+  e.plots[0].growth = 1; g.harvestPlot(e, 0); eq(e.inventory.fire_tomato, 2, "hasat 2 adet verir");
+  const fm = g.newState(); fm.money = 0; fm.farmers = 1; fm.inventory = { fire_tomato: 2 }; fm.plots[0] = { crop: "fire_tomato", growth: 1 }; g.advance(fm, 7);
+  ok(fm.plots[0] && fm.plots[0].crop === "fire_tomato" && fm.inventory.fire_tomato === 3, "çiftçi stoktan yeniden eker (2 + 2 - 1)");
+  const fn = g.newState(); fn.money = 0; fn.farmers = 1; fn.plots[0] = { crop: "fire_tomato", growth: 1 }; g.advance(fn, 7);
+  ok(!fn.plots[0] || fn.plots[0].crop !== "fire_tomato" || fn.inventory.fire_tomato >= 1, "stok bitince çiftçi takılmaz");
+  const sa = g.newState(); sa.selectedCrop = "sweet_apple"; sa.inventory.sweet_apple = 1; sa.seasonClock = 3 * 120 + 1; ok(!g.plantPlot(sa, 0) && /yalnızca/.test(g.plantBlockReason(sa, 0)), "mevsim kuralı evrimleşmişte de geçerli");
+  eq(g.SELECTABLE_CROPS.length, 11, "11 seçilebilir ekin");
+  const sv = g.newState(); sv.plots[0] = { crop: "royal_pumpkin", growth: 0.5 }; sv.selectedCrop = "golden_potato"; store[g.CONFIG.saveKey] = JSON.stringify(sv);
+  const sl = g.loadGame(); ok(sl.plots[0] && sl.plots[0].crop === "royal_pumpkin" && sl.selectedCrop === "golden_potato", "evrimleşmiş tarla ve seçim kayıttan yüklenir");
 }
 store[g.CONFIG.saveKey] = JSON.stringify({ version: 9, money: 5, plots: [null], inventory: { egg: 2 }, seasonClock: 0, farmers: 0, farmerClock: 0, helpers: { seller: 0, planter: 0 }, helperClocks: { seller: 0, planter: 0 }, crafted: {}, hold: {}, skills: {}, skillPoints: 0, harvests: 0, soldTotal: 0, harvestPointsGiven: 0, sellPointsGiven: 0, selectedCrop: "carrot", savedAt: 1, player: { x: 100, y: 100, facing: 1 }, carry: {} });
 { const m = g.loadGame(); ok(m.hens === 0 && m.inventory.egg === 2, "v9 kaydı v10'a taşındı, yumurta korunur"); }

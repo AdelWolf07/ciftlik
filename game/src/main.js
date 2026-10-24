@@ -65,8 +65,8 @@ let cropScroll = 0; // geniş düzende listenin ilk görünen satırı
 // Ürün seçici: ürünler ve (varsa) "evrimleşmiş" başlığı; satır dikdörtgenleri düzene göre hesaplanır
 function selectorEntries() {
   const out = []; let prevEv = false;
-  CROP_ORDER.forEach((id) => {
-    const ev = !!CROPS[id].evolved;
+  SELECTABLE_CROPS.forEach((id) => {
+    const ev = !!cropInfo(id).evolved;
     if (ev && !prevEv) out.push({ header: "Evrimleşmiş" });
     prevEv = ev; out.push({ id });
   });
@@ -88,6 +88,7 @@ function selectorRects(entries) {
   if (col) y += 22;
   return { rects, height: y - L.y };
 }
+const canAffordSeedOrFree = (id) => !cropInfo(id).evolved || canAffordSeed(state, id); // evrimleşmişte stok yoksa soluk
 const cropBtn = (k) => { const e = selectorEntries(); const i = e.findIndex((x) => x.id === CROP_ORDER[k]); return selectorRects(e).rects[i]; };
 function selectCrop(id) {
   state.selectedCrop = id;
@@ -424,9 +425,9 @@ function draw() {
     const p = plotProgress(plot);
     if (ready(images.crops)) {
       const frame = p >= 1 ? 3 : Math.min(Math.floor(p * 3), 2);
-      ctx.drawImage(images.crops, frame * ART, CROP_ORDER.indexOf(plot.crop) * ART, ART, ART, r.x, r.y, r.w, r.h);
+      ctx.drawImage(images.crops, frame * ART, spriteRow(plot.crop) * ART, ART, ART, r.x, r.y, r.w, r.h);
     } else {
-      ctx.fillStyle = CROPS[plot.crop].color;
+      ctx.fillStyle = cropInfo(plot.crop).color;
       const s = p >= 1 ? 32 : 6 + p * 20;
       ctx.fillRect(r.x + (r.w - s) / 2, r.y + (r.h - s) / 2, s, s);
     }
@@ -520,7 +521,7 @@ function drawSelector() {
     if (e.header) { if (b) { ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = "#ffd54f"; ctx.fillText(e.header, b.x + 3, b.y + 9); } return; }
     const idx = n++;
     if (!b) return;
-    const id = e.id, c = CROPS[id], ok = canPlant(state, id), row = CROP_ORDER.indexOf(id);
+    const id = e.id, c = cropInfo(id), ok = canPlant(state, id) && canAffordSeedOrFree(id), row = spriteRow(id);
     const sel = state.selectedCrop === id, seasonLocked = !!c.plantSeasons && !c.plantSeasons.includes(season);
     ctx.fillStyle = sel ? "#2e7d32" : "#444";
     ctx.fillRect(b.x, b.y, b.w, b.h);
@@ -664,7 +665,7 @@ window.addEventListener("keydown", (e) => {
   else if (k === "f") buyFarmer(state);
   else if (k === "h") { overlay.open = true; overlay.tab = 4; }
   else if (k === "g") buyPlot(state);
-  else if (SELECT_KEYS.includes(k) && k.length === 1 && CROP_ORDER[SELECT_KEYS.indexOf(k)]) selectCrop(CROP_ORDER[SELECT_KEYS.indexOf(k)]);
+  else if (SELECT_KEYS.includes(k) && k.length === 1 && SELECTABLE_CROPS[SELECT_KEYS.indexOf(k)]) selectCrop(SELECTABLE_CROPS[SELECT_KEYS.indexOf(k)]);
 });
 window.addEventListener("beforeunload", () => saveGame(state));
 document.addEventListener("visibilitychange", () => {

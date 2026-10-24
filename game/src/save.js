@@ -100,7 +100,7 @@ function sanitize(s) {
   s.savedAt = num(s.savedAt, Date.now());
   const plots = Array.isArray(s.plots) ? s.plots.slice(0, EXPANSION.maxPlots) : [];
   while (plots.length < EXPANSION.startPlots) plots.push(null);
-  s.plots = plots.map((p) => (p && CROPS[p.crop] ? { crop: p.crop, growth: Math.min(num(p.growth, 0), 1) } : null));
+  s.plots = plots.map((p) => (p && cropInfo(p.crop) ? { crop: p.crop, growth: Math.min(num(p.growth, 0), 1) } : null));
   const known = (map, valid) => {
     const out = {};
     for (const id in (map && typeof map === "object" ? map : {})) if (valid(id)) out[id] = map[id];
@@ -117,7 +117,7 @@ function sanitize(s) {
   s.crafted = known(s.crafted, (id) => !!EVOLVED[id]);
   for (const id in s.crafted) s.crafted[id] = Math.floor(num(s.crafted[id], 0));
   s.skills = known(s.skills, (id) => SKILLS.some((x) => x.id === id));
-  if (!CROPS[s.selectedCrop]) s.selectedCrop = d.selectedCrop;
+  if (!cropInfo(s.selectedCrop)) s.selectedCrop = d.selectedCrop;
   const pl = s.player && typeof s.player === "object" ? s.player : {};
   s.player = {
     x: clamp(num(pl.x, d.player.x), PLAY.x + PLAYER_SIZE / 2, PLAY.x + PLAY.w - PLAYER_SIZE / 2),
