@@ -178,7 +178,15 @@ function drawDepoTab() {
   const ids = depoIds();
   ctx.fillStyle = "#e8d9a8";
   ctx.fillText(`Satılabilir: ${formatNumber(inventoryValue(state))} altın`, OV.x + 10, OV.y + 36, OV.w - 20);
-  if (!ids.length) { ctx.fillStyle = "#ccc"; ctx.fillText("Depo boş.", OV.x + 10, OV.y + 56); }
+  if (!ids.length) { // T77: boş depoda ne yapılacağını söyle (ortalı kutu)
+    const bw = OV.w - 40, bx = OV.x + 20, by = OV.y + 62;
+    ctx.fillStyle = "#33261a"; ctx.fillRect(bx, by, bw, 92); ctx.strokeStyle = "#6b5a40"; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, 91);
+    drawIconSized("bag", OV.x + OV.w / 2 - 12, by + 8, 24);
+    ctx.textAlign = "center"; ctx.fillStyle = "#ccc"; ctx.fillText("Depo boş.", OV.x + OV.w / 2, by + 44);
+    ctx.fillStyle = "#cdbb9a"; ctx.fillText("Tarlada olgun ürünü topla, çantan dolunca", OV.x + OV.w / 2, by + 60, bw - 12);
+    ctx.fillText("depoya git. Ürünler burada birikir ve satılır.", OV.x + OV.w / 2, by + 74, bw - 12);
+    ctx.textAlign = "left";
+  }
   scrollDepo(0);
   ids.forEach((id, i) => {
     if (!depoVisible(i)) return;
