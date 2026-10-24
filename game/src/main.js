@@ -955,6 +955,7 @@ window.addEventListener("keydown", (e) => {
   else if (k === "b") toggleAchievements();
   else if (k === "o") toggleOrders();
   else if (k === "q") harvestAllInReach();
+  else if (k === "h") { skipGuide(state); notify("Rehber adımı atlandı", 1200); }
   else if (k === "p" || k === "t" || k === "y") { const key = { p: "plantMode", t: "sellMin", y: "feedFirst" }[k]; cycleHelperSetting(state, key); notify(`${HELPER_SETTINGS[key].label}: ${helperSettingName(state, key)}`, 2000); } // kısayol; düğmeleri Yardımcı sekmesinde
   else if (k === "g") { overlay.open = true; overlay.tab = 5; overlay.farmView = 1; }
   else if (k === "k") exportSaveUI();

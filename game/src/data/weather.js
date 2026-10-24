@@ -4,6 +4,7 @@ const WEATHER = {
   minGap: 180,
   maxGap: 300,
   duration: 45,
+  minStart: 480, // oyun saniyesi: ilk çiftçi alınmadan ve bu süre dolmadan olay başlamaz
   mitigation: 0.25,
   types: {
     rain: { name: "Yağmur", mult: 1.5, weight: 40 },

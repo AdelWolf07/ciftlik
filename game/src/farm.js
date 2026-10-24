@@ -118,6 +118,7 @@ function tickWeather(state, dt, rng = Math.random) {
   if (state.weather) return;
   state.weatherClock -= dt;
   if (state.weatherClock > 0) return;
+  if (state.farmers < 1 || state.seasonClock < WEATHER.minStart) return; // ilk çiftçiden ve 8. dakikadan önce başlamaz (erken oyunda ceza yok)
   const season = currentSeason(state).id;
   const ids = Object.keys(WEATHER.types).filter((id) => !WEATHER.types[id].season || WEATHER.types[id].season === season);
   const total = ids.reduce((a, id) => a + WEATHER.types[id].weight, 0);
@@ -403,17 +404,37 @@ const farmerCost = (state) => helperCost(state, "farmer");
 const buyFarmer = (state) => buyHelper(state, "farmer");
 
 // İlk dakika rehberi: sıradaki hedefin tek satırlık metni; rehber bittiyse null (kayıt gerekmez, durumdan türetilir)
-function nextGoal(state) {
-  if (state.farmers >= 3 || state.harvests >= 20) return null;
-  const crop = cropInfo(state.selectedCrop);
-  if (carryCount(state) > 0) return "Çantadakini depoya bırak";
-  if (state.plots.some((p) => p && p.growth >= 1)) return "Olgun tarlayı topla";
-  if (inventoryValue(state) > 0) return "Ürünü sat (X)";
-  if (state.money >= farmerCost(state)) return "Çiftçi al (F)";
-  if (state.plots.some((p) => p)) return "Ürün büyüyor, bekle";
-  if (canAffordSeed(state, state.selectedCrop)) return `Boş tarlaya ${crop.name.toLowerCase()} ek`;
-  return `Çiftçi için ${formatNumber(farmerCost(state))} para biriktir`;
+// İlk dakikalar rehberi v2 (K32): sıralı adımlar; yalnızca kazanılan adım ilerler (done koşulları kalıcıdır), state.guide kayıtlı adım sırasıdır.
+// Her adım tek satır metin döndürür; null: o an gösterilecek yok. Oyuncu adımı atlayabilir (skipGuide).
+const GUIDE = [
+  { done: (s) => s.plots.some((p) => p) || s.harvests > 0, text: (s) => (canAffordSeed(s, s.selectedCrop) ? `Boş tarlaya ${cropInfo(s.selectedCrop).name.toLowerCase()} ek` : "Tohum için para biriktir") },
+  { done: (s) => s.harvests >= 1, text: (s) => (s.plots.some((p) => p && p.growth >= 1) ? "Olgun tarlayı topla" : "Ürün büyüyor, bekle") },
+  { done: (s) => s.soldTotal > 0 || inventoryValue(s) > 0, text: (s) => (carryCount(s) > 0 ? "Çantadakini depoya bırak" : s.plots.some((p) => p && p.growth >= 1) ? "Olgun tarlayı topla" : "Ürün büyüyor, bekle") },
+  { done: (s) => s.farmers >= 1, text: (s) => (s.money >= farmerCost(s) ? "Çiftçi al (F)" : inventoryValue(s) > 0 ? "Ürünü sat (X)" : `Çiftçi için ${formatNumber(farmerCost(s))} para biriktir`) },
+  { done: (s) => s.hens >= 1, text: (s) => (s.money >= henCost(s) ? "Kümese git: tavuk al" : `Tavuk için ${formatNumber(henCost(s))} para biriktir`) },
+  { done: (s) => s.stats.fish >= 1, text: () => "Gölete git: E ile olta at, yem gelince tekrar E" },
+  { done: (s) => s.stats.orders >= 1, text: (s) => (s.orders.some((o, i) => canDeliver(s, i)) ? "Siparişi teslim et (O)" : "Siparişlere bak (O), ürünü topla ve teslim et") },
+  { done: (s) => Object.keys(s.crafted).some((id) => s.crafted[id] > 0), text: () => `Birleştir (M): ${Object.keys(RECIPES[0].inputs).map((id) => `${RECIPES[0].inputs[id]} ${itemInfo(id).name.toLowerCase()}`).join(" + ")}` },
+  { done: (s) => Object.keys(s.skills).length >= 1, text: (s) => (s.skillPoints > 0 ? "Yetenek puanı harca (M > Yetenek)" : "Yetenek puanı için hasat et ve sat") },
+  { done: (s) => s.prestige.count > 0, show: (s) => s.plots.length >= EXPANSION.maxPlots, text: () => "16 tarla! Yeniden Doğ (M > Çiftlik): Altın Tohum kazan" },
+];
+function guideStep(state) {
+  while (state.guide < GUIDE.length && GUIDE[state.guide].done(state)) state.guide++;
+  return state.guide;
 }
+function skipGuide(state) {
+  guideStep(state);
+  if (state.guide < GUIDE.length && (!GUIDE[state.guide].show || GUIDE[state.guide].show(state))) state.guide++;
+}
+function guideText(state) {
+  const i = guideStep(state);
+  if (i >= GUIDE.length) return null;
+  const g = GUIDE[i];
+  if (g.show && !g.show(state)) return null;
+  return g.text(state);
+}
+// Eski ad: arayüz hedef satırı için geçiş (K33 "sonraki alım" hedefini ayrı tanımlar)
+const nextGoal = guideText;
 
 function expansionCost(state) {
   if (state.plots.length >= EXPANSION.maxPlots) return Infinity;

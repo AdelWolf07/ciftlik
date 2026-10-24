@@ -55,14 +55,19 @@ function drawFx() {
   if (awayReport) drawAwayReport();
 }
 
-// İlk dakika rehberi: üst çubukta tek satır (nextGoal null ise görünmez)
-function drawGoal() {
-  const g = nextGoal(state);
-  if (!g || overlay.open) return;
+// İlk dakikalar rehberi: üst çubukta tek satır (guideText null ise görünmez); pill'e tıklamak ya da H adımı atlar
+function goalRect() {
+  const g = guideText(state);
+  if (!g || overlay.open) return null;
   ctx.font = "9px monospace";
-  const w = Math.min(HUD.goal.w, Math.ceil(ctx.measureText("> " + g).width) + 8);
-  ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(HUD.goal.x, HUD.goal.y, w, 14);
-  ctx.fillStyle = "#ffd54f"; ctx.fillText("> " + g, HUD.goal.x + 4, HUD.goal.y + 10);
+  return { x: HUD.goal.x, y: HUD.goal.y, w: Math.min(HUD.goal.w, Math.ceil(ctx.measureText("> " + g).width) + 8), h: 14, text: "> " + g };
+}
+function drawGoal() {
+  const r = goalRect();
+  if (!r) return;
+  ctx.font = "9px monospace";
+  ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(r.x, r.y, r.w, r.h);
+  ctx.fillStyle = "#ffd54f"; ctx.fillText(r.text, r.x + 4, r.y + 10, HUD.goal.w - 6);
 }
 
 function drawAwayReport() {
@@ -85,6 +90,7 @@ function drawAwayReport() {
 
 // Özet kutusu yalnızca kendi X düğmesine tıklanınca kapanır; kutu açıkken oyun girdisi engellenmez. true: tıklama tüketildi
 function fxClick(x, y) {
+  if (!achOpen && !ordOpen) { const gr = goalRect(); if (gr && hit(gr, x, y)) { skipGuide(state); notify("Rehber adımı atlandı", 1200); return true; } } // pill'e tıklamak adımı atlar
   if (!overlay.open && pickButton([soundBtn()], x, y)) { toggleSound(); return true; }
   if (awayReport && hit(AWAY_CLOSE, x, y)) { awayReport = null; return true; }
   if (achOpen) { if (hit(ACH_CLOSE, x, y)) achOpen = false; return true; }
@@ -254,7 +260,7 @@ function marketLabelRect() {
   ctx.font = "8px monospace";
   const w = Math.ceil(ctx.measureText(text).width) + 8;
   if (LAYOUT.mode === "wide") return { x: 98, y: 34, w, h: 12, text, up: h.mult >= 1, id: h.id };
-  const g = nextGoal(state);
+  const g = guideText(state);
   ctx.font = "9px monospace";
   const gx = g ? HUD.goal.x + Math.min(HUD.goal.w, Math.ceil(ctx.measureText("> " + g).width) + 8) + 4 : HUD.goal.x;
   ctx.font = "8px monospace";
