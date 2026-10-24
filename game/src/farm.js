@@ -489,6 +489,22 @@ function sellAll(state) {
   return total;
 }
 
+// Tek ürünü sat (saklama işareti yok sayılır; tavuk yemi payı ayrılır). Satılan geliri döner.
+function sellItem(state, id) {
+  const n = (state.inventory[id] || 0) - (id === COOP.feed ? Math.min(state.inventory[id] || 0, state.hens * COOP.feedReserve) : 0);
+  if (n <= 0) return 0;
+  const total = Math.floor(n * itemPrice(state, id) * sellMult(state));
+  state.inventory[id] -= n;
+  if (state.inventory[id] <= 0) delete state.inventory[id];
+  state.money += total;
+  state.soldTotal += total;
+  const earned = Math.floor(state.soldTotal / CONFIG.sellPerPoint);
+  state.skillPoints += earned - state.sellPointsGiven;
+  state.sellPointsGiven = earned;
+  fxPush({ kind: "sell", amount: total });
+  return total;
+}
+
 // Yeteneklerle indirimli malzeme adedi (en az 1)
 function recipeNeed(state, recipe, id) {
   return Math.max(1, Math.floor(recipe.inputs[id] * (1 - skillSum(state, "mergeCost"))));

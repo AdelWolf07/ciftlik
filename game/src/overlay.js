@@ -8,7 +8,10 @@ const OV_WIDE = { cell: 62, btn: 76 }; // düğme genişlikleri; dikey düzende 
 const ovRecipeRow = (i) => ({ x: OV.x + 8, y: OV.y + 30 + i * 44, w: OV.w - 16, h: 40 });
 const ovCraftBtn = (i) => { const r = ovRecipeRow(i); return { x: r.x + r.w - OV_WIDE.cell - 6, y: r.y + 8, w: OV_WIDE.cell, h: 24 }; };
 let DEPO_ROWS = 12; // pencereye sığan satır; fazlası kaydırılır (fare tekerleği ya da listeyi sürükle)
-const ovDepoRow = (i) => ({ x: OV.x + 8, y: OV.y + 30 + (i - overlay.depoScroll) * 14, w: OV.w - 16, h: 13 });
+const DEPO_PITCH = 22;
+const ovDepoRow = (i) => ({ x: OV.x + 8, y: OV.y + 42 + (i - overlay.depoScroll) * DEPO_PITCH, w: OV.w - 16, h: 20 });
+const ovDepoHold = (i) => { const r = ovDepoRow(i); return { x: r.x + r.w - 76, y: r.y + 3, w: 40, h: 14 }; };
+const ovDepoSell = (i) => { const r = ovDepoRow(i); return { x: r.x + r.w - 33, y: r.y + 3, w: 31, h: 14 }; };
 const depoVisible = (i) => i >= overlay.depoScroll && i < overlay.depoScroll + DEPO_ROWS;
 function scrollDepo(d) { overlay.depoScroll = clamp(overlay.depoScroll + d, 0, Math.max(0, depoIds().length - DEPO_ROWS)); }
 const overlay = { open: false, tab: 0, depoScroll: 0 };
@@ -114,26 +117,45 @@ function drawCollectionTab() {
 
 function drawDepoTab() {
   const ids = depoIds();
-  if (!ids.length) { ctx.fillStyle = "#ccc"; ctx.fillText("Depo boş.", OV.x + 10, OV.y + 42); }
+  ctx.fillStyle = "#e8d9a8";
+  ctx.fillText(`Satılabilir: ${formatNumber(inventoryValue(state))} altın`, OV.x + 10, OV.y + 36, OV.w - 20);
+  if (!ids.length) { ctx.fillStyle = "#ccc"; ctx.fillText("Depo boş.", OV.x + 10, OV.y + 56); }
   scrollDepo(0);
   ids.forEach((id, i) => {
     if (!depoVisible(i)) return;
-    const r = ovDepoRow(i), held = state.hold[id];
-    ctx.fillStyle = held ? "#1f5f99" : "#4d3a25";
+    const r = ovDepoRow(i), hb = ovDepoHold(i), sb = ovDepoSell(i), held = state.hold[id];
+    ctx.fillStyle = held ? "#2c4a6b" : "#4d3a25";
     ctx.fillRect(r.x, r.y, r.w, r.h);
-    drawItemIcon(id, r.x + 1, r.y - 1, 14);
+    drawItemIcon(id, r.x + 1, r.y + 3, 14);
+    const unit = Math.floor(itemPrice(state, id) * sellMult(state));
+    const feed = id === COOP.feed && state.hens > 0;
     ctx.fillStyle = "#fff";
-    ctx.fillText(`${itemInfo(id).name} x${formatNumber(state.inventory[id])}  (${formatNumber(Math.floor(itemPrice(state, id)))})`, r.x + 20, r.y + 10);
-    if (held) { ctx.textAlign = "right"; ctx.fillText("SAKLA", r.x + r.w - 4, r.y + 10); ctx.textAlign = "left"; }
+    ctx.fillText(`${itemInfo(id).name} x${formatNumber(state.inventory[id])}`, r.x + 18, r.y + 9, 96);
+    ctx.fillStyle = feed ? "#e6c36a" : "#cdbb9a";
+    ctx.fillText(feed ? `tavuk yemi: ${state.hens * COOP.feedReserve} ayrıldı` : `${formatNumber(unit)} altın/adet`, r.x + 18, r.y + 18, hb.x - r.x - 22);
+    ctx.fillStyle = held ? "#1f5f99" : "#6b5a40";
+    ctx.fillRect(hb.x, hb.y, hb.w, hb.h);
+    ctx.fillStyle = "#fff";
+    ctx.textAlign = "center";
+    ctx.fillText(held ? "SAKLI" : "Sakla", hb.x + hb.w / 2, hb.y + 10);
+    const can = sellableCountSingle(id) > 0;
+    ctx.fillStyle = can ? "#2e7d32" : "#444";
+    ctx.fillRect(sb.x, sb.y, sb.w, sb.h);
+    ctx.fillStyle = can ? "#fff" : "#888";
+    ctx.fillText("Sat", sb.x + sb.w / 2, sb.y + 10);
+    ctx.textAlign = "left";
   });
   ctx.fillStyle = "#ccc";
   if (ids.length > DEPO_ROWS) { ctx.textAlign = "right"; ctx.fillText(`${overlay.depoScroll + 1}-${Math.min(ids.length, overlay.depoScroll + DEPO_ROWS)}/${ids.length} (kaydır)`, OV.x + OV.w - 10, OV.y + OV.h - 8); ctx.textAlign = "left"; }
-  ctx.fillText("Satıra tıkla: sakla (Hepsini sat atlar)", OV.x + 10, OV.y + OV.h - 8, OV.w - 20);
+  ctx.fillText("Sakla: Hepsini sat atlar · Sat: yalnız o ürünü satar", OV.x + 10, OV.y + OV.h - 8, ids.length > DEPO_ROWS ? OV.w - 110 : OV.w - 20);
 }
 
+// Elle saklanmış olsa da tek ürün satılabilir mi (tavuk yemi payı hariç)
+const sellableCountSingle = (id) => Math.max(0, (state.inventory[id] || 0) - (id === COOP.feed ? state.hens * COOP.feedReserve : 0));
+
 // Yardımcılar sekmesi: her satırda ad, açıklama, sayı ve satın alma düğmesi
-const ovHelperRow = (i) => ({ x: OV.x + 8, y: OV.y + 28 + i * 41, w: OV.w - 16, h: 38 });
-const ovHelperBtn = (i) => { const r = ovHelperRow(i); return { x: r.x + r.w - OV_WIDE.btn - 6, y: r.y + 8, w: OV_WIDE.btn, h: 24 }; };
+const ovHelperRow = (i) => ({ x: OV.x + 8, y: OV.y + 28 + i * 46, w: OV.w - 16, h: 44 });
+const ovHelperBtn = (i) => { const r = ovHelperRow(i); return { x: r.x + r.w - OV_WIDE.btn - 6, y: r.y + 10, w: OV_WIDE.btn, h: 24 }; };
 const GREENHOUSE_BTN = { x: OV.x + OV.w - 124, y: OV.y + OV.h - 16, w: 116, h: 13 };
 const REBIRTH_BTN = { x: OV.x + 8, y: OV.y + OV.h - 16, w: 150, h: 13 };
 const HELPER_COLORS = { farmer: "#e0b84a", seller: "#d4572e", planter: "#4caf50", fisher: "#4f9ad6" };
@@ -146,13 +168,19 @@ function drawHelperTab() {
     if (ready(images.ui) && UI_ICONS.includes(id)) ctx.drawImage(images.ui, UI_ICONS.indexOf(id) * ART, 0, ART, ART, r.x + 6, r.y + 7, 24, 24);
     else { ctx.fillStyle = HELPER_COLORS[id]; ctx.fillRect(r.x + 6, r.y + 8, 24, 24); }
     ctx.fillStyle = "#fff";
-    ctx.fillText(`${h.name} x${helperCount(state, id)}`, r.x + 38, r.y + 15);
+    const n = helperCount(state, id), per = h.interval / skillBonus(state, "harvest");
+    ctx.fillText(`${h.name} x${n}`, r.x + 38, r.y + 14);
     ctx.fillStyle = "#cdbb9a";
-    ctx.fillText(h.desc, r.x + 38, r.y + 28, b.x - r.x - 42);
-    ctx.fillStyle = state.money >= cost ? "#2e7d32" : "#444";
+    ctx.fillText(h.desc, r.x + 38, r.y + 26, b.x - r.x - 42);
+    ctx.fillStyle = n ? "#e6c36a" : "#8f8268";
+    ctx.fillText(n ? `Her ${per / n < 10 ? (per / n).toFixed(1) : Math.round(per / n)} sn bir iş` : `Her ${per < 10 ? per.toFixed(1) : Math.round(per)} sn bir iş (tane başı)`, r.x + 38, r.y + 38, b.x - r.x - 42);
+    const afford = state.money >= cost;
+    ctx.fillStyle = afford ? "#2e7d32" : "#5a2a2a";
     ctx.fillRect(b.x, b.y, b.w, b.h);
-    ctx.fillStyle = "#fff";
-    ctx.fillText(`Al ${formatNumber(cost)}`, b.x + 6, b.y + 16);
+    ctx.fillStyle = afford ? "#fff" : "#ff9a8a";
+    ctx.fillText(`Al ${formatNumber(cost)}`, b.x + 6, b.y + 16, b.w - 8);
+    ctx.fillStyle = "#9c8a68";
+    if (n) { ctx.font = "8px monospace"; ctx.fillText(`+1: %${Math.round(100 / n)} hız`, b.x + 2, b.y + 31, b.w); ctx.font = "9px monospace"; }
   });
   const gb = GREENHOUSE_BTN, gc = greenhouseCost(state);
   ctx.fillStyle = gc === Infinity ? "#444" : state.money >= gc ? "#2e7d32" : "#555";
@@ -191,7 +219,7 @@ function applyOverlayLayout(tall, canvasH) {
   Object.assign(SK_BUY, { x: SK_BAR.x + SK_BAR.w - 50, y: SK_BAR.y + 3 });
   if (tall) { Object.assign(REBIRTH_BTN, { x: OV.x + 8, y: OV.y + OV.h - 34, w: OV.w - 16, h: 14 }); Object.assign(GREENHOUSE_BTN, { x: OV.x + 8, y: OV.y + OV.h - 17, w: OV.w - 16, h: 14 }); }
   else { Object.assign(REBIRTH_BTN, { x: OV.x + 8, y: OV.y + OV.h - 16, w: 150, h: 13 }); Object.assign(GREENHOUSE_BTN, { x: OV.x + OV.w - 124, y: OV.y + OV.h - 16, w: 116, h: 13 }); }
-  DEPO_ROWS = Math.max(8, Math.floor((OV.h - 60) / 14));
+  DEPO_ROWS = Math.max(6, Math.floor((OV.h - 62) / DEPO_PITCH));
 }
 overlay.skillSel = "core";
 
@@ -316,7 +344,11 @@ function overlayClick(x, y) {
     const b = pickButton(HELPER_ORDER.map((id, i) => ({ ...ovHelperBtn(i), id })).concat([{ ...GREENHOUSE_BTN, gh: true }, { ...REBIRTH_BTN, rb: true }]), x, y);
     if (b && b.gh) buyGreenhouse(state); else if (b && b.rb) rebirthUI(); else if (b) buyHelper(state, b.id);
   }
-  else if (overlay.tab === 2) { const b = pickButton(depoIds().map((id, i) => ({ ...ovDepoRow(i), id, vis: depoVisible(i) })).filter((r) => r.vis), x, y); if (b) state.hold[b.id] = !state.hold[b.id]; }
+  else if (overlay.tab === 2) {
+    const vis = depoIds().map((id, i) => ({ id, i })).filter((r) => depoVisible(r.i));
+    const b = pickButton(vis.map((r) => ({ ...ovDepoHold(r.i), id: r.id })).concat(vis.map((r) => ({ ...ovDepoSell(r.i), id: r.id, sell: true }))), x, y);
+    if (b && b.sell) sellItem(state, b.id); else if (b) state.hold[b.id] = !state.hold[b.id];
+  }
   else if (overlay.tab === 3) {
     const n = pickButton(SKILLS.map((sk) => ({ ...skillRect(sk), sk })).concat([{ ...SK_BUY, buy: true }]), x, y);
     if (n && n.buy) buySkill(state, skillById(overlay.skillSel)); else if (n) overlay.skillSel = n.sk.id;

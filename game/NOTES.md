@@ -40,6 +40,12 @@ Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltm
 - **T15 mevsim göstergesi**: sezon kutusunda ad + bir sonraki mevsime geri sayım ("Kış'a 1:59", çubuğun içinde) ve geniş ilerleme çubuğu; mevsim geçişinde 2 sn'lik parçacık yağmuru (bahar petal, yaz parıltı, sonbahar yaprak, kış kar) ve "X başladı" bildirimi (açılışta ve çevrimdışı dönüşte tetiklenmez). Kare hızı Playwright'ta 60. Görüntüler: `design/ekran/t15-gecis-parcacik.png`, `t15-kis-geri-sayim.png`.
 - **T16 rozetler ve yetenek özeti**: Yetenek düğmesinde harcanabilir puan, Birleştir'de yapılabilir tarif sayısı, kupa düğmesinde yeni (görülmemiş) başarım sayısı kırmızı rozetle; aynı rozetler pencere sekmelerinde de. Yetenek penceresi 8 px büyüdü ve çubuğun üstünde toplam bonus özeti ("Büyüme +%25 · Yardımcı +%20 · Satış +%10") gösterir. Görüntüler: `design/ekran/t16-rozetler.png`, `t16-yetenek-ozet.png`, `t16-mobil-yetenek.png`.
 
+## Tasarımcı notları (T17-T18: depo ve yardımcı bilgisi)
+- Depo: satır başına "Sakla/SAKLI" ve "Sat" düğmesi (dokunmatikte `pickButton`), üstte "Satılabilir: ..." toplamı, adet başı fiyat; tavuk yemi satırında "tavuk yemi: N ayrıldı". Ekran: `design/ekran/t17_depo.png`, `t17t_depo.png`.
+- Mantığa küçük ekleme (`farm.js`): `sellItem(state, id)` tek ürünü satar (saklama işareti yok sayılır, tavuk yemi payı ayrılır).
+- Yardımcı: satır 44 px, üçüncü satırda "Her X sn bir iş" (yetenek hızıyla, sahip olunan sayıya bölünmüş), para yetmezse düğme kırmızı, "+1: %N hız" ipucu. Ekran: `t17_yardimci.png`, `t17t_yardimci.png`.
+- Not: Yardımcı sekmesi hâlâ kalabalık (4 yardımcı + sera + yeniden doğuş); ayrı "Yatırım" sekmesi kodcu ile konuşulmalı.
+
 ## Öneriler
 12 adım tamamlandı; aşağıdakiler yeni özellik fikirleridir, roadmap'e eklenmedi (karar sende).
 
