@@ -5,7 +5,7 @@
 // Etki anahtarları (0.1 = %10): growth büyüme hızı, harvest çiftçi toplama hızı, sell satış fiyatı,
 // plotCost parsel maliyetinden indirim, spring/summer/autumn/winter o mevsimde ek büyüme,
 // mergeCost birleştirme malzemesinden indirim, mergeDouble birleştirmede çift ürün şansı,
-// speed karakter hızı, carry çanta kapasitesine eklenen ürün sayısı.
+// speed karakter hızı, carry çanta kapasitesine eklenen ürün sayısı, luck nadir balıkların ağırlık artışı (0.5 = %50).
 // Yeni gen ya da kademe eklemek için SKILL_BRANCHES listesini değiştirmek yeter.
 const SKILL_TIER_COST = [2, 4, 8];
 
@@ -38,7 +38,7 @@ const SKILL_BRANCHES = [
   { id: "gezgin", name: "Gezgin", color: "#ec7063", tiers: [
     { name: "Çizmeler", desc: "Yürüme hızı +%20", effect: { speed: 0.2 } },
     { name: "Büyük Çanta", desc: "Çanta +4 ürün", effect: { carry: 4 } },
-    { name: "Taşıyıcı", desc: "Hız +%30, çanta +4", effect: { speed: 0.3, carry: 4 } },
+    { name: "Taşıyıcı", desc: "Hız +%30, çanta +4, nadir balık", effect: { speed: 0.3, carry: 4, luck: 0.5 } },
   ] },
 ];
 
