@@ -5,7 +5,7 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - [x] 1. İskelet: `game/index.html`, Canvas döngüsü, para birimi, büyük sayı biçimlendirici, sürüm numaralı localStorage kaydı
 - [x] 2. Küçük çiftlik: 3x3 tarla, ekme / büyüme / hasat / satış, ilk 3 ürün (havuç, domates, patates), `src/data/crops` dosyası
 - [x] 3. Piksel görseller v1: palet + ilk 3 ürünün büyüme kareleri + tarla karoları, oyuna bağla
-- [ ] 4. Mevsim döngüsü: 4 mevsim, mevsim göstergesi, ürünlere mevsim çarpanı
+- [x] 4. Mevsim döngüsü: 4 mevsim, mevsim göstergesi, ürünlere mevsim çarpanı
 - [ ] 5. Çevrimdışı kazanç ve ilk otomasyon (otomatik toplayıcı çiftçi)
 - [ ] 6. Tarla genişletme (satın alınabilir yeni parseller) ve mevsimlik yeni ürünler (çilek, mısır, kabak, elma vb.)
 - [ ] 7. Birleştirme / evrim sistemi: tarif verisi, birleştirme arayüzü, ilk 3-4 evrimleşmiş ürün, Koleksiyon listesi
@@ -21,3 +21,4 @@ Her saat yalnızca ilk işaretlenmemiş adım yapılır. Bitince kutu `[x]` yap�
 - 2026-10-24: Adım 1 tamam. index.html, Canvas döngüsü, para, formatNumber, sürümlü localStorage kaydı (src/data/config.js, format.js, save.js, main.js).
 - 2026-10-24: Adım 2 tamam. 3x3 tarla, ekme/büyüme/hasat/satış, havuç-domates-patates (src/data/crops.js, src/farm.js). Görseller geçici renkli karelerdir.
 - 2026-10-24: Adım 3 tamam. Palet, 3 ürünün 4 büyüme karesi ve tarla karoları (tools/art/gen_step3.py → assets/), oyuna bağlandı.
+- 2026-10-24: Adım 4 tamam. 4 mevsim (60 sn), mevsim göstergesi, ürün başına mevsim çarpanı (src/data/seasons.js, crops.js). Kayıt v2: tarlalar growth tutar, v1 kayıtları taşınır.

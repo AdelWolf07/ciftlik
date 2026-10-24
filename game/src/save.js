@@ -1,16 +1,26 @@
 // Sürüm numaralı localStorage kaydı.
 // Yeni sürüm çıkınca MIGRATIONS[eskiSürüm] eski kaydı bir üst sürüme çevirir.
 const MIGRATIONS = {
-  // 1: (s) => ({ ...s, version: 2, yeniAlan: 0 }),
+  // v1 -> v2: tarlalar plantedAt yerine growth (0..1) tutar, mevsim saati eklendi
+  1: (s) => ({
+    ...s,
+    version: 2,
+    seasonClock: 0,
+    plots: s.plots.map((p) => {
+      if (!p || !CROPS[p.crop]) return null;
+      return { crop: p.crop, growth: Math.min((Date.now() - p.plantedAt) / (CROPS[p.crop].growSeconds * 1000), 1) };
+    }),
+  }),
 };
 
 function newState() {
   return {
     version: CONFIG.saveVersion,
     money: CONFIG.startMoney,
-    // plots[i] = null (boş) ya da { crop, plantedAt } (ms)
+    // plots[i] = null (boş) ya da { crop, growth } (growth 0..1)
     plots: new Array(CONFIG.plotCols * CONFIG.plotRows).fill(null),
     inventory: {},
+    seasonClock: 0, // oyun içi saniye
     selectedCrop: CROP_ORDER[0],
     savedAt: Date.now(),
   };
