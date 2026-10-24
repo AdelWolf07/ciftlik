@@ -6,6 +6,4 @@ const CONFIG = {
   startMoney: 10,
   maxOfflineSeconds: 8 * 3600, // çevrimdışı kazanç üst sınırı
   seasonSeconds: 60,
-  plotCols: 3,
-  plotRows: 3,
 };

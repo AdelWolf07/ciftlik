@@ -32,7 +32,7 @@ function runFarmers(state, dt) {
     if (i < 0) { state.farmerClock = FARMER.interval; return; } // işi yok, bekleme birikmez
     const crop = state.plots[i].crop;
     harvestPlot(state, i);
-    if (state.money >= CROPS[crop].seedCost) {
+    if (canPlant(state, crop) && state.money >= CROPS[crop].seedCost) {
       state.money -= CROPS[crop].seedCost;
       state.plots[i] = { crop, growth: 0 };
     }
@@ -42,6 +42,19 @@ function runFarmers(state, dt) {
 
 function farmerCost(state) {
   return Math.ceil(FARMER.baseCost * Math.pow(FARMER.costGrowth, state.farmers));
+}
+
+function expansionCost(state) {
+  if (state.plots.length >= EXPANSION.maxPlots) return Infinity;
+  return Math.ceil(EXPANSION.baseCost * Math.pow(EXPANSION.costGrowth, state.plots.length - EXPANSION.startPlots));
+}
+
+function buyPlot(state) {
+  const cost = expansionCost(state);
+  if (state.money < cost) return false;
+  state.money -= cost;
+  state.plots.push(null);
+  return true;
 }
 
 function buyFarmer(state) {
@@ -68,9 +81,14 @@ function simulateOffline(state, now) {
   return { seconds: total, gained, moneyDelta: state.money - before.money };
 }
 
+function canPlant(state, id) {
+  const c = CROPS[id];
+  return !!c && (!c.plantSeasons || c.plantSeasons.includes(currentSeason(state).id));
+}
+
 function plantPlot(state, i) {
   const crop = CROPS[state.selectedCrop];
-  if (!crop || state.plots[i] || state.money < crop.seedCost) return false;
+  if (!crop || state.plots[i] || state.money < crop.seedCost || !canPlant(state, state.selectedCrop)) return false;
   state.money -= crop.seedCost;
   state.plots[i] = { crop: state.selectedCrop, growth: 0 };
   return true;
@@ -84,11 +102,14 @@ function harvestPlot(state, i) {
   return true;
 }
 
-function sellAll(state) {
+function inventoryValue(state) {
   let total = 0;
-  for (const id in state.inventory) {
-    if (CROPS[id]) total += state.inventory[id] * CROPS[id].sellPrice;
-  }
+  for (const id in state.inventory) if (CROPS[id]) total += state.inventory[id] * CROPS[id].sellPrice;
+  return total;
+}
+
+function sellAll(state) {
+  const total = inventoryValue(state);
   state.inventory = {};
   state.money += total;
   return total;
