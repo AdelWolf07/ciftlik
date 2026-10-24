@@ -194,3 +194,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Eşik tablosu (`out/regres-tablo.md`: ekran, fark, eşik, durum) ve fark görselleri; eşik varsayılan %2, ekrana özel `LIMITS`.
 - `--tekrar`: ekranları iki geçişte üretip SHA-1 özetlerini karşılaştırır (belirlenimlilik; 69/69 aynı).
 - README'de güncelleme adımları yazılı. Tüccar penceresi (T55) K59 sonrası eklenecek.
+
+## T63: mobil sağ şerit (#187)
+- Kök neden: görev rozeti dikeyde 20x40'lık koyu kutuydu ve ödül yazısı (+2.4K) ayar/ses düğmelerinin yanına süzülüyordu. Rozetin dokunma alanı 34x68 kaldı (T61), görünen kutu içeri çekildi (`questChipVis`), ödül yazısı dikeyde rozetin altına iner, geniş düzende rozetin içinde belirir, uzun yazı tuval kenarında kısıtlanır (`questFlashPos`).
+- ui.js `t63Check`: 360x740, 390x844 ve 844x390'da hedefler ve rozetler tuval içinde, ayar/ses/rozet/ödül yazısı kutuları çakışmaz.
+- Ekranlar: design/ekran/t63-*.png

@@ -346,24 +346,30 @@ function drawQuestIcon(type, x, y, size) {
 }
 let questFlash = null; // { t, text }: görev tamamlanınca rozet parlar ve ödül yazısı çıkar
 const questChipRect = () => (overlay.open ? null : LAYOUT.mode === "tall" ? { x: 238, y: 104, w: 34, h: 68 } : { x: 262, y: 112, w: 118, h: 12 });
+// Görünen rozet: dikeyde dokunma alanından (34x68) içeri çekilir, böylece sağ kenarda kırpılmış kahverengi kutu kalmaz
+const questChipVis = (r) => (LAYOUT.mode === "tall" ? { x: r.x + 4, y: r.y + 2, w: r.w - 8, h: r.h - 4 } : r);
+// Ödül yazısı: geniş düzende rozetin üstüne süzülür; dikeyde ayar ve ses düğmelerinin altı (rozetin altı) kullanılır, düğmelerle çakışmaz
+const questFlashPos = (r, a, tw = 0) => { const cx = Math.min(Math.max(r.x + r.w / 2, tw / 2 + 1), canvas.width - tw / 2 - 1); return LAYOUT.mode === "tall" ? { x: cx, y: r.y + r.h + 11 + a * 8 } : { x: cx, y: r.y + r.h - 2 }; }; // x: yazı genişliği tuvale sığacak biçimde kısıtlanır; // geniş düzende yazı rozetin içinde belirir (meydandaki tezgâh etiketine süzülmez)
 function drawQuestChip() {
-  const r = questChipRect();
-  if (!r) return;
-  const tall = LAYOUT.mode === "tall", n = QUESTS.slots, cw = tall ? r.w : r.w / n, ch = tall ? r.h / n : r.h;
+  const hr = questChipRect();
+  if (!hr) return;
+  const r = questChipVis(hr), tall = LAYOUT.mode === "tall", n = QUESTS.slots, cw = tall ? r.w : r.w / n, ch = tall ? r.h / n : r.h;
   const fl = questFlash && Date.now() - questFlash.t < 1500 ? questFlash : null;
   ctx.fillStyle = fl && Math.floor(Date.now() / 150) % 2 === 0 ? "rgba(122,90,20,0.95)" : "rgba(20,12,6,0.78)"; ctx.fillRect(r.x, r.y, r.w, r.h);
+  if (tall) { ctx.strokeStyle = "rgba(201,149,90,0.7)"; ctx.lineWidth = 1; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1); }
   for (let i = 0; i < n; i++) {
     const q = state.quests[i], cx = tall ? r.x : r.x + i * cw, cy = tall ? r.y + i * ch : r.y;
     if (!q || !q.type) { ctx.fillStyle = "#6b5a40"; ctx.fillRect(cx + cw / 2 - 1, cy + ch / 2 - 1, 3, 3); continue; }
     const f = Math.min(1, q.progress / q.target);
-    drawQuestIcon(q.type, cx + 1, cy + (ch - 9) / 2, 9);
+    drawQuestIcon(q.type, tall ? cx + (cw - 9) / 2 : cx + 1, cy + (ch - 9) / 2 - (tall ? 2 : 0), 9);
     const bx = cx + 11, bw = cw - 13, by = tall ? cy + ch - 4 : cy + ch - 4;
-    if (tall) { ctx.fillStyle = "#2a1f14"; ctx.fillRect(cx + 1, cy + ch - 3, cw - 2, 2); ctx.fillStyle = "#e6c36a"; ctx.fillRect(cx + 1, cy + ch - 3, Math.round((cw - 2) * f), 2); }
+    if (tall) { ctx.fillStyle = "#2a1f14"; ctx.fillRect(cx + 2, cy + ch - 5, cw - 4, 3); ctx.fillStyle = f >= 1 ? "#8bc34a" : "#e6c36a"; ctx.fillRect(cx + 2, cy + ch - 5, Math.round((cw - 4) * f), 3); }
     else { ctx.fillStyle = "#2a1f14"; ctx.fillRect(bx, by, bw, 3); ctx.fillStyle = f >= 1 ? "#8bc34a" : "#e6c36a"; ctx.fillRect(bx, by, Math.round(bw * f), 3); }
   }
-  if (fl) { // tamamlanma: yukarı süzülen ödül yazısı
-    const a = (Date.now() - fl.t) / 1500;
-    ctx.globalAlpha = 1 - a * a; ctx.font = "9px monospace"; ctx.textAlign = "center"; ctx.fillStyle = "#2b1d14"; ctx.fillText(fl.text, r.x + r.w / 2 + 1, r.y - 3 - a * 10 + 1); ctx.fillStyle = "#ffe082"; ctx.fillText(fl.text, r.x + r.w / 2, r.y - 3 - a * 10); ctx.textAlign = "left"; ctx.globalAlpha = 1;
+  if (fl) { // tamamlanma: ödül yazısı (dikeyde rozetin altına süzülür, geniş düzende rozetin içinde kalır)
+    ctx.font = "9px monospace"; const a = (Date.now() - fl.t) / 1500, pos = questFlashPos(hr, a, Math.ceil(ctx.measureText(fl.text).width));
+    if (!tall) { ctx.fillStyle = "rgba(122,90,20,0.97)"; ctx.fillRect(r.x, r.y, r.w, r.h); }
+    ctx.globalAlpha = tall ? 1 - a * a : a > 0.8 ? 1 - (a - 0.8) * 5 : 1; ctx.font = "9px monospace"; ctx.textAlign = "center"; ctx.fillStyle = "#2b1d14"; ctx.fillText(fl.text, pos.x + 1, pos.y + 1); ctx.fillStyle = "#ffe082"; ctx.fillText(fl.text, pos.x, pos.y); ctx.textAlign = "left"; ctx.globalAlpha = 1;
   }
 }
 const questHint = () => `Görevler: ${state.quests.map((q) => (q && q.type ? `${QUESTS.types[q.type].name} ${Math.floor(q.progress)}/${q.target}` : "yeni geliyor")).join(" · ")}`;
