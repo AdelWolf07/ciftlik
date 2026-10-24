@@ -48,6 +48,7 @@ function drawFx() {
   drawGolden();
   drawGoal();
   drawSoundIcon();
+  drawWeatherBadge();
   drawAchievements();
   if (awayReport) drawAwayReport();
 }
@@ -158,4 +159,15 @@ function drawSoundIcon() {
   const b = soundBtn(), on = state.settings.sound;
   ctx.fillStyle = "rgba(20,12,6,0.6)"; ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2);
   drawIconSized(on ? "sound_on" : "sound_off", b.x - 1, b.y - 2, 16);
+}
+
+// Hava olayı rozeti: ad + kalan süre (yağmur mavi, kuraklık sarı, don açık mavi). Görsel katmanlar T14'te.
+const WEATHER_COLORS = { rain: "#64b5f6", drought: "#d8b24a", frost: "#b3e5fc" };
+function drawWeatherBadge() {
+  const w = state.weather;
+  if (!w || overlay.open) return;
+  const x = LAYOUT.mode === "tall" ? 150 : 124, y = 34, wd = 66;
+  ctx.font = "9px monospace"; ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(x, y, wd, 13);
+  ctx.fillStyle = WEATHER_COLORS[w.type]; ctx.fillRect(x + 2, y + 2, 4, 9);
+  ctx.fillStyle = "#fff"; ctx.fillText(`${WEATHER.types[w.type].name} ${Math.ceil(w.left)}s`, x + 9, y + 10);
 }
