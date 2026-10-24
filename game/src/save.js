@@ -13,6 +13,8 @@ const MIGRATIONS = {
   }),
   // v2 -> v3: çiftçi otomasyonu
   2: (s) => ({ ...s, version: 3, farmers: 0, farmerClock: 0 }),
+  // v3 -> v4: birleştirme, koleksiyon, saklanan ürünler
+  3: (s) => ({ ...s, version: 4, crafted: {}, hold: {} }),
 };
 
 function newState() {
@@ -25,6 +27,8 @@ function newState() {
     seasonClock: 0, // oyun içi saniye
     farmers: 0,
     farmerClock: 0,
+    crafted: {}, // evrimleşmiş ürün -> kaç kez birleştirildi (>0 = keşfedildi)
+    hold: {}, // ürün -> true ise "Hepsini sat" atlar
     selectedCrop: CROP_ORDER[0],
     savedAt: Date.now(),
   };

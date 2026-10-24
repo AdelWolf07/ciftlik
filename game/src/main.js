@@ -12,15 +12,16 @@ function formatDuration(sec) {
 
 const away = simulateOffline(state, Date.now());
 if (away) {
-  const items = Object.keys(away.gained).map((id) => `${away.gained[id]} ${CROPS[id].name}`).join(", ");
+  const items = Object.keys(away.gained).map((id) => `${away.gained[id]} ${itemInfo(id).name}`).join(", ");
   notice = { text: `${formatDuration(away.seconds)} yoktun.` + (items ? ` Toplanan: ${items}` : ""), until: Date.now() + 10000 };
 }
 
 // Görseller (assets/manifest.json'daki düzene göre). Yüklenemezse geçici renkli kareler çizilir.
 const ART = 16;
-const images = { crops: new Image(), tiles: new Image() };
+const images = { crops: new Image(), tiles: new Image(), items: new Image() };
 images.crops.src = "assets/crops.png";
 images.tiles.src = "assets/tiles.png";
+images.items.src = "assets/items.png";
 ctx.imageSmoothingEnabled = false;
 const ready = (img) => img.complete && img.naturalWidth > 0;
 
@@ -29,6 +30,7 @@ const PLOT = { gap: 4, x: 12, y: 40 };
 const PANEL_X = 190;
 const FARMER_BTN = { x: PLOT.x, y: 196, w: 86, h: 20 };
 const EXPAND_BTN = { x: PLOT.x + 90, y: 196, w: 80, h: 20 };
+const MERGE_BTN = { x: PANEL_X, y: 170, w: 118, h: 18 };
 const SELL_BTN = { x: PANEL_X, y: 196, w: 118, h: 20 };
 const cropBtn = (k) => ({ x: PANEL_X, y: 36 + k * 17, w: 118, h: 15 });
 
@@ -106,8 +108,11 @@ function draw() {
 
   ctx.fillStyle = "#fff";
   const held = Object.values(state.inventory).reduce((a, b) => a + b, 0);
-  ctx.fillText(`Depo: ${formatNumber(held)} ürün (${formatNumber(inventoryValue(state))})`, PANEL_X, 172);
-  ctx.fillText("Seçili tohum: " + CROPS[state.selectedCrop].name, PANEL_X, 184);
+  ctx.fillText(`Depo: ${formatNumber(held)} ürün (${formatNumber(inventoryValue(state))})`, PANEL_X, 165);
+  ctx.fillStyle = "#6a3fa0";
+  ctx.fillRect(MERGE_BTN.x, MERGE_BTN.y, MERGE_BTN.w, MERGE_BTN.h);
+  ctx.fillStyle = "#fff";
+  ctx.fillText("Birleştir / Depo", MERGE_BTN.x + 8, MERGE_BTN.y + 13);
   ctx.fillStyle = "#b8860b";
   ctx.fillRect(SELL_BTN.x, SELL_BTN.y, SELL_BTN.w, SELL_BTN.h);
   ctx.fillStyle = "#fff";
@@ -127,8 +132,9 @@ function draw() {
     ctx.fillText(notice.text, 6, 236);
   } else {
     ctx.fillStyle = "#fff";
-    ctx.fillText("Tıkla: ek/topla. S sat, F çiftçi, G tarla, R sıfırla", 8, canvas.height - 6);
+    ctx.fillText("S sat  F çiftçi  G tarla  M birleştir", 8, canvas.height - 6);
   }
+  if (overlay.open) drawOverlay();
 }
 
 function frame(now) {
@@ -143,6 +149,7 @@ canvas.addEventListener("click", (e) => {
   const b = canvas.getBoundingClientRect();
   const x = (e.clientX - b.left) * canvas.width / b.width;
   const y = (e.clientY - b.top) * canvas.height / b.height;
+  if (overlay.open) { overlayClick(x, y); return; }
   for (let i = 0; i < state.plots.length; i++) {
     if (hit(plotRect(i), x, y)) {
       if (!harvestPlot(state, i)) plantPlot(state, i);
@@ -151,12 +158,16 @@ canvas.addEventListener("click", (e) => {
   }
   CROP_ORDER.forEach((id, k) => { if (hit(cropBtn(k), x, y)) state.selectedCrop = id; });
   if (hit(SELL_BTN, x, y)) sellAll(state);
+  if (hit(MERGE_BTN, x, y)) overlay.open = true;
   if (hit(FARMER_BTN, x, y)) buyFarmer(state);
   if (hit(EXPAND_BTN, x, y)) buyPlot(state);
 });
 window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
-  if (k === "r") state = resetGame();
+  if (k === "m") overlay.open = !overlay.open;
+  else if (k === "escape") overlay.open = false;
+  else if (overlay.open) return;
+  else if (k === "r") state = resetGame();
   else if (k === "s") sellAll(state);
   else if (k === "f") buyFarmer(state);
   else if (k === "g") buyPlot(state);
