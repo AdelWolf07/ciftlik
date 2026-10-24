@@ -267,7 +267,7 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 ## T76: büyük ekran, keskinlik, tam ekran
 - `fitCanvas`: geniş düzende ölçek aygıt pikselinde tam sayı (`floor(fit*dpr)/dpr`); 1x ekranda 2x, 3x… , 2x ekranda 2,5x gibi yarım adımlar da keskin kalır. Yatay telefon ve dikey düzen kesirli ölçek kuralı aynı.
 - Yan boşluklar: `index.html` gövdesi çim dokusu, tuval ahşap çerçeve (box-shadow). 21:9 ve kare ekranda tuval ortada, çerçeveli.
-- Tam ekran: `F` tuşu veya Ayarlar'da "Tam ekran (F)" satırı (`toggleFullscreen`, main.js). Satır yalnız geniş düzende (`syncSetRows`, dikeyde yer yok). Geniş ayar penceresi satır aralığı 22 → 20 (11 satır 272 px'e sığar).
+- Tam ekran: `V` tuşu (F çiftçi almaya ayrıdır) veya Ayarlar'da "Tam ekran (V)" satırı (`toggleFullscreen`, main.js). Satır yalnız geniş düzende (`syncSetRows`, dikeyde yer yok). Geniş ayar penceresi satır aralığı 22 → 20 (11 satır 272 px'e sığar).
 - Boyutlanma yalnız CSS ölçeğini değiştirir; oyun durumu etkilenmez.
 - Sınama: ui.js T76 bloğu (1920x1080, 2560x1440, 3840x2160, 1366x768, 1024x768, 2560x1080, 900x900: tam sayı ölçek, merkez tıklama geri dönüşümü, gerçek fare tıklaması, yeniden boyutlandırma, kare ≤ 25 ms). regres.js: fhd, qhd, uhd4k (oyun, ayarlar).
 

@@ -61,6 +61,7 @@ let s = newState();
 const marks = new Set([60, 120, 300, 600, 900, 1200, 1800, 2400, 3000, 3600, 5400, 7200, 9000, 10800, 14400, 18000, 21600].filter((t) => t <= total));
 const firsts = {};
 const income = { crop: 0, evolved: 0, egg: 0, fish: 0, cow: 0, order: 0, orchard: 0, quest: 0, trader: 0 };
+let traderGain = 0; const trades = { swap: 0, buy: 0, recipe: 0 }; // K69: tüccar fazlası (kabul edilen tekliflerin piyasa değerine göre kazancı)
 let festBonus = 0; // festivalde (satış x1,5, sipariş x2) kazanılan ek gelir; kaynaklara zaten dahildir, ayrıca raporlanır
 let seed = +process.env.SEED || 12345; const rng = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296; // sabit tohum: çıktı hep aynı
 let wseed = +process.env.WSEED || 777; const wrng = () => (wseed = (wseed * 1664525 + 1013904223) % 4294967296) / 4294967296; // hava için ayrı tohum (balık rastgeleliğini bozmasın)
@@ -69,6 +70,9 @@ let spent = 0; const spentAt = {}; // harcama oranı için saat başı toplam ha
 const note = (k, t) => { if (!(k in firsts)) firsts[k] = t; };
 
 function bestCrop() {
+  if (s.trader && !process.env.NOTRADERCROP) { // K69: tüccar bir ekinden alıyorsa (stay süresinde yetişiyorsa) bot o ekini diker
+    for (const o of s.trader.offers) if (!o.done && (o.type === "buy" || o.type === "swap")) for (const id in o.give) if (CROPS[id] && canPlant(s, id) && (s.inventory[id] || 0) < o.give[id] && s.trader.left > CROPS[id].growSeconds / api.seasonMultFor(s, id, currentSeason(s).id) && s.money >= CROPS[id].seedCost * 3) return id;
+  }
   let best = null, bestRate = -1;
   for (const id of CROP_ORDER) {
     const c = CROPS[id];
@@ -88,7 +92,7 @@ function step(quiet) {
   if (!process.env.NOMARKET) { api.tickMarket(s, 1, mrng); if (process.env.FLAT) s.market = null; }
   if (!process.env.NOQUESTS) { const q0 = s.money; api.tickQuests(s, 1, rng); income.quest += s.money - q0; } // NOQUESTS=1: günlük görevler kapalı karşılaştırma
   if (!process.env.NOACH && t % 5 === 0) api.checkAchievements(s); // K58: başarım ödülü (yetenek puanı) simde de verilir
-  if (!process.env.NOTRADER && api.tickTrader(s, 1, wrng) === "arrive") { for (let i = 0; i < s.trader.offers.length; i++) { const o = s.trader.offers[i], pay = o.pay; if (api.acceptOffer(s, i) && o.type === "buy") income.trader += pay; } } // K59: bot eldeki stokla uygun teklifleri kabul eder (NOTRADER=1 kapatır)
+  if (!process.env.NOTRADER) api.tickTrader(s, 1, wrng); // K59/K69: tüccar gelir (20-40 dk aralık, 3 dk kalış); NOTRADER=1 kapatır
   if (!process.env.NOFESTIVAL) api.tickFestival(s, 1, wrng); // NOFESTIVAL=1: Hasat Festivali kapalı karşılaştırma
   if (!process.env.NOWEATHER) api.tickWeather(s, 1, wrng); // NOWEATHER=1: hava olayları kapalı karşılaştırma
   advance(s, 1);
@@ -117,12 +121,27 @@ function step(quiet) {
       }
     }
     if (!idle) for (const rec of RECIPES) if (canCraft(s, rec) && craft(s, rec)) note("birleştirme:" + rec.output, t);
+    // K69: tüccar politikası: kalış boyunca satışı tutup (stok birikir) teklifleri kazanç sırasıyla kabul eder; bekleyen teklif kalmadıysa ya da tüccar gittiyse satışa döner
+    if (s.trader) {
+      const val = (m) => { let v = 0; for (const id in m) v += m[id] * itemPrice(s, id) * api.sellMult(s); return v; };
+      const gain = (o) => o.type === "buy" ? o.pay - val(o.give) : val(o.get) - val(o.give);
+      for (const i of s.trader.offers.map((o, k) => k).sort((a, b) => gain(s.trader.offers[b]) - gain(s.trader.offers[a]))) {
+        const o = s.trader.offers[i], g = gain(o), pay = o.pay;
+        if (g <= 0 || !api.canAcceptOffer(s, i)) continue;
+        if (api.acceptOffer(s, i)) { traderGain += g; if (o.type === "buy") income.trader += pay; trades[o.type]++; note("tüccar", t); }
+      }
+    }
+    const held = {}; // kalış boyunca bekleyen tekliflerin istediği ürünler satılmaz (stok birikir)
+    if (s.trader) for (const o of s.trader.offers) if (!o.done) for (const id in o.give) if (s.inventory[id]) held[id] = s.inventory[id];
     for (const id of Object.keys(s.inventory)) {
-      const v = Math.floor(api.sellableCount(s, id) * itemPrice(s, id) * api.sellMult(s));
+      const keep = held[id] || 0;
+      const v = Math.floor(Math.max(0, api.sellableCount(s, id) - keep) * itemPrice(s, id) * api.sellMult(s));
       income[api.FRUITS[id] ? "orchard" : id === "egg" ? "egg" : id === "milk" || id === "cheese" ? "cow" : PRODUCE[id] || api.RARE_FISH[id] || id === "fish_soup" || id === "smoked_fish" ? "fish" : api.CROPS[id] ? "crop" : "evolved"] += v;
       if (s.festival) festBonus += v - v / api.FESTIVAL.sellMult;
     }
+    const stash = {}; for (const id in held) { stash[id] = Math.min(held[id], s.inventory[id]); s.inventory[id] -= stash[id]; if (s.inventory[id] <= 0) delete s.inventory[id]; }
     sellAll(s);
+    for (const id in stash) s.inventory[id] = (s.inventory[id] || 0) + stash[id];
     const moneyBeforeShop = s.money;
     if (!process.env.NOORCHARD) for (let i = 0; i < api.ORCHARD.trees.length; i++) if (!s.orchard[i] && api.ORCHARD.trees[i].cost <= s.money * 0.4 && api.buyTree(s, i)) note("ağaç" + i, t);
     if (s.hens < 6 && henCost(s) <= s.money * 0.1 && buyHen(s)) note("tavuk" + s.hens, t);
@@ -221,5 +240,6 @@ if (ti > 0) {
     buyPerks(); startTick = tick; spent = 0; vHistory.length = 0; stagnation.length = 0;
   }
   { const sh = shareOf(); console.log("TURGELIR " + JSON.stringify(sh)); }
+  console.log("TURTUCCAR " + JSON.stringify({ kabul: trades, fazla: Math.round(traderGain) }));
   console.log(bad.length ? "HEDEF TUTMADI: " + bad.join("; ") : "tur süreleri hedefte");
 }
