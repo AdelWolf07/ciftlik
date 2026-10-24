@@ -146,3 +146,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Eylem: oyuncu `playerDo(kind)` ile ekerken (dig), hasatta (pull), depoya bırakırken ve hayvan alırken (give), olta atarken (fish) 0,36 sn iki kare oynar; yürüyünce kesilir. Yardımcılar durunca işine göre çalışır (ekici kazar, çiftçi çeker, satıcı uzatır, balıkçı olta sallar); koordinatör patika ucunda bekler.
 - Hayvanlar: tavuk gagalar, inek otlar ve kuyruk savurur (periyodik), aksi halde adım kareleriyle gezer.
 - Testler: `ui.js` boyutlar, yol-kare ilerlemesi, eylem, 15 karakterle kare süresi (0,6 ms) ve tüm `assets/*.png` renklerinin paletten olması. Görüntüler: design/ekran/t56-*.png (kare dizisi: t56-kare-dizisi.png).
+
+## T60: tarla içi bitki yoğunluğu, 2. tur (#168)
+- Yeni `assets/cropmini.png` (gen_assets.py, manifest `cropmini.kinds`): büyük bitki karelerinden otomatik indirgenen küçük bitkiler. `sq` 8x8 (havuç, domates, patates, çilek, biber): 4x3 sıra; `tall` 8x16 (mısır, üzüm, elma): 4x2 ince sıra; yayılanlar (kabak, kavun, lahana) eski büyük 2-4 bitkiyle kalır. Yeni ürün satırı eklenince küçük bitkisi otomatik üretilir (JS tarafı `CROP_KIND` ile aynı türleri bilmeli; ui.js manifestle karşılaştırır).
+- Doluluk: filiz 6/12, genç 9/12, büyük ve olgun 12/12 (uzun: 4, 6, 8, 8). Gövdenin üst yarısı rüzgârla 1 px sallanır (azaltılmış harekette durur). Her bitkinin y konumu tarla indeksine göre 1 px oynar (düz çizgi hissi kalmaz).
+- Kare süresi: 16 olgun tarlayla 0,8 ms (iki `drawImage` x 12 x 16); önbellek gerekmedi. Renk körü ✓ rozeti çalışır (testli).
+- Görüntüler: design/ekran/t60-*-{erken,orta,olgun}.png

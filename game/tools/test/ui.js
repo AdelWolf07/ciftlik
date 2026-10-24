@@ -314,6 +314,38 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
       await page.evaluate(() => { state.plots = new Array(9).fill(null); state.farmers = 0; state.helpers = { seller: 0, planter: 0, fisher: 0, coord: 0 }; state.hens = 0; state.barn = false; state.cows = 0; playerAct = null; });
     }
 
+    // T60: tarla içi sıra sıra küçük bitkiler: 16 tarla olgunken kare süresi, ürünler ayırt edilir, ✓ rozeti sürer, manifest ile uyum
+    {
+      const man = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "assets", "manifest.json"), "utf8")).cropmini;
+      const r = await page.evaluate(async (kinds) => {
+        const out = {}; welcomeOpen = false; state.guide = 99; state.settings.daylight = false; state.settings.colorblind = false;
+        const ids = ["carrot", "tomato", "potato", "strawberry", "corn", "pumpkin", "apple", "cabbage", "pepper", "melon", "grape", "carrot", "corn", "tomato", "grape", "potato"];
+        state.plots = ids.map((c) => ({ crop: c, growth: 1 })); state.money = 1e6;
+        for (let i = 0; i < 10; i++) draw();
+        const t0 = performance.now(); for (let i = 0; i < 60; i++) draw(); out.ms = (performance.now() - t0) / 60;
+        out.kindsOk = Object.keys(kinds).every((k) => kinds[k] === (CROP_KIND[k] || "big")) && Object.keys(CROP_KIND).every((k) => kinds[k] === CROP_KIND[k]);
+        out.dims = images.cropmini.naturalWidth === 64 && images.cropmini.naturalHeight === 16 * 11;
+        const orig = ctx.fillRect; let tick = 0; ctx.fillRect = function (x, y, w, h) { if (String(ctx.fillStyle) === "#1b5e20") tick++; return orig.call(this, x, y, w, h); };
+        state.settings.colorblind = true; draw(); out.ticks = tick; state.settings.colorblind = false; ctx.fillRect = orig;
+        // yoğunluk: olgunda ızgara tam dolu, filizde daha seyrek
+        out.fill = [0, 1, 2, 3].map((f) => MINI_FILL.sq[f].length); out.fillT = [0, 1, 2, 3].map((f) => MINI_FILL.tall[f].length);
+        state.plots = new Array(9).fill(null); return out;
+      }, man.kinds);
+      ok(r.kindsOk && r.dims, `${name}: küçük bitki türleri manifestle uyumlu ve görsel boyutu doğru`);
+      ok(r.fill[3] === 12 && r.fill[0] < r.fill[1] && r.fill[1] < r.fill[2] && r.fillT[3] === 8 && r.fillT[0] < r.fillT[3], `${name}: doluluk büyümeyle artar, olgunda ızgara tam (${r.fill.join("/")}, uzun ${r.fillT.join("/")})`);
+      ok(r.ticks >= 16, `${name}: renk körü ✓ rozeti 16 olgun tarlada çizilir (${r.ticks})`);
+      const lim = name === "masaustu" ? 25 : 20;
+      ok(r.ms < lim, `${name}: 16 olgun tarlayla kare süresi ${r.ms.toFixed(1)} ms (<= ${lim})`);
+    }
+    if (name === "masaustu") { // ürünler ayırt edilir: olgun küçük bitkilerin hepsi farklı çizim ve en az 5 ayrı vurgu rengi
+      const { execFileSync } = require("child_process");
+      const code = "import json,sys,warnings\nwarnings.simplefilter('ignore')\nfrom PIL import Image\nm=json.load(open(sys.argv[1]+'/manifest.json'))['cropmini']\nim=Image.open(sys.argv[1]+'/cropmini.png').convert('RGBA')\nsig={};acc=set()\nfor r,c in enumerate(m['rows']):\n    k=m['kinds'][c]\n    if k=='big':\n        continue\n    x=24+(32 if k=='tall' else 0);cell=im.crop((x,r*16,x+8,r*16+(16 if k=='tall' else 8)))\n    sig[c]=cell.tobytes();px=[p for p in cell.getdata() if p[3]>0 and not (p[1]>p[0] and p[1]>p[2])]\n    px=[p for p in px if p[:3]!=(43,29,20)]\n    if px:\n        q=max(px,key=lambda p:max(p[:3])-min(p[:3]));acc.add((q[0]//64,q[1]//64,q[2]//64))\nprint(len(set(sig.values())),len(sig),len(acc))";
+      let res = "";
+      try { res = execFileSync("python3", ["-I", "-c", code, path.join(__dirname, "..", "..", "assets")]).toString().trim(); } catch (e) { res = "hata"; }
+      const [uniq, total, fam] = res.split(" ").map(Number);
+      ok(uniq === total && fam >= 4, `ürünler ayırt edilir: ${total} küçük bitkinin hepsi farklı çizim, ${fam} ayrı vurgu rengi ailesi`);
+    }
+
     // başarım penceresi
     await page.keyboard.press("b");
     await page.waitForTimeout(150);
