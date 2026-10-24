@@ -42,5 +42,6 @@ Ajanlar birbirini doğrudan çağırmaz; her şey dosyalar üzerinden akar. İst
 - Uzun oyun testi: `node game/tools/test/play-uzun.js` (sahte saatle 60 dk oyun, tıklama/alışveriş/sipariş, 30 dk çevrimdışı atlama, bir yeniden doğuş; NaN/negatif sayı, konsol hatası, çevrimdışı para kaybı, festival/hava/sipariş görülmesi, kare süresi denetlenir; ~1 dk).
 - Denge simülasyonu: `node game/tools/balance/sim.js`
 - Tur süresi hedefi: `node game/tools/balance/sim.js 20000 --turlar 8` 12 tohumu paralel oynar, medyan süreleri `PRESTIGE.targets` ile karşılaştırır ("tur süreleri hedefte" ya da "HEDEF TUTMADI", çıkış kodu 1); tek tohum için `--tek`/`SEED=n`, tohum sayısı `SIMTOHUM`.
+- Sim v7 (K53): meyve bahçesi, günlük görevler ve festival modelli; çıktıda "gelir payı" satırı (ekin, birleştirme, yumurta, balık, süt/peynir, sipariş, meyve, görev, festival ek geliri). Tek kaynak gelirin %35'ini aşarsa `UYARI` yazar (çok tohumlu modda tüm turların medyanı).
 - Çok tohumlu tur dengesi (medyan, p10/p90; tek tohum kaotik): `bash game/tools/balance/turlar.sh [tur] [tohum]`
 - Görselleri yeniden üret: `python3 game/tools/art/gen_assets.py` (Pillow gerekir)

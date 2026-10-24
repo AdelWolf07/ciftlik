@@ -27,7 +27,7 @@ const PRODUCE = {
   carp: { name: "Sazan", sellPrice: 18, color: "#c98a3a" },
   trout: { name: "Alabalık", sellPrice: 45, color: "#d9728a" },
   goldfish: { name: "Altın balık", sellPrice: 200, color: "#ffc107" },
-  milk: { name: "Süt", sellPrice: 120, color: "#f5f5f5" }, // inek (BARN); görseli items.png'de goldfish'ten sonra
+  milk: { name: "Süt", sellPrice: 90, color: "#f5f5f5" }, // inek (BARN); görseli items.png'de goldfish'ten sonra
 };
 
 // Yumurta ve balık fiyatı satış toplamıyla büyür: çarpan = max(1, sqrt(toplam satış) / divisor).
