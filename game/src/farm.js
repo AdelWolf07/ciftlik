@@ -39,7 +39,8 @@ function plotProgress(plot) {
 function advance(state, dt) {
   state.seasonClock += dt;
   const season = currentSeason(state).id;
-  const growthMult = skillBonus(state, "growth") + skillSum(state, season); // mevsim yetenekleri o mevsimde eklenir
+  let growthMult = skillBonus(state, "growth") + skillSum(state, season); // mevsim yetenekleri o mevsimde eklenir
+  if (state.boostLeft > 0) { growthMult *= GOLDEN.boostMult; state.boostLeft = Math.max(0, state.boostLeft - dt); }
   for (const plot of state.plots) {
     if (!plot || plot.growth >= 1) continue;
     const c = CROPS[plot.crop];
@@ -93,6 +94,29 @@ function tickFishing(state, dt) {
   if (f.phase === "wait") { f.phase = "bite"; f.t = FISHING.biteWindow; return "Balık yemledi! E"; }
   state.fishing = null;
   return "Balık kaçtı";
+}
+
+// Altın Başak: yalnızca çevrimiçi oynarken (main.js update) ilerler; çevrimdışıyken çıkmaz
+function tickGolden(state, dt, rng = Math.random) {
+  if (state.golden) {
+    state.golden.left -= dt;
+    if (state.golden.left <= 0) { state.golden = null; state.goldenClock = GOLDEN.minGap + rng() * (GOLDEN.maxGap - GOLDEN.minGap); }
+    return;
+  }
+  state.goldenClock -= dt;
+  if (state.goldenClock > 0) return;
+  const planted = state.plots.map((p, i) => (p && p.growth < 1 ? i : -1)).filter((i) => i >= 0);
+  if (!planted.length) { state.goldenClock = 10; return; } // ekili tarla yok, kısa süre sonra tekrar dene
+  state.golden = { i: planted[Math.floor(rng() * planted.length)], left: GOLDEN.lifetime };
+}
+
+// Başağa tıklandı mı: true ise 30 sn x2 büyüme başlar
+function clickGolden(state, i, rng = Math.random) {
+  if (!state.golden || state.golden.i !== i) return false;
+  state.golden = null;
+  state.boostLeft = GOLDEN.boostSeconds;
+  state.goldenClock = GOLDEN.minGap + rng() * (GOLDEN.maxGap - GOLDEN.minGap);
+  return true;
 }
 
 function henCost(state) {

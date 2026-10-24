@@ -43,6 +43,7 @@ function drawFx() {
   }
   ctx.globalAlpha = 1;
   ctx.textAlign = "left";
+  drawGolden();
   drawGoal();
   if (awayReport) drawAwayReport();
 }
@@ -79,4 +80,20 @@ function drawAwayReport() {
 function fxClick(x, y) {
   if (awayReport && hit(AWAY_CLOSE, x, y)) { awayReport = null; return true; }
   return false;
+}
+
+// Altın Başak: tarlada parlayan başak, üst çubukta kalan x2 süresi
+function drawGolden() {
+  const g = state.golden;
+  if (g && state.plots[g.i]) {
+    const r = plotRect(state, g.i), pulse = 0.5 + 0.5 * Math.sin(Date.now() / 120);
+    ctx.fillStyle = `rgba(255, 224, 80, ${0.25 + 0.3 * pulse})`; ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = "#2b1d14"; ctx.fillRect(r.x + r.w / 2 - 3, r.y + r.h / 2 - 9, 7, 18);
+    ctx.fillStyle = "#ffd54f"; ctx.fillRect(r.x + r.w / 2 - 2, r.y + r.h / 2 - 8, 5, 16);
+    ctx.fillStyle = "#fff59d"; ctx.fillRect(r.x + r.w / 2 - 1, r.y + r.h / 2 - 7, 2, 6);
+  }
+  if (state.boostLeft > 0) {
+    ctx.font = "9px monospace"; ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(98, 20, 100, 13);
+    ctx.fillStyle = "#ffd54f"; ctx.fillText(`Büyüme x${GOLDEN.boostMult}  ${Math.ceil(state.boostLeft)} sn`, 102, 30);
+  }
 }

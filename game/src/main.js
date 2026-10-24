@@ -57,6 +57,7 @@ let walkClock = 0; // yürüyüş animasyonu için
 // Karakter hedefle etkileşir: tarlada hasat (çantaya) ya da ekim; depoda çantayı boşaltır
 function actOn(t) {
   if (t.kind === "plot") {
+    if (clickGolden(state, t.i)) { notify(`Altın Başak! ${GOLDEN.boostSeconds} sn büyüme x${GOLDEN.boostMult}`, 2500); return; }
     if (harvestPlot(state, t.i, true)) return;
     if (state.plots[t.i] && plotProgress(state.plots[t.i]) >= 1 && carryCount(state) >= carryCap(state)) {
       notify("Çanta dolu: depoya git");
@@ -80,6 +81,7 @@ function actOn(t) {
 
 function update(dt) {
   advance(state, dt);
+  tickGolden(state, dt);
   const fmsg = tickFishing(state, dt);
   if (fmsg) notify(fmsg, 1500);
   if (state.fishing && !inReach(state, { rect: POND })) { state.fishing = null; notify("Olta toplandı", 1200); }
