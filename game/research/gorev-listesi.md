@@ -160,3 +160,52 @@ Tavuk yemi korunuyor ve Depo'da "tavuk yemi: 12 ayrıldı" yazıyor (K12/T17); s
 
 ## Bir sonraki kontrol
 K20-K27 ve T19-T26 birleşince aynı yöntem (ekran görüntüsü, smoke, ui, sim --turlar 3, 390x844, kayıt göçü).
+
+
+---
+
+# DÖRDÜNCÜ DENETİM (2026-10-24 ~15:30, K20-K25 ve T19-T23 birleştikten sonra, main 1a48e36)
+
+Yöntem: Playwright (1152x816 ve 390x844 dokunmatik); `smoke.js` ve `ui.js` geçti, konsol temiz; `sim.js 20000 --turlar 3`; Playwright saati ile **gerçek tıklamalı 8 dakikalık oyun** (600 tıklama: tarla/depo/satış, ilk çiftçi alımı); Sipariş, Çiftlik, Yardımcı, Birleştir sekmeleri masaüstü ve mobil.
+
+## Doğrulanan
+Siparişler (O), Çiftlik sekmesi ve Yeniden Doğuş paneli (önizleme, "Sıfırlanır/Kalır" listesi), sekmeli ürün seçici, simgeli Birleştir (Yapılabilir filtresi), hava ve pazar mantığı, kayıt göçü (v18), sim v4 çalışıyor; `--turlar 3`: tur 1 = 59 dk, tur 2 = 27 dk, tur 3 = 45 dk, durgunluk uyarısı 0. Gerçek oyunda ilk çiftçi ~170. sn'de alınıyor, 8 dk'da 166 hasat ve 11 yetenek puanı, hata yok, 16,6 ms/kare.
+
+## Yeni bulgular (kanıtlı)
+1. **Siparişler aynı ve ucuz:** soldTotal=50K iken üç sipariş de "Havuç 20" (domates/patates/evrimleşmiş hiç yok), ödül 120-144 para (satış değeri ~60), yetenek puanı 0. Sipariş sistemi ilk saatte anlamsız, çeşitliliği yok; ana ekranda sipariş düğmesi/ipucu da yok (yalnız `O` tuşu).
+2. **Prestij tur süreleri tutarsız:** tur 1 = 59 dk (hedef ≤ 100), tur 2 = 27 dk (hedef ≤ 60), tur 3 = 45 dk; her tur +3 tohum (soldTotal toplam satışa bağlı kareköküyle, tur başına sabit): tur 2 aşırı hızlı, tur 3 yavaşlıyor. Beklenen: tur süresi yumuşak azalsın, tohum kazancı turla artsın.
+3. **Çevrimdışı = çevrimiçi:** 8 saatlik çevrimdışı tam hızla çalışıyor (zengin durumda ~+985K), yani sekmeyi kapatmak oynamaktan hiç kötü değil; aktif oynamanın nedeni yok (Altın Başak ve elle hasat da çiftçilerin altında).
+4. **İlk 10 dakika:** gerçek oyunda dakika 0-3 yalnızca havuç + 9 tarlaya tek tek tıklama (hasat ve depoya yürüme döngüsü ~8 sn'de bir); 600 tıklamanın çoğu aynı eylem. Sürükleyerek ekme/hasat yok; mobilde daha da yorucu. İlk hava olayı 2-3. dakikada (yağmur/kuraklık) çıkıyor, yeni oyuncuyu kafa karıştırıyor. Rehber yalnızca 3. çiftçiye kadar; tavuk, balık, sipariş, birleştirme, yetenek puanı harcama hiç anlatılmıyor (11 puan 8 dakika harcanmadan duruyor).
+5. **Sonraki hedef görünmüyor:** HUD'da "bir sonraki alacağın şey ve ne kadar kaldı" yok; oyuncu her seferinde sekmelere bakıp maliyet karşılaştırıyor.
+6. **Ürün seçici bilgisi azaldı (tasarım):** yeni sekmeli seçicide yalnızca seçili ürünün tohum fiyatı ve mevsim çarpanı görünüyor ("Havuç: tohum 2 · mevsim x1.5"); diğer ürünlerde fiyat ve çarpan yok, karar vermek için her ürüne tıklamak gerekiyor.
+7. **Mobil yazı boyutu:** 390x844'te sekme, satır ve açıklama yazıları 6-8 CSS px (ör. Çiftlik sekmesi); Birleştir/Çiftlik 7 satırlık sekme çubuğu 390 px'e sığmak için sıkışmış. Düzen çalışıyor ama okunmuyor.
+8. **Ana ekran sakin:** gölet, ağaçlar ve gökyüzü durağan; oyuncu boşta beklerken (çoğu zaman) ekranda hareket yok (yalnızca tavuklar ve çiftçiler).
+9. **ROADMAP/NOTES şişti:** ROADMAP onay kutuları işaretlenmemiş kalmış (Saat 1-3 `[ ]`), NOTES 170+ satır; yeni ajanlar bağlam kaybediyor.
+
+## Araştırma notu (genel bilgiden, benzer oyunlar)
+Cookie Clicker, Egg Inc., Adventure Capitalist, Idle Farming Empire gibi örnekler: (a) HUD'da "sonraki hedef" çubuğu, (b) ilk 10 dakikada her 30-60 sn yeni bir şey açılır ve rehber 8-10 adım sürer, (c) çevrimdışı kazanç çevrimiçinin bir oranıdır (genelde %50-70) ve yükseltmeyle artar, aktif oyuna küçük bir ek bonus verir, (d) basılı tut/sürükle ile toplu eylem, (e) prestij tur başına artan kazanç verir, (f) boşta ekran hareketli ve canlıdır. Bizde (a), (c), (d), (f) eksik.
+
+## SAAT 4 PLANI (K26-K29 ve T21-T27 devam ediyor; aşağıdakiler onların ardından)
+
+### KODCU
+- **K30 Sipariş çeşitliliği ve ödül dengesi.** Üç sipariş birbirinden farklı ürün ister; açık ürünlerden en az biri havuç dışı (soldTotal≥300'den sonra), evrimleşmiş siparişler ilerledikçe artar; ödül = malzeme değeri x 2-3 (evrimleşmiş x3) ve her 3. sipariş 1 yetenek puanı verir; ana ekranda küçük "Sipariş" düğmesi/rozeti (yalnızca mantık: kabul edilebilir/tamamlanabilir sayısı, çizimi T25/T28). Kabul: `smoke.js` testi (1000 sipariş üret → hiç aynı üç sipariş yok, hepsi açık ürünlerden, ödül ≥ 2x satış değeri); kayıt göçü gerekmez ya da sürüm artar.
+- **K31 Sürükleyerek toplu ekim/hasat.** Fareyle/parmakla tarlalar üzerinde basılı sürükleme her tarlada tek eylem yapar (olgunsa hasat, boşsa ekim); `Q` tuşu: karakter erişimindeki tüm olgun tarlaları çantaya kadar toplar. Kabul: `ui.js`'e testler: 9 tarlada tek sürüklemede 9 eylem; çanta dolunca durur ve "Çanta dolu" bildirir; tıklama davranışı aynı kalır; dokunmatikte de çalışır.
+- **K32 İlk 10 dakika rehberi v2.** Rehber 9-10 adıma uzar ve yalnızca kazanılan adımı ilerletir: havuç ek → hasat → depoya götür → 1. çiftçi → tavuk → olta → sipariş (O) → birleştirme → yetenek puanı harca → Altın Tohum bilgisi (ilk kez 16 tarla); her adım tek satır, atlanabilir, kayıtta ilerler. Hava olayları oyuncunun ilk çiftçisinden ya da 8. dakikadan (hangisi sonra) önce başlamaz. Kabul: `smoke.js`: yeni oyunda 10 adım sırayla tamamlanır, kayıtlı oyunda rehber kaybolmaz/tekrar etmez; hava testi 0-480 sn arası olay üretmez.
+- **K33 Sonraki hedef çubuğu (mantık).** `nextGoal(state)`: en ucuz sıradaki alım (çiftçi/tarla/yardımcı/yetenek/sera/yatırım/tavuk) ve ilerleme yüzdesi, gizli olanları (kilitli) hariç tutar; her 1 sn güncellenir. Kabul: test: durum örneklerinde doğru hedef seçilir; para yetince "Al!" durumu; çizimini T32 yapar.
+- **K34 Çevrimdışı verim ve aktif bonus (karar sefer'de önerilir: varsayılan %60).** Çevrimdışı gelir/büyüme `offlineRate = 0.6` ile çarpılır; Altın Tohum yükseltmesi (K21) ve yetenekle %100'e kadar çıkar; çevrimiçi ilk dakikada "Hoş geldin bonusu" (yokluk süresinin %5'i kadar para). Kabul: sim: 8 saat çevrimdışı = 8 saat çevrimiçinin yaklaşık %60'ı (±%5); kayıt göçü gerekmez; çevrimdışı özeti yeni oranı gösterir.
+- **K35 Prestij formülü ve tur dengesi.** Tohum kazancı tur başına satışa bağlı olsun ve tur arttıkça yükselsin (örn. `sqrt((soldTotal - soldAtLast)/divisor)` ya da tur çarpanı), tur 1 ≈ 90-100 dk, tur 2 ≈ 50-60, tur 3 ≈ 35-45 dk. Kabul: `sim.js --turlar 5`: süreler hedef aralıkta monoton azalır, tohum kazancı tur başına artar, sıfır durgunluk uyarısı; formül `data/` içinde.
+- **K36 Gerçek oyun regresyon testi.** Bu denetimdeki 8 dakikalık tıklamalı oynanışı `tools/test/play.js` olarak ekle (Playwright `page.clock`): ilk çiftçi ≤ 240 sn, 480 sn'de ≥ 100 hasat, konsolda hata yok, kare süresi ≤ 25 ms. Kabul: `node game/tools/test/play.js` 2 dk içinde geçer; README'de.
+- **K37 Kayıt ve not temizliği.** ROADMAP'te biten Saat 1-3 kutularını `[x]` yap, NOTES.md'yi (Tasarımcı notlarını `game/design/notlar.md` içine taşıyarak) 40 satırın altına indir; "Öneriler" bölümünü güncelle. Kabul: ROADMAP'te açık kutu yalnızca gerçekten bekleyenlerdir; NOTES 40 satır altı; hiçbir bilgi silinmez (taşınır).
+
+### TASARIMCI
+- **T28 Ürün seçici bilgisi.** Her ürün satırında tohum fiyatı (küçük) ve mevsim çarpanı rozeti (↑ yeşil / ↓ kırmızı, çarpan sayısıyla) görünsün; seçili ürünün ayrıntı çubuğu kalsın; mevsim dışıysa kilit + mevsim simgesi. Kabul: tek bakışta 7 ürünün fiyatı ve mevsim çarpanı okunur; mobilde 2 sütunda sığar; yazı ≥ 9 mantıksal px.
+- **T29 Mobil yazı boyutu ve sekme çubuğu.** 390x844'te tüm yazılar ≥ 11 CSS px (gerekirse mantıksal tuvali dar tut ve ölçeği 1.5x yap ya da pencereleri mobilde tam ekran/kaydırmalı çiz); 7 sekme için simgeli, iki satırlı ya da kaydırmalı sekme çubuğu, sekme/düğme ≥ 44 CSS px. Kabul: `ui.js`'e mobilde `ctx.font` boyutu x ölçek ≥ 11 kontrolü (ya da ekran görüntüsü ölçümü) ve sekme boyutları ölçümü eklenir; Çiftlik ve Birleştir sekmesi görüntüsü NOTES'ta.
+- **T30 Pazar oku ve sipariş düğmesi.** Pazar dalgalanması (K24) için ürün satırı, Depo satırı ve ürün seçicide ↑/↓ oku ve renkli fiyat; ana ekranda "Sipariş" düğmesi (rozetli, K30 sayacı) ve ayar düğmesi. Kabul: fiyatı yüksek ürün Depo'da yeşil okla görünür; yeni oyuncu `O` tuşunu bilmeden siparişe ulaşır.
+- **T31 Karşılama kartı ve kontrol ipucu.** İlk açılışta bir kez kısa kart: oyunun adı, 3 madde ("Tarlaya dokun/tıkla: ek ve topla", "Ürünleri depoya götür", "Çiftçi alarak otomasyona geç"), "Başla" düğmesi, mobilde dokunma ipuçları; kayıtlı oyunda gösterilmez. Kabul: yeni oyunda 1 kez, dokunmatikte ve klavyede kapanır, çevrimdışı modalıyla çakışmaz (sıraya girer).
+- **T32 Hedef çubuğu arayüzü (K33).** HUD'da para sayacının altında ince bir çubuk: simge + "Çiftçi 170" + ilerleme; alınabilirken parlar. Kabul: kış/yaz zeminlerinde ve mobilde okunur, diğer HUD öğeleriyle üst üste binmez.
+- **T33 Canlı ortam animasyonları.** Gölet dalgası ve su parıltısı, ağaç/çalı sallanması, bulut gölgesi ya da kuş, kümes bacası dumanı (mevsime göre kar/yaprak); hepsi önbellekli ve ucuz. Kabul: ≥ 4 ortam animasyonu, boşta bakınca ekran hareketli; kare süresi ≤ 17 ms (`ui.js` ölçümü); "parçacıkları azalt" ayarında (K28) kapanır.
+- **T34 Sipariş penceresi düzeni (T25 sonrası).** Sipariş satırları 2 satır: istenen ürünlerin simgeleri + adetler (yeşil/kırmızı), sağda ödül (para + puan simgesi) ve kalan süre çubuğu, "Teslim et" düğmesi; boş/bekleyen slot "Yeni sipariş 0:20". Kabul: şimdiki "Havuç 20/20 ... 144" düz yazı satırı kalmaz; 3 farklı sipariş birbirinden bir bakışta ayrılır.
+- (yedek) **T35 UI stil rehberi:** `game/design/ui-stil.md` ve ortak çizim yardımcıları (panel, düğme, satır, rozet) ve tüm pencerelerde tek aralık/renk kuralı. Kabul: 7 sekme aynı başlık yüksekliği, aynı satır aralığı, aynı düğme renk dili.
+
+## Bir sonraki kontrol
+Saat 4 sonunda: K30-K37 ve T28-T34'ü aynı yöntemle (gerçek oyun testi, sim `--turlar 5`, ekran görüntüleri, mobil ölçüm) doğrula.
