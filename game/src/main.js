@@ -269,7 +269,7 @@ function buildBackground(seasonCol, seasonId) {
   for (let y = PLOT.y - 4; y < PLOT.y + 3 * step - 8; y += ART) { worldSprite(g, "fence_v", -4, y); worldSprite(g, "fence_v", PLOT.bx + 3 * step - 4, y); }
   // ağaçlar ve çalılar (mevsime göre yaprak rengi): sağ şerit ve ev şeridinin arası
   const tree = seasonId === "autumn" ? "tree_autumn" : seasonId === "winter" ? "tree_winter" : "tree";
-  [[236, 122], [236, 154], [236, 192]].forEach(([x, y]) => worldSprite(g, tree, x, y, 16, 16));
+  [[236, 122], [236, 154]].forEach(([x, y]) => worldSprite(g, tree, x, y, 16, 16));
   worldSprite(g, "bush", 2, 98);
   worldSprite(g, "lamp", 98, 62);
   [["tall_grass", 50, 98], ["tuft", 20, 100], ["flower", 70, 100], ["tuft", 230, 98], ["flower", 96, 100], ["tuft", 2, 214]]
@@ -373,6 +373,11 @@ function drawBiteBubble(pl) {
 
 function drawPond() {
   const p = POND;
+  ctx.fillStyle = "#b89b5e"; ctx.fillRect(p.x - 4, p.y - 2, p.w + 8, p.h + 4); // kumlu kıyı (T46): su kenarlı bir parça gibi görünür
+  ctx.fillStyle = "#d9c38c"; ctx.fillRect(p.x - 3, p.y - 1, p.w + 6, p.h + 2);
+  ctx.fillStyle = "#8a5a2b"; ctx.fillRect(p.x + p.w - 2, p.y + 11, 20, 10); // balıkçı iskelesi
+  ctx.fillStyle = "#a97a45"; for (let k = 0; k < 5; k++) ctx.fillRect(p.x + p.w - 1 + k * 4, p.y + 12, 3, 8);
+  ctx.fillStyle = "#4a2f17"; ctx.fillRect(p.x + p.w + 15, p.y + 9, 2, 2); ctx.fillRect(p.x + p.w + 15, p.y + 21, 2, 2);
   if (ready(images.world)) ctx.drawImage(images.world, WORLD_ICONS.indexOf("pond") * ART, 0, ART, ART, p.x, p.y, p.w, p.h);
   else { ctx.fillStyle = "#2f6fa8"; ctx.fillRect(p.x, p.y, p.w, p.h); }
   const f = state.fishing;
@@ -414,6 +419,35 @@ function drawCoop() {
 }
 
 // Boş tarla ipucu: ortada küçük "+" (koyu kenarlı, her zeminde okunur); ekilemiyorsa soluk
+// T46: satın alınmamış tarla yuvaları çimle örtülü, çıtalı boş arsa; sıradaki arsada fiyat tabelası (dokununca satın alınır)
+let lotCount = -1, lotFlash = null;
+const nextLot = () => (state.plots.length < EXPANSION.maxPlots ? plotRect(state, state.plots.length) : null);
+function drawLots(season, seasonCol) {
+  if (lotCount >= 0 && state.plots.length > lotCount) lotFlash = { r: plotRect(state, state.plots.length - 1), t: Date.now() };
+  lotCount = state.plots.length;
+  for (let i = state.plots.length; i < EXPANSION.maxPlots; i++) {
+    const r = plotRect(state, i), nxt = i === state.plots.length;
+    if (ready(images.seasons)) { for (let y = 0; y < r.h; y += ART) for (let x = 0; x < r.w; x += ART) ctx.drawImage(images.seasons, seasonCol * ART, 0, ART, ART, r.x + x, r.y + y, ART, ART); }
+    ctx.fillStyle = "rgba(0,0,0,0.12)"; ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = "#6b4220"; // çıta: köşe direkleri ve kesik çizgili kenar
+    for (let x = 0; x < r.w; x += 6) { ctx.fillRect(r.x + x, r.y, 3, 2); ctx.fillRect(r.x + x, r.y + r.h - 2, 3, 2); }
+    for (let y = 0; y < r.h; y += 6) { ctx.fillRect(r.x, r.y + y, 2, 3); ctx.fillRect(r.x + r.w - 2, r.y + y, 2, 3); }
+    ctx.fillStyle = "#4a2f17"; [[0, 0], [r.w - 4, 0], [0, r.h - 4], [r.w - 4, r.h - 4]].forEach(([dx, dy]) => ctx.fillRect(r.x + dx, r.y + dy, 4, 4));
+    if (!nxt) continue;
+    const cost = expansionCost(state), can = state.money >= cost, bx = r.x + 3, by = r.y + 5, bw = r.w - 6;
+    ctx.fillStyle = "#2b1d14"; ctx.fillRect(bx + bw / 2 - 1, by + 14, 2, 10); // tabela direği
+    ctx.fillStyle = can ? "#2e7d32" : "#5c4630"; ctx.fillRect(bx, by, bw, 15);
+    ctx.strokeStyle = can ? "#ffd54f" : "#2b1d14"; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, 14);
+    ctx.font = "9px monospace"; ctx.textAlign = "center"; ctx.fillStyle = can ? "#fff" : "#cdbb9a";
+    ctx.fillText(formatNumber(cost), bx + bw / 2, by + 11, bw - 2); ctx.textAlign = "left";
+    if (can) { const on = Math.floor(Date.now() / 500) % 2 === 0; if (on) { ctx.fillStyle = "#ffd54f"; ctx.fillRect(r.x + r.w / 2 - 1, r.y + r.h - 6, 2, 2); } }
+  }
+  if (lotFlash) { // satın alma: arsa açılırken genişleyen parıltı
+    const a = (Date.now() - lotFlash.t) / 700;
+    if (a >= 1) lotFlash = null;
+    else { const g = lotFlash.r, e = a * 8; ctx.strokeStyle = `rgba(255,236,150,${1 - a})`; ctx.lineWidth = 2; ctx.strokeRect(g.x - e, g.y - e, g.w + 2 * e, g.h + 2 * e); }
+  }
+}
 function drawPlotHint(r, alpha) {
   const u = r.w >= 48 ? 3 : 2, cx = Math.round(r.x + r.w / 2), cy = Math.round(r.y + r.h / 2), a = u * 3; // kol uzunluğu 3u
   ctx.globalAlpha = alpha;
@@ -535,6 +569,7 @@ function draw() {
       ctx.fillRect(r.x + 3, r.y + r.h - bh - 3, (r.w - 6) * p, bh);
     }
   });
+  drawLots(season, seasonCol);
   const wx = weatherNow();
   state.plots.forEach((plot, i) => { const r = plotRect(state, i); if (wx && (wx.type === "drought" || wx.type === "frost")) drawWeatherPlot(r, wx.type); });
   state.plots.forEach((plot, i) => { if (plot && plotProgress(plot) >= 1) drawRipeGlow(plotRect(state, i)); }); // olgun çerçevesi en üstte: sera ve hava katmanı örtmez
@@ -1011,6 +1046,7 @@ function mainTargets() {
     e.forEach((x, i) => { if (rects[i]) out.push({ name: "ürün " + x.id, rect: rects[i] }); });
   }
   if (LAYOUT.mode === "wide") out.push({ name: "sipariş panosu", rect: BOARD_BOX }, { name: "tezgâh", rect: STALL_BOX });
+  { const lot = nextLot(); if (lot) out.push({ name: "arsa", rect: lot }); }
   MENU_BTNS.forEach((mb) => out.push({ name: "menü " + mb.name, rect: mb }));
   out.push({ name: "hepsini sat", rect: SELL_BTN }, { name: "başarım", rect: ACH_BTN }, { name: "çiftçi al", rect: FARMER_BTN }, { name: "tarla al", rect: EXPAND_BTN }, { name: "sipariş", rect: ORDER_BTN }, { name: "ses", rect: soundBtn() });
   return out;
@@ -1132,6 +1168,8 @@ canvas.addEventListener("click", (e) => {
       buttons.push({ ...a.sell, run: () => sellItem(state, id) }, { ...a.hold, run: () => { state.hold[id] = !state.hold[id]; } });
     }
   }
+  const lot = nextLot();
+  if (lot) buttons.push({ ...lot, run: () => { if (!buyPlot(state)) notify(`Arsa için ${formatNumber(expansionCost(state))} para gerek`, 1500); } });
   if (wide) buttons.push({ ...BOARD_BOX, run: toggleOrders }, { ...STALL_BOX, run: () => sellAll(state) });
   buttons.push(...MENU_BTNS.map((mb) => ({ ...mb, run: () => { overlay.open = true; overlay.tab = mb.tab; } })),
     { ...SELL_BTN, run: () => sellAll(state) }, { ...ACH_BTN, run: toggleAchievements }, { ...FARMER_BTN, run: () => buyFarmer(state) }, { ...EXPAND_BTN, run: () => buyPlot(state) }, { ...ORDER_BTN, run: toggleOrders });
