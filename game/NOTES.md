@@ -234,3 +234,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Altın Başak: gökyüzünden başağa inen üç kuşaklı ışık huzmesi (`drawGolden`); hareketi azaltta sabit.
 - Sezon bandı T64'te yapıldı.
 - Sınama: ui.js T68 bloğu.
+
+## T69: öğretici kartı oyun alanını örtmez
+- `fx.js` `tutorialLayout`: kart yalnız kenar şeritlerinde durur (geniş: üst bant y 18-42; mobil: bina şeridi y 48 ya da, hedef binalardaysa, envanter şeridi y 300) ve hedefi, tüm tarlaları, açılacak tarlayı ve göleti kesmeyen ilk yuvayı seçer. Metin en çok 2 satır (9 px, sığmazsa 8 px), başında adım numarası (1/6); Atla (ve elle kipte İleri) kartın sağında hep durur.
+- Ok hedefe bakar: kart hedefin üstündeyse ve yer varsa araya, yoksa hedefin öbür yanına konur.
+- Sınama: ui.js T66 bloğu artık kartın hedef/tarla/gölet/açılacak tarla ile kesişmediğini ve elle kipte de sığdığını her adımda, 3 görünümde ölçer.

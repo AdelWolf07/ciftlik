@@ -319,18 +319,29 @@ function tutorialTarget(s) {
   if (st === 4) { const lot = nextLot(); return { rect: EXPAND_BTN, text: lot ? `Tarla aç (${formatNumber(expansionCost(s))}): daha çok ürün` : "Yeni tarla aç: daha çok ürün" }; }
   return { rect: ORDER_BTN, text: `Siparişe ${tap}: teslim et, bonus kazan` };
 }
-// Kart, ok ve düğmelerin yerleşimi: hedefin üstünde ya da altında (hangisi tuvale sığıyorsa; alt yarıdaki hedefte üstü yeğlenir)
+// Kart, ok ve düğmelerin yerleşimi (T69): kart yalnız kenar şeritlerinde durur (geniş: üst bant, mobil: bina şeridi ya da envanter şeridi) ve
+// hedefi, tarlaları ve göleti hiçbir adımda örtmez; metin en çok 2 satır, ok hedefe bakar, "Atla" kartta her zaman var.
+function tutorialSlots() { return LAYOUT.mode === "tall" ? [{ x: 4, y: 48 }, { x: 4, y: 300 }] : [{ x: 4, y: 18 }, { x: 4, y: 104 }]; }
+const rectsHit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 function tutorialLayout() {
   if (!tutorialShowing()) return null;
-  const t = tutorialTarget(state), r = t.rect, manual = state.tutorial.manual, W = canvas.width, H = canvas.height, tall = LAYOUT.mode === "tall";
-  ctx.font = "9px monospace";
-  const cw = Math.min(tall ? W - 12 : 176, W - 8), words = t.text.split(" "), lines = [""];
-  for (const w of words) { const c = lines[lines.length - 1] ? lines[lines.length - 1] + " " + w : w; if (ctx.measureText(c).width <= cw - 12 || !lines[lines.length - 1]) lines[lines.length - 1] = c; else lines.push(w); }
-  const bh = tall ? 20 : 14, ch = 18 + lines.length * 11 + bh + 6, gap = 16, cx = clamp(Math.round(r.x + r.w / 2 - cw / 2), 4, W - cw - 4);
-  const above = r.y - gap - ch >= 2, below = r.y + r.h + gap + ch <= H - 2;
-  const up = (r.y + r.h / 2 > H * 0.45 && above) || (!below && above), cy = up ? r.y - gap - ch : clamp(r.y + r.h + gap, 2, H - ch - 2);
-  const skip = { x: cx + cw - 42, y: cy + ch - bh - 4, w: 38, h: bh, kind: "skip", name: "öğretici atla" }, next = manual ? { x: skip.x - 46, y: skip.y, w: 42, h: bh, kind: "next", name: "öğretici ileri" } : null;
-  return { target: r, text: t.text, lines, card: { x: cx, y: cy, w: cw, h: ch }, up, skip, next, step: state.tutorial.step };
+  const t = tutorialTarget(state), r = t.rect, manual = state.tutorial.manual, W = canvas.width, tall = LAYOUT.mode === "tall";
+  const bh = tall ? 24 : 16, sw = 38, nw = 42, cw = tall ? 232 : 246, ch = tall ? 34 : 24, btnW = sw + (manual ? nw + 4 : 0), textW = cw - btnW - 18;
+  const prefix = `${state.tutorial.step + 1}/${TUTORIAL_STEPS.length} `, words = (prefix + t.text).split(" ");
+  let lines = [], font = 9;
+  for (font of [9, 8]) {
+    ctx.font = `${font}px monospace`; lines = [""];
+    for (const w of words) { const c = lines[lines.length - 1] ? lines[lines.length - 1] + " " + w : w; if (ctx.measureText(c).width <= textW || !lines[lines.length - 1]) lines[lines.length - 1] = c; else lines.push(w); }
+    if (lines.length <= 2) break;
+  }
+  if (lines.length > 2) lines = [lines[0], lines.slice(1).join(" ")]; // son çare: ikinci satır fillText ile sıkıştırılır
+  const avoid = [{ x: r.x - 3, y: r.y - 3, w: r.w + 6, h: r.h + 6 }, POND];
+  for (let i = 0; i < state.plots.length; i++) avoid.push(plotRect(state, i));
+  const lot = typeof nextLot === "function" ? nextLot() : null; if (lot) avoid.push(lot);
+  const slots = tutorialSlots().map((s) => ({ x: s.x, y: s.y, w: cw, h: ch })), card = slots.find((s) => !avoid.some((a) => rectsHit(s, a))) || slots[slots.length - 1];
+  const skip = { x: card.x + cw - sw - 4, y: card.y + Math.round((ch - bh) / 2), w: sw, h: bh, kind: "skip", name: "öğretici atla" }, next = manual ? { x: skip.x - nw - 4, y: skip.y, w: nw, h: bh, kind: "next", name: "öğretici ileri" } : null;
+  const cardAbove = card.y + card.h <= r.y, up = cardAbove ? r.y - (card.y + card.h) >= 14 : r.y >= 16;
+  return { target: r, text: t.text, lines, font, card, up, skip, next, step: state.tutorial.step, textW };
 }
 function drawTutorial() {
   const L = tutorialLayout();
@@ -343,11 +354,9 @@ function drawTutorial() {
   // ok: kartla hedef arasında hedefe bakan üçgen (piksel basamaklı), hafifçe zıplar
   const ax = Math.round(r.x + r.w / 2), ay = L.up ? r.y - 4 - bob : r.y + r.h + 4 + bob;
   for (let k = 0; k < 5; k++) { const w = (5 - k) * 2 + 1, y = L.up ? ay - 5 + k : ay + 5 - k; ctx.fillStyle = "#2b1d14"; ctx.fillRect(ax - (w + 2) / 2, y - (L.up ? 0 : 0), w + 2, 1); ctx.fillStyle = "#ffd54f"; ctx.fillRect(ax - w / 2, y, w, 1); }
-  // kart
-  ctx.fillStyle = "rgba(20,12,6,0.95)"; ctx.fillRect(c.x, c.y, c.w, c.h); ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 1; ctx.strokeRect(c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1);
-  ctx.font = "8px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText(`Öğretici ${L.step + 1}/${TUTORIAL_STEPS.length} · ${TUTORIAL_STEPS[L.step].name}`, c.x + 6, c.y + 11);
-  for (let i = 0; i < TUTORIAL_STEPS.length; i++) { ctx.fillStyle = i < L.step ? "#8bc34a" : i === L.step ? "#ffd54f" : "#5a4630"; ctx.fillRect(c.x + c.w - 6 - (TUTORIAL_STEPS.length - i) * 7, c.y + 5, 5, 5); } // ilerleme noktaları
-  ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; L.lines.forEach((ln, i) => ctx.fillText(ln, c.x + 6, c.y + 24 + i * 11, c.w - 12));
+  // kart: solda en çok 2 satır metin (adım numarası başta), sağda düğmeler
+  ctx.fillStyle = "#2b1d14"; ctx.fillRect(c.x - 1, c.y - 1, c.w + 2, c.h + 2); ctx.fillStyle = "rgba(20,12,6,0.96)"; ctx.fillRect(c.x, c.y, c.w, c.h); ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 1; ctx.strokeRect(c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1);
+  ctx.font = `${L.font}px monospace`; ctx.fillStyle = "#fff"; const pitch = LAYOUT.mode === "tall" ? 11 : 10, ty0 = c.y + (c.h - L.lines.length * pitch) / 2 + 8; L.lines.forEach((ln, i) => ctx.fillText(ln, c.x + 6, ty0 + i * pitch, L.textW));
   for (const b of [L.skip, L.next]) { if (!b) continue; ctx.fillStyle = b.kind === "next" ? "#2e7d32" : "#5a4630"; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(b.kind === "next" ? "İleri" : "Atla", b.x + b.w / 2, b.y + b.h / 2 + 3); ctx.textAlign = "left"; }
 }
 // Kart düğmeleri: true döner = tıklama tüketildi
