@@ -102,56 +102,85 @@ function drawDepoTab() {
   ctx.fillText("Satıra tıkla: sakla (Hepsini sat atlar)", OV.x + 10, OV.y + OV.h - 8);
 }
 
-// Yetenek ağacı: sayfa başına 2 sütun, 3 kademe; sayfalar arasında ok düğmeleriyle gezilir
-const ovSkillRect = (sk) => ({ x: OV.x + 12 + sk.col * 138, y: OV.y + 62 + sk.tier * 48, w: 124, h: 42 });
-const OV_PAGE_PREV = { x: OV.x + OV.w - 60, y: OV.y + 28, w: 18, h: 14 };
-const OV_PAGE_NEXT = { x: OV.x + OV.w - 36, y: OV.y + 28, w: 18, h: 14 };
-overlay.skillPage = 0;
+// Yetenek ağacı: çekirdek ortada, 6 gen halka biçiminde; düğüme tıkla = seç, "AL" = satın al
+const SK_NODE = 18;
+const SK_RX = [42, 84, 126], SK_RY = [20, 40, 60];
+const SK_BAR = { x: OV.x + 8, y: OV.y + OV.h - 42, w: OV.w - 16, h: 38 };
+const SK_BUY = { x: SK_BAR.x + SK_BAR.w - 50, y: SK_BAR.y + 3, w: 46, h: 16 };
+overlay.skillSel = "core";
+
+function skillPos(sk) {
+  const cx = OV.x + OV.w / 2, cy = OV.y + 100;
+  if (sk.branch < 0) return { x: cx, y: cy };
+  const a = ((-90 + 60 * sk.branch) * Math.PI) / 180;
+  return { x: cx + SK_RX[sk.tier - 1] * Math.cos(a), y: cy + SK_RY[sk.tier - 1] * Math.sin(a) };
+}
+const skillRect = (sk) => { const p = skillPos(sk); return { x: p.x - SK_NODE / 2, y: p.y - SK_NODE / 2, w: SK_NODE, h: SK_NODE }; };
+const skillById = (id) => SKILLS.find((x) => x.id === id);
+const skillColor = (sk) => (sk.branch < 0 ? "#cfd8dc" : SKILL_BRANCHES[sk.branch].color);
+
+function skillRequirementText(sk) {
+  const parts = [];
+  if (sk.requires.length) parts.push(sk.requires.map((r) => skillById(r).name).join(" + "));
+  if (sk.requiresAny.length) parts.push((sk.requiresAny.length > 1 ? "(" : "") + sk.requiresAny.map((r) => skillById(r).name).join(" veya ") + (sk.requiresAny.length > 1 ? ")" : ""));
+  return parts.length ? parts.join(" + ") : "Şart yok";
+}
 
 function drawSkillTab() {
-  const page = overlay.skillPage;
   ctx.fillStyle = "#fff";
-  ctx.fillText(`Yetenek puanı: ${state.skillPoints}`, OV.x + 10, OV.y + 38);
-  for (const [b, label] of [[OV_PAGE_PREV, "<"], [OV_PAGE_NEXT, ">"]]) {
-    ctx.fillStyle = "#5a4630"; ctx.fillRect(b.x, b.y, b.w, b.h);
-    ctx.fillStyle = "#fff"; ctx.fillText(label, b.x + 6, b.y + 11);
-  }
+  ctx.fillText(`Puan: ${state.skillPoints}`, OV.x + 8, OV.y + 40);
+  ctx.textAlign = "right";
   ctx.fillStyle = "#ccc";
-  ctx.fillText(`${page + 1}/${SKILL_PAGES.length}`, OV.x + OV.w - 100, OV.y + 38);
-  SKILL_PAGES[page].forEach((name, col) => {
-    ctx.fillStyle = "#ffd54f";
-    ctx.fillText(name, OV.x + 12 + col * 138, OV.y + 54);
-  });
-  const here = SKILLS.filter((sk) => sk.page === page);
-  ctx.strokeStyle = "#8d6e4a";
+  ctx.fillText(`Sonraki puan: ${nextPointHarvests(state)} hasat`, OV.x + OV.w - 8, OV.y + 40);
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#fff";
+  // bağlantı çizgileri (her çift bir kez); iki ucu da açıksa parlak
   ctx.lineWidth = 2;
-  for (const sk of here) {
-    const r = ovSkillRect(sk);
-    for (const req of sk.requires) {
-      const rs = SKILLS.find((x) => x.id === req);
-      if (rs.page !== page) continue;
-      const q = ovSkillRect(rs);
-      ctx.beginPath(); ctx.moveTo(q.x + q.w / 2, q.y + q.h); ctx.lineTo(r.x + r.w / 2, r.y); ctx.stroke();
+  const seen = new Set();
+  for (const sk of SKILLS) {
+    for (const r of sk.requires.concat(sk.requiresAny)) {
+      const key = [sk.id, r].sort().join("|");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const a = skillPos(skillById(r)), b = skillPos(sk);
+      ctx.strokeStyle = state.skills[r] && state.skills[sk.id] ? "#e8d9a0" : state.skills[r] || state.skills[sk.id] ? "#a08a55" : "#4a3a28";
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     }
   }
-  for (const sk of here) {
-    const r = ovSkillRect(sk), owned = state.skills[sk.id], avail = skillAvailable(state, sk);
-    ctx.fillStyle = owned ? "#2e7d32" : avail && state.skillPoints >= sk.cost ? "#b8860b" : avail ? "#5a4630" : "#333";
+  for (const sk of SKILLS) {
+    const r = skillRect(sk), owned = state.skills[sk.id], avail = skillAvailable(state, sk), col = skillColor(sk);
+    ctx.fillStyle = owned ? col : avail && state.skillPoints >= sk.cost ? "#8a6d1f" : avail ? "#5a4630" : "#2d2d2d";
     ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.fillStyle = avail || owned ? "#fff" : "#888";
-    ctx.fillText(sk.name, r.x + 5, r.y + 13);
-    ctx.fillText(sk.desc, r.x + 5, r.y + 26);
-    ctx.textAlign = "right";
-    ctx.fillText(owned ? "AÇIK" : `${sk.cost} puan`, r.x + r.w - 5, r.y + 13);
+    ctx.strokeStyle = overlay.skillSel === sk.id ? "#ffffff" : avail || owned ? col : "#555";
+    ctx.lineWidth = overlay.skillSel === sk.id ? 2 : 1;
+    ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
+    ctx.fillStyle = owned ? "#1d1d1d" : avail ? "#fff" : "#777";
+    ctx.textAlign = "center";
+    ctx.fillText(sk.branch < 0 ? "*" : String(sk.tier), r.x + r.w / 2, r.y + 14);
     ctx.textAlign = "left";
-    const missing = sk.requires.filter((q) => !state.skills[q]).map((q) => SKILLS.find((x) => x.id === q).name);
-    if (!owned && missing.length) {
-      ctx.fillStyle = "#e57373";
-      ctx.fillText(("Gerek: " + missing.join(", ")).slice(0, 20), r.x + 5, r.y + 39);
-    }
   }
-  ctx.fillStyle = "#ccc";
-  ctx.fillText(`Sonraki puan: ${nextPointHarvests(state)} hasat (ya da satış)`, OV.x + 10, OV.y + OV.h - 6);
+  // bilgi çubuğu: ad, açıklama ve şartlar; sağ üstte satın alma düğmesi
+  const sel = skillById(overlay.skillSel), bx = SK_BAR.x, by = SK_BAR.y, owned = state.skills[sel.id];
+  ctx.fillStyle = "#2c2014";
+  ctx.fillRect(bx, by, SK_BAR.w, SK_BAR.h);
+  ctx.fillStyle = skillColor(sel);
+  ctx.fillRect(bx, by, 3, SK_BAR.h);
+  ctx.font = "9px monospace";
+  const branchName = sel.branch < 0 ? "Çekirdek" : SKILL_BRANCHES[sel.branch].name;
+  ctx.fillStyle = "#fff";
+  ctx.fillText(`${sel.name} (${branchName}) - ${owned ? "açık" : sel.cost + " puan"}`, bx + 7, by + 12);
+  ctx.fillStyle = "#ddd";
+  ctx.fillText(sel.desc, bx + 7, by + 23);
+  ctx.fillStyle = owned ? "#9be37a" : skillAvailable(state, sel) ? "#ffd54f" : "#e57373";
+  ctx.fillText(owned ? "Bu gen açık" : "Gerek: " + skillRequirementText(sel), bx + 7, by + 34);
+  const can = skillAvailable(state, sel) && state.skillPoints >= sel.cost;
+  ctx.fillStyle = owned ? "#2e7d32" : can ? "#b8860b" : "#555";
+  ctx.fillRect(SK_BUY.x, SK_BUY.y, SK_BUY.w, SK_BUY.h);
+  ctx.fillStyle = "#fff";
+  ctx.textAlign = "center";
+  ctx.fillText(owned ? "AÇIK" : "AL", SK_BUY.x + SK_BUY.w / 2, SK_BUY.y + 11);
+  ctx.textAlign = "left";
+  ctx.font = "10px monospace";
 }
 
 // Bir sonraki hasat puanına kaç hasat kaldı (satıştan da puan gelir)
@@ -168,9 +197,8 @@ function overlayClick(x, y) {
   if (overlay.tab === 0) RECIPES.forEach((rec, i) => { if (hit(ovCraftBtn(i), x, y)) craft(state, rec); });
   else if (overlay.tab === 2) depoIds().forEach((id, i) => { if (hit(ovDepoRow(i), x, y)) state.hold[id] = !state.hold[id]; });
   else {
-    if (hit(OV_PAGE_PREV, x, y)) overlay.skillPage = (overlay.skillPage + SKILL_PAGES.length - 1) % SKILL_PAGES.length;
-    if (hit(OV_PAGE_NEXT, x, y)) overlay.skillPage = (overlay.skillPage + 1) % SKILL_PAGES.length;
-    SKILLS.forEach((sk) => { if (sk.page === overlay.skillPage && hit(ovSkillRect(sk), x, y)) buySkill(state, sk); });
+    SKILLS.forEach((sk) => { if (hit(skillRect(sk), x, y)) overlay.skillSel = sk.id; });
+    if (hit(SK_BUY, x, y)) buySkill(state, skillById(overlay.skillSel));
   }
   return true;
 }
