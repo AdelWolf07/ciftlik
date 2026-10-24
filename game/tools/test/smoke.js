@@ -218,6 +218,18 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
   store[g.CONFIG.saveKey] = JSON.stringify(b); const lb = g.loadGame(); ok(!lb.golden && lb.boostLeft === 0, "başak ve boost kayıttan yüklenmez");
   const c = g.newState(); c.savedAt = 1000; c.plots[0] = { crop: "carrot", growth: 0 }; g.simulateOffline(c, 1000 + 3600 * 1000); ok(!c.golden, "çevrimdışıyken başak çıkmaz");
 }
+{
+  // K10: balıkçı yardımcısı ve nadirlik yeteneği
+  const f = g.newState(); f.money = 1e4;
+  ok(g.buyHelper(f, "fisher") && f.helpers.fisher === 1, "balıkçı alınır");
+  g.advance(f, 100); const fish = ["sardine", "carp", "trout", "goldfish"].reduce((a, id) => a + (f.inventory[id] || 0), 0);
+  ok(fish >= 3 && fish <= 5, "balıkçı 25 sn'de bir balık tutar (100 sn: " + fish + ")");
+  eq(g.pickFish(() => 0.95, 0), "trout", "şans yokken 0.95 alabalık"); eq(g.pickFish(() => 0.95, 0.5) !== "sardine", true, "şansla nadir balık");
+  let rare0 = 0, rare1 = 0; for (let i = 0; i < 1000; i++) { if (g.pickFish(() => (i + 0.5) / 1000, 0) !== "sardine") rare0++; if (g.pickFish(() => (i + 0.5) / 1000, 0.5) !== "sardine") rare1++; }
+  ok(rare1 > rare0, "nadirlik yeteneği nadir balık oranını artırır");
+  const m10 = JSON.stringify({ version: 10, money: 5, plots: [null], inventory: {}, helpers: { seller: 2, planter: 0 }, helperClocks: { seller: 0, planter: 0 }, hens: 1, henClock: 0, savedAt: 1 });
+  store[g.CONFIG.saveKey] = m10; const m = g.loadGame(); ok(m.helpers.seller === 2 && m.helpers.fisher === 0, "v10 kaydı v11'e taşındı");
+}
 store[g.CONFIG.saveKey] = JSON.stringify({ version: 9, money: 5, plots: [null], inventory: { egg: 2 }, seasonClock: 0, farmers: 0, farmerClock: 0, helpers: { seller: 0, planter: 0 }, helperClocks: { seller: 0, planter: 0 }, crafted: {}, hold: {}, skills: {}, skillPoints: 0, harvests: 0, soldTotal: 0, harvestPointsGiven: 0, sellPointsGiven: 0, selectedCrop: "carrot", savedAt: 1, player: { x: 100, y: 100, facing: 1 }, carry: {} });
 { const m = g.loadGame(); ok(m.hens === 0 && m.inventory.egg === 2, "v9 kaydı v10'a taşındı, yumurta korunur"); }
 store[g.CONFIG.saveKey] = JSON.stringify({ version: 8, money: 5, plots: [null], inventory: {}, seasonClock: 0, farmers: 0, farmerClock: 0, crafted: {}, hold: {}, skills: {}, skillPoints: 0, harvests: 0, soldTotal: 0, harvestPointsGiven: 0, sellPointsGiven: 0, selectedCrop: "carrot", savedAt: 1, player: { x: 100, y: 100, facing: 1 }, carry: {} });

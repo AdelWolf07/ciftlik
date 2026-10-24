@@ -65,10 +65,11 @@ function runCoop(state, dt) {
 
 // Olta: null (boşta) -> { phase: "wait", t } -> { phase: "bite", t }. Zamanı main.js'teki update ilerletir (çevrimdışı oynamaz).
 // rng, test için dışarıdan verilebilir.
-function pickFish(rng) {
-  const total = FISHING.fish.reduce((a, f) => a + f.weight, 0);
+function pickFish(rng, luck = 0) {
+  const w = (f, i) => (i === 0 ? f.weight : f.weight * (1 + luck)); // luck ilk (en yaygın) balık dışındakilerin ağırlığını artırır
+  const total = FISHING.fish.reduce((a, f, i) => a + w(f, i), 0);
   let r = rng() * total;
-  for (const f of FISHING.fish) { r -= f.weight; if (r < 0) return f.id; }
+  for (let i = 0; i < FISHING.fish.length; i++) { r -= w(FISHING.fish[i], i); if (r < 0) return FISHING.fish[i].id; }
   return FISHING.fish[0].id;
 }
 
@@ -81,7 +82,7 @@ function fishingAction(state, rng = Math.random) {
   }
   state.fishing = null;
   if (f.phase === "wait") return "Çok erken çektin";
-  const id = pickFish(rng);
+  const id = pickFish(rng, skillSum(state, "luck"));
   state.inventory[id] = (state.inventory[id] || 0) + 1;
   return `${PRODUCE[id].name} tuttun!`;
 }
@@ -181,6 +182,11 @@ const HELPER_WORK = {
       state.money -= CROPS[crop].seedCost;
       state.plots[i] = { crop, growth: 0 };
     }
+    return true;
+  },
+  fisher(state) {
+    const id = pickFish(Math.random, skillSum(state, "luck"));
+    state.inventory[id] = (state.inventory[id] || 0) + 1;
     return true;
   },
   seller(state) {

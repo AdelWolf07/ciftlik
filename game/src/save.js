@@ -32,6 +32,8 @@ const MIGRATIONS = {
   8: (s) => ({ ...s, version: 9, helpers: { seller: 0, planter: 0 }, helperClocks: { seller: 0, planter: 0 } }),
   // v9 -> v10: kümes ve tavuklar
   9: (s) => ({ ...s, version: 10, hens: 0, henClock: 0 }),
+  // v10 -> v11: balıkçı yardımcısı
+  10: (s) => ({ ...s, version: 11, helpers: { ...(s.helpers || {}), fisher: 0 }, helperClocks: { ...(s.helperClocks || {}), fisher: 0 } }),
 };
 
 function newState() {
@@ -46,8 +48,8 @@ function newState() {
     seasonClock: 0, // oyun içi saniye
     farmers: 0,
     farmerClock: 0,
-    helpers: { seller: 0, planter: 0 }, // çiftçi dışındaki yardımcıların sayısı
-    helperClocks: { seller: 0, planter: 0 },
+    helpers: { seller: 0, planter: 0, fisher: 0 }, // çiftçi dışındaki yardımcıların sayısı
+    helperClocks: { seller: 0, planter: 0, fisher: 0 },
     hens: 0, // kümesteki tavuk sayısı
     henClock: 0,
     crafted: {}, // evrimleşmiş ürün -> kaç kez birleştirildi (>0 = keşfedildi)
@@ -81,7 +83,7 @@ function sanitize(s) {
   const hs = s.helpers && typeof s.helpers === "object" ? s.helpers : {};
   const hc = s.helperClocks && typeof s.helperClocks === "object" ? s.helperClocks : {};
   s.helpers = {}; s.helperClocks = {};
-  for (const id of ["seller", "planter"]) { s.helpers[id] = Math.floor(num(hs[id], 0)); s.helperClocks[id] = num(hc[id], 0); }
+  for (const id of ["seller", "planter", "fisher"]) { s.helpers[id] = Math.floor(num(hs[id], 0)); s.helperClocks[id] = num(hc[id], 0); }
   s.savedAt = num(s.savedAt, Date.now());
   const plots = Array.isArray(s.plots) ? s.plots.slice(0, EXPANSION.maxPlots) : [];
   while (plots.length < EXPANSION.startPlots) plots.push(null);

@@ -3,9 +3,10 @@
 const HELPERS = {
   farmer: { name: "Çiftçi", desc: "Toplar ve yeniden eker", baseCost: 100, costGrowth: 1.7, interval: 6 },
   seller: { name: "Satıcı", desc: "Depoyu satar (saklananlar hariç)", baseCost: 400, costGrowth: 1.9, interval: 20 },
+  fisher: { name: "Balıkçı", desc: "Gölde balık tutar", baseCost: 600, costGrowth: 1.9, interval: 25 },
   planter: { name: "Ekici", desc: "Boş tarlaya seçili ürünü eker", baseCost: 250, costGrowth: 1.8, interval: 5 },
 };
-const HELPER_ORDER = ["farmer", "seller", "planter"];
+const HELPER_ORDER = ["farmer", "seller", "planter", "fisher"];
 const FARMER = HELPERS.farmer;
 
 // Tarla genişletme: başlangıçta startPlots tarla var, her satın alma bir tarla ekler.
