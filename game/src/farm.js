@@ -7,11 +7,15 @@ function seasonProgress(state) {
   return (state.seasonClock % CONFIG.seasonSeconds) / CONFIG.seasonSeconds;
 }
 
-// Açılmış yeteneklerin bir etki için çarpanı: 1 + toplam bonus
-function skillBonus(state, effect) {
-  let b = 1;
+// Açılmış yeteneklerin bir etki için toplam bonusu (0.1 = %10); skillBonus bunun çarpan hâli (1 + toplam)
+function skillSum(state, effect) {
+  let b = 0;
   for (const sk of SKILLS) if (state.skills[sk.id] && sk.effect[effect]) b += sk.effect[effect];
   return b;
+}
+
+function skillBonus(state, effect) {
+  return 1 + skillSum(state, effect);
 }
 
 function skillAvailable(state, sk) {
@@ -33,10 +37,11 @@ function plotProgress(plot) {
 function advance(state, dt) {
   state.seasonClock += dt;
   const season = currentSeason(state).id;
+  const growthMult = skillBonus(state, "growth") + skillSum(state, season); // mevsim yetenekleri o mevsimde eklenir
   for (const plot of state.plots) {
     if (!plot || plot.growth >= 1) continue;
     const c = CROPS[plot.crop];
-    plot.growth = Math.min(plot.growth + (dt * c.seasonMult[season] * skillBonus(state, "growth")) / c.growSeconds, 1);
+    plot.growth = Math.min(plot.growth + (dt * c.seasonMult[season] * growthMult) / c.growSeconds, 1);
   }
   runFarmers(state, dt);
 }
@@ -64,7 +69,8 @@ function farmerCost(state) {
 
 function expansionCost(state) {
   if (state.plots.length >= EXPANSION.maxPlots) return Infinity;
-  return Math.ceil(EXPANSION.baseCost * Math.pow(EXPANSION.costGrowth, state.plots.length - EXPANSION.startPlots));
+  const base = EXPANSION.baseCost * Math.pow(EXPANSION.costGrowth, state.plots.length - EXPANSION.startPlots);
+  return Math.ceil(base * Math.max(0.1, 1 - skillSum(state, "plotCost")));
 }
 
 function buyPlot(state) {
@@ -131,7 +137,7 @@ function itemInfo(id) {
 function inventoryValue(state) {
   let total = 0;
   for (const id in state.inventory) {
-    if (itemInfo(id) && !state.hold[id]) total += state.inventory[id] * itemInfo(id).sellPrice;
+    if (itemInfo(id) && !state.hold[id]) total += Math.floor(state.inventory[id] * itemInfo(id).sellPrice * skillBonus(state, "sell"));
   }
   return total;
 }
@@ -147,17 +153,23 @@ function sellAll(state) {
   return total;
 }
 
+// Yeteneklerle indirimli malzeme adedi (en az 1)
+function recipeNeed(state, recipe, id) {
+  return Math.max(1, Math.floor(recipe.inputs[id] * (1 - skillSum(state, "mergeCost"))));
+}
+
 function canCraft(state, recipe) {
-  return Object.keys(recipe.inputs).every((id) => (state.inventory[id] || 0) >= recipe.inputs[id]);
+  return Object.keys(recipe.inputs).every((id) => (state.inventory[id] || 0) >= recipeNeed(state, recipe, id));
 }
 
 function craft(state, recipe) {
   if (!canCraft(state, recipe)) return false;
   for (const id in recipe.inputs) {
-    state.inventory[id] -= recipe.inputs[id];
+    state.inventory[id] -= recipeNeed(state, recipe, id);
     if (state.inventory[id] <= 0) delete state.inventory[id];
   }
-  state.inventory[recipe.output] = (state.inventory[recipe.output] || 0) + 1;
-  state.crafted[recipe.output] = (state.crafted[recipe.output] || 0) + 1;
+  const n = Math.random() < skillSum(state, "mergeDouble") ? 2 : 1;
+  state.inventory[recipe.output] = (state.inventory[recipe.output] || 0) + n;
+  state.crafted[recipe.output] = (state.crafted[recipe.output] || 0) + n;
   return true;
 }
