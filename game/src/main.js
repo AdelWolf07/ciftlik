@@ -131,13 +131,15 @@ function applyLayout(mode) {
     MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 262 + i * 30, y: 251, w: 28, h: 20 }));
     Object.assign(SELL_BTN, { x: 262, y: 229, w: 82, h: 19 }); Object.assign(ACH_BTN, { x: 348, y: 229, w: 32, h: 19 });
     UI.panelBack = null; UI.hint = "";
+    Object.assign(INV, { x: 260, y: 112, w: 28, h: 24, gap: 2, cols: 4, rows: 3 });
   } else {
     Object.assign(FARMER_BTN, { y: 229, h: 26 }); Object.assign(EXPAND_BTN, { y: 229, h: 26 }); Object.assign(ORDER_BTN, { x: 178, y: 229, w: 90, h: 26 });
     PANEL_X = 10000; // dünya arka planı panel için yer ayırmasın
     Object.assign(HUD.goal, { x: 4, y: 36, w: 246 }); Object.assign(HUD.boost, { x: 88, y: 20, w: 58 }); Object.assign(HUD.season, { x: 150, y: 1 });
     Object.assign(MONEY_BOX, { x: 4, y: 2, w: 88, h: 18 });
     Object.assign(UI.list, { x: 4, y: 40, w: 264 }); UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
-    const yD = 292, yM = yD + 35;
+    Object.assign(INV, { x: 5, y: 292, w: 31, h: 26, gap: 2, cols: 8, rows: 2 }); // dikeyde 8x2 ızgara, hotbar'ın altında
+    const yD = 352, yM = yD + 35;
     Object.assign(UI.depo, { x: 4, y: yD, w: 130, h: 31 });
     Object.assign(SELL_BTN, { x: 138, y: yD, w: 86, h: 31 }); Object.assign(ACH_BTN, { x: 226, y: yD, w: 42, h: 31 });
     MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 4 + i * 67, y: yM, w: 64, h: 30 }));
@@ -541,10 +543,10 @@ function draw() {
   drawHudBadges(textColor);
   if (UI.panelBack) { ctx.fillStyle = "rgba(20,12,6,0.6)"; ctx.fillRect(0, UI.panelBack.y, canvas.width, canvas.height - UI.panelBack.y); }
   drawHotbar();
-  if (wideHud) drawInventoryGrid();
+  drawInventoryGrid();
 
   const D = UI.depo;
-  if (!(wideHud && invSel)) { // seçili ürün yokken depo özeti; seçiliyse Sat / Sakla düğmeleri
+  if (!invSel) { // seçili ürün yokken depo özeti; seçiliyse Sat / Sakla düğmeleri
     ctx.fillStyle = "rgba(0,0,0,0.5)";
     ctx.fillRect(D.x, D.y, D.w, D.h);
     ctx.fillStyle = "#fff";
@@ -994,7 +996,7 @@ function mainTargets() {
   const out = [], hb = hotbarRects();
   hotbarEntries().forEach((id, i) => out.push({ name: "hotbar " + id, rect: hb[i] }));
   out.push({ name: "hotbar daha fazla", rect: hb[8] });
-  if (LAYOUT.mode === "wide") { const ir = invRects(), ids = invIds(); ir.forEach((r, i) => { if (ids[i]) out.push({ name: "envanter " + ids[i], rect: r }); }); }
+  { const ir = invRects(), ids = invIds(); ir.forEach((r, i) => { if (ids[i]) out.push({ name: "envanter " + ids[i], rect: r }); }); }
   if (selOpen) {
     const e = selectorEntries(), { rects } = selectorRects(e);
     selectorTabs().forEach((t) => out.push({ name: "seçici " + t.name, rect: t }));
@@ -1111,7 +1113,7 @@ canvas.addEventListener("click", (e) => {
   const hb = hotbarRects(), hids = hotbarEntries();
   hids.forEach((id, i) => buttons.push({ ...hb[i], run: () => selectCrop(id) }));
   buttons.push({ ...hb[8], run: () => { selOpen = !selOpen; } });
-  if (wide) {
+  {
     const ir = invRects(), iids = invIds();
     ir.forEach((r, i) => {
       if (iids[i]) buttons.push({ ...r, run: () => { invSel = invSel === iids[i] ? null : iids[i]; } });

@@ -59,3 +59,6 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 
 ## Y6 (tasarımcı): meydan panosu ve tezgâh
 - Meydanda sipariş panosu (`BOARD_BOX`, rozetli, dokununca sipariş penceresi) ve satış tezgâhı (`STALL_BOX`, dokununca hepsini sat, altında satılabilir değer). Meydan oyun alanı dışında olduğu için yürüme hedefi değil, düğme gibi çalışır; kodcudan iş beklenmiyor. Yalnız geniş düzende (dikey düzen Y7).
+
+## Y7 (tasarımcı): dikey düzen
+- Dikeyde (272x437) hotbar altında 8x2 envanter ızgarası (`INV`, düzene göre değişir), onun altında depo özeti/Sat-Sakla + "Hepsini sat" + başarım, en altta menü düğmeleri. Geniş düzendeki ızgara ve tıklama kodu aynen kullanılır; mantık değişmedi.
