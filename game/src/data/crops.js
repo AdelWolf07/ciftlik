@@ -32,11 +32,11 @@ Object.assign(CROPS, {
 // Yeniden doğuşa bağlı geç oyun ürünleri (K60): unlockRebirth kadar doğuştan sonra ekilebilir (state.prestige.count; kayıtta ayrı bayrak yok).
 // Görselleri henüz yok: renkli kare (tasarımcı işi; crops.png satır 11-13).
 Object.assign(CROPS, {
-  lavender: { name: "Lavanta", seedCost: 5000, growSeconds: 1200, sellPrice: 15000, color: "#9575cd", unlockRebirth: 2,
+  lavender: { name: "Lavanta", seedCost: 5000, growSeconds: 1200, sellPrice: 14000, color: "#9575cd", unlockRebirth: 2,
     plantSeasons: ["spring", "summer"], seasonMult: { spring: 1.5, summer: 1.75, autumn: 0.5, winter: 0.1 } },
-  saffron: { name: "Safran", seedCost: 13000, growSeconds: 1800, sellPrice: 38000, color: "#ef6c00", unlockRebirth: 4,
+  saffron: { name: "Safran", seedCost: 11500, growSeconds: 1800, sellPrice: 30000, color: "#ef6c00", unlockRebirth: 4,
     plantSeasons: ["autumn", "winter"], seasonMult: { spring: 0.5, summer: 0.5, autumn: 2, winter: 1 } },
-  dragonfruit: { name: "Ejder Meyvesi", seedCost: 35000, growSeconds: 2700, sellPrice: 100000, color: "#e91e63", unlockRebirth: 6,
+  dragonfruit: { name: "Ejder Meyvesi", seedCost: 27000, growSeconds: 2700, sellPrice: 68000, color: "#e91e63", unlockRebirth: 6,
     plantSeasons: ["summer"], seasonMult: { spring: 1, summer: 2.25, autumn: 0.75, winter: 0.1 } },
 });
 // Sıra assets/manifest.json içindeki crops.rows ile aynı olmalı (yeni 4 ürün satır 7-10; görseller T26'da eklenir; doğuş ürünleri 11-13).
