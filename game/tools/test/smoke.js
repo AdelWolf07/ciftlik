@@ -5,9 +5,9 @@ const path = require("path");
 const store = {};
 global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
 const dir = path.join(__dirname, "..", "..", "src");
-const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/achievements", "data/recipes", "data/skills", "format", "save", "farm", "world"];
+const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/achievements", "data/recipes", "data/skills", "format", "save", "farm", "world", "sound"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const g = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, cropInfo, spriteRow, SELECTABLE_CROPS, EVOLVED_CROPS, rebirth, rebirthGain, canRebirth, prestigeMult, PRESTIGE, buyGreenhouse, greenhouseCost, GREENHOUSE, seasonMultFor, sellableCount, checkAchievements, ACHIEVEMENTS, tickGolden, clickGolden, GOLDEN, nextGoal, exportSave, importSave, itemPrice, fxEvents, plantableCrop, fishingAction, tickFishing, pickFish, FISHING, buyHen, henCost, COOP, buyHelper, helperCost, buyPlot, expansionCost, buySkill, skillAvailable, simulateOffline, plantBlockReason, harvestPoints, inventoryValue, skillSum, SKILL_BRANCHES, carryCount, carryCap, depositCarry, movePlayer, walkToward, nearestTarget, inReach, plotRect, DEPO, PLAY, PLAYER_SIZE, worldTargets, targetAt };")();
+const g = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, sfx, audio, SFX, cropInfo, spriteRow, SELECTABLE_CROPS, EVOLVED_CROPS, rebirth, rebirthGain, canRebirth, prestigeMult, PRESTIGE, buyGreenhouse, greenhouseCost, GREENHOUSE, seasonMultFor, sellableCount, checkAchievements, ACHIEVEMENTS, tickGolden, clickGolden, GOLDEN, nextGoal, exportSave, importSave, itemPrice, fxEvents, plantableCrop, fishingAction, tickFishing, pickFish, FISHING, buyHen, henCost, COOP, buyHelper, helperCost, buyPlot, expansionCost, buySkill, skillAvailable, simulateOffline, plantBlockReason, harvestPoints, inventoryValue, skillSum, SKILL_BRANCHES, carryCount, carryCap, depositCarry, movePlayer, walkToward, nearestTarget, inReach, plotRect, DEPO, PLAY, PLAYER_SIZE, worldTargets, targetAt };")();
 
 let failed = 0;
 const ok = (cond, msg) => { if (!cond) { failed++; console.log("HATA:", msg); } };
@@ -298,6 +298,24 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
   eq(g.SELECTABLE_CROPS.length, 11, "11 seçilebilir ekin");
   const sv = g.newState(); sv.plots[0] = { crop: "royal_pumpkin", growth: 0.5 }; sv.selectedCrop = "golden_potato"; store[g.CONFIG.saveKey] = JSON.stringify(sv);
   const sl = g.loadGame(); ok(sl.plots[0] && sl.plots[0].crop === "royal_pumpkin" && sl.selectedCrop === "golden_potato", "evrimleşmiş tarla ve seçim kayıttan yüklenir");
+}
+{
+  // K16: ses ayarı ve çalma kuralları (WebAudio yok: sahte bağlam)
+  const sn = g.newState(); ok(sn.settings.sound === true, "ses varsayılan açık");
+  eq(g.SFX && Object.keys(g.SFX).sort().join(), "achievement,golden,harvest,season,sell", "5 ses tanımlı");
+  store[g.CONFIG.saveKey] = JSON.stringify({ version: 14, money: 1, plots: [null], savedAt: 1 }); ok(g.loadGame().settings.sound === true, "v14 kaydı v15'e taşındı, ses açık");
+  const off = g.newState(); off.settings.sound = false; store[g.CONFIG.saveKey] = JSON.stringify(off); ok(g.loadGame().settings.sound === false, "kapalı ses ayarı kayıttan yüklenir");
+  const ex = g.importSave(g.exportSave(off)); ok(ex.settings.sound === false, "dışa/içe aktarma ses ayarını korur");
+  const node = () => ({ connect() {}, start() {}, stop() {}, frequency: {}, gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} } });
+  g.audio.ctx = { currentTime: 0, destination: {}, createOscillator: node, createGain: node };
+  global.state = sn; ok(g.sfx("sell", 1000) === true && g.audio.played === 1, "açıkken ses çalar");
+  ok(g.sfx("sell", 1010) === false, "çok sık tekrar sınırlanır"); ok(g.sfx("sell", 1200) === true, "aralıktan sonra tekrar çalar");
+  sn.settings.sound = false; const pl = g.audio.played; ok(g.sfx("achievement", 5000) === false && g.audio.played === pl, "sessize alınca hiç ses çıkmaz");
+  sn.settings.sound = true; g.audio.ctx = null; ok(g.sfx("golden", 9000) === false, "ses bağlamı yokken (kilit açılmadı) sessiz");
+  ok(g.sfx("yok", 9000) === false, "bilinmeyen ses sessiz");
+  const oc = g.newState(); oc.savedAt = 1000; oc.farmers = 1; oc.plots[0] = { crop: "carrot", growth: 0 }; g.audio.ctx = { currentTime: 0, destination: {}, createOscillator: node, createGain: node };
+  global.state = oc; const p0 = g.audio.played; g.simulateOffline(oc, 1000 + 3600 * 1000); ok(g.audio.played === p0, "çevrimdışı oynatma ses çıkarmaz"); g.audio.ctx = null;
+  const pr = g.newState(); pr.settings.sound = false; pr.plots = new Array(16).fill(null); pr.soldTotal = 4e5; g.rebirth(pr); ok(pr.settings.sound === false, "yeniden doğuş ses ayarını korur");
 }
 store[g.CONFIG.saveKey] = JSON.stringify({ version: 9, money: 5, plots: [null], inventory: { egg: 2 }, seasonClock: 0, farmers: 0, farmerClock: 0, helpers: { seller: 0, planter: 0 }, helperClocks: { seller: 0, planter: 0 }, crafted: {}, hold: {}, skills: {}, skillPoints: 0, harvests: 0, soldTotal: 0, harvestPointsGiven: 0, sellPointsGiven: 0, selectedCrop: "carrot", savedAt: 1, player: { x: 100, y: 100, facing: 1 }, carry: {} });
 { const m = g.loadGame(); ok(m.hens === 0 && m.inventory.egg === 2, "v9 kaydı v10'a taşındı, yumurta korunur"); }

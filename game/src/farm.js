@@ -437,7 +437,7 @@ function rebirth(state) {
   const keep = {
     skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, crafted: state.crafted, hold: state.hold,
     harvests: state.harvests, soldTotal: state.soldTotal, harvestPointsGiven: state.harvestPointsGiven, sellPointsGiven: state.sellPointsGiven,
-    stats: state.stats, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal },
+    stats: state.stats, settings: state.settings, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal },
   };
   Object.assign(state, newState(), keep);
   return gain;

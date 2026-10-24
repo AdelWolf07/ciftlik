@@ -15,8 +15,10 @@ function notify(text, ms = 3000) {
 }
 
 // Çevrimdışı/arka planda geçen süreyi oynat ve özetini göster
+let lastSeasonId = null; // mevsim değişim sesi için; çevrimdışı geçen mevsim ses çıkarmaz
 function catchUp() {
   const away = simulateOffline(state, Date.now());
+  lastSeasonId = currentSeason(state).id;
   if (!away) return;
   showAwayReport(away);
 }
@@ -141,7 +143,7 @@ let walkClock = 0; // yürüyüş animasyonu için
 // Karakter hedefle etkileşir: tarlada hasat (çantaya) ya da ekim; depoda çantayı boşaltır
 function actOn(t) {
   if (t.kind === "plot") {
-    if (clickGolden(state, t.i)) { notify(`Altın Başak! ${GOLDEN.boostSeconds} sn büyüme x${GOLDEN.boostMult}`, 2500); return; }
+    if (clickGolden(state, t.i)) { sfx("golden"); notify(`Altın Başak! ${GOLDEN.boostSeconds} sn büyüme x${GOLDEN.boostMult}`, 2500); return; }
     if (harvestPlot(state, t.i, true)) return;
     if (state.plots[t.i] && plotProgress(state.plots[t.i]) >= 1 && carryCount(state) >= carryCap(state)) {
       notify("Çanta dolu: depoya git");
@@ -166,8 +168,10 @@ function actOn(t) {
 function update(dt) {
   advance(state, dt);
   tickGolden(state, dt);
+  const sid = currentSeason(state).id;
+  if (sid !== lastSeasonId) { lastSeasonId = sid; sfx("season"); }
   const ach = checkAchievements(state);
-  if (ach.length) notify(`Başarım: ${ach.join(", ")}`, 3500);
+  if (ach.length) { notify(`Başarım: ${ach.join(", ")}`, 3500); sfx("achievement"); }
   const fmsg = tickFishing(state, dt);
   if (fmsg) notify(fmsg, 1500);
   if (state.fishing && !inReach(state, { rect: POND })) { state.fishing = null; notify("Olta toplandı", 1200); }
@@ -662,11 +666,15 @@ window.addEventListener("keydown", (e) => {
   else if (k === "k") exportSaveUI();
   else if (k === "l") importSaveUI();
   else if (k === "e" || k === " ") { const t = nearestTarget(state); if (t) actOn(t); e.preventDefault(); }
+  else if (k === "n") toggleSound(); // S zaten aşağı yürür
   else if (k === "f") buyFarmer(state);
   else if (k === "h") { overlay.open = true; overlay.tab = 4; }
   else if (k === "g") buyPlot(state);
   else if (SELECT_KEYS.includes(k) && k.length === 1 && SELECTABLE_CROPS[SELECT_KEYS.indexOf(k)]) selectCrop(SELECTABLE_CROPS[SELECT_KEYS.indexOf(k)]);
 });
+// Tarayıcılar sesi ilk kullanıcı girdisinden sonra açar
+window.addEventListener("pointerdown", unlockAudio);
+window.addEventListener("keydown", unlockAudio);
 window.addEventListener("beforeunload", () => saveGame(state));
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { saveGame(state); return; }
