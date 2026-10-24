@@ -5,6 +5,7 @@ const COOP = {
   maxHens: 6,
   layInterval: 30, // bir tavuğun iki yumurtası arası (saniye)
   feed: "carrot", // her yumurta için 1 yem harcanır
+  feedReserve: 3, // satış, tavuk başına bu kadar yem havucunu satmadan bırakır
 };
 
 // Ürün olmayan satılabilir şeyler (itemInfo bunlara da bakar)

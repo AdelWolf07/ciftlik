@@ -561,6 +561,15 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+// Yeniden doğuş: onay penceresinde kazanılacak tohum gösterilir
+function rebirthUI() {
+  if (!canRebirth(state)) { notify(`Yeniden doğuş için ${EXPANSION.maxPlots} tarla ve ${formatNumber(PRESTIGE.minSold)} satış gerek`, 3500); return; }
+  const gain = rebirthGain(state);
+  const msg = `Yeniden doğ: para, tarla, çiftçi, yardımcı, tavuk ve sera sıfırlanır.\nYetenekler, başarımlar ve koleksiyon kalır.\n+${gain} Altın Tohum (toplam ${state.prestige.seeds + gain}, gelir x${(1 + PRESTIGE.bonusPerSeed * (state.prestige.seeds + gain)).toFixed(2)}). Devam?`;
+  if (!window.confirm(msg)) return;
+  rebirth(state); saveGame(state); overlay.open = false; notify(`Yeniden doğdun! +${gain} Altın Tohum`, 3500);
+}
+
 // Kayıt yedeği: K metni panoya kopyalar (olmazsa kutuda gösterir), L yapıştırılan metni yükler
 function exportSaveUI() {
   saveGame(state);

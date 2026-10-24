@@ -36,6 +36,25 @@ function plotProgress(plot) {
 }
 
 // dt saniye ilerlet: mevsim saatini ve tarlaları (mevsim çarpanıyla) büyüt
+// Ürünün o mevsimdeki büyüme çarpanı (sera alt sınırı dahil)
+function seasonMultFor(state, cropId, season) {
+  const m = CROPS[cropId].seasonMult[season];
+  const floor = state.greenhouse > 0 ? GREENHOUSE.floors[state.greenhouse - 1] : 0;
+  return Math.max(m, floor);
+}
+
+function greenhouseCost(state) {
+  return state.greenhouse >= GREENHOUSE.costs.length ? Infinity : GREENHOUSE.costs[state.greenhouse];
+}
+
+function buyGreenhouse(state) {
+  const cost = greenhouseCost(state);
+  if (state.money < cost) return false;
+  state.money -= cost;
+  state.greenhouse++;
+  return true;
+}
+
 function advance(state, dt) {
   state.seasonClock += dt;
   const season = currentSeason(state).id;
@@ -44,7 +63,7 @@ function advance(state, dt) {
   for (const plot of state.plots) {
     if (!plot || plot.growth >= 1) continue;
     const c = CROPS[plot.crop];
-    plot.growth = Math.min(plot.growth + (dt * c.seasonMult[season] * growthMult) / c.growSeconds, 1);
+    plot.growth = Math.min(plot.growth + (dt * seasonMultFor(state, plot.crop, season) * growthMult) / c.growSeconds, 1);
   }
   runHelpers(state, dt);
   runCoop(state, dt);
@@ -365,17 +384,58 @@ function itemInfo(id) {
 }
 
 // "Hepsini sat" ile satılacak (saklanmayan) ürünlerin değeri
+// Satılabilir adet: elle saklananlar satılmaz, tavukların yemi (tavuk başına feedReserve) ayrılır
+function sellableCount(state, id) {
+  if (state.hold[id]) return 0;
+  const n = state.inventory[id] || 0;
+  return id === COOP.feed ? Math.max(0, n - state.hens * COOP.feedReserve) : n;
+}
+
+// Gelir çarpanı: satış yetenekleri x Altın Tohum bonusu
+function prestigeMult(state) {
+  return 1 + PRESTIGE.bonusPerSeed * state.prestige.seeds;
+}
+
+function sellMult(state) {
+  return skillBonus(state, "sell") * prestigeMult(state);
+}
+
+// Şimdi yeniden doğulursa kazanılacak Altın Tohum (0: henüz yok)
+function rebirthGain(state) {
+  return Math.max(0, Math.floor(Math.sqrt(state.soldTotal / PRESTIGE.divisor)) - state.prestige.seeds);
+}
+
+function canRebirth(state) {
+  return state.plots.length >= EXPANSION.maxPlots && state.soldTotal - state.prestige.soldAtLast >= PRESTIGE.minSold && rebirthGain(state) >= 1;
+}
+
+// Yeniden doğuş: çiftlik sıfırlanır; yetenekler, başarımlar, koleksiyon, istatistikler ve Altın Tohum kalır. Kazanılan tohumu döndürür (yapılamazsa null)
+function rebirth(state) {
+  if (!canRebirth(state)) return null;
+  const gain = rebirthGain(state);
+  const keep = {
+    skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, crafted: state.crafted, hold: state.hold,
+    harvests: state.harvests, soldTotal: state.soldTotal, harvestPointsGiven: state.harvestPointsGiven, sellPointsGiven: state.sellPointsGiven,
+    stats: state.stats, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal },
+  };
+  Object.assign(state, newState(), keep);
+  return gain;
+}
+
 function inventoryValue(state) {
   let total = 0;
   for (const id in state.inventory) {
-    if (itemInfo(id) && !state.hold[id]) total += Math.floor(state.inventory[id] * itemPrice(state, id) * skillBonus(state, "sell"));
+    if (itemInfo(id)) total += Math.floor(sellableCount(state, id) * itemPrice(state, id) * sellMult(state));
   }
   return total;
 }
 
 function sellAll(state) {
   const total = inventoryValue(state);
-  for (const id of Object.keys(state.inventory)) if (!state.hold[id]) delete state.inventory[id];
+  for (const id of Object.keys(state.inventory)) {
+    state.inventory[id] -= sellableCount(state, id);
+    if (state.inventory[id] <= 0) delete state.inventory[id];
+  }
   state.money += total;
   state.soldTotal += total;
   const earned = Math.floor(state.soldTotal / CONFIG.sellPerPoint);
