@@ -9,7 +9,7 @@ const dir = path.join(__dirname, "..", "..", "src");
 global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/weather", "data/upgrades", "data/achievements", "data/recipes", "data/orders", "data/skills", "format", "save", "farm"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const api = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, buyUpgrade, upgradeCost, UPGRADE_ORDER, tickWeather, sellableCount, rebirth, prestigeMult, sellMult, buyGreenhouse, greenhouseCost, seasonMultFor };")();
+const api = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, buyUpgrade, upgradeCost, UPGRADE_ORDER, tickWeather, sellableCount, rebirth, prestigeMult, sellMult, buyGreenhouse, greenhouseCost, seasonMultFor, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkValue, offlineCap };")();
 const { CONFIG, CROPS, CROP_ORDER, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, skillBonus, buyHen, henCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice } = api;
 
 const total = +process.argv[2] || 3600;
@@ -96,6 +96,13 @@ if (process.argv[3] === "prestige") {
   const gain = api.rebirth(s);
   if (gain === null) { console.log("\nyeniden doğuş henüz yapılamıyor"); process.exit(0); }
   console.log(`\n--- yeniden doğuş: Altın Tohum +${gain}, gelir çarpanı x${api.prestigeMult(s).toFixed(2)} ---`);
+  if (!process.env.NOPERKS) { // harcanabilir tohumları öncelik sırasıyla yükseltmelere ver (NOPERKS=1: karşılaştırma)
+    const pri = ["startMoney", "gain", "plots", "startFarmer", "discount", "weather", "offline"];
+    for (let again = true; again;) { again = false; for (const id of pri) if (api.buyPerk(s, id)) { again = true; break; } }
+    s.money = Math.max(s.money, api.perkValue(s, "startMoney")); s.farmers = api.perkValue(s, "startFarmer");
+    while (s.plots.length < 9 + api.perkValue(s, "plots")) s.plots.push(null);
+    console.log("yükseltmeler:", JSON.stringify(s.perks), "kalan tohum", api.perkAvailable(s));
+  }
   const sold0 = s.soldTotal;
   play(3600, true);
   const second = Math.floor(s.soldTotal - sold0); // para harcamayla oynadığı için "o saatte satılan toplam" ölçülür

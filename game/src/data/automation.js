@@ -17,6 +17,19 @@ const GREENHOUSE = {
 
 // Yeniden doğuş: tüm tarlalar açıkken ve son doğuştan beri minSold kazanılmışken yapılır.
 // Altın Tohum toplamı = floor(sqrt(toplam satış / divisor)); her tohum kalıcı +bonusPerSeed gelir.
+// Altın Tohum harcama ağacı (kalıcı yükseltmeler, yeniden doğuşta kalır). costs[i] = (i+1). seviyenin tohum bedeli, values[i] = o seviyedeki etki.
+// Toplam tohum (gelir çarpanı) harcamayla azalmaz; harcanabilir = toplam - harcanan.
+const PERKS = {
+  startMoney: { name: "Başlangıç parası", costs: [1, 2, 4, 7], values: [300, 3000, 30000, 300000], desc: (v) => `Yeni turda ${v} para ile başla` },
+  startFarmer: { name: "Hazır çiftçi", costs: [3], values: [1], desc: () => "Yeni turda 1 çiftçiyle başla" },
+  offline: { name: "Uzun uyku", costs: [3, 6], values: [2, 4], desc: (v) => `Çevrimdışı sınırı +${v} saat` },
+  weather: { name: "Hava kalkanı", costs: [4], values: [0.25], desc: () => "Hava cezası -%25 (seraya ek)" },
+  plots: { name: "Geniş arazi", costs: [2, 3, 5], values: [1, 2, 3], desc: (v) => `+${v} başlangıç tarlası` },
+  discount: { name: "Yatırım indirimi", costs: [3, 5, 8], values: [0.1, 0.2, 0.3], desc: (v) => `Yatırımlar -%${Math.round(v * 100)}` },
+  gain: { name: "Bereket", costs: [2, 3, 5, 8, 12], values: [0.1, 0.2, 0.3, 0.4, 0.5], desc: (v) => `Yeniden doğuş kazancı +%${Math.round(v * 100)}` },
+};
+const PERK_ORDER = ["startMoney", "startFarmer", "plots", "gain", "discount", "offline", "weather"];
+
 const PRESTIGE = { minSold: 100000, divisor: 10000, bonusPerSeed: 0.05 };
 
 // Tarla genişletme: başlangıçta startPlots tarla var, her satın alma bir tarla ekler.

@@ -16,8 +16,26 @@ function skillSum(state, effect) {
 }
 
 function upgradeCost(state, id) {
-  return Math.ceil(UPGRADES[id].baseCost * Math.pow(UPGRADES[id].costGrowth, state.upgrades[id]));
+  return Math.ceil(UPGRADES[id].baseCost * Math.pow(UPGRADES[id].costGrowth, state.upgrades[id]) * (1 - perkValue(state, "discount")));
 }
+
+// Altın Tohum yükseltmeleri (data/automation.js PERKS)
+function perkLevel(state, id) { return state.perks[id] || 0; }
+function perkValue(state, id) { const l = perkLevel(state, id); return l > 0 ? PERKS[id].values[l - 1] : 0; }
+function perkSpent(state) {
+  let t = 0;
+  for (const id of PERK_ORDER) for (let i = 0; i < perkLevel(state, id); i++) t += PERKS[id].costs[i];
+  return t;
+}
+function perkAvailable(state) { return state.prestige.seeds - perkSpent(state); }
+function perkCost(state, id) { const l = perkLevel(state, id); return l >= PERKS[id].costs.length ? Infinity : PERKS[id].costs[l]; }
+function buyPerk(state, id) {
+  const cost = PERKS[id] ? perkCost(state, id) : Infinity;
+  if (cost > perkAvailable(state)) return false;
+  state.perks[id] = perkLevel(state, id) + 1;
+  return true;
+}
+function offlineCap(state) { return CONFIG.maxOfflineSeconds + 3600 * perkValue(state, "offline"); }
 
 function buyUpgrade(state, id) {
   const cost = upgradeCost(state, id);
@@ -92,7 +110,7 @@ function buyGreenhouse(state) {
 function weatherMult(state) {
   if (!state.weather) return 1;
   const m = WEATHER.types[state.weather.type].mult;
-  return m >= 1 ? m : 1 - (1 - m) * (1 - Math.min(1, state.greenhouse * WEATHER.mitigation));
+  return m >= 1 ? m : 1 - (1 - m) * (1 - Math.min(1, state.greenhouse * WEATHER.mitigation + perkValue(state, "weather")));
 }
 
 // Çevrimiçi oynarken main.js update çağırır: olay başlatır. rng test için dışarıdan verilebilir
@@ -328,7 +346,7 @@ function nextGoal(state) {
 
 function expansionCost(state) {
   if (state.plots.length >= EXPANSION.maxPlots) return Infinity;
-  const base = EXPANSION.baseCost * Math.pow(EXPANSION.costGrowth, state.plots.length - EXPANSION.startPlots);
+  const base = EXPANSION.baseCost * Math.pow(EXPANSION.costGrowth, state.plots.length - EXPANSION.startPlots - perkValue(state, "plots"));
   return Math.ceil(base * Math.max(0.1, 1 - skillSum(state, "plotCost")));
 }
 
@@ -410,9 +428,9 @@ function deliverOrder(state, i) {
 }
 
 function simulateOffline(state, now) {
-  let secs = Math.min((now - state.savedAt) / 1000, CONFIG.maxOfflineSeconds);
+  let secs = Math.min((now - state.savedAt) / 1000, offlineCap(state));
   if (!(secs >= 10)) return null;
-  const capped = (now - state.savedAt) / 1000 > CONFIG.maxOfflineSeconds;
+  const capped = (now - state.savedAt) / 1000 > offlineCap(state);
   const before = { money: state.money, inv: { ...state.inventory } };
   const total = secs;
   const step = 2;
@@ -527,7 +545,8 @@ function sellMult(state) {
 
 // Şimdi yeniden doğulursa kazanılacak Altın Tohum (0: henüz yok)
 function rebirthGain(state) {
-  return Math.max(0, Math.floor(Math.sqrt(state.soldTotal / PRESTIGE.divisor)) - state.prestige.seeds);
+  // base: bonussuz formülün önceki doğuştaki değeri; "Bereket" yalnızca yeni kazanca eklenir
+  return Math.max(0, Math.floor((Math.floor(Math.sqrt(state.soldTotal / PRESTIGE.divisor)) - state.prestige.base) * (1 + perkValue(state, "gain"))));
 }
 
 function canRebirth(state) {
@@ -541,9 +560,12 @@ function rebirth(state) {
   const keep = {
     skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, crafted: state.crafted, hold: state.hold,
     harvests: state.harvests, soldTotal: state.soldTotal, harvestPointsGiven: state.harvestPointsGiven, sellPointsGiven: state.sellPointsGiven,
-    stats: state.stats, settings: state.settings, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal },
+    stats: state.stats, settings: state.settings, perks: state.perks, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal, base: Math.floor(Math.sqrt(state.soldTotal / PRESTIGE.divisor)) },
   };
   Object.assign(state, newState(), keep);
+  state.money = Math.max(state.money, perkValue(state, "startMoney"));
+  state.farmers = perkValue(state, "startFarmer");
+  while (state.plots.length < EXPANSION.startPlots + perkValue(state, "plots")) state.plots.push(null);
   return gain;
 }
 
