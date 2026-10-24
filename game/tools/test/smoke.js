@@ -210,6 +210,12 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
     const m = g.newState(); m.farmers = 2; m.plots = new Array(16).fill(null); m.hens = 99; m.greenhouse = 99; m.harvests = 1000; m.money = 1e6;
     const hs = g.nextGoal(m); ok(hs && ["seller", "planter", "fisher", "farmer", "growth", "sell", "harvest"].includes(hs.id), "tükenen alımlar atlanır (" + (hs && hs.id) + ")");
     const x = g.newState(); x.farmers = 5; x.plots = new Array(16).fill(null); x.hens = 99; x.greenhouse = 99; x.harvests = 0; x.money = 0; const c0 = g.nextGoal(x); ok(c0 && c0.id !== "growth", "yatırımlar 100 hasattan önce görünmez"); }
+  // K34: çevrimdışı verim = CONFIG.offlineRate (%30); süre tavanı değişmez
+  { eq(g.CONFIG.offlineRate, 0.3, "çevrimdışı verim %30");
+    const mk = () => { const x = g.newState(); x.farmers = 3; x.money = 500; x.plots = x.plots.map(() => ({ crop: "carrot", growth: 0 })); return x; };
+    const on = mk(), off = mk(); off.savedAt = 1000; for (let t = 0; t < 1800; t += 2) g.advance(on, 2); const rep = g.simulateOffline(off, 1000 + 6000 * 1000);
+    eq(rep.rate, 0.3, "özet oranı bildirir"); eq(rep.seconds, 6000, "özet gerçek yokluğu gösterir");
+    const lo = on.harvests * 0.9, hi = on.harvests * 1.1 + 2; ok(off.harvests >= lo && off.harvests <= hi, `6000 sn yokluk = 1800 sn çevrimiçi (${off.harvests} ~ ${on.harvests})`); }
   const sk = g.newState(); const t0 = g.guideText(sk); g.skipGuide(sk); ok(g.guideText(sk) !== t0 && sk.guide === 1, "adım atlanabilir"); const sk2 = g.newState(); sk2.guide = 9; sk2.plots = new Array(9).fill(null); g.skipGuide(sk2); eq(sk2.guide, 9, "görünmeyen adım atlanmaz");
   const old = g.newState(); old.harvests = 50; old.farmers = 4; old.hens = 2; old.stats.fish = 3; old.stats.orders = 2; old.crafted.fire_tomato = 1; old.skills.core = true; old.soldTotal = 1e5; eq(g.guideText(old), null, "ilerlemiş oyunda yapılmış adımlar tekrarlanmaz"); old.guide = 0; g.guideText(old); ok(old.guide >= 9, "adımlar durumdan otomatik ilerler (" + old.guide + ")");
   const sv = g.newState(); sv.guide = 5; store[g.CONFIG.saveKey] = JSON.stringify(sv); eq(g.loadGame().guide, 5, "rehber adımı kayıtlı"); sv.guide = 1e9; store[g.CONFIG.saveKey] = JSON.stringify(sv); ok(g.loadGame().guide <= 100, "bozuk rehber adımı sınırlanır");

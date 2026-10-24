@@ -556,7 +556,8 @@ function simulateOffline(state, now) {
   if (!(secs >= 10)) return null;
   const capped = (now - state.savedAt) / 1000 > offlineCap(state);
   const before = { money: state.money, inv: { ...state.inventory } };
-  const total = secs;
+  const total = secs, rate = CONFIG.offlineRate;
+  secs *= rate; // verim: geçen sürenin yalnızca rate kadarı oynatılır
   const step = 2;
   const market = state.market; state.market = null; // çevrimdışıyken ortalama talep (1) alınır
   while (secs > 0) { advance(state, Math.min(step, secs)); secs -= step; }
@@ -567,7 +568,7 @@ function simulateOffline(state, now) {
   }
   state.market = market;
   fxEvents.length = 0; // oynatılan geçmişin geri bildirimi gösterilmez
-  return { seconds: total, gained, moneyDelta: state.money - before.money, capped };
+  return { seconds: total, rate, gained, moneyDelta: state.money - before.money, capped };
 }
 
 function canPlant(state, id) {
