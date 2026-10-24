@@ -728,6 +728,9 @@ function deliverOrder(state, i) {
   return true;
 }
 
+// K65: sistem saati kayıttan belirgin biçimde geriye alınmış mı (1 dk tolerans); öyleyse çevrimdışı kazanç yoktur
+const clockWentBack = (state, now) => now < state.savedAt - 60000;
+
 function simulateOffline(state, now) {
   let secs = Math.min((now - state.savedAt) / 1000, offlineCap(state));
   if (!(secs >= 10)) return null;
