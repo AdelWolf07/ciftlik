@@ -27,7 +27,7 @@ const ORDERS = {
 // counter: ilerlemenin ölçüldüğü sayaç; need: görevin verilebilmesi için koşul; target: (zorluk, durum) -> hedef adet; label: arayüz metni
 const QUESTS = {
   slots: 3, lifetime: 1800, refillSeconds: 20,
-  rewardRate: 0.003, rewardMin: 100, // ödül: para = toplam satışın %0,3'ü (en az 100); yetenek puanı vermez (denge: sim ilk saati ±%5)
+  rewardRate: 0.0008, rewardMin: 100, // ödül: para = toplam satışın %0,08'i (en az 100); yetenek puanı vermez (denge: sim ilk saati ±%5)
   types: {
     harvest: { name: "Hasat", counter: (s) => s.harvests, need: () => true, target: (d, s) => Math.round(30 * d * (1 + 0.15 * s.farmers)), label: (n) => `${n} ürün hasat et` },
     sell: { name: "Satış", counter: (s) => s.soldTotal, need: () => true, target: (d, s) => Math.max(500, Math.round(Math.max(0, s.soldTotal) * 0.01 / 100) * 100), label: (n) => `${formatNumber(n)} değerinde ürün sat` },
