@@ -227,7 +227,7 @@ function update(dt) {
   tickGolden(state, dt);
   tickOrders(state, dt);
   const qdone = tickQuests(state, dt);
-  if (qdone.length) { notify(`Görev tamam: ${qdone.join(", ")} (+${formatNumber(questReward(state))} para)`, 3000); sfx("achievement"); }
+  if (qdone.length) { questFlash = { t: Date.now(), text: `+${formatNumber(questReward(state))}` }; notify(`Görev tamam: ${qdone.join(", ")} (+${formatNumber(questReward(state))} para)`, 3000); sfx("achievement"); }
   tickMarket(state, dt);
   const fest = tickFestival(state, dt);
   if (fest) { notify(fest === "start" ? "Hasat Festivali başladı! 3 dk: satış x1,5, siparişler x2" : "Hasat Festivali bitti", 3000); sfx("season"); }
@@ -289,7 +289,7 @@ function buildBackground(seasonCol, seasonId) {
     g.fillStyle = "rgba(20,12,6,0.35)"; g.fillRect(258, 109, 124, 1);
     g.fillStyle = "rgba(0,0,0,0.18)"; [BOARD_BOX, STALL_BOX].forEach((b) => g.fillRect(b.x + 2, b.y + b.h - 3, b.w - 2, 3));
     worldSprite(g, "board", BOARD_BOX.x, BOARD_BOX.y, BOARD_BOX.w, BOARD_BOX.h); worldSprite(g, "stall", STALL_BOX.x, STALL_BOX.y, STALL_BOX.w, STALL_BOX.h);
-    worldSprite(g, "fountain", 311, 78); worldSprite(g, "pot_flower", 306, 94); worldSprite(g, "pot_flower", 322, 94);
+    worldSprite(g, "fountain", 311, 62); worldSprite(g, "pot_flower", 303, 78); worldSprite(g, "pot_flower", 319, 78);
     worldSprite(g, "lamp", 296, 60); worldSprite(g, "lamp", 328, 60);
   }
   // gölgeler (bina altı)
@@ -845,6 +845,7 @@ function hintAreas() {
     if (!tall) out.push({ ...BOARD_BOX, text: "Sipariş panosu (O): teslim edilecek siparişler" }, { ...STALL_BOX, text: "Tezgâh (X): satılabilir her şeyi sat" });
     { const t1 = feedGaugeText(COOP_BOX, state.hens, COOP.feed, COOP.feedReserve, "Tavuk"), t2 = state.barn ? feedGaugeText(BARN_BOX, state.cows, BARN.feed, BARN.feedReserve, "İnek") : null; if (t1) out.push(t1); if (t2) out.push(t2); }
     if (state.festival) out.push({ x: tall ? 94 : 130, y: tall ? 4 : 3, w: tall ? 54 : 76, h: 14, text: `Hasat Festivali: satış x${FESTIVAL.sellMult}, sipariş x${FESTIVAL.orderMult}, Altın Başak x${FESTIVAL.goldenRate}` });
+    { const qc = questChipRect(); if (qc) out.push({ ...qc, text: questHint() }); }
     out.push({ ...gearBtn(), text: "Ayarlar: ses, yazı boyutu, kontrast, renk körü yardımı" });
     out.push({ ...soundBtn(), text: `Ses ${state.settings.sound ? "açık" : "kapalı"} (N)` });
     const oc = offlineChipRect(); if (oc) out.push({ ...oc, text: offlineHint() });
@@ -1159,6 +1160,7 @@ function mainTargets() {
   { const lot = nextLot(); if (lot) out.push({ name: "arsa", rect: lot }); }
   MENU_BTNS.forEach((mb) => out.push({ name: "menü " + mb.name, rect: mb }));
   out.push({ name: "ayarlar", rect: gearBtn() });
+  { const qc = questChipRect(); if (qc) out.push({ name: "görev rozeti", rect: qc }); }
   if (setOpen) { SET_ROWS.forEach((r, i) => out.push({ name: "ayar " + r.name, rect: setRowRect(i) })); out.push({ name: "ayar kapat", rect: SET_CLOSE() }); }
   out.push({ name: "hepsini sat", rect: SELL_BTN }, { name: "başarım", rect: ACH_BTN }, { name: "çiftçi al", rect: FARMER_BTN }, { name: "tarla al", rect: EXPAND_BTN }, { name: "sipariş", rect: ORDER_BTN }, { name: "ses", rect: soundBtn() });
   return out;

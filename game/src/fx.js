@@ -50,6 +50,7 @@ function drawFx() {
   drawGoal();
   drawSoundIcon();
   drawGear();
+  drawQuestChip();
   drawOfflineChip();
   drawMarketLabel();
   drawAchievements();
@@ -155,6 +156,7 @@ function fxClick(x, y) {
     if (bt && bt.close) setOpen = false; else if (bt) toggleSetting(bt.key); else if (!hit(setBox(), x, y)) setOpen = false;
     return true;
   }
+  { const qc = questChipRect(); if (qc && pickButton([qc], x, y)) { overlay.open = true; overlay.tab = 7; return true; } }
   if (!overlay.open) { const bt = pickButton([{ ...gearBtn(), g: true }, { ...soundBtn(), g: false }], x, y); if (bt) { if (bt.g) setOpen = true; else toggleSound(); return true; } }
   if (!achOpen && !ordOpen) { const gr = goalRect(); if (gr && gr.guide && hit(gr, x, y)) { skipGuide(state); notify("Rehber adımı atlandı", 1200); return true; } } // pill'e tıklamak adımı atlar
   if (!awayReport && welcomeShown() && pickButton([welcomeBox().btn], x, y)) { welcomeOpen = false; return true; }
@@ -233,6 +235,38 @@ function drawAchievements() {
     drawIconSized("star", b.x + b.w - 18, y, 10);
   });
 }
+
+// T48: Günlük görev rozeti: 3 görevin simgesi ve ilerleme çubuğu; geniş düzende meydanın altında, dikeyde sağ şeritte; dokununca Görevler sekmesi açılır
+const QUEST_ICON = { harvest: ["crop", "carrot"], sell: ["ui", "coin"], orders: ["ui", "orders"], eggs: ["item", "egg"], milk: ["item", "milk"], fish: ["item", "carp"], golden: ["ui", "star"], fruit: ["item", "fruit_apple"] };
+function drawQuestIcon(type, x, y, size) {
+  const ic = QUEST_ICON[type] || ["ui", "star"];
+  if (ic[0] === "ui") drawIconSized(ic[1], x, y, size);
+  else if (ic[0] === "item") drawItemIcon(ic[1], x, y, size);
+  else if (ready(images.crops)) ctx.drawImage(images.crops, 3 * ART, spriteRow(ic[1]) * ART, ART, ART, x, y, size, size);
+}
+let questFlash = null; // { t, text }: görev tamamlanınca rozet parlar ve ödül yazısı çıkar
+const questChipRect = () => (overlay.open ? null : LAYOUT.mode === "tall" ? { x: 252, y: 80, w: 20, h: 40 } : { x: 280, y: 97, w: 80, h: 12 });
+function drawQuestChip() {
+  const r = questChipRect();
+  if (!r) return;
+  const tall = LAYOUT.mode === "tall", n = QUESTS.slots, cw = tall ? r.w : r.w / n, ch = tall ? r.h / n : r.h;
+  const fl = questFlash && Date.now() - questFlash.t < 1500 ? questFlash : null;
+  ctx.fillStyle = fl && Math.floor(Date.now() / 150) % 2 === 0 ? "rgba(122,90,20,0.95)" : "rgba(20,12,6,0.78)"; ctx.fillRect(r.x, r.y, r.w, r.h);
+  for (let i = 0; i < n; i++) {
+    const q = state.quests[i], cx = tall ? r.x : r.x + i * cw, cy = tall ? r.y + i * ch : r.y;
+    if (!q || !q.type) { ctx.fillStyle = "#6b5a40"; ctx.fillRect(cx + cw / 2 - 1, cy + ch / 2 - 1, 3, 3); continue; }
+    const f = Math.min(1, q.progress / q.target);
+    drawQuestIcon(q.type, cx + 1, cy + (ch - 9) / 2, 9);
+    const bx = cx + 11, bw = cw - 13, by = tall ? cy + ch - 4 : cy + ch - 4;
+    if (tall) { ctx.fillStyle = "#2a1f14"; ctx.fillRect(cx + 1, cy + ch - 3, cw - 2, 2); ctx.fillStyle = "#e6c36a"; ctx.fillRect(cx + 1, cy + ch - 3, Math.round((cw - 2) * f), 2); }
+    else { ctx.fillStyle = "#2a1f14"; ctx.fillRect(bx, by, bw, 3); ctx.fillStyle = f >= 1 ? "#8bc34a" : "#e6c36a"; ctx.fillRect(bx, by, Math.round(bw * f), 3); }
+  }
+  if (fl) { // tamamlanma: yukarı süzülen ödül yazısı
+    const a = (Date.now() - fl.t) / 1500;
+    ctx.globalAlpha = 1 - a * a; ctx.font = "9px monospace"; ctx.textAlign = "center"; ctx.fillStyle = "#2b1d14"; ctx.fillText(fl.text, r.x + r.w / 2 + 1, r.y - 3 - a * 10 + 1); ctx.fillStyle = "#ffe082"; ctx.fillText(fl.text, r.x + r.w / 2, r.y - 3 - a * 10); ctx.textAlign = "left"; ctx.globalAlpha = 1;
+  }
+}
+const questHint = () => `Görevler: ${state.quests.map((q) => (q && q.type ? `${QUESTS.types[q.type].name} ${Math.floor(q.progress)}/${q.target}` : "yeni geliyor")).join(" · ")}`;
 
 // T42: Ayarlar penceresi (dişli düğmesi): ses, yazı boyutu, yüksek kontrast, renk körü yardımı; seçim kayıtta tutulur
 let setOpen = false;
