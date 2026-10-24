@@ -9,14 +9,14 @@ const dir = path.join(__dirname, "..", "..", "src");
 global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/weather", "data/upgrades", "data/achievements", "data/recipes", "data/orders", "data/skills", "format", "save", "farm"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const api = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, BARN, buyBarn, buyCow, cowCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, buyUpgrade, upgradeCost, UPGRADE_ORDER, tickWeather, sellableCount, rebirth, prestigeMult, sellMult, buyGreenhouse, greenhouseCost, seasonMultFor, buyHelper, helperCost, tickMarket, canRebirth, rebirthGain, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkValue, offlineCap };")();
+const api = new Function(code + "\nreturn { CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, BARN, buyBarn, buyCow, cowCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, buyUpgrade, upgradeCost, UPGRADE_ORDER, tickWeather, sellableCount, rebirth, prestigeMult, sellMult, buyGreenhouse, greenhouseCost, seasonMultFor, buyHelper, helperCost, tickMarket, canRebirth, rebirthGain, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkValue, offlineCap, tickOrders, deliverOrder, canDeliver, fxEvents, coordActive };")();
 const { CONFIG, CROPS, CROP_ORDER, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, skillBonus, buyHen, henCost, BARN, buyBarn, buyCow, cowCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice } = api;
 
 const total = +process.argv[2] || 3600;
 let s = newState();
 const marks = new Set([60, 120, 300, 600, 900, 1200, 1800, 2400, 3000, 3600, 5400, 7200, 9000, 10800, 14400, 18000, 21600].filter((t) => t <= total));
 const firsts = {};
-const income = { crop: 0, egg: 0, fish: 0, cow: 0 };
+const income = { crop: 0, egg: 0, fish: 0, cow: 0, order: 0 };
 let seed = +process.env.SEED || 12345; const rng = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296; // sabit tohum: çıktı hep aynı
 let wseed = +process.env.WSEED || 777; const wrng = () => (wseed = (wseed * 1664525 + 1013904223) % 4294967296) / 4294967296; // hava için ayrı tohum (balık rastgeleliğini bozmasın)
 let mseed = +process.env.MSEED || (+process.env.SEED || 12345) * 7919 + 4242; const mrng = () => (mseed = (mseed * 1664525 + 1013904223) % 4294967296) / 4294967296; // pazar için ayrı tohum (NOMARKET=1: kapalı)
@@ -43,9 +43,13 @@ function step(quiet) {
   if (!process.env.NOMARKET) { api.tickMarket(s, 1, mrng); if (process.env.FLAT) s.market = null; }
   if (!process.env.NOWEATHER) api.tickWeather(s, 1, wrng); // NOWEATHER=1: hava olayları kapalı karşılaştırma
   advance(s, 1);
+  for (const e of api.fxEvents) if (e.order) income.order += e.amount; // Koordinatör ya da oyuncu teslimi: sipariş geliri
+  api.fxEvents.length = 0;
   const idle = !!process.env.IDLE && t > 300; // IDLE=1: ilk 5 dk elle, sonra oyuncu yalnızca satar ve alışveriş yapar (hasat/ekim/balık/birleştirme yardımcılara kalır); PLANT=best ile ekici modu
   if (t === 1 && process.env.PLANT) s.settings.plantMode = process.env.PLANT;
   if (t % 2 === 0) {
+    if (!process.env.NOORDERS) { api.tickOrders(s, 2, rng); for (let i = 0; i < s.orders.length; i++) if (api.canDeliver(s, i)) { const m0 = s.money; api.deliverOrder(s, i); income.order += s.money - m0; note("sipariş", t); } }
+    api.fxEvents.length = 0;
     let actions = idle ? 0 : 3;
     for (let i = 0; i < s.plots.length && actions > 0; i++) {
       if (s.plots[i] && s.plots[i].growth >= 1) { harvestPlot(s, i); actions--; }
@@ -78,6 +82,7 @@ function step(quiet) {
     }
     if (farmerCost(s) <= s.money * 0.25 && s.farmers < 8 && buyFarmer(s)) note("çiftçi" + s.farmers, t);
     if (process.env.IDLE || !process.env.NOHELPERS) for (const h of ["seller", "planter"]) if (s.helpers[h] < 3 && api.helperCost(s, h) <= s.money * 0.25 && api.buyHelper(s, h)) note(h + s.helpers[h], t);
+    if (!process.env.NOCOORD && !process.env.NOORDERS && s.farmers >= 3 && s.helpers.coord < 1 && api.helperCost(s, "coord") <= s.money * 0.25 && api.buyHelper(s, "coord")) note("koordinatör", t);
     if (api.greenhouseCost(s) <= s.money * 0.5 && api.buyGreenhouse(s)) note("sera" + s.greenhouse, t);
     if (expansionCost(s) <= s.money * 0.25 && buyPlot(s)) note("tarla" + s.plots.length, t);
     for (const id of api.UPGRADE_ORDER.slice().sort((a, b) => api.upgradeCost(s, a) - api.upgradeCost(s, b))) {
@@ -102,7 +107,7 @@ function play(total, quiet) { for (let i = 0; i < total; i++) step(quiet); }
 console.log("sn    para      değer      tarla çiftçi yetenek hasat  mevsim   ilk yeni ürün");
 play(total, false);
 console.log("\nilk görülme (sn):", Object.entries(firsts).map(([k, v]) => `${k}@${v}`).join("  "));
-const sum = income.crop + income.egg + income.fish + income.cow;
+const sum = income.crop + income.egg + income.fish + income.cow + income.order;
 const pct = (v) => (sum ? ((100 * v) / sum).toFixed(1) : "0") + "%";
 for (const h of [3600, 7200, 10800, 14400, 18000, 21600].filter((x) => x <= total)) {
   // son saatte harcanan paraya göre banka: küçükse oyuncu hâlâ harcıyor demektir
@@ -113,7 +118,7 @@ console.log(`toplam satış: ${Math.floor(s.soldTotal)}`);
 console.log(`hayvanlar: tavuk ${s.hens} (yumurta ${s.stats.eggs}), inek ${s.cows} (süt ${s.stats.milk}), mısır stoku ${s.inventory.corn || 0}`);
 console.log(stagnation.length ? `DURGUNLUK uyarısı (10 dk toplam değer artışı < %10): ${stagnation.map((x) => Math.round(x / 60) + " dk").join(", ")}` : "durgunluk uyarısı yok");
 if (stagnation.length) console.log("  (not: tek turda 2 saatten sonra gelir sabitlendiği için doğal; yeniden doğuş zamanı. Asıl ölçü: --turlar modunda tur başına sıfır uyarı)");
-console.log(`gelir payı: ekin ${pct(income.crop)}  yumurta ${pct(income.egg)}  balık ${pct(income.fish)}  süt/peynir ${pct(income.cow)}  (hayvan+balık ${pct(income.egg + income.fish + income.cow)}, inek ${pct(income.cow)})`);
+console.log(`gelir payı: ekin ${pct(income.crop)}  yumurta ${pct(income.egg)}  balık ${pct(income.fish)}  süt/peynir ${pct(income.cow)}  sipariş ${pct(income.order)} (siparişler ${s.stats.orders} adet; hayvan+balık ${pct(income.egg + income.fish + income.cow)}, inek ${pct(income.cow)})`);
 
 function buyPerks() { // harcanabilir tohumları öncelik sırasıyla yükseltmelere ver (NOPERKS=1: karşılaştırma)
   const pri = ["startMoney", "gain", "plots", "startFarmer", "discount", "weather", "offline"];
