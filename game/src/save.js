@@ -36,6 +36,7 @@ const MIGRATIONS = {
   15: (s) => ({ ...s, version: 16, upgrades: { growth: 0, sell: 0, harvest: 0 } }),
   16: (s) => ({ ...s, version: 17, orders: [] }),
   28: (s) => ({ ...s, version: 29, supply: {} }), // K74: arz-talep doygunluk sayaçları
+  29: (s) => ({ ...s, version: 30, seedBag: {} }), // K77: tüccardan alınan tohumlar
   27: (s) => ({ ...s, version: 28, trader: null, traderClock: TRADER.minGap + 60, stats: { ...(s.stats || {}), trades: 0 } }), // K59: gezgin tüccar
   25: (s) => ({ ...s, version: 26, stats: { ...(s.stats || {}), festivals: 0 } }), // K58: festival sayacı
   26: (s) => ({ ...s, version: 27, tutorial: { step: 0, done: !!((s.harvests || 0) > 0 || (s.soldTotal || 0) > 0 || (s.guide || 0) > 0 || (Array.isArray(s.plots) && s.plots.some((p) => p))), manual: false } }), // T66: öğretici ilerlemesi (eski oyuncular için bitmiş sayılır)
@@ -99,6 +100,7 @@ function newState() {
     golden: null, // geçici: Altın Başak { i, left }, kaydedilmez
     goldenClock: 60, // geçici: sonraki başağa kalan süre
     boostLeft: 0, // geçici: büyüme çarpanı kalan süre
+    seedBag: {}, // K77: ürün -> tüccardan alınan tohum adedi
     supply: {}, // K74: ürün -> doygunluk sayacı (satılan adet, zamanla boşalır); kaydedilir
     market: null, // geçici: ürün -> talep çarpanı (MARKET), kaydedilmez
     marketClock: 60, // geçici: sonraki talep değişimine kalan süre
@@ -127,6 +129,9 @@ function sanitize(s) {
   const st = s.stats && typeof s.stats === "object" ? s.stats : {};
   s.stats = {};
   for (const k of ["eggs", "fish", "goldenFish", "golden", "orders", "milk", "fruit", "quests", "festivals", "trades"]) s.stats[k] = Math.floor(num(st[k], 0));
+  const sb = s.seedBag && typeof s.seedBag === "object" && !Array.isArray(s.seedBag) ? s.seedBag : {};
+  s.seedBag = {};
+  for (const id in sb) if (CROPS[id] && CROPS[id].unlockRebirth) { const n = Math.floor(num(sb[id], 0, 0, 1e6)); if (n > 0) s.seedBag[id] = n; }
   const sp = s.supply && typeof s.supply === "object" && !Array.isArray(s.supply) ? s.supply : {};
   s.supply = {};
   for (const id in sp) if (itemInfo(id)) { const v = num(sp[id], 0, 0, 1e7); if (v > 0.01) s.supply[id] = Math.round(v * 100) / 100; }
@@ -212,7 +217,11 @@ function sanitize(s) {
   const tr = s.trader && typeof s.trader === "object" ? s.trader : null; s.trader = null;
   if (tr && Array.isArray(tr.offers) && num(tr.left, 0, 0, TRADER.stay) > 0) {
     const offers = tr.offers.slice(0, 4).map((o) => {
-      if (!o || typeof o !== "object" || !["swap", "buy", "recipe"].includes(o.type)) return null;
+      if (!o || typeof o !== "object" || !["swap", "buy", "recipe", "seed"].includes(o.type)) return null;
+      if (o.type === "seed") {
+        const stock = Math.floor(num(o.stock, 0, 0, 1e4)), unit = Math.floor(num(o.unit, 0, 0, 1e12));
+        return CROPS[o.crop] && CROPS[o.crop].unlockRebirth && unit > 0 ? { type: "seed", crop: o.crop, unit, stock, give: {}, get: {}, pay: 0, done: o.done === true || stock <= 0 } : null;
+      }
       const give = cleanMap(o.give), get = o.type === "buy" ? {} : cleanMap(o.get);
       if (!Object.keys(give).length || (o.type !== "buy" && !Object.keys(get).length)) return null;
       return { type: o.type, give, get, pay: o.type === "buy" ? Math.floor(num(o.pay, 0, 0, 1e12)) : 0, done: o.done === true };
