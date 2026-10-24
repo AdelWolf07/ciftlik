@@ -37,8 +37,28 @@ function plotProgress(plot) {
 
 // dt saniye ilerlet: mevsim saatini ve tarlaları (mevsim çarpanıyla) büyüt
 // Ürünün o mevsimdeki büyüme çarpanı (sera alt sınırı dahil)
+// Normal ya da evrimleşmiş ekin bilgisi
+function cropInfo(id) {
+  return CROPS[id] || EVOLVED_CROPS[id];
+}
+
+function spriteRow(id) {
+  return CROP_ORDER.indexOf(cropInfo(id).base || id);
+}
+
+function canAffordSeed(state, id) {
+  const c = cropInfo(id);
+  return !!c && (c.evolved ? (state.inventory[id] || 0) >= 1 : state.money >= c.seedCost);
+}
+
+function payForSeed(state, id) {
+  const c = cropInfo(id);
+  if (c.evolved) { state.inventory[id]--; if (state.inventory[id] <= 0) delete state.inventory[id]; }
+  else state.money -= c.seedCost;
+}
+
 function seasonMultFor(state, cropId, season) {
-  const m = CROPS[cropId].seasonMult[season];
+  const m = cropInfo(cropId).seasonMult[season];
   const floor = state.greenhouse > 0 ? GREENHOUSE.floors[state.greenhouse - 1] : 0;
   return Math.max(m, floor);
 }
@@ -62,7 +82,7 @@ function advance(state, dt) {
   if (state.boostLeft > 0) { growthMult *= GOLDEN.boostMult; state.boostLeft = Math.max(0, state.boostLeft - dt); }
   for (const plot of state.plots) {
     if (!plot || plot.growth >= 1) continue;
-    const c = CROPS[plot.crop];
+    const c = cropInfo(plot.crop);
     plot.growth = Math.min(plot.growth + (dt * seasonMultFor(state, plot.crop, season) * growthMult) / c.growSeconds, 1);
   }
   runHelpers(state, dt);
@@ -203,7 +223,7 @@ function runHelpers(state, dt) {
 // Her iş iş yaptıysa true döner
 // Yardımcıların ekeceği ürün: istenen ekilebilir ve parası yetiyorsa o, değilse ekilebilen en pahalı (parası yeten) ürün
 function plantableCrop(state, wanted) {
-  const ok = (id) => canPlant(state, id) && state.money >= CROPS[id].seedCost;
+  const ok = (id) => canPlant(state, id) && canAffordSeed(state, id);
   if (ok(wanted)) return wanted;
   let best = null;
   for (const id of CROP_ORDER) if (ok(id) && (!best || CROPS[id].seedCost > CROPS[best].seedCost)) best = id;
@@ -218,7 +238,7 @@ const HELPER_WORK = {
     harvestPlot(state, i);
     const crop = plantableCrop(state, prev);
     if (crop) {
-      state.money -= CROPS[crop].seedCost;
+      payForSeed(state, crop);
       state.plots[i] = { crop, growth: 0 };
     }
     return true;
@@ -234,7 +254,7 @@ const HELPER_WORK = {
     const i = state.plots.findIndex((p) => !p);
     const crop = i < 0 ? null : plantableCrop(state, state.selectedCrop);
     if (!crop) return false;
-    state.money -= CROPS[crop].seedCost;
+    payForSeed(state, crop);
     state.plots[i] = { crop, growth: 0 };
     return true;
   },
@@ -260,13 +280,13 @@ const buyFarmer = (state) => buyHelper(state, "farmer");
 // İlk dakika rehberi: sıradaki hedefin tek satırlık metni; rehber bittiyse null (kayıt gerekmez, durumdan türetilir)
 function nextGoal(state) {
   if (state.farmers >= 3 || state.harvests >= 20) return null;
-  const crop = CROPS[state.selectedCrop];
+  const crop = cropInfo(state.selectedCrop);
   if (carryCount(state) > 0) return "Çantadakini depoya bırak";
   if (state.plots.some((p) => p && p.growth >= 1)) return "Olgun tarlayı topla";
   if (inventoryValue(state) > 0) return "Ürünü sat (X)";
   if (state.money >= farmerCost(state)) return "Çiftçi al (F)";
   if (state.plots.some((p) => p)) return "Ürün büyüyor, bekle";
-  if (state.money >= crop.seedCost) return `Boş tarlaya ${crop.name.toLowerCase()} ek`;
+  if (canAffordSeed(state, state.selectedCrop)) return `Boş tarlaya ${crop.name.toLowerCase()} ek`;
   return `Çiftçi için ${formatNumber(farmerCost(state))} para biriktir`;
 }
 
@@ -303,26 +323,27 @@ function simulateOffline(state, now) {
 }
 
 function canPlant(state, id) {
-  const c = CROPS[id];
+  const c = cropInfo(id);
   return !!c && (!c.plantSeasons || c.plantSeasons.includes(currentSeason(state).id));
 }
 
 // Ekilemeyen tarlada kullanıcıya gösterilecek sebep (null: sebep yok ya da tarla dolu)
 function plantBlockReason(state, i) {
-  const c = CROPS[state.selectedCrop];
+  const c = cropInfo(state.selectedCrop);
   if (!c || state.plots[i]) return null;
   if (!canPlant(state, state.selectedCrop)) {
     const names = c.plantSeasons.map((id) => SEASONS.find((x) => x.id === id).name).join(" / ");
     return `${c.name} yalnızca ${names} mevsiminde ekilir`;
   }
-  if (state.money < c.seedCost) return `Yetersiz para: tohum ${formatNumber(c.seedCost)}`;
+  if (c.evolved && !canAffordSeed(state, state.selectedCrop)) return `Depoda ${c.name} yok (tohum olarak 1 adet gerekir)`;
+  if (!c.evolved && state.money < c.seedCost) return `Yetersiz para: tohum ${formatNumber(c.seedCost)}`;
   return null;
 }
 
 function plantPlot(state, i) {
-  const crop = CROPS[state.selectedCrop];
-  if (!crop || state.plots[i] || state.money < crop.seedCost || !canPlant(state, state.selectedCrop)) return false;
-  state.money -= crop.seedCost;
+  const crop = cropInfo(state.selectedCrop);
+  if (!crop || state.plots[i] || !canAffordSeed(state, state.selectedCrop) || !canPlant(state, state.selectedCrop)) return false;
+  payForSeed(state, state.selectedCrop);
   state.plots[i] = { crop: state.selectedCrop, growth: 0 };
   return true;
 }
@@ -361,7 +382,7 @@ function harvestPlot(state, i, toCarry = false) {
   if (!plot || plotProgress(plot) < 1) return false;
   if (toCarry && carryCount(state) >= carryCap(state)) return false;
   const bag = toCarry ? state.carry : state.inventory;
-  bag[plot.crop] = (bag[plot.crop] || 0) + 1;
+  bag[plot.crop] = (bag[plot.crop] || 0) + (cropInfo(plot.crop).yield || 1);
   state.harvests++;
   const earned = harvestPoints(state.harvests);
   state.skillPoints += earned - state.harvestPointsGiven;

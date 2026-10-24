@@ -17,7 +17,7 @@ function stepFx(dt) {
   for (const e of fxEvents.splice(0)) {
     if (e.kind === "harvest") {
       const r = plotRect(state, e.i);
-      addFloater(r.x + r.w / 2, r.y + 8, "+1", CROPS[e.id].color);
+      addFloater(r.x + r.w / 2, r.y + 8, "+1", cropInfo(e.id).color);
     } else if (e.kind === "sell") {
       addFloater(DEPO.x + DEPO.w / 2, DEPO.y, "+" + formatNumber(e.amount), "#ffd54f");
       moneyGlow = 0.6;
