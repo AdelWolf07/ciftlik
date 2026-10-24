@@ -5,7 +5,7 @@
 // Etki anahtarları (0.1 = %10): growth büyüme hızı, harvest çiftçi toplama hızı, sell satış fiyatı,
 // plotCost parsel maliyetinden indirim, spring/summer/autumn/winter o mevsimde ek büyüme,
 // mergeCost birleştirme malzemesinden indirim, mergeDouble birleştirmede çift ürün şansı,
-// speed karakter hızı, carry çanta kapasitesine eklenen ürün sayısı, luck nadir balıkların ağırlık artışı (0.5 = %50).
+// offline çevrimdışı depo süresi (saniye), speed karakter hızı, carry çanta kapasitesine eklenen ürün sayısı, luck nadir balıkların ağırlık artışı (0.5 = %50).
 // Yeni gen ya da kademe eklemek için SKILL_BRANCHES listesini değiştirmek yeter.
 const SKILL_TIER_COST = [2, 4, 8];
 
@@ -16,9 +16,9 @@ const SKILL_BRANCHES = [
     { name: "Sera Tohumu", desc: "Büyüme +%25", effect: { growth: 0.25 } },
   ] },
   { id: "hasat", name: "Hasat", color: "#e67e22", tiers: [
-    { name: "Çevik Eller", desc: "Yardımcı hızı +%20", effect: { harvest: 0.2 } },
-    { name: "Eğitim", desc: "Yardımcı hızı +%30", effect: { harvest: 0.3 } },
-    { name: "Hasat Ustası", desc: "Yardımcı hızı +%50", effect: { harvest: 0.5 } },
+    { name: "Çevik Eller", desc: "Yardımcı +%20, depo +10 dk", effect: { harvest: 0.2, offline: 600 } },
+    { name: "Eğitim", desc: "Yardımcı +%30, depo +10 dk", effect: { harvest: 0.3, offline: 600 } },
+    { name: "Hasat Ustası", desc: "Yardımcı +%50, depo +10 dk", effect: { harvest: 0.5, offline: 600 } },
   ] },
   { id: "ticaret", name: "Ticaret", color: "#f4d03f", tiers: [
     { name: "Pazarlık", desc: "Satış +%10", effect: { sell: 0.1 } },
