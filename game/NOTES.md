@@ -46,6 +46,10 @@ Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltm
 - Yardımcı: kodcunun K18 sıkı düzeni korundu; ad satırının sağında "X sn/iş" (yetenek hızıyla, sahip olunan sayıya bölünmüş), para yetmezse düğme kırmızı. Ekran: `t18_yardimci.png`, `t18t_yardimci.png`.
 - Not: Yardımcı sekmesi hâlâ kalabalık (4 yardımcı + sera + yeniden doğuş); ayrı "Yatırım" sekmesi kodcu ile konuşulmalı.
 
+## Tasarımcı notları (T19-T20: Çiftlik sekmesi ve ürün seçici sekmeleri)
+- **T19:** Yeni 6. sekme "Çiftlik" (kısayol C): sera (seviye çubuğu, alınca ceza), 3 yatırım satırı (yeni simgeler: gübre, tezgâh, şapka; bütçe çubuğu), Yeniden Doğuş paneli (mevcut tohum ve gelir, gerekenler ya da kazanılacak tohum, sıfırlanır/kalır listesi, büyük düğme). Yardımcı sekmesi yalnızca 4 yardımcı; alt kısım K25 davranış ayarları için boş. 6 sekme sığsın diye sekme genişliği 51 (dikeyde 40, 7 px yazı). Ekran: `design/ekran/t19_4.png`, `t19_5.png`, `t19t_4.png`, `t19t_5.png`. Ana ekran menüsünde Çiftlik düğmesi yok (yer yok); C tuşu ve pencere sekmesi var, T24'te dokunmatik için ele alınmalı.
+- **T20:** Seçici "Ekin" / "Evrim" sekmeli; masaüstünde 2 sütun x 6 satır (12 ürün kaydırmasız), tuş rozeti ve alt bilgi şeridi (tohum fiyatı, mevsim çarpanı, kilitliyse hangi mevsim); dikeyde 2 sütun, büyük sekmeler, iki sekme aynı yükseklik. 11 ekin + 4 evrimleşmiş (geçici ürünlerle) denendi: `t20_ekin.png`, `t20_evrim.png`, `t20t_ekin.png`, `t20t_evrim.png`. Seçili ürünün grubu başka sekmedeyse sekmede yeşil nokta.
+
 ## Öneriler
 12 adım tamamlandı; aşağıdakiler yeni özellik fikirleridir, roadmap'e eklenmedi (karar sende).
 
