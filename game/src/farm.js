@@ -343,9 +343,21 @@ function bestCrop(state) {
 
 // Yardımcıların ekeceği ürünü ayarlara göre seçer: yem önceliği > en kârlı mod > istenen ürün
 // Hayvan yemi ürünü: stok, hayvan başına feedReserve x mult altındaysa ve ekilebiliyorsa o ürün (yoksa null)
+// Mevsimlik yem ürünü (mısır) mevsimi gelince bir yıllık stok için 4x hedeflenir
 function feedCrop(state, mult) {
   for (const [n, f, a] of [[state.hens, COOP.feed, COOP.feedReserve], [state.cows, BARN.feed, BARN.feedReserve]])
-    if (n > 0 && (state.inventory[f] || 0) < n * a * mult && canPlant(state, f) && canAffordSeed(state, f)) return f;
+    if (n > 0 && (state.inventory[f] || 0) < n * a * mult * (CROPS[f].plantSeasons ? 4 : 1) && canPlant(state, f) && canAffordSeed(state, f)) return f;
+  return null;
+}
+// Hayvan yemi uyarısı (K42): stok hayvan başına rezervin altındaysa metin, yoksa null; mevsimi geçmiş yemde mevsim bilgisi verilir
+function feedWarning(state) {
+  for (const [n, f, a, label] of [[state.hens, COOP.feed, COOP.feedReserve, "Tavuk"], [state.cows, BARN.feed, BARN.feedReserve, "İnek"]]) {
+    const stock = state.inventory[f] || 0, need = n * a;
+    if (n <= 0 || stock >= need) continue;
+    const c = CROPS[f], head = stock > 0 ? `${label} yemi (${c.name}) azalıyor: ${stock}/${need}` : `${label} yemi (${c.name}) bitti`;
+    if (!canPlant(state, f)) return `${head}; ${c.name} yalnızca ${c.plantSeasons.map((id) => SEASONS.find((x) => x.id === id).name).join(" / ")} mevsiminde ekilir`;
+    return `${head}: ${c.name} ek`;
+  }
   return null;
 }
 
@@ -406,12 +418,13 @@ function coordReserved(state, id) {
 
 function helperCrop(state, wanted) {
   if (coordActive(state)) {
-    const f = state.settings.coordFocus, o = coordCrop(state);
-    const picks = f === "animals" ? [feedCrop(state, 3), o] : f === "balanced" ? [feedCrop(state, 1), o, feedCrop(state, 2)] : [o, feedCrop(state, 2)];
+    const f = state.settings.coordFocus, o = coordCrop(state), crit = feedCrop(state, 1); // yem kritikse her öncelikte ilk sırada
+    const picks = f === "animals" ? [crit, feedCrop(state, 3), o] : f === "balanced" ? [crit, o, feedCrop(state, 2)] : [crit, o, feedCrop(state, 2)];
     const c = picks.find(Boolean);
     if (c) return c;
   }
   if (state.settings.feedFirst) { const c = feedCrop(state, 2); if (c) return c; }
+  if (state.settings.plantMode === "best") { const c = feedCrop(state, 1); if (c) return c; } // "En kârlı" mod da yem eşiğini korur (K42)
   if (state.settings.plantMode === "best") { const b = bestCrop(state); if (b) return plantableCrop(state, b); }
   return plantableCrop(state, wanted);
 }
