@@ -35,6 +35,7 @@ const MIGRATIONS = {
   // v10 -> v11: balıkçı yardımcısı
   15: (s) => ({ ...s, version: 16, upgrades: { growth: 0, sell: 0, harvest: 0 } }),
   16: (s) => ({ ...s, version: 17, orders: [] }),
+  22: (s) => ({ ...s, version: 23, settings: { ...(s.settings || {}), bigText: false, contrast: false, colorblind: false } }), // T42: erişilebilirlik ayarları
   21: (s) => ({ ...s, version: 22, quests: [], stats: { ...(s.stats || {}), quests: 0 } }),
   20: (s) => ({ ...s, version: 21, orchard: [null, null, null, null], stats: { ...(s.stats || {}), fruit: 0 } }),
   19: (s) => ({ ...s, version: 20, guide: 0 }), // eski kayıtlar: adımlar koşullara göre otomatik ilerler
@@ -62,7 +63,7 @@ function newState() {
     helpers: { seller: 0, planter: 0, fisher: 0, coord: 0 }, // çiftçi dışındaki yardımcıların sayısı
     helperClocks: { seller: 0, planter: 0, fisher: 0, coord: 0 },
     upgrades: { growth: 0, sell: 0, harvest: 0 }, // yatırım seviyeleri
-    settings: { sound: true, plantMode: "best", sellMin: 1, feedFirst: false, coordOn: true, coordFocus: "orders" }, // ses; yardımcı davranışları (HELPER_SETTINGS)
+    settings: { sound: true, plantMode: "best", sellMin: 1, feedFirst: false, coordOn: true, coordFocus: "orders", bigText: false, contrast: false, colorblind: false }, // ses; yardımcı davranışları (HELPER_SETTINGS)
     prestige: { seeds: 0, count: 0, soldAtLast: 0, base: 0 }, // Altın Tohum, doğuş sayısı, son doğuştaki toplam satış
     perks: {}, // Altın Tohum yükseltmeleri: id -> seviye (PERKS)
     greenhouse: 0, // sera seviyesi (0-3)
@@ -124,7 +125,7 @@ function sanitize(s) {
   for (const id of PERK_ORDER) { const l = Math.min(PERKS[id].costs.length, Math.floor(num(pk[id], 0, 0, 100))); if (l > 0) { s.perks[id] = l; perkCostSum += PERKS[id].costs.slice(0, l).reduce((a, b) => a + b, 0); } }
   if (perkCostSum > s.prestige.seeds) s.perks = {}; // harcanan tohum toplamı aşamaz
   const se = s.settings && typeof s.settings === "object" ? s.settings : {};
-  s.settings = { sound: se.sound !== false };
+  s.settings = { sound: se.sound !== false, bigText: se.bigText === true, contrast: se.contrast === true, colorblind: se.colorblind === true };
   for (const k in HELPER_SETTINGS) s.settings[k] = HELPER_SETTINGS[k].values.includes(se[k]) ? se[k] : HELPER_SETTINGS[k].values[0];
   const up = s.upgrades && typeof s.upgrades === "object" ? s.upgrades : {};
   s.upgrades = {};

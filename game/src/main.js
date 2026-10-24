@@ -1,5 +1,20 @@
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
+// T42: erişilebilirlik: büyük yazı ve yüksek kontrast, tüm çizim koduna dokunmadan ctx.font / ctx.fillStyle atamalarında uygulanır (ayar her karede draw() başında okunur)
+const A11Y = { big: false, contrast: false };
+const MUTED_TEXT = { "#cdbb9a": "#fff4dc", "#a89878": "#e8dcc0", "#8a7d68": "#d8ccb4", "#e8e0c8": "#fff", "#e6d9bd": "#fff", "#9a9a9a": "#e0e0e0", "#888": "#ddd", "#999": "#ddd", "#b8a98a": "#f0e6cc" };
+{
+  const fd = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "font"), sd = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "fillStyle");
+  Object.defineProperty(ctx, "font", { configurable: true, get() { return fd.get.call(ctx); }, set(v) { fd.set.call(ctx, A11Y.big ? String(v).replace(/(\d+(?:\.\d+)?)px/, (m, n) => Math.round(n * 1.2 * 10) / 10 + "px") : v); } });
+  Object.defineProperty(ctx, "fillStyle", { configurable: true, get() { return sd.get.call(ctx); }, set(v) {
+    if (A11Y.contrast && typeof v === "string") {
+      const m = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(v);
+      if (m && +m[1] < 70 && +m[2] < 70 && +m[3] < 70 && +m[4] < 0.95) v = `rgba(${m[1]},${m[2]},${m[3]},${Math.min(0.97, +m[4] + 0.3)})`; // koyu yarı saydam zeminler neredeyse opak
+      else if (MUTED_TEXT[v]) v = MUTED_TEXT[v]; // soluk yazılar açılır
+    }
+    sd.set.call(ctx, v);
+  } });
+}
 // Dikey (mobil) düzende yazı ekranda en az 11 CSS px olsun: ctx.font atamasında boyut taban değerin altına inmez (fontFloor, fitCanvas ayarlar)
 let fontFloor = 0;
 {
@@ -47,7 +62,7 @@ images.world.src = "assets/world.png";
 images.skills.src = "assets/skills.png";
 images.orchard.src = "assets/orchard.png";
 const WORLD_ICONS = ["depo", "coop", "pond", "tree", "tree_autumn", "tree_winter", "bush", "fence", "tuft", "flower", "stone", "path", "hen", "cobble", "brick", "furrow", "fence_v", "fence_post", "fountain", "lamp", "pot_flower", "hedge", "house", "greenhouse", "barn", "cow", "board", "stall", "tall_grass"]; // world.png sütun sırası
-const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training", "orders", "coord", "festival"]; // ui.png sütun sırası
+const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training", "orders", "coord", "festival", "gear"]; // ui.png sütun sırası
 function drawIcon(name, x, y) {
   if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf(name) * ART, 0, ART, ART, x, y, ART, ART);
 }
@@ -496,6 +511,11 @@ function drawRipeGlow(r) {
   const sx = r.x + r.w - 9, sy = r.y + 5, o = on ? 0 : 1; // parıltı: artı biçimli, iki karede farklı boyut
   ctx.fillStyle = "#2b1d14"; ctx.fillRect(sx - 3 - o, sy - 1, 7 + 2 * o, 3); ctx.fillRect(sx - 1, sy - 3 - o, 3, 7 + 2 * o);
   ctx.fillStyle = "#fff"; ctx.fillRect(sx - 2 - o, sy, 5 + 2 * o, 1); ctx.fillRect(sx, sy - 2 - o, 1, 5 + 2 * o);
+  if (state.settings.colorblind) { // T42: renk körü yardımı: olgun tarlada her zaman görünen ✓ rozeti (renge bağlı olmayan işaret)
+    const bx = r.x + 3, by = r.y + 3;
+    ctx.fillStyle = "#fff"; ctx.fillRect(bx - 1, by - 1, 12, 12); ctx.fillStyle = "#1b5e20"; ctx.fillRect(bx, by, 10, 10);
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx + 2, by + 5); ctx.lineTo(bx + 4, by + 8); ctx.lineTo(bx + 8, by + 2); ctx.stroke();
+  }
 }
 
 function drawPlayer() {
@@ -562,6 +582,7 @@ function drawFestivalHud() {
   if (a) { ctx.font = "12px monospace"; ctx.textAlign = "center"; const txt = "HASAT FESTİVALİ"; ctx.fillStyle = "rgba(20,12,6,0.8)"; ctx.fillRect(PLAY.w / 2 - 66, 105, 132, 16); ctx.fillStyle = "#ffe082"; ctx.fillText(txt, PLAY.w / 2, 117); ctx.textAlign = "left"; }
 }
 function draw() {
+  A11Y.big = !!state.settings.bigText; A11Y.contrast = !!state.settings.contrast;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const season = currentSeason(state);
   const seasonCol = SEASONS.indexOf(season);
@@ -806,6 +827,7 @@ function hintAreas() {
     if (!tall) out.push({ ...BOARD_BOX, text: "Sipariş panosu (O): teslim edilecek siparişler" }, { ...STALL_BOX, text: "Tezgâh (X): satılabilir her şeyi sat" });
     { const t1 = feedGaugeText(COOP_BOX, state.hens, COOP.feed, COOP.feedReserve, "Tavuk"), t2 = state.barn ? feedGaugeText(BARN_BOX, state.cows, BARN.feed, BARN.feedReserve, "İnek") : null; if (t1) out.push(t1); if (t2) out.push(t2); }
     if (state.festival) out.push({ x: tall ? 90 : 130, y: tall ? 4 : 3, w: tall ? 54 : 76, h: 14, text: `Hasat Festivali: satış x${FESTIVAL.sellMult}, sipariş x${FESTIVAL.orderMult}, Altın Başak x${FESTIVAL.goldenRate}` });
+    out.push({ ...gearBtn(), text: "Ayarlar: ses, yazı boyutu, kontrast, renk körü yardımı" });
     out.push({ ...soundBtn(), text: `Ses ${state.settings.sound ? "açık" : "kapalı"} (N)` });
     const oc = offlineChipRect(); if (oc) out.push({ ...oc, text: offlineHint() });
     const ml = marketLabelRect(); if (ml) out.push({ ...ml, text: `Pazar: ${itemInfo(ml.id).name} ${ml.up ? "talebi yüksek, satış fiyatı" : "talebi düşük, satış fiyatı"} ${ml.text.split(" ").pop()}` });
@@ -1118,6 +1140,8 @@ function mainTargets() {
   if (LAYOUT.mode === "wide") out.push({ name: "sipariş panosu", rect: BOARD_BOX }, { name: "tezgâh", rect: STALL_BOX });
   { const lot = nextLot(); if (lot) out.push({ name: "arsa", rect: lot }); }
   MENU_BTNS.forEach((mb) => out.push({ name: "menü " + mb.name, rect: mb }));
+  out.push({ name: "ayarlar", rect: gearBtn() });
+  if (setOpen) { SET_ROWS.forEach((r, i) => out.push({ name: "ayar " + r.name, rect: setRowRect(i) })); out.push({ name: "ayar kapat", rect: SET_CLOSE() }); }
   out.push({ name: "hepsini sat", rect: SELL_BTN }, { name: "başarım", rect: ACH_BTN }, { name: "çiftçi al", rect: FARMER_BTN }, { name: "tarla al", rect: EXPAND_BTN }, { name: "sipariş", rect: ORDER_BTN }, { name: "ses", rect: soundBtn() });
   return out;
 }
@@ -1155,7 +1179,7 @@ canvas.addEventListener("touchmove", (e) => {
 // K31: basılı sürükleme: üzerinden geçilen her tarlada tek eylem (olgunsa hasat çantaya, boşsa ekim). Menzil aranmaz; çanta dolunca durur.
 // Tek tıklama davranışı aynı kalır: sürükleme başlamadıysa click olayı yürüme/eylem yapar.
 const drag = { down: false, on: false, first: -1, visited: new Set(), stopped: false, warned: false, count: 0, suppress: false };
-const dragBlocked = () => overlay.open || achOpen || ordOpen;
+const dragBlocked = () => overlay.open || achOpen || ordOpen || setOpen;
 function canvasXY(cx, cy) { const b = canvas.getBoundingClientRect(); return { x: (cx - b.left) * canvas.width / b.width, y: (cy - b.top) * canvas.height / b.height }; }
 function plotIndexAt(x, y) { if (!hit(PLAY, x, y)) return -1; const t = targetAt(state, x, y); return t && t.kind === "plot" ? t.i : -1; }
 function dragStart(x, y) {
@@ -1259,7 +1283,7 @@ window.addEventListener("keydown", (e) => {
   if (k.startsWith("arrow")) e.preventDefault(); // sayfa kaymasın
   if (!overlay.open) keysDown.add(k);
   if (k === "m") overlay.open = !overlay.open;
-  else if (k === "escape") { overlay.open = false; selOpen = false; invSel = null; }
+  else if (k === "escape") { overlay.open = false; selOpen = false; invSel = null; setOpen = false; }
   else if (k === "tab") { if (!overlay.open) selOpen = !selOpen; e.preventDefault(); }
   else if (overlay.open) return;
   else if (k === "r") {
