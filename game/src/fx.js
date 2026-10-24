@@ -165,7 +165,7 @@ function stepFx(dt) {
       sfx("harvest");
     } else if (e.kind === "sell") {
       addFloater(DEPO.x + DEPO.w / 2, DEPO.y, "+" + formatNumber(e.amount), "#ffd54f");
-      moneyGlow = 0.6; sellFx(e);
+      moneyGlow = 0.6; sellFx(e); plazaVisit();
       sfx("sell");
     } else if (e.kind === "collect") collectFx(e);
   }
