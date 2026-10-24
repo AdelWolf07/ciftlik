@@ -94,8 +94,8 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, money:
 }
 {
   const s = g.newState(); s.farmers = 1; s.money = 50; s.plots[0] = { crop: "carrot", growth: 0 };
-  s.savedAt = Date.now() - 3600 * 1000;
-  const away = g.simulateOffline(s, Date.now());
+  const now0 = Date.now(); s.savedAt = now0 - 3600 * 1000;
+  const away = g.simulateOffline(s, now0);
   ok(away && away.seconds === 3600 && s.harvests > 0, "çevrimdışı kazanç çiftçiyle çalışır");
   s.savedAt = Date.now() + 5000; eq(g.simulateOffline(s, Date.now()), null, "gelecek tarihli kayıt yok sayılır");
   s.savedAt = Date.now() - 100 * 3600 * 1000; eq(g.simulateOffline(s, Date.now()).seconds, g.CONFIG.maxOfflineSeconds, "çevrimdışı üst sınır");
