@@ -6,6 +6,13 @@ const HELPERS = {
   fisher: { name: "Balıkçı", desc: "Gölde balık tutar", baseCost: 600, costGrowth: 1.9, interval: 25 },
   planter: { name: "Ekici", desc: "Boş tarlaya seçili ürünü eker", baseCost: 250, costGrowth: 1.8, interval: 5 },
 };
+// Yardımcı davranış ayarları (state.settings içinde, kayıtlı). Varsayılanlar eski davranışla aynıdır.
+const HELPER_SETTINGS = {
+  plantMode: { values: ["selected", "best"], names: ["Seçili ürün", "En kârlı"], label: "Ekici modu" },
+  sellMin: { values: [1, 10, 50], names: ["1+", "10+", "50+"], label: "Satıcı eşiği (depoda en az)" },
+  feedFirst: { values: [false, true], names: ["Kapalı", "Açık"], label: "Kümes yem önceliği" },
+};
+const BEST_CROP_RESERVE = 3; // "en kârlı" mod: parası en az bu kadar tohumluğa yetmiyorsa bir üst ürüne geçmez
 const HELPER_ORDER = ["farmer", "seller", "planter", "fisher"];
 const FARMER = HELPERS.farmer;
 
