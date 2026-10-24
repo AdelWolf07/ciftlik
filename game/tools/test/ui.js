@@ -153,6 +153,42 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
       ok(res.saved && res.saved.bigText === true && res.saved.contrast === true && res.saved.colorblind === true, `${name}: erişilebilirlik ayarları kayda yazılır`);
     }
 
+    // T52: ses ayarları (gerçek tıklama), ses bağlamı ilk girdiden sonra kurulur, gizli sekmede müzik durur
+    {
+      const cl = (r) => page.evaluate((r) => { const b = document.getElementById("game").getBoundingClientRect(); return { x: b.left + (r.x + r.w / 2) * b.width / canvas.width, y: b.top + (r.y + r.h / 2) * b.height / canvas.height }; }, r);
+      await page.evaluate(() => { welcomeOpen = false; overlay.open = false; achOpen = false; ordOpen = false; setOpen = true; state.settings.sound = true; state.settings.music = true; state.settings.volume = 7; });
+      await page.waitForTimeout(100);
+      const fit = await page.evaluate(() => { const b = setBox(); return b.y >= 0 && b.y + b.h <= canvas.height; });
+      ok(fit, `${name}: ayarlar penceresi tuvale sığar (6 satır)`);
+      const idx = (key) => page.evaluate((k) => SET_ROWS.findIndex((r) => r.key === k), key);
+      let p = await cl(await page.evaluate((i) => setRowRect(i), await idx("music"))); await page.mouse.click(p.x, p.y);
+      ok(await page.evaluate(() => state.settings.music === false && audio.ctx !== null), `${name}: müzik düğmesi kapatır; ilk tıklamadan sonra ses bağlamı kurulur`);
+      p = await cl(await page.evaluate((i) => setRowRect(i), await idx("music"))); await page.mouse.click(p.x, p.y);
+      p = await cl(await page.evaluate((i) => setRowRect(i), await idx("sound"))); await page.mouse.click(p.x, p.y);
+      ok(await page.evaluate(() => state.settings.music === true && state.settings.sound === false), `${name}: müzik ve efekt ayrı açılıp kapanır`);
+      p = await cl(await page.evaluate((i) => setRowRect(i), await idx("sound"))); await page.mouse.click(p.x, p.y);
+      const vi = await idx("volume");
+      p = await cl(await page.evaluate((i) => setStepRects(i).minus, vi)); await page.mouse.click(p.x, p.y); await page.mouse.click(p.x, p.y);
+      p = await cl(await page.evaluate((i) => setStepRects(i).plus, vi)); await page.mouse.click(p.x, p.y);
+      ok(await page.evaluate(() => state.settings.volume === 6), `${name}: ses seviyesi − ve + ile değişir`);
+      const saved = await page.evaluate(() => JSON.parse(localStorage.getItem(CONFIG.saveKey)).settings);
+      ok(saved.volume === 6 && saved.music === true && saved.sound === true, `${name}: ses ayarları kayda yazılır`);
+      const g = await page.evaluate(async () => {
+        const out = {}; if (!audio.ctx) return { skip: true };
+        await audio.ctx.resume(); setAudioActive(true); audioTick(); out.running = audio.ctx.state; out.bars = audio.bars;
+        out.master = audio.bus.master.gain.value >= 0;
+        const t0 = performance.now(); for (let i = 0; i < 200; i++) { audio.nextBar = 0; audioTick(); } out.tickMs = (performance.now() - t0) / 200;
+        setAudioActive(false); await new Promise((r) => setTimeout(r, 200)); out.hidden = audio.ctx.state; setAudioActive(true);
+        return out;
+      });
+      if (!g.skip) {
+        ok(g.running === "running" && g.bars >= 1, `${name}: müzik ilk girdiden sonra ölçü planlar (${g.running}, ${g.bars} ölçü)`);
+        ok(g.tickMs < 2, `${name}: müzik zamanlayıcısı hafif (${g.tickMs.toFixed(2)} ms)`);
+        ok(g.hidden === "suspended", `${name}: sekme gizliyken ses bağlamı durur`);
+      }
+      await page.evaluate(() => { setOpen = false; });
+    }
+
     // başarım penceresi
     await page.keyboard.press("b");
     await page.waitForTimeout(150);

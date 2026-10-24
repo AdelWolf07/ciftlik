@@ -58,6 +58,7 @@ let lastSeasonId = null; // mevsim değişim sesi için; çevrimdışı geçen m
 function catchUp() {
   const away = simulateOffline(state, Date.now());
   lastSeasonId = currentSeason(state).id;
+  soundWatchReset(); // çevrimdışı/arka planda olanlar ses çıkarmaz
   if (!away) return;
   showAwayReport(away);
 }
@@ -228,7 +229,7 @@ function update(dt) {
   tickGolden(state, dt);
   tickOrders(state, dt);
   const qdone = tickQuests(state, dt);
-  if (qdone.length) { questFlash = { t: Date.now(), text: `+${formatNumber(questReward(state))}` }; notify(`Görev tamam: ${qdone.join(", ")} (+${formatNumber(questReward(state))} para)`, 3000); sfx("achievement"); }
+  if (qdone.length) { questFlash = { t: Date.now(), text: `+${formatNumber(questReward(state))}` }; notify(`Görev tamam: ${qdone.join(", ")} (+${formatNumber(questReward(state))} para)`, 3000); sfx("quest"); }
   tickMarket(state, dt);
   const fest = tickFestival(state, dt);
   if (fest) { notify(fest === "start" ? "Hasat Festivali başladı! 3 dk: satış x1,5, siparişler x2" : "Hasat Festivali bitti", 3000); sfx("season"); }
@@ -238,6 +239,7 @@ function update(dt) {
   if (sid !== lastSeasonId) { lastSeasonId = sid; sfx("season"); }
   const ach = checkAchievements(state);
   if (ach.length) { notify(`Başarım: ${ach.join(", ")}`, 3500); sfx("achievement"); }
+  soundWatch(state);
   const fmsg = tickFishing(state, dt);
   if (fmsg) notify(fmsg, 1500);
   if (state.fishing && !inReach(state, { rect: POND })) { state.fishing = null; notify("Olta toplandı", 1200); }
