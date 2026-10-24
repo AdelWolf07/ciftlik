@@ -835,6 +835,7 @@ window.addEventListener("keydown", (e) => {
   else if (k === "x") sellAll(state);
   else if (k === "b") toggleAchievements();
   else if (k === "o") toggleOrders();
+  else if (k === "p" || k === "t" || k === "y") { const key = { p: "plantMode", t: "sellMin", y: "feedFirst" }[k]; cycleHelperSetting(state, key); notify(`${HELPER_SETTINGS[key].label}: ${helperSettingName(state, key)}`, 2000); } // geçici: arayüzü T19 yapar
   else if (k === "g") { overlay.open = true; overlay.tab = 5; overlay.farmView = 1; }
   else if (k === "k") exportSaveUI();
   else if (k === "l") importSaveUI();
