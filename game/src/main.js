@@ -1,5 +1,14 @@
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
+// Dikey (mobil) düzende yazı ekranda en az 11 CSS px olsun: ctx.font atamasında boyut taban değerin altına inmez (fontFloor, fitCanvas ayarlar)
+let fontFloor = 0;
+{
+  const fontProp = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "font");
+  Object.defineProperty(ctx, "font", {
+    get() { return fontProp.get.call(ctx); },
+    set(v) { fontProp.set.call(ctx, fontFloor ? String(v).replace(/(\d+(?:\.\d+)?)px/, (m, n) => Math.max(+n, fontFloor) + "px") : v); },
+  });
+}
 let state = loadGame();
 let last = performance.now();
 let sinceSave = 0;
@@ -787,6 +796,7 @@ function fitCanvas() {
   const k = fit >= 1 && LAYOUT.mode === "wide" ? Math.floor(fit) : fit; // dikey düzende kesirli ölçek (dar ekranda sığsın)
   canvas.style.width = canvas.width * k + "px";
   canvas.style.height = canvas.height * k + "px";
+  fontFloor = LAYOUT.mode === "tall" ? Math.ceil(11 / k) : 0;
 }
 window.addEventListener("resize", () => { const l = chooseLayout(); if (l !== LAYOUT.mode) applyLayout(l); else fitCanvas(); });
 applyLayout(chooseLayout());

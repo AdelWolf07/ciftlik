@@ -52,6 +52,21 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
       ok(small.length === 0, `${name}: dokunmatik hedefler yeterince büyük${small.length ? " (küçük: " + small.join(", ") + ")" : ""}`);
     }
 
+    // mobilde yazı boyutu: her fillText'in yazı boyutu × ölçek >= 11 CSS px
+    if (name === "mobil") {
+      const tiny = await page.evaluate(async () => {
+        const k = canvas.getBoundingClientRect().width / canvas.width, seen = new Set(), orig = ctx.fillText;
+        ctx.fillText = function (t, ...a) { const m = /(\d+(?:\.\d+)?)px/.exec(ctx.font); if (m && +m[1] * k < 10.9) seen.add(`${ctx.font}`); return orig.call(this, t, ...a); };
+        const wait = () => new Promise((r) => setTimeout(r, 80));
+        overlay.open = false; await wait();
+        for (let t = 0; t < 6; t++) { overlay.open = true; overlay.tab = t; await wait(); }
+        overlay.open = false; await wait();
+        ctx.fillText = orig;
+        return [...seen];
+      });
+      ok(tiny.length === 0, `${name}: yazılar >= 11 CSS px${tiny.length ? " (küçük: " + tiny.join(", ") + ")" : ""}`);
+    }
+
     // başarım penceresi
     await page.keyboard.press("b");
     await page.waitForTimeout(150);
