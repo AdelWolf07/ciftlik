@@ -62,3 +62,6 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 
 ## Y7 (tasarımcı): dikey düzen
 - Dikeyde (272x437) hotbar altında 8x2 envanter ızgarası (`INV`, düzene göre değişir), onun altında depo özeti/Sat-Sakla + "Hepsini sat" + başarım, en altta menü düğmeleri. Geniş düzendeki ızgara ve tıklama kodu aynen kullanılır; mantık değişmedi.
+
+## T43 (tasarımcı): tarla içi bitki yoğunluğu
+- Tarla karesi başına 16 px'lik bitki sprite'ı 32 px'lik tarlada çoğaltılır (`drawCropField`, `CROP_FIELD`): filiz 2, genç 3, büyüyen/olgun 4 bitki, kaydırılmış sıralar. `crops.png` ve `gen_assets.py` değişmedi (aynı sprite, yalnız çizim). Büyük (>40 px) tarla boyutunda eski tek bitki çizimi korunur.

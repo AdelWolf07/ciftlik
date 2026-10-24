@@ -454,6 +454,14 @@ function drawPlayer() {
   }
 }
 
+// T43: tarla içi bitki yoğunluğu: 16 px'lik tek sprite 32 px'lik tarlada 4 küçük bitki olarak (üstte 2, altta kaydırılmış 2) sıralanır; boş toprak çizgileri arkada kalır
+function drawCropField(frame, row, r) {
+  const sx = frame * ART, sy = row * ART, big = r.w > 40;
+  if (big) { ctx.drawImage(images.crops, sx, sy, ART, ART, r.x, r.y, r.w, r.h); return; } // büyük (eski/özel) tarla boyutu tek bitki
+  const o = CROP_FIELD[frame];
+  o.forEach(([dx, dy]) => ctx.drawImage(images.crops, sx, sy, ART, ART, r.x + dx, r.y + dy, ART, ART));
+}
+const CROP_FIELD = [[[8, 3], [8, 14]], [[1, 1], [15, 1], [8, 13]], [[0, 0], [16, 0], [0, 12], [16, 12]], [[0, 0], [16, 0], [0, 12], [16, 12]]]; // kare başına bitki konumları (filiz az, olgun dolu)
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const season = currentSeason(state);
@@ -513,7 +521,7 @@ function draw() {
     const p = plotProgress(plot);
     if (ready(images.crops) && spriteRow(plot.crop) < images.crops.naturalHeight / ART) { // görseli olmayan (yeni) ürün renkli kareyle çizilir
       const frame = p >= 1 ? 3 : Math.min(Math.floor(p * 3), 2);
-      ctx.drawImage(images.crops, frame * ART, spriteRow(plot.crop) * ART, ART, ART, r.x, r.y, r.w, r.h);
+      drawCropField(frame, spriteRow(plot.crop), r);
     } else {
       ctx.fillStyle = cropInfo(plot.crop).color;
       const s = p >= 1 ? 32 : 6 + p * 20;
