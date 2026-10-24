@@ -839,6 +839,7 @@ window.addEventListener("keydown", (e) => {
   else if (k === "x") sellAll(state);
   else if (k === "b") toggleAchievements();
   else if (k === "o") toggleOrders();
+  else if (k === "g") { overlay.open = true; overlay.tab = 5; overlay.farmView = 1; }
   else if (k === "k") exportSaveUI();
   else if (k === "l") importSaveUI();
   else if (k === "e" || k === " ") { const t = nearestTarget(state); if (t) actOn(t); e.preventDefault(); }

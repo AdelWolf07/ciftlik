@@ -79,7 +79,7 @@ function drawAwayReport() {
   const ids = Object.keys(a.gained).slice(0, 5);
   if (!ids.length) ctx.fillText("Toplanan ürün yok", b.x + 8, b.y + 58);
   ids.forEach((id, i) => ctx.fillText(`${itemInfo(id).name} +${formatNumber(a.gained[id])}`, b.x + 8, b.y + 58 + i * 11));
-  if (a.capped) { ctx.fillStyle = "#ff8a65"; ctx.fillText(`Üst sınıra ulaştı (en çok ${CONFIG.maxOfflineSeconds / 3600} sa)`, b.x + 8, b.y + b.h - 8); }
+  if (a.capped) { ctx.fillStyle = "#ff8a65"; ctx.fillText(`Üst sınıra ulaştı (en çok ${offlineCap(state) / 3600} sa)`, b.x + 8, b.y + b.h - 8); }
 }
 
 // Özet kutusu yalnızca kendi X düğmesine tıklanınca kapanır; kutu açıkken oyun girdisi engellenmez. true: tıklama tüketildi
@@ -215,3 +215,4 @@ function drawOrders() {
     ctx.fillStyle = can ? "#fff" : "#8a7d68"; ctx.fillText("Teslim", t.x + 11, t.y + 10);
   }
 }
+

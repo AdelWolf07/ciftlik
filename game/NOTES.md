@@ -50,11 +50,17 @@ Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltm
 - **T19:** Yeni 6. sekme "Çiftlik" (kısayol C): sera (seviye çubuğu, alınca ceza), 3 yatırım satırı (yeni simgeler: gübre, tezgâh, şapka; bütçe çubuğu), Yeniden Doğuş paneli (mevcut tohum ve gelir, gerekenler ya da kazanılacak tohum, sıfırlanır/kalır listesi, büyük düğme). Yardımcı sekmesi yalnızca 4 yardımcı; alt kısım K25 davranış ayarları için boş. 6 sekme sığsın diye sekme genişliği 51 (dikeyde 40, 7 px yazı). Ekran: `design/ekran/t19_4.png`, `t19_5.png`, `t19t_4.png`, `t19t_5.png`. Ana ekran menüsünde Çiftlik düğmesi yok (yer yok); C tuşu ve pencere sekmesi var, T24'te dokunmatik için ele alınmalı.
 - **T20:** Seçici "Ekin" / "Evrim" sekmeli; masaüstünde 2 sütun x 6 satır (12 ürün kaydırmasız), tuş rozeti ve alt bilgi şeridi (tohum fiyatı, mevsim çarpanı, kilitliyse hangi mevsim); dikeyde 2 sütun, büyük sekmeler, iki sekme aynı yükseklik. 11 ekin + 4 evrimleşmiş (geçici ürünlerle) denendi: `t20_ekin.png`, `t20_evrim.png`, `t20t_ekin.png`, `t20t_evrim.png`. Seçili ürünün grubu başka sekmedeyse sekmede yeşil nokta.
 
+<<<<<<< HEAD
 ## Tasarımcı notları (T21: HUD temizliği)
 - Mevsim kutusu 3 satır: ad (+ Altın Tohum ve sera simgeleri sağda), ince ilerleme çubuğu, altında kendi satırında "Sonbahar'a 1:55"; kutu 33 px (dikeyde hedef metni ve ses simgesi 3 px aşağı).
 - Mevsim parçacıkları yalnız oyun alanında (üst HUD şeridi ve sağ panel dışında) ve %75 opaklıkla çizilir.
 - İpuçları: ses, hava, sera ve Altın Tohum simgelerinin üstüne gelince (fare) ya da 0,45 sn uzun basınca (dokunmatik) kısa açıklama. Kodcunun eski hava şeridi kaldırıldı (T14 rozeti ile üst üste biniyordu).
 - Ekran: `design/ekran/t21_fx.png`, `t21_tip.png`, `t21t_fx.png`.
+
+=======
+>>>>>>> origin/main
+## Tasarımcı notları (K21 geçici listesinin Çiftlik sekmesine taşınması)
+- Altın Tohum yükseltmeleri (G tuşu) artık Çiftlik sekmesinin ikinci görünümü: Yeniden Doğuş panelinde "Tohum harca (N)" düğmesi, 7 satır (seviye kareleri, açıklama, "Al N" düğmesi, yetmiyorsa kırmızı) ve "< Geri". Eski geçici pencere kaldırıldı. Ekran: `design/ekran/t19b_farm.png`, `t19b_perk.png`, `t19bt_farm.png`.
 
 ## Öneriler
 12 adım tamamlandı; aşağıdakiler yeni özellik fikirleridir, roadmap'e eklenmedi (karar sende).
