@@ -67,6 +67,7 @@ const MENU_BTNS = [
   { name: "Yardımcı", tab: 4, icon: "farmer", x: 0, y: 0, w: 58, h: 15 },
   { name: "Depo", tab: 2, icon: "bag", x: 0, y: 0, w: 58, h: 15 },
 ];
+const BOARD_BOX = { x: 264, y: 60, w: 32, h: 40 }, STALL_BOX = { x: 344, y: 60, w: 32, h: 40 }; // meydandaki sipariş panosu ve satış tezgâhı (yalnız geniş düzende; dokununca düğme gibi çalışır)
 const SELL_BTN = { x: 0, y: 0, w: 82, h: 20 };
 const ACH_BTN = { x: 0, y: 0, w: 34, h: 20 };
 const MONEY_BOX = { x: 4, y: 2, w: 88, h: 18 }; // para sayacı: geniş düzende sağ üstte (mevsim kutusunun altı), dikeyde sol üstte
@@ -252,9 +253,10 @@ function buildBackground(seasonCol, seasonId) {
   if (LAYOUT.mode === "wide") { // meydan (Y3): sağ sütunda para kutusunun altı, envanter ızgarasının üstü; Y6'da sipariş panosu ve tezgâh buraya gelir
     for (let y = 56; y < 110; y += ART) for (let x = 258; x < 382; x += ART) tile("cobble", 0, 0, Math.min(ART, 382 - x), Math.min(ART, 110 - y), x, y);
     g.fillStyle = "rgba(20,12,6,0.35)"; g.fillRect(258, 109, 124, 1);
-    worldSprite(g, "fountain", 304, 66, 32, 32);
-    worldSprite(g, "lamp", 260, 58); worldSprite(g, "lamp", 364, 58);
-    worldSprite(g, "pot_flower", 262, 92); worldSprite(g, "pot_flower", 362, 92);
+    g.fillStyle = "rgba(0,0,0,0.18)"; [BOARD_BOX, STALL_BOX].forEach((b) => g.fillRect(b.x + 2, b.y + b.h - 3, b.w - 2, 3));
+    worldSprite(g, "board", BOARD_BOX.x, BOARD_BOX.y, BOARD_BOX.w, BOARD_BOX.h); worldSprite(g, "stall", STALL_BOX.x, STALL_BOX.y, STALL_BOX.w, STALL_BOX.h);
+    worldSprite(g, "fountain", 311, 78); worldSprite(g, "pot_flower", 306, 94); worldSprite(g, "pot_flower", 322, 94);
+    worldSprite(g, "lamp", 296, 60); worldSprite(g, "lamp", 328, 60);
   }
   // gölgeler (bina altı)
   g.fillStyle = "rgba(0,0,0,0.18)";
@@ -596,6 +598,7 @@ function draw() {
   drawIconSized("orders", ORDER_BTN.x + 2, ORDER_BTN.y + (ORDER_BTN.h - 16) / 2, 16);
   ctx.fillText("Sipariş", ORDER_BTN.x + 20, ORDER_BTN.y + ORDER_BTN.h / 2 + 4, ORDER_BTN.w - 22);
   drawBadge(ORDER_BTN, ready_n);
+  if (wideHud) { drawBadge(BOARD_BOX, ready_n); const sc = inventoryValue(state); if (sc > 0) { ctx.font = "8px monospace"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(20,12,6,0.8)"; ctx.fillRect(STALL_BOX.x - 2, STALL_BOX.y + STALL_BOX.h, STALL_BOX.w + 4, 10); ctx.fillStyle = "#ffe082"; ctx.fillText(formatNumber(sc), STALL_BOX.x + STALL_BOX.w / 2, STALL_BOX.y + STALL_BOX.h + 8, STALL_BOX.w); ctx.textAlign = "left"; } }
   if (selOpen) drawSelector(); // seçici penceresi düğmelerin üstünde
   ctx.font = "10px monospace";
   if (notice && Date.now() < notice.until) {
@@ -686,6 +689,7 @@ const hintTouch = { until: 0 };
 function hintAreas() {
   const sb = HUD.season, tall = LAYOUT.mode === "tall", w = weatherNow(), out = [];
   if (!overlay.open) {
+    if (!tall) out.push({ ...BOARD_BOX, text: "Sipariş panosu (O): teslim edilecek siparişler" }, { ...STALL_BOX, text: "Tezgâh (X): satılabilir her şeyi sat" });
     out.push({ ...soundBtn(), text: `Ses ${state.settings.sound ? "açık" : "kapalı"} (N)` });
     const oc = offlineChipRect(); if (oc) out.push({ ...oc, text: offlineHint() });
     const ml = marketLabelRect(); if (ml) out.push({ ...ml, text: `Pazar: ${itemInfo(ml.id).name} ${ml.up ? "talebi yüksek, satış fiyatı" : "talebi düşük, satış fiyatı"} ${ml.text.split(" ").pop()}` });
@@ -995,6 +999,7 @@ function mainTargets() {
     selectorTabs().forEach((t) => out.push({ name: "seçici " + t.name, rect: t }));
     e.forEach((x, i) => { if (rects[i]) out.push({ name: "ürün " + x.id, rect: rects[i] }); });
   }
+  if (LAYOUT.mode === "wide") out.push({ name: "sipariş panosu", rect: BOARD_BOX }, { name: "tezgâh", rect: STALL_BOX });
   MENU_BTNS.forEach((mb) => out.push({ name: "menü " + mb.name, rect: mb }));
   out.push({ name: "hepsini sat", rect: SELL_BTN }, { name: "başarım", rect: ACH_BTN }, { name: "çiftçi al", rect: FARMER_BTN }, { name: "tarla al", rect: EXPAND_BTN }, { name: "sipariş", rect: ORDER_BTN }, { name: "ses", rect: soundBtn() });
   return out;
@@ -1116,6 +1121,7 @@ canvas.addEventListener("click", (e) => {
       buttons.push({ ...a.sell, run: () => sellItem(state, id) }, { ...a.hold, run: () => { state.hold[id] = !state.hold[id]; } });
     }
   }
+  if (wide) buttons.push({ ...BOARD_BOX, run: toggleOrders }, { ...STALL_BOX, run: () => sellAll(state) });
   buttons.push(...MENU_BTNS.map((mb) => ({ ...mb, run: () => { overlay.open = true; overlay.tab = mb.tab; } })),
     { ...SELL_BTN, run: () => sellAll(state) }, { ...ACH_BTN, run: toggleAchievements }, { ...FARMER_BTN, run: () => buyFarmer(state) }, { ...EXPAND_BTN, run: () => buyPlot(state) }, { ...ORDER_BTN, run: toggleOrders });
   const pressed = pickButton(buttons, x, y);
