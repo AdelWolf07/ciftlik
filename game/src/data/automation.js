@@ -61,4 +61,4 @@ const EXPANSION = {
 };
 
 // Koordinatör (K40): "Hayvan"/"Dengeli" önceliğinde satılmadan tutulan stok hedefi (yumurta, süt, her balık türü) ve balık stoğu düşükken balıkçı hız çarpanı
-const COORD = { stock: { egg: 12, milk: 8, fish: 3 }, fisherBoost: 1.25 };
+const COORD = { stock: { egg: 12, milk: 8, fish: 3 }, fisherBoost: 1.25, satSkip: 0.7, holdBelow: 0.7, holdCap: 2 }; // K76: satSkip: bu çarpanın altına düşecek ürün ekilmez; holdBelow: satıcı bu çarpanın altındaki ürünü bekletir (stok holdCap x kapasiteyi aşarsa satar)
