@@ -137,13 +137,23 @@ function runHelpers(state, dt) {
 }
 
 // Her iş iş yaptıysa true döner
+// Yardımcıların ekeceği ürün: istenen ekilebilir ve parası yetiyorsa o, değilse ekilebilen en pahalı (parası yeten) ürün
+function plantableCrop(state, wanted) {
+  const ok = (id) => canPlant(state, id) && state.money >= CROPS[id].seedCost;
+  if (ok(wanted)) return wanted;
+  let best = null;
+  for (const id of CROP_ORDER) if (ok(id) && (!best || CROPS[id].seedCost > CROPS[best].seedCost)) best = id;
+  return best;
+}
+
 const HELPER_WORK = {
   farmer(state) {
     const i = state.plots.findIndex((p) => p && p.growth >= 1);
     if (i < 0) return false;
-    const crop = state.plots[i].crop;
+    const prev = state.plots[i].crop;
     harvestPlot(state, i);
-    if (canPlant(state, crop) && state.money >= CROPS[crop].seedCost) {
+    const crop = plantableCrop(state, prev);
+    if (crop) {
       state.money -= CROPS[crop].seedCost;
       state.plots[i] = { crop, growth: 0 };
     }
@@ -154,8 +164,8 @@ const HELPER_WORK = {
   },
   planter(state) {
     const i = state.plots.findIndex((p) => !p);
-    const crop = state.selectedCrop;
-    if (i < 0 || !canPlant(state, crop) || state.money < CROPS[crop].seedCost) return false;
+    const crop = i < 0 ? null : plantableCrop(state, state.selectedCrop);
+    if (!crop) return false;
     state.money -= CROPS[crop].seedCost;
     state.plots[i] = { crop, growth: 0 };
     return true;
