@@ -131,6 +131,7 @@ function drawDepoTab() {
 // Yardımcılar sekmesi: her satırda ad, açıklama, sayı ve satın alma düğmesi
 const ovHelperRow = (i) => ({ x: OV.x + 8, y: OV.y + 28 + i * 41, w: OV.w - 16, h: 38 });
 const ovHelperBtn = (i) => { const r = ovHelperRow(i); return { x: r.x + r.w - 82, y: r.y + 8, w: 76, h: 24 }; };
+const GREENHOUSE_BTN = { x: OV.x + OV.w - 124, y: OV.y + OV.h - 16, w: 116, h: 13 };
 const HELPER_COLORS = { farmer: "#e0b84a", seller: "#d4572e", planter: "#4caf50", fisher: "#4f9ad6" };
 
 function drawHelperTab() {
@@ -149,8 +150,13 @@ function drawHelperTab() {
     ctx.fillStyle = "#fff";
     ctx.fillText(`Al ${formatNumber(cost)}`, b.x + 6, b.y + 16);
   });
+  const gb = GREENHOUSE_BTN, gc = greenhouseCost(state);
+  ctx.fillStyle = gc === Infinity ? "#444" : state.money >= gc ? "#2e7d32" : "#555";
+  ctx.fillRect(gb.x, gb.y, gb.w, gb.h);
+  ctx.fillStyle = "#fff";
+  ctx.fillText(gc === Infinity ? "Sera: maks (3)" : `Sera ${state.greenhouse + 1} ${formatNumber(gc)}`, gb.x + 4, gb.y + 10);
   ctx.fillStyle = "#ccc";
-  ctx.fillText("Ekici seçili ürünü eker; Satıcı saklananları satmaz.", OV.x + 10, OV.y + OV.h - 8);
+  ctx.fillText(`Sera düzeyi ${state.greenhouse}: mevsim çarpanı alt sınırı`, OV.x + 10, OV.y + OV.h - 18);
 }
 
 // Yetenek ağacı: çekirdek ortada, 6 gen halka biçiminde; düğüme tıkla = seç, "AL" = satın al
@@ -265,7 +271,7 @@ function overlayClick(x, y) {
   if (hit(OV_CLOSE, x, y)) { overlay.open = false; return true; }
   OV_TABS.forEach((_, t) => { if (hit(ovTabRect(t), x, y)) overlay.tab = t; });
   if (overlay.tab === 0) RECIPES.forEach((rec, i) => { if (hit(ovCraftBtn(i), x, y)) craft(state, rec); });
-  else if (overlay.tab === 4) HELPER_ORDER.forEach((id, i) => { if (hit(ovHelperBtn(i), x, y)) buyHelper(state, id); });
+  else if (overlay.tab === 4) { HELPER_ORDER.forEach((id, i) => { if (hit(ovHelperBtn(i), x, y)) buyHelper(state, id); }); if (hit(GREENHOUSE_BTN, x, y)) buyGreenhouse(state); }
   else if (overlay.tab === 2) depoIds().forEach((id, i) => { if (depoVisible(i) && hit(ovDepoRow(i), x, y)) state.hold[id] = !state.hold[id]; });
   else if (overlay.tab === 3) {
     SKILLS.forEach((sk) => { if (hit(skillRect(sk), x, y)) overlay.skillSel = sk.id; });
