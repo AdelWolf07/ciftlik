@@ -82,12 +82,14 @@ function spriteRow(id) {
 
 function canAffordSeed(state, id) {
   const c = cropInfo(id);
-  return !!c && (c.evolved ? (state.inventory[id] || 0) >= 1 : state.money >= c.seedCost);
+  return !!c && (c.evolved ? (state.inventory[id] || 0) >= 1 : (state.seedBag[id] || 0) > 0 || state.money >= c.seedCost);
 }
 
 function payForSeed(state, id) {
   const c = cropInfo(id);
-  if (c.evolved) { state.inventory[id]--; if (state.inventory[id] <= 0) delete state.inventory[id]; }
+  if (!c.evolved && cropRebirthLocked(state, id) && (state.seedBag[id] || 0) > 0) { // K77: tüccardan alınan tohum önce harcanır
+    if (--state.seedBag[id] <= 0) delete state.seedBag[id];
+  } else if (c.evolved) { state.inventory[id]--; if (state.inventory[id] <= 0) delete state.inventory[id]; }
   else { state.money -= c.seedCost; if (state._offline) state._offline.spent += c.seedCost; }
 }
 
@@ -759,10 +761,17 @@ function simulateOffline(state, now) {
 }
 
 // K60: doğuşa bağlı ürün açık mı (yalnızca prestige.count'a bakar; kayıtta bayrak yok)
+function cropRebirthLocked(state, id) {
+  const c = cropInfo(id);
+  return !!c && !!c.unlockRebirth && state.prestige.count < c.unlockRebirth;
+}
+// K77: doğuşla açılmamış ürün, tüccardan alınmış tohum varsa yine de ekilebilir
 function cropUnlocked(state, id) {
   const c = cropInfo(id);
-  return !!c && (!c.unlockRebirth || state.prestige.count >= c.unlockRebirth);
+  return !!c && (!cropRebirthLocked(state, id) || (state.seedBag[id] || 0) > 0);
 }
+// K77: doğuşla henüz açılmamış ürünün (tüccar tohumundan yetişen) satış primi; doğuşla açılınca prim biter
+function seedPremium(state, id) { return cropRebirthLocked(state, id) ? TRADER.seedPremium : 1; }
 function canPlant(state, id) {
   const c = cropInfo(id);
   if (!c || !cropUnlocked(state, id) || (c.plantSeasons && !c.plantSeasons.includes(currentSeason(state).id))) return false;
@@ -855,7 +864,7 @@ function cropPremium(state) {
 // Birim satış fiyatı (yumurta ve balıkta ilerlemeye göre ölçeklenir)
 function itemPrice(state, id) {
   const base = itemInfo(id).sellPrice * marketMult(state, id);
-  if (CROPS[id]) return base * cropPremium(state);
+  if (CROPS[id]) return base * cropPremium(state) * seedPremium(state, id);
   if (!PRODUCE[id] && !FRUITS[id] && !RARE_FISH[id] && !(EVOLVED[id] && EVOLVED[id].scaled)) return base;
   return base * Math.max(1, Math.sqrt(state.soldTotal) / PRODUCE_SCALE.divisor);
 }
@@ -997,6 +1006,11 @@ function newTraderOffers(state, rng = Math.random) {
       offers.push({ type, give, get: { [rec.output]: 1 }, done: false });
     }
   }
+  const rare = Object.keys(CROPS).filter((id) => cropRebirthLocked(state, id) && ORDERS.crops[id] && ORDERS.crops[id][1] * TRADER.seedGate <= state.soldTotal);
+  if (rare.length && offers.length) { // K77: oyuncuda henüz açılmamış bir ekinin tohumları
+    const id = pick(rare);
+    offers.push({ type: "seed", crop: id, unit: Math.ceil(CROPS[id].seedCost * TRADER.seedMarkup), stock: TRADER.seedStock[0] + Math.floor(rng() * (TRADER.seedStock[1] - TRADER.seedStock[0] + 1)), give: {}, get: {}, pay: 0, done: false });
+  }
   return offers;
 }
 // Çevrimiçi her karede: "arrive" / "leave" / null. Teklif çıkmazsa tüccar gelmez (sayaç yeniden kurulur)
@@ -1018,7 +1032,22 @@ function tickTrader(state, dt, rng = Math.random) {
 const hasItems = (state, give) => Object.keys(give).every((id) => sellableCount(state, id) >= give[id]);
 function canAcceptOffer(state, i) {
   const o = state.trader && state.trader.offers[i];
-  return !!o && !o.done && hasItems(state, o.give);
+  return !!o && o.type !== "seed" && !o.done && hasItems(state, o.give);
+}
+// K77: tüccardan adetli tohum: en çok alınabilir adet (stok ve paraya göre)
+function maxSeedBuy(state, i) {
+  const o = state.trader && state.trader.offers[i];
+  return o && o.type === "seed" && !o.done ? Math.max(0, Math.min(o.stock, Math.floor(state.money / o.unit))) : 0;
+}
+function buySeeds(state, i, qty) {
+  qty = Math.floor(qty);
+  if (!(qty >= 1) || qty > maxSeedBuy(state, i)) return false;
+  const o = state.trader.offers[i];
+  state.money -= o.unit * qty; o.stock -= qty;
+  state.seedBag[o.crop] = (state.seedBag[o.crop] || 0) + qty;
+  if (o.stock <= 0) o.done = true;
+  state.stats.trades++;
+  return true;
 }
 // Teklifi kabul eder: verilenler depodan düşer, alınanlar depoya girer / para yatar; true döner
 function acceptOffer(state, i) {

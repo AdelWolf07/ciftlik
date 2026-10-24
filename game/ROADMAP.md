@@ -129,3 +129,4 @@ Ayrıntı: `game/research/gorev-listesi.md` "BEŞİNCİ DENETİM".
 
 - [x] **K74 Arz-talep dengesi**: aynı üründen çok satış fiyatı düşürür (`state.supply`, `satFactor`, `saleValue`, `supplyInfo`); 8 dk'da toparlanır, tohum maliyeti tabanı, eşya kartında "Doygun" etiketi. Kayıt sürümü 29.
 - [x] **K75 Ekonomiyi yavaşlat**: tur hedefleri 140/85/63/53/48/43/39/36 dk, `minSold` 1.75M, `divisor` 20000, çiftçi 160 / tarla 260 başlangıç maliyeti.
+- [x] **K77 Tüccar tohum teklifleri**: doğuşla açılmamış ekinlerin tohumu (`type:"seed"`, `crop`, `unit`, `stock`), `buySeeds(state,i,qty)` / `maxSeedBuy`, `state.seedBag`, doğuş açılana dek satış primi `seedPremium` (x1,8). Kayıt sürümü 30.
