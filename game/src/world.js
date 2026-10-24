@@ -1,24 +1,26 @@
 // Dünya yerleşimi ve karakter hareketi (çizimden bağımsız). Koordinatlar mantıksal piksel, tuval 384x272.
 const WORLD = { w: 384, h: 272 };
 const PLAY = { x: 0, y: 40, w: 252, h: 186 }; // karakterin gezebildiği alan
-const PLOT = { gap: 4, x: 12, y: 46 };
+// Yerleşim (yerlesim-plani.md): üstte ev, sera, depo, kümes, ahır sırası; altında taş patika; sonra iki çitli parsel
+const PLOT = { size: 32, gap: 4, x: 8, y: 118, bx: 128 }; // parsel A (ilk 9 tarla) x=8; parsel B (genişleme) x=128; 3 sütun, 36 px adım
 let PANEL_X = 262; // dikey (mobil) düzende dışarı alınır, bkz. applyLayout
-const DEPO = { x: 192, y: 50, w: 48, h: 48 }; // depo binası (3x ölçekli 16x16 görsel)
-const COOP_BOX = { x: 192, y: 134, w: 48, h: 48 }; // kümes
-// Ahır: depo ile kümes arasındaki dar şerit; geçici düğme biçiminde (tasarımcı gerçek bir ahır yerleşimi yapabilir)
-const BARN_BOX = { x: 192, y: 109, w: 48, h: 14 };
-const POND = { x: 176, y: 188, w: 72, h: 36 }; // gölet
+const HOUSE = { x: 4, y: 46, w: 48, h: 48 }; // çiftlik evi (dekor)
+const SERA = { x: 54, y: 46, w: 48, h: 48 }; // sera (alınınca görünür)
+const DEPO = { x: 104, y: 46, w: 48, h: 48 }; // depo binası (3x ölçekli 16x16 görsel)
+const COOP_BOX = { x: 152, y: 46, w: 48, h: 48 }; // kümes
+const BARN_BOX = { x: 200, y: 46, w: 48, h: 48 }; // ahır (alınmadan soluk)
+const POND = { x: 164, y: 190, w: 68, h: 32 }; // gölet: parsel B'nin son sırasında boş kalan iki göze oturur
+const PATH_Y = 106; // yatay taş patika y aralığı 106-118; dikey patika x 116-128
 const PLAYER_SIZE = 32;
 const REACH = 14; // karakter, hedefin kenarına bu kadar yakınsa etkileşebilir
 
 const hit = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-// 9 tarlaya kadar 3 sütun (48 px = 3x), fazlası 4 sütun (32 px = 2x)
+// Parsel A: ilk 9 tarla (3x3); parsel B: 10-16. tarlalar (3 sütun, son sırada yalnız ilki; yanında gölet). Hepsi 32 px
 function plotRect(state, i) {
-  const cols = state.plots.length <= 9 ? 3 : 4, size = cols === 3 ? 48 : 32;
-  const c = i % cols, r = Math.floor(i / cols);
-  return { x: PLOT.x + c * (size + PLOT.gap), y: PLOT.y + r * (size + PLOT.gap), w: size, h: size };
+  const j = i < 9 ? i : i - 9, c = j % 3, r = Math.floor(j / 3), step = PLOT.size + PLOT.gap;
+  return { x: (i < 9 ? PLOT.x : PLOT.bx) + c * step, y: PLOT.y + r * step, w: PLOT.size, h: PLOT.size };
 }
 
 function distToRect(px, py, r) {

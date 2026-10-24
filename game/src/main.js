@@ -231,25 +231,34 @@ function buildBackground(seasonCol, seasonId) {
   const c = document.createElement("canvas"); c.width = canvas.width; c.height = canvas.height;
   const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
   for (let y = 0; y < c.height; y += ART) for (let x = 0; x < c.width; x += ART) g.drawImage(images.seasons, seasonCol * ART, 0, ART, ART, x, y, ART, ART);
-  const reserved = [{ x: 8, y: 40, w: 164, h: 166 }, DEPO, { x: COOP_BOX.x - 6, y: COOP_BOX.y - 12, w: COOP_BOX.w + 12, h: COOP_BOX.h + 14 }, POND, { x: PANEL_X - 4, y: 0, w: 130, h: 272 }, { x: 0, y: 0, w: 384, h: 40 }, { x: 0, y: 228, w: 384, h: 44 }];
+  const step = PLOT.size + PLOT.gap, parcelA = { x: PLOT.x - 4, y: PLOT.y - 4, w: 3 * step + 4, h: 3 * step + 4 }, parcelB = { x: PLOT.bx - 4, y: PLOT.y - 4, w: 3 * step + 4, h: 3 * step + 4 };
+  const reserved = [parcelA, parcelB, { x: 0, y: 40, w: 252, h: 78 }, { x: PANEL_X - 4, y: 0, w: 130, h: 272 }, { x: 0, y: 0, w: 384, h: 40 }, { x: 0, y: 228, w: 384, h: 44 }];
   const free = (x, y) => !reserved.some((r) => x + ART > r.x && x < r.x + r.w && y + ART > r.y && y < r.y + r.h);
-  for (let y = 48; y <= 190; y += ART) worldSprite(g, "path", 170, y); // yol: tarlalar ile binalar arasında
-  // gölgeler (bina ve gölet altı)
+  const tile = (name, sx, sy, sw, sh, dx, dy) => g.drawImage(images.world, WORLD_ICONS.indexOf(name) * ART + sx, sy, sw, sh, dx, dy, sw, sh);
+  // parsel zeminleri (sıralı toprak); tarla karoları bunların üstüne çizilir
+  for (const r of [parcelA, parcelB]) for (let y = r.y; y < r.y + r.h; y += ART) for (let x = r.x; x < r.x + r.w; x += ART) tile("furrow", 0, 0, Math.min(ART, r.x + r.w - x), Math.min(ART, r.y + r.h - y), x, y);
+  // taş patikalar: yatay (y 106-118, ev şeridinin altı) ve iki parsel arasında dikey (x 116-128)
+  for (let x = 0; x < PLAY.w; x += ART) tile("cobble", 0, 0, Math.min(ART, PLAY.w - x), 12, x, PATH_Y);
+  for (let y = PATH_Y + 12; y < PLAY.y + PLAY.h; y += ART) tile("cobble", 0, 0, 12, Math.min(ART, PLAY.y + PLAY.h - y), 116, y);
+  // gölgeler (bina altı)
   g.fillStyle = "rgba(0,0,0,0.18)";
-  [DEPO, COOP_BOX].forEach((b) => { g.beginPath(); g.ellipse(b.x + b.w / 2 + 4, b.y + b.h - 2, b.w / 2 + 2, 5, 0, 0, Math.PI * 2); g.fill(); });
-  // çit: oyun alanının alt kenarı
-  for (let x = 0; x < PLAY.w; x += ART) if (x < 176 || x > 248) worldSprite(g, "fence", x, 211);
-  // ağaçlar ve çalılar (mevsime göre yaprak rengi)
+  [HOUSE, SERA, DEPO, COOP_BOX, BARN_BOX].forEach((b) => { g.beginPath(); g.ellipse(b.x + b.w / 2 + 3, b.y + b.h - 2, b.w / 2, 4, 0, 0, Math.PI * 2); g.fill(); });
+  worldSprite(g, "house", HOUSE.x, HOUSE.y, HOUSE.w, HOUSE.h);
+  // çit: parsellerin alt ve dış kenarı
+  for (const r of [parcelA, parcelB]) for (let x = r.x; x < r.x + r.w - 4; x += ART) worldSprite(g, "fence", x, r.y + r.h - 12);
+  for (let y = PLOT.y - 4; y < PLOT.y + 3 * step - 8; y += ART) { worldSprite(g, "fence_v", -4, y); worldSprite(g, "fence_v", PLOT.bx + 3 * step - 4, y); }
+  // ağaçlar ve çalılar (mevsime göre yaprak rengi): sağ şerit ve ev şeridinin arası
   const tree = seasonId === "autumn" ? "tree_autumn" : seasonId === "winter" ? "tree_winter" : "tree";
-  [[2, 196], [20, 196], [240, 104], [238, 50]].forEach(([x, y]) => worldSprite(g, tree, x, y, 24, 24));
-  [[168, 40], [246, 160], [132, 196]].forEach(([x, y]) => worldSprite(g, "bush", x, y));
-  [["tuft", 40, 197], ["flower", 90, 194], ["tuft", 120, 198], ["flower", 62, 203], ["stone", 140, 204], ["flower", 244, 72], ["tuft", 247, 120], ["flower", 250, 196], ["tuft", 160, 44]]
-    .forEach(([n, x, y]) => { if (seasonId !== "winter" || n === "stone") worldSprite(g, n, x, y); });
+  [[236, 122], [236, 154], [236, 192]].forEach(([x, y]) => worldSprite(g, tree, x, y, 16, 16));
+  worldSprite(g, "bush", 2, 98);
+  worldSprite(g, "lamp", 98, 62);
+  [["tall_grass", 50, 98], ["tuft", 20, 100], ["flower", 70, 100], ["tuft", 230, 98], ["flower", 96, 100], ["tuft", 2, 214]]
+    .forEach(([n, x, y]) => { if (seasonId !== "winter" || n === "tuft") worldSprite(g, n, x, y); });
   // sabit rastgele serpiştirme (aynı yerde, her açılışta aynı)
   let seed = 7; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
-  for (let n = 0; n < 70; n++) {
+  for (let n = 0; n < 50; n++) {
     const x = Math.floor(rnd() * 24) * ART, y = Math.floor(rnd() * 17) * ART, k = rnd();
-    if (!free(x, y) || (x >= 170 && x < 186)) continue;
+    if (!free(x, y)) continue;
     const name = k < 0.55 ? "tuft" : k < 0.8 && seasonId !== "winter" ? "flower" : "stone";
     g.globalAlpha = seasonId === "winter" && name === "tuft" ? 0.4 : 1;
     worldSprite(g, name, x + Math.floor(rnd() * 8) - 4, y + Math.floor(rnd() * 8) - 4);
@@ -257,6 +266,7 @@ function buildBackground(seasonCol, seasonId) {
   }
   return c;
 }
+
 function drawBackground(seasonCol, season) {
   if (!ready(images.seasons) || !ready(images.world)) return false;
   if (!bgCache[season.id]) bgCache[season.id] = buildBackground(seasonCol, season.id);
@@ -284,11 +294,11 @@ function drawHelpers() {
       dir = b.x >= a.x ? 1 : -1;
     } else if (id === "seller") {
       const s = (Math.sin(now * 0.5) + 1) / 2;
-      x = 178 + s * 30; y = DEPO.y + DEPO.h + 11; dir = Math.cos(now * 0.5) >= 0 ? 1 : -1;
+      x = DEPO.x - 8 + s * 30; y = DEPO.y + DEPO.h + 12; dir = Math.cos(now * 0.5) >= 0 ? 1 : -1;
     } else if (id === "coord") { // depo ile kümes arasındaki patikada gezer, uçlarda durup kâğıdına bakar
       const s = (Math.sin(now * 0.4) + 1) / 2;
-      x = 162; y = DEPO.y + DEPO.h + 16 + s * 18; dir = Math.cos(now * 0.4) >= 0 ? 1 : -1;
-    } else { x = POND.x - 12; y = POND.y + 6; dir = 1; }
+      x = 114; y = PLOT.y + 4 + s * 60; dir = Math.cos(now * 0.4) >= 0 ? 1 : -1;
+    } else { x = POND.x + POND.w + 2; y = POND.y + 6; dir = -1; }
     const bob = Math.floor(now * 4 + k) % 2;
     ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(Math.round(x) + 3, Math.round(y) + 14, 10, 2);
     ctx.save();
@@ -299,30 +309,35 @@ function drawHelpers() {
   });
 }
 
-// Kümesin yanında gezinen tavuklar (en çok 4); konum zamanla hesaplanır, durum saklanmaz
-function drawHens() {
-  if (!ready(images.world)) return;
-  const n = Math.min(state.hens, 4), now = Date.now() / 1000;
+// Patikada gezinen hayvanlar (en çok 4); konum zamanla hesaplanır, durum saklanmaz. Tavuklar kümesin, inekler ahırın altında
+function drawRoamers(sprite, n, x0, x1, y0, y1, speed) {
+  const now = Date.now() / 1000;
   for (let k = 0; k < n; k++) {
-    const ph = k * 1.9, x = 172 + ((Math.sin(now * 0.35 + ph) + 1) / 2) * 74, y = 142 + ((Math.sin(now * 0.23 + ph * 2) + 1) / 2) * 34;
-    const dir = Math.cos(now * 0.35 + ph) >= 0 ? 1 : -1, hop = Math.floor(now * 4 + k) % 2 ? 1 : 0;
+    const ph = k * 1.9, x = x0 + ((Math.sin(now * speed + ph) + 1) / 2) * (x1 - x0), y = y0 + ((Math.sin(now * speed * 0.66 + ph * 2) + 1) / 2) * (y1 - y0);
+    const dir = Math.cos(now * speed + ph) >= 0 ? 1 : -1, hop = Math.floor(now * 4 + k) % 2 ? 1 : 0;
     ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(Math.round(x) + 4, Math.round(y) + 14, 8, 2);
     ctx.save();
-    if (dir < 0) { ctx.translate(Math.round(x) + ART, 0); ctx.scale(-1, 1); worldSprite(ctx, "hen", 0, Math.round(y) - hop); }
-    else worldSprite(ctx, "hen", Math.round(x), Math.round(y) - hop);
+    if (dir < 0) { ctx.translate(Math.round(x) + ART, 0); ctx.scale(-1, 1); worldSprite(ctx, sprite, 0, Math.round(y) - hop); }
+    else worldSprite(ctx, sprite, Math.round(x), Math.round(y) - hop);
     ctx.restore();
   }
 }
+function drawHens() { if (ready(images.world)) drawRoamers("hen", Math.min(state.hens, 4), 134, 186, 102, 108, 0.35); }
+function drawCows() { if (ready(images.world) && state.barn) drawRoamers("cow", Math.min(state.cows, 4), 196, 232, 102, 108, 0.22); }
 
+// Bina altı etiketi (tek satır, bina genişliğinde): yığılmaz, en çok bina genişliği + 4 px
+function buildingLabel(b, text, fill) {
+  ctx.font = "8px monospace";
+  ctx.fillStyle = fill || "rgba(0,0,0,0.55)"; ctx.fillRect(b.x, b.y + b.h, b.w, 11);
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(text, b.x + b.w / 2, b.y + b.h + 9, b.w - 2); ctx.textAlign = "left";
+}
 function drawWorld(seasonCol) {
-  const wd = WORLD_ICONS.indexOf("depo");
-  if (ready(images.world)) ctx.drawImage(images.world, wd * ART, 0, ART, ART, DEPO.x, DEPO.y, DEPO.w, DEPO.h);
+  const sprite = (name, b, alpha = 1) => { if (ready(images.world)) { ctx.globalAlpha = alpha; ctx.drawImage(images.world, WORLD_ICONS.indexOf(name) * ART, 0, ART, ART, b.x, b.y, b.w, b.h); ctx.globalAlpha = 1; } };
+  if (state.greenhouse > 0) { sprite("greenhouse", SERA); buildingLabel(SERA, `Sera sv${state.greenhouse}`); }
+  else { sprite("hedge", { x: SERA.x + 4, y: SERA.y + 24, w: 20, h: 20 }); sprite("hedge", { x: SERA.x + 26, y: SERA.y + 24, w: 20, h: 20 }); sprite("pot_flower", { x: SERA.x + 16, y: SERA.y + 12, w: 16, h: 16 }); }
+  if (ready(images.world)) sprite("depo", DEPO);
   else { ctx.fillStyle = "#a8723a"; ctx.fillRect(DEPO.x, DEPO.y, DEPO.w, DEPO.h); }
-  ctx.font = "9px monospace";
-  ctx.fillStyle = "rgba(0,0,0,0.5)";
-  ctx.fillRect(DEPO.x, DEPO.y + DEPO.h, DEPO.w, 11);
-  ctx.fillStyle = "#fff";
-  ctx.fillText("DEPO", DEPO.x + 12, DEPO.y + DEPO.h + 9);
+  buildingLabel(DEPO, "DEPO");
   drawCoop();
   drawBarn();
   drawPond();
@@ -361,29 +376,21 @@ function drawPond() {
   ctx.textAlign = "left";
 }
 
-// Geçici ahır düğmesi: ahır yokken fiyat, varken inek sayısı ve sonraki inek fiyatı (gerçek görsel/yerleşim tasarımcıdan)
+// Ahır: alınmadan soluk ve fiyat etiketi; alınınca tam renk, etikette sonraki inek fiyatı (inekler patikada gezer)
 function drawBarn() {
   const b = BARN_BOX;
-  ctx.fillStyle = state.barn ? "#7a3b24" : "#4a4033"; ctx.fillRect(b.x, b.y, b.w, b.h);
-  ctx.strokeStyle = "#c9955a"; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
-  ctx.font = "8px monospace"; ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+  if (ready(images.world)) { ctx.globalAlpha = state.barn ? 1 : 0.5; ctx.drawImage(images.world, WORLD_ICONS.indexOf("barn") * ART, 0, ART, ART, b.x, b.y, b.w, b.h); ctx.globalAlpha = 1; }
+  else { ctx.fillStyle = state.barn ? "#7a3b24" : "#4a4033"; ctx.fillRect(b.x, b.y + 8, b.w, b.h - 8); }
   const cc = cowCost(state);
-  ctx.fillText(!state.barn ? `Ahır ${formatNumber(BARN.barnCost)}` : cc === Infinity ? `Ahır x${state.cows}` : `+İnek ${formatNumber(cc)} x${state.cows}`, b.x + b.w / 2, b.y + 10, b.w - 4);
-  ctx.textAlign = "left";
+  buildingLabel(b, !state.barn ? `Ahır ${formatNumber(BARN.barnCost)}` : cc === Infinity ? `İnek x${state.cows}` : `+İnek ${formatNumber(cc)}`, state.barn ? "rgba(122,59,36,0.8)" : "rgba(0,0,0,0.55)");
 }
 
 function drawCoop() {
   const c = COOP_BOX;
   if (ready(images.world)) ctx.drawImage(images.world, WORLD_ICONS.indexOf("coop") * ART, 0, ART, ART, c.x, c.y, c.w, c.h);
   else { ctx.fillStyle = "#8a5a2b"; ctx.fillRect(c.x, c.y + 8, c.w, c.h - 8); }
-  ctx.font = "9px monospace";
-  ctx.fillStyle = "#fff"; ctx.fillText(`x${state.hens}`, c.x + 34, c.y + c.h - 3);
-  const hc = henCost(state), label = hc === Infinity ? `Tavuk ${state.hens}` : `+Tavuk ${formatNumber(hc)}`;
-  const lw = Math.max(c.w, Math.ceil(ctx.measureText(label).width) + 6), lx = c.x + (c.w - lw) / 2;
-  ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(lx, c.y - 11, lw, 11);
-  ctx.fillStyle = "#fff"; ctx.textAlign = "center";
-  ctx.fillText(label, c.x + c.w / 2, c.y - 2);
-  ctx.textAlign = "left";
+  const hc = henCost(state);
+  buildingLabel(c, hc === Infinity ? `Tavuk x${state.hens}` : `+Tavuk ${formatNumber(hc)}`, "rgba(0,0,0,0.55)");
 }
 
 // Boş tarla ipucu: ortada küçük "+" (koyu kenarlı, her zeminde okunur); ekilemiyorsa soluk
@@ -496,6 +503,7 @@ function draw() {
   if (wx) drawWeatherOverlay(wx.type);
   drawWorld(seasonCol);
   drawHens();
+  drawCows();
   drawHelpers();
   drawAmbient(season);
   drawPlayer();
