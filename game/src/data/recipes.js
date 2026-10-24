@@ -15,7 +15,7 @@ const EVOLVED = {
   cheese: { name: "Peynir", sellPrice: 1500, color: "#ffd54f", scaled: true }, // süt gibi satış toplamına göre ölçeklenir (itemPrice)
   // K56: balık tarifleri (satış toplamıyla ölçeklenir). Görselleri henüz yok: renkli kare; ITEM_ROWS'ta sonda.
   fish_soup: { name: "Balık Çorbası", sellPrice: 900, color: "#e0a458", scaled: true },
-  smoked_fish: { name: "Füme Balık", sellPrice: 1700, color: "#a1633a", scaled: true },
+  smoked_fish: { name: "Füme Balık", sellPrice: 2100, color: "#a1633a", scaled: true },
 };
 // Sıra assets/manifest.json içindeki items.rows ile aynı olmalı.
 const EVOLVED_ORDER = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin", "pickle", "hot_sauce", "meze", "melon_juice", "feast", "wine", "cheese", "fish_soup", "smoked_fish"];

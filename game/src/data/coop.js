@@ -36,7 +36,7 @@ const PRODUCE_SCALE = { divisor: 140 };
 
 // Taze ürün primi (K57): ham ekinin satış fiyatı toplam satış from..full arasında (logaritmik) 1'den 1+bonus'a çıkar. Erken oyun etkilenmez;
 // orta/geç oyunda ekim-hasat, birleştirme ve hayvan gelirinin gölgesinde kalmaz. Siparişler ve satış aynı fiyatı kullanır.
-const CROP_PREMIUM = { from: 1.5e6, full: 1e8, bonus: 2.4 };
+const CROP_PREMIUM = { from: 1.5e6, full: 1e8, bonus: 2.8 };
 
 // Meyve bahçesi (K47): 4 ağaç yuvası; ağaç pahalıdır, grow saniyede olgunlaşır, sonra mevsim hızıyla her interval saniyede 1 meyve verir (sonsuz).
 // Meyve fiyatı yumurta/balık gibi satış toplamıyla ölçeklenir. Yeniden doğuşta sıfırlanır. Görselleri henüz yok: renkli kare (T41).
@@ -86,9 +86,9 @@ const FISHING = {
 };
 // Nadir balıklar (K56): fiyat satış toplamıyla ölçeklenir (yumurta/balık gibi). Görselleri henüz yok: renkli kare (tasarımcı işi).
 const RARE_FISH = {
-  perch: { name: "Levrek", sellPrice: 120, color: "#7fb2a6" },
-  pike: { name: "Turna", sellPrice: 240, color: "#6b8e4e" },
-  salmon: { name: "Somon", sellPrice: 480, color: "#f08a6b" },
-  eel: { name: "Yılan balığı", sellPrice: 720, color: "#5c5c7a" },
-  koi: { name: "Koi", sellPrice: 2080, color: "#ff7043" },
+  perch: { name: "Levrek", sellPrice: 150, color: "#7fb2a6" },
+  pike: { name: "Turna", sellPrice: 300, color: "#6b8e4e" },
+  salmon: { name: "Somon", sellPrice: 600, color: "#f08a6b" },
+  eel: { name: "Yılan balığı", sellPrice: 900, color: "#5c5c7a" },
+  koi: { name: "Koi", sellPrice: 2600, color: "#ff7043" },
 };
