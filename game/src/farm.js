@@ -434,12 +434,14 @@ function simulateOffline(state, now) {
   const before = { money: state.money, inv: { ...state.inventory } };
   const total = secs;
   const step = 2;
+  const market = state.market; state.market = null; // çevrimdışıyken ortalama talep (1) alınır
   while (secs > 0) { advance(state, Math.min(step, secs)); secs -= step; }
   const gained = {};
   for (const id in state.inventory) {
     const d = state.inventory[id] - (before.inv[id] || 0);
     if (d > 0) gained[id] = d;
   }
+  state.market = market;
   fxEvents.length = 0; // oynatılan geçmişin geri bildirimi gösterilmez
   return { seconds: total, gained, moneyDelta: state.money - before.money, capped };
 }
@@ -516,9 +518,34 @@ function harvestPlot(state, i, toCarry = false) {
 
 // Birim satış fiyatı (yumurta ve balıkta ilerlemeye göre ölçeklenir)
 function itemPrice(state, id) {
-  const base = itemInfo(id).sellPrice;
+  const base = itemInfo(id).sellPrice * marketMult(state, id);
   if (!PRODUCE[id]) return base;
   return base * Math.max(1, Math.sqrt(state.soldTotal) / PRODUCE_SCALE.divisor);
+}
+
+// Pazar dalgalanması (data/weather.js MARKET): ürünün güncel talep çarpanı (pazar yoksa 1)
+function marketMult(state, id) { return (state.market && state.market[id]) || 1; }
+const marketIds = () => Object.keys(CROPS).concat(Object.keys(EVOLVED), Object.keys(PRODUCE));
+function tickMarket(state, dt, rng = Math.random) {
+  if (state.soldTotal < MARKET.minSold) return;
+  state.marketClock -= dt;
+  if (state.marketClock > 0) return;
+  state.marketClock = MARKET.interval;
+  if (!state.market) state.market = {};
+  for (const id of marketIds()) {
+    const m = state.market[id] || 1;
+    state.market[id] = Math.min(MARKET.maxMult, Math.max(MARKET.minMult, m + (rng() - 0.5) * MARKET.step + (1 - m) * MARKET.pull));
+  }
+}
+// En belirgin talep: { id, mult } (yüksek ya da düşük), yoksa null; üstteki "Pazar: Domates yüksek" etiketi için
+function marketHighlight(state) {
+  if (!state.market) return null;
+  let best = null;
+  for (const id of marketIds()) {
+    const m = state.market[id] || 1, d = Math.abs(m - 1);
+    if ((m >= MARKET.showHigh || m <= MARKET.showLow) && (!best || d > best.d)) best = { id, mult: m, d };
+  }
+  return best;
 }
 
 // Normal ya da evrimleşmiş ürün bilgisi: { name, sellPrice, color }
