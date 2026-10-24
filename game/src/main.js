@@ -18,10 +18,16 @@ if (away) {
 
 // Görseller (assets/manifest.json'daki düzene göre). Yüklenemezse geçici renkli kareler çizilir.
 const ART = 16;
-const images = { crops: new Image(), tiles: new Image(), items: new Image() };
+const images = { crops: new Image(), tiles: new Image(), items: new Image(), ui: new Image(), seasons: new Image() };
 images.crops.src = "assets/crops.png";
 images.tiles.src = "assets/tiles.png";
 images.items.src = "assets/items.png";
+images.ui.src = "assets/ui.png";
+images.seasons.src = "assets/seasons.png";
+const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter"]; // ui.png sütun sırası
+function drawIcon(name, x, y) {
+  if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf(name) * ART, 0, ART, ART, x, y, ART, ART);
+}
 ctx.imageSmoothingEnabled = false;
 const ready = (img) => img.complete && img.naturalWidth > 0;
 
@@ -50,28 +56,37 @@ function update(dt) {
 
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  if (ready(images.tiles)) {
+  const season = currentSeason(state);
+  const seasonCol = SEASONS.indexOf(season);
+  if (ready(images.seasons)) {
+    for (let y = 0; y < canvas.height; y += ART)
+      for (let x = 0; x < canvas.width; x += ART) ctx.drawImage(images.seasons, seasonCol * ART, 0, ART, ART, x, y, ART, ART);
+  } else if (ready(images.tiles)) {
     for (let y = 0; y < canvas.height; y += ART)
       for (let x = 0; x < canvas.width; x += ART) ctx.drawImage(images.tiles, ART, 0, ART, ART, x, y, ART, ART);
   }
   ctx.fillStyle = "#fff";
   ctx.font = "16px monospace";
-  ctx.fillText("Para: " + formatNumber(state.money), 8, 20);
+  const textColor = season.id === "winter" ? "#1d2b36" : "#fff"; // kar zemininde koyu yazı
+  ctx.fillStyle = textColor;
+  drawIcon("coin", 6, 4);
+  ctx.fillText(formatNumber(state.money), 26, 19);
   ctx.font = "9px monospace";
-  ctx.fillText("Yetenek puanı: " + state.skillPoints, 8, 32);
-  const season = currentSeason(state);
+  drawIcon("star", 6, 22);
+  ctx.fillText("Yetenek puanı: " + state.skillPoints, 26, 34);
   ctx.font = "10px monospace";
-  ctx.fillStyle = "rgba(0,0,0,0.45)";
-  ctx.fillRect(PANEL_X, 8, 118, 22);
+  ctx.fillStyle = "rgba(0,0,0,0.5)";
+  ctx.fillRect(PANEL_X, 6, 118, 26);
+  drawIcon(season.id, PANEL_X + 3, 8);
   ctx.fillStyle = season.color;
-  ctx.fillRect(PANEL_X + 4, 10, 8, 8);
-  ctx.fillRect(PANEL_X + 4, 24, 110 * seasonProgress(state), 3);
+  ctx.fillRect(PANEL_X + 3, 27, 112 * seasonProgress(state), 3);
   ctx.fillStyle = "#fff";
-  ctx.fillText(season.name, PANEL_X + 18, 18);
+  ctx.fillText(season.name, PANEL_X + 24, 21);
 
   state.plots.forEach((plot, i) => {
     const r = plotRect(i);
-    if (ready(images.tiles)) ctx.drawImage(images.tiles, 0, 0, ART, ART, r.x, r.y, r.w, r.h);
+    if (ready(images.seasons)) ctx.drawImage(images.seasons, seasonCol * ART, ART, ART, ART, r.x, r.y, r.w, r.h);
+    else if (ready(images.tiles)) ctx.drawImage(images.tiles, 0, 0, ART, ART, r.x, r.y, r.w, r.h);
     else { ctx.fillStyle = "#8b5a2b"; ctx.fillRect(r.x, r.y, r.w, r.h); }
     if (!plot) return;
     const p = plotProgress(plot);
@@ -108,17 +123,21 @@ function draw() {
     ctx.globalAlpha = 1;
   });
 
+  ctx.fillStyle = "rgba(0,0,0,0.5)";
+  ctx.fillRect(PANEL_X, 154, 118, 14);
   ctx.fillStyle = "#fff";
   const held = Object.values(state.inventory).reduce((a, b) => a + b, 0);
   ctx.fillText(`Depo: ${formatNumber(held)} ürün (${formatNumber(inventoryValue(state))})`, PANEL_X, 165);
   ctx.fillStyle = "#6a3fa0";
   ctx.fillRect(MERGE_BTN.x, MERGE_BTN.y, MERGE_BTN.w, MERGE_BTN.h);
   ctx.fillStyle = "#fff";
-  ctx.fillText("Birleştir / Yetenek", MERGE_BTN.x + 8, MERGE_BTN.y + 13);
+  drawIcon("merge", MERGE_BTN.x + 1, MERGE_BTN.y + 1);
+  ctx.fillText("Pencere (M)", MERGE_BTN.x + 22, MERGE_BTN.y + 13);
   ctx.fillStyle = "#b8860b";
   ctx.fillRect(SELL_BTN.x, SELL_BTN.y, SELL_BTN.w, SELL_BTN.h);
   ctx.fillStyle = "#fff";
-  ctx.fillText("Hepsini sat (S)", SELL_BTN.x + 8, SELL_BTN.y + 14);
+  drawIcon("bag", SELL_BTN.x + 2, SELL_BTN.y + 2);
+  ctx.fillText("Hepsini sat (S)", SELL_BTN.x + 22, SELL_BTN.y + 14);
   const fc = farmerCost(state), ec = expansionCost(state);
   ctx.fillStyle = state.money >= fc ? "#2e7d32" : "#444";
   ctx.fillRect(FARMER_BTN.x, FARMER_BTN.y, FARMER_BTN.w, FARMER_BTN.h);
@@ -133,6 +152,8 @@ function draw() {
     ctx.fillStyle = "#ffd54f";
     ctx.fillText(notice.text, 6, 236);
   } else {
+    ctx.fillStyle = "rgba(0,0,0,0.5)";
+    ctx.fillRect(0, 226, canvas.width, 14);
     ctx.fillStyle = "#fff";
     ctx.fillText("S sat  F çiftçi  G tarla  M pencere", 8, canvas.height - 6);
   }

@@ -2,7 +2,7 @@
 Çalıştır: python3 game/tools/art/gen_assets.py  (rastgelelik yok, çıktı hep aynı)
 """
 import json, os
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 ASSETS = os.path.join(ROOT, "assets")
@@ -17,6 +17,12 @@ PALETTE = {
     "tomato": "#e74c3c", "tomatoLight": "#ff8f7d", "tomatoDark": "#a8281f",
     "potato": "#c9a66b", "potatoLight": "#e3c791", "potatoDark": "#8f6f3f",
     "flower": "#f4f1de",
+    "springGrass": "#7fcf68", "springGrassLight": "#a2e08a", "springGrassDark": "#5fae4c",
+    "summerGrass": "#559e3f", "summerGrassLight": "#6fb757", "summerGrassDark": "#3f7f30",
+    "autumnGrass": "#b89b4a", "autumnGrassLight": "#d0b560", "autumnGrassDark": "#8f7634",
+    "snow": "#f2f7fa", "snowShade": "#c5d8e6", "ice": "#8fc1e3",
+    "pink": "#f6a5c0", "pinkLight": "#ffd1e0", "pinkDark": "#c95b83",
+    "magic": "#8e5bd6", "magicLight": "#b794f0", "magicDark": "#5b3a99",
     "corn": "#f4d03f", "cornLight": "#fbe88a", "cornDark": "#b8941c",
     "pumpkin": "#e8731a", "pumpkinLight": "#f59a4a", "pumpkinDark": "#a8480f",
 }
@@ -225,6 +231,147 @@ def tiles():
     return t
 
 
+SEASON_IDS = ["spring", "summer", "autumn", "winter"]
+
+
+def season_tiles():
+    """Satır 0: mevsimlik zemin, satır 1: mevsimlik tarla toprağı; sütunlar SEASON_IDS sırası."""
+    t = Image.new("RGBA", (S * 4, S * 2), (0, 0, 0, 0)); px = t.load()
+    specks = [(2, 3), (9, 2), (13, 6), (5, 9), (11, 12), (3, 14), (14, 14), (7, 6), (12, 1)]
+    grass = {
+        "spring": ("springGrass", "springGrassDark", "springGrassLight"),
+        "summer": ("summerGrass", "summerGrassDark", "summerGrassLight"),
+        "autumn": ("autumnGrass", "autumnGrassDark", "autumnGrassLight"),
+        "winter": ("snow", "snowShade", "ice"),
+    }
+    for col, sid in enumerate(SEASON_IDS):
+        base, dark, light = grass[sid]
+        for y in range(S):
+            for x in range(S):
+                px[col * S + x, y] = RGB[base]
+        for k, (x, y) in enumerate(specks):
+            px[col * S + x, y] = RGB[dark if k % 2 == 0 else light]
+        deco = {"spring": [((4, 5), "flower"), ((12, 10), "pink"), ((8, 13), "flower")],
+                "summer": [((6, 4), "summerGrassLight"), ((13, 12), "summerGrassLight")],
+                "autumn": [((5, 6), "carrot"), ((11, 4), "pumpkinDark"), ((9, 11), "carrotDark"), ((2, 12), "carrot")],
+                "winter": [((6, 7), "snow"), ((10, 13), "snowShade")]}[sid]
+        for (x, y), c in deco:
+            px[col * S + x, y] = RGB[c]
+        # tarla toprağı
+        for y in range(S):
+            for x in range(S):
+                px[col * S + x, S + y] = RGB["soil"]
+        for k, (x, y) in enumerate(specks):
+            px[col * S + x, S + y] = RGB["soilDark" if k % 2 == 0 else "soilLight"]
+        for x in range(S):
+            px[col * S + x, S + S - 1] = RGB["soilDark"]
+        if sid == "autumn":
+            for x, y in ((3, 4), (10, 9), (6, 13)):
+                px[col * S + x, S + y] = RGB["carrotDark"]
+        if sid == "winter":  # kırağı
+            for x in range(S):
+                px[col * S + x, S] = RGB["snow"]
+                if x % 3 != 1:
+                    px[col * S + x, S + 1] = RGB["snowShade"]
+            for x, y in ((4, 8), (11, 11)):
+                px[col * S + x, S + y] = RGB["snowShade"]
+    return t
+
+
+def outline(img):
+    """Şekillerin dışına 1 piksel koyu kontur ekle."""
+    px = img.load(); add = []
+    for y in range(S):
+        for x in range(S):
+            if px[x, y][3] == 0 and any(0 <= x + dx < S and 0 <= y + dy < S and px[x + dx, y + dy][3] > 0
+                                        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                add.append((x, y))
+    for p in add:
+        px[p] = RGB["outline"]
+    return img
+
+
+def poly(img, pts, color):
+    ImageDraw.Draw(img).polygon(pts, fill=RGB[color])
+
+
+def icon_coin():
+    i = blank(); blob(i, 8, 8, 5.5, 5.5, "corn"); px = i.load()
+    for y in range(5, 11):
+        px[8, y] = RGB["cornDark"]
+    px[7, 5] = px[9, 10] = RGB["cornDark"]
+    return i
+
+
+def icon_star():
+    i = blank()
+    pts = [(8, 1.5), (10, 6), (14.5, 6.3), (11, 9.5), (12.3, 14), (8, 11.5), (3.7, 14), (5, 9.5), (1.5, 6.3), (6, 6)]
+    poly(i, pts, "corn")
+    px = i.load()
+    for p in ((7, 5), (8, 4), (6, 7)):
+        px[p] = RGB["cornLight"]
+    return outline(i)
+
+
+def icon_bag():
+    i = blank(); blob(i, 8, 10, 5, 4.5, "potato"); px = i.load()
+    for x in range(6, 10):
+        px[x, 4] = px[x, 5] = RGB["potatoDark"]
+    px[5, 3] = px[10, 3] = RGB["potatoDark"]
+    px[7, 9] = px[8, 9] = px[8, 10] = px[8, 11] = px[7, 11] = RGB["corn"]
+    return i
+
+
+def icon_merge():
+    i = blank()
+    poly(i, [(8, 0.5), (9.5, 6.5), (15.5, 8), (9.5, 9.5), (8, 15.5), (6.5, 9.5), (0.5, 8), (6.5, 6.5)], "magicLight")
+    poly(i, [(8, 3), (9, 7), (13, 8), (9, 9), (8, 13), (7, 9), (3, 8), (7, 7)], "magic")
+    px = i.load(); px[8, 8] = RGB["flower"]; px[2, 2] = px[13, 13] = px[13, 2] = RGB["magicLight"]
+    return outline(i)
+
+
+def icon_spring():
+    i = blank()
+    for cx, cy in ((8, 4.5), (11.5, 7.5), (10, 11.5), (6, 11.5), (4.5, 7.5)):
+        blob(i, cx, cy, 2.2, 2.2, "pink")
+    blob(i, 8, 8, 1.8, 1.8, "corn")
+    return i
+
+
+def icon_summer():
+    i = blank(); px = i.load()
+    for dx, dy in ((0, -1), (0, 1), (1, 0), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+        for k in (6, 7):
+            x, y = int(8 + dx * k), int(8 + dy * k)
+            if 0 <= x < S and 0 <= y < S:
+                px[x, y] = RGB["corn"]
+    blob(i, 8, 8, 4.5, 4.5, "corn")
+    return outline(i)
+
+
+def icon_autumn():
+    i = blank()
+    blob(i, 8, 8, 4, 5.5, "pumpkin"); px = i.load()
+    for y in range(3, 14):
+        px[8, y] = RGB["pumpkinDark"]
+    for x, y in ((6, 6), (10, 6), (6, 9), (10, 9)):
+        px[x, y] = RGB["pumpkinDark"]
+    px[8, 14] = px[8, 15] = RGB["potatoDark"]
+    return i
+
+
+def icon_winter():
+    i = blank(); px = i.load()
+    for k in range(-6, 7):
+        px[8 + k, 8] = px[8, 8 + k] = px[8 + k, 8 + k] = px[8 + k, 8 - k] = RGB["snow"]
+    for x, y in ((8, 2), (8, 14), (2, 8), (14, 8)):
+        px[x, y] = RGB["ice"]
+    blob_px = [(7, 7), (9, 7), (7, 9), (9, 9)]
+    for p in blob_px:
+        px[p] = RGB["ice"]
+    return outline(i)
+
+
 def main():
     os.makedirs(ASSETS, exist_ok=True)
     with open(os.path.join(ASSETS, "palette.json"), "w") as f:
@@ -245,11 +392,22 @@ def main():
     for r, mk in enumerate(item_makers):
         items.paste(mk(), (0, r * S))
     items.save(os.path.join(ASSETS, "items.png"))
+    ui_names = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter"]
+    ui_makers = [icon_coin, icon_star, icon_bag, icon_merge, icon_spring, icon_summer, icon_autumn, icon_winter]
+    ui = Image.new("RGBA", (S * len(ui_names), S), (0, 0, 0, 0))
+    for k, mk in enumerate(ui_makers):
+        ui.paste(mk(), (k * S, 0))
+    ui.save(os.path.join(ASSETS, "ui.png"))
+    season_tiles().save(os.path.join(ASSETS, "seasons.png"))
     manifest = {
         "crops": {"file": "crops.png", "frameSize": S, "frames": 4, "rows": crops,
                   "description": "Satır = ürün (rows sırası), sütun = büyüme: 0 filiz, 1 genç, 2 büyük, 3 olgun"},
         "items": {"file": "items.png", "frameSize": S, "frames": 1, "rows": evolved,
                   "description": "Satır = evrimleşmiş ürün (rows sırası), tek kare"},
+        "ui": {"file": "ui.png", "frameSize": S, "frames": len(ui_names), "columns": ui_names,
+               "description": "Tek satır simge: sütun sırası columns"},
+        "seasons": {"file": "seasons.png", "frameSize": S, "frames": 4, "columns": SEASON_IDS,
+                    "description": "Satır 0 mevsimlik zemin, satır 1 mevsimlik tarla toprağı; sütun = mevsim (columns sırası)"},
         "tiles": {"file": "tiles.png", "frameSize": S, "frames": 3,
                   "description": "Kare 0 toprak, 1 çimen, 2 sürülmüş toprak"},
     }
@@ -265,6 +423,9 @@ def main():
                 w.alpha_composite(tiles().crop((0, 0, S, S)), (k * S, r * S))
         w.alpha_composite(sheet, (0, 0))
         w.resize((w.width * 8, w.height * 8), Image.NEAREST).save(prev)
+        for name, img in (("seasons", season_tiles()), ("ui", ui)):
+            bg = Image.new("RGBA", img.size, (90, 90, 90, 255)); bg.alpha_composite(img)
+            bg.resize((bg.width * 8, bg.height * 8), Image.NEAREST).save(prev.replace(".png", "_" + name + ".png"))
 
 
 if __name__ == "__main__":
