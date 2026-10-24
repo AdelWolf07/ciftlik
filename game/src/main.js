@@ -267,13 +267,17 @@ function buildBackground(seasonCol, seasonId) {
   // çit: parsellerin alt ve dış kenarı
   for (const r of [parcelA, parcelB]) for (let x = r.x; x < r.x + r.w - 4; x += ART) worldSprite(g, "fence", x, r.y + r.h - 12);
   for (let y = PLOT.y - 4; y < PLOT.y + 3 * step - 8; y += ART) { worldSprite(g, "fence_v", -4, y); worldSprite(g, "fence_v", PLOT.bx + 3 * step - 4, y); }
-  // ağaçlar ve çalılar (mevsime göre yaprak rengi): sağ şerit ve ev şeridinin arası
+  // T44: ağaçlar, çalı kümeleri ve gölgeleri (mevsime göre yaprak rengi). Gölge: zemine yatık yarı saydam oval, sprite'tan önce çizilir
   const tree = seasonId === "autumn" ? "tree_autumn" : seasonId === "winter" ? "tree_winter" : "tree";
-  [[236, 122], [236, 154]].forEach(([x, y]) => worldSprite(g, tree, x, y, 16, 16));
-  worldSprite(g, "bush", 2, 98);
-  worldSprite(g, "lamp", 98, 62);
-  [["tall_grass", 50, 98], ["tuft", 20, 100], ["flower", 70, 100], ["tuft", 230, 98], ["flower", 96, 100], ["tuft", 2, 214]]
-    .forEach(([n, x, y]) => { if (seasonId !== "winter" || n === "tuft") worldSprite(g, n, x, y); });
+  const shade = (cx, cy, rx, ry, a = 0.2) => { g.fillStyle = `rgba(0,0,0,${a})`; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
+  [[238, 122], [238, 150]].forEach(([x, y]) => { shade(x + 9, y + 15, 9, 3); worldSprite(g, tree, x, y); }); // sağ şerit ağaçları (çit dışında)
+  for (let y = 176; y < PLAY.y + PLAY.h - 2; y += 14) { shade(246, y + 13, 6, 2, 0.15); worldSprite(g, "hedge", 238, y, 14, 14); } // sağ kenarda çalı çiti: dünya ile meydan arasında net sınır
+  [[2, 98, "bush"], [84, 98, "bush"], [226, 98, "bush"]].forEach(([x, y, n]) => { shade(x + 8, y + 14, 7, 2); worldSprite(g, n, x, y); });
+  shade(106, 78, 6, 2, 0.15); worldSprite(g, "lamp", 98, 62);
+  [["tall_grass", 50, 98], ["tuft", 20, 100], ["flower", 70, 100], ["tuft", 230, 98], ["flower", 96, 100], ["flower", 124, 99], ["tall_grass", 164, 98], ["tuft", 190, 100], ["flower", 208, 99], ["tuft", 2, 214], ["tall_grass", 124, 118], ["flower", 240, 214]]
+    .forEach(([n, x, y]) => { if (seasonId !== "winter" || n === "tuft" || n === "tall_grass") worldSprite(g, n, x, y); });
+  // üst şerit (HUD'un arkası): uzak çalı ve çiçek kümeleri; yüzey düz yeşil kalmasın
+  [["tall_grass", 120, 28], ["flower", 150, 30], ["tuft", 178, 26], ["tall_grass", 204, 29], ["flower", 226, 28]].forEach(([n, x, y]) => { if (seasonId !== "winter" || n !== "flower") worldSprite(g, n, x, y); });
   // sabit rastgele serpiştirme (aynı yerde, her açılışta aynı)
   let seed = 7; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
   for (let n = 0; n < 50; n++) {

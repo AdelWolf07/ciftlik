@@ -72,3 +72,6 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 
 ## T45 (tasarımcı): karakter ölçeği
 - `PLAYER_SIZE` 32 → 16 (bir karo); karakter artık tarlayı örtmüyor, ayak gölgesi eklendi, çanta simgesi 8 px, olta ucu ve çizgisi yeniden ölçüldü. REACH ve çizim sırası aynı; kaydedilmiş konumlar yeni sınırlara göre kırpılır. Mantık değişmedi (yalnız duvar payı 8 px).
+
+## T44 (tasarımcı): çevre dekoru ve gölgeler
+- `buildBackground` (mevsim başına bir kez): ağaç, çalı ve lamba altına yarı saydam gölge ovali; sağ kenarda çalı çiti (dünya ile meydan arasında sınır); ev şeridi altına ve üst şeride (HUD arkası) ek çim tutamı/çiçek kümeleri. Kış ve sonbahar ağaç sprite'ları mevsime göre. Yürüme alanı ve kare süresi değişmedi (ui.js ≈ 16 ms).
