@@ -5,8 +5,22 @@ const OV_TAB = { pitch: 51, w: 49, font: 8 };
 const ovTabRect = (t) => ({ x: OV.x + 4 + t * OV_TAB.pitch, y: OV.y + 6, w: OV_TAB.w, h: 16 });
 const OV_CLOSE = { x: OV.x + OV.w - 22, y: OV.y + 6, w: 16, h: 16 };
 const OV_WIDE = { cell: 62, btn: 76 }; // düğme genişlikleri; dikey düzende daralır
-const ovRecipeRow = (i) => ({ x: OV.x + 8, y: OV.y + 30 + i * 44, w: OV.w - 16, h: 40 });
-const ovCraftBtn = (i) => { const r = ovRecipeRow(i); return { x: r.x + r.w - OV_WIDE.cell - 6, y: r.y + 8, w: OV_WIDE.cell, h: 24 }; };
+const MERGE_PITCH = 44, COLL_PITCH = 40;
+let MERGE_ROWS = 4, COLL_ROWS = 4; // pencereye sığan satır; fazlası kaydırılır
+const mergeList = () => (overlay.mergeOnly ? RECIPES.filter((rec) => canCraft(state, rec)) : RECIPES);
+const ovRecipeRow = (i) => ({ x: OV.x + 8, y: OV.y + 44 + (i - overlay.mergeScroll) * MERGE_PITCH, w: OV.w - 16, h: 41 });
+const ovMergeFilter = () => ({ x: OV.x + OV.w - 110, y: OV.y + 27, w: 102, h: 14 });
+const mergeVisible = (i) => i >= overlay.mergeScroll && i < overlay.mergeScroll + MERGE_ROWS;
+const collVisible = (i) => i >= overlay.collScroll && i < overlay.collScroll + COLL_ROWS;
+// Sekmeye göre kaydırma: d = ±1 satır (fare tekerleği ya da sürükleme); adım = dokunmatik sürükleme için satır yüksekliği
+function scrollOverlay(d) {
+  if (overlay.tab === 2) scrollDepo(d);
+  else if (overlay.tab === 0) overlay.mergeScroll = clamp(overlay.mergeScroll + d, 0, Math.max(0, mergeList().length - MERGE_ROWS));
+  else if (overlay.tab === 1) overlay.collScroll = clamp(overlay.collScroll + d, 0, Math.max(0, EVOLVED_ORDER.length - COLL_ROWS));
+}
+const overlayScrolls = () => overlay.tab <= 2;
+const overlayScrollStep = () => (overlay.tab === 0 ? MERGE_PITCH : overlay.tab === 1 ? COLL_PITCH : DEPO_PITCH);
+const ovCraftBtn = (i) => { const r = ovRecipeRow(i); return { x: r.x + r.w - OV_WIDE.cell - 6, y: r.y + 8, w: OV_WIDE.cell, h: 25 }; };
 let DEPO_ROWS = 12; // pencereye sığan satır; fazlası kaydırılır (fare tekerleği ya da listeyi sürükle)
 const DEPO_PITCH = 22;
 const ovDepoRow = (i) => ({ x: OV.x + 8, y: OV.y + 42 + (i - overlay.depoScroll) * DEPO_PITCH, w: OV.w - 16, h: 20 });
@@ -14,7 +28,7 @@ const ovDepoHold = (i) => { const r = ovDepoRow(i); return { x: r.x + r.w - 76, 
 const ovDepoSell = (i) => { const r = ovDepoRow(i); return { x: r.x + r.w - 33, y: r.y + 3, w: 31, h: 14 }; };
 const depoVisible = (i) => i >= overlay.depoScroll && i < overlay.depoScroll + DEPO_ROWS;
 function scrollDepo(d) { overlay.depoScroll = clamp(overlay.depoScroll + d, 0, Math.max(0, depoIds().length - DEPO_ROWS)); }
-const overlay = { open: false, tab: 0, depoScroll: 0, farmView: 0 }; // farmView: 0 çiftlik, 1 Altın Tohum yükseltmeleri
+const overlay = { open: false, tab: 0, depoScroll: 0, mergeScroll: 0, collScroll: 0, mergeOnly: false, farmView: 0 }; // farmView: 0 çiftlik, 1 Altın Tohum yükseltmeleri
 
 const ITEM_ROWS = EVOLVED_ORDER.concat(Object.keys(PRODUCE)); // items.png satır sırası
 const depoIds = () => CROP_ORDER.concat(EVOLVED_ORDER, Object.keys(PRODUCE)).filter((id) => state.inventory[id] > 0);
@@ -72,36 +86,55 @@ function drawOverlay() {
 }
 
 function drawMergeTab() {
-  RECIPES.forEach((rec, i) => {
-    const r = ovRecipeRow(i), found = state.crafted[rec.output] > 0, ok = canCraft(state, rec);
-    ctx.fillStyle = "#4d3a25";
-    ctx.fillRect(r.x, r.y, r.w, r.h);
-    if (found) drawItemIcon(rec.output, r.x + 4, r.y + 4, 16);
-    else drawSilhouette(rec.output, r.x + 4, r.y + 4, 16);
-    ctx.fillStyle = "#fff";
-    ctx.fillText(found ? `${EVOLVED[rec.output].name} (${formatNumber(EVOLVED[rec.output].sellPrice)})` : "???", r.x + 26, r.y + 15);
-    let x = r.x + 6;
-    for (const id in rec.inputs) {
-      const have = state.inventory[id] || 0, need = recipeNeed(state, rec, id);
-      ctx.fillStyle = have >= need ? "#9be37a" : "#ff8a80";
-      const text = `${itemInfo(id).name} ${formatNumber(have)}/${need}`;
-      ctx.fillText(text, x, r.y + 33);
-      x += ctx.measureText(text).width + 10;
+  const list = mergeList(), f = ovMergeFilter();
+  overlay.mergeScroll = clamp(overlay.mergeScroll, 0, Math.max(0, list.length - MERGE_ROWS));
+  ctx.fillStyle = "#e8d9a8";
+  ctx.fillText(`Tarifler: ${list.length}/${RECIPES.length}`, OV.x + 10, OV.y + 38);
+  ctx.fillStyle = overlay.mergeOnly ? "#2e7d32" : "#6b5a40"; ctx.fillRect(f.x, f.y, f.w, f.h);
+  ctx.fillStyle = "#fff"; ctx.fillRect(f.x + 3, f.y + 3, 8, 8); ctx.fillStyle = overlay.mergeOnly ? "#2e7d32" : "#3b2a1a"; ctx.fillRect(f.x + 4, f.y + 4, 6, 6);
+  ctx.fillStyle = "#fff"; ctx.fillText("Yapılabilir", f.x + 15, f.y + 10, f.w - 18);
+  if (!list.length) { ctx.fillStyle = "#ccc"; ctx.fillText("Şu an birleştirilebilir bir şey yok.", OV.x + 10, OV.y + 62); }
+  list.forEach((rec, i) => {
+    if (!mergeVisible(i)) return;
+    const r = ovRecipeRow(i), found = state.crafted[rec.output] > 0, ok = canCraft(state, rec), b = ovCraftBtn(i);
+    ctx.fillStyle = ok ? "#4a4a25" : "#4d3a25"; ctx.fillRect(r.x, r.y, r.w, r.h);
+    if (ok) { ctx.fillStyle = "#9be37a"; ctx.fillRect(r.x, r.y, 2, r.h); }
+    ctx.fillStyle = "#2a1f14"; ctx.fillRect(r.x + 4, r.y + 5, 30, 30); // sonuç çerçevesi: büyük simge ya da silüet
+    if (found) drawItemIcon(rec.output, r.x + 5, r.y + 6, 28); else drawSilhouette(rec.output, r.x + 5, r.y + 6, 28);
+    ctx.fillStyle = found ? "#fff" : "#bbb";
+    ctx.fillText(found ? `${EVOLVED[rec.output].name} · ${formatNumber(EVOLVED[rec.output].sellPrice)}` : "???", r.x + 40, r.y + 14, b.x - r.x - 44);
+    let x = r.x + 40;
+    for (const id in rec.inputs) { // malzeme: simge + elde/gereken, karşılanan yeşil, eksik kırmızı
+      const have = state.inventory[id] || 0, need = recipeNeed(state, rec, id), good = have >= need, text = `${formatNumber(have)}/${need}`;
+      const w = 13 + Math.ceil(ctx.measureText(text).width) + 5;
+      if (x + w > b.x - 2) break;
+      ctx.fillStyle = good ? "rgba(70,150,60,0.55)" : "rgba(170,60,50,0.55)"; ctx.fillRect(x, r.y + 20, w, 15);
+      drawItemIcon(id, x + 1, r.y + 21, 13);
+      ctx.fillStyle = good ? "#d8ffc8" : "#ffb4a8"; ctx.fillText(text, x + 15, r.y + 31);
+      x += w + 3;
     }
-    const b = ovCraftBtn(i);
-    ctx.fillStyle = ok ? "#2e7d32" : "#555";
-    ctx.fillRect(b.x, b.y, b.w, b.h);
-    ctx.fillStyle = "#fff";
-    ctx.fillText("Birleştir", b.x + 4, b.y + 15);
+    ctx.fillStyle = ok ? "#2e7d32" : "#555"; ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = ok ? "#fff" : "#aaa"; ctx.textAlign = "center"; ctx.fillText("Birleştir", b.x + b.w / 2, b.y + 16, b.w - 4); ctx.textAlign = "left";
   });
+  drawScrollbar(list.length, MERGE_ROWS, overlay.mergeScroll, OV.y + 44, MERGE_ROWS * MERGE_PITCH - 3);
+}
+
+// Pencere içi kaydırma çubuğu (satır sayısı fazlaysa sağ kenarda)
+function drawScrollbar(total, rows, scroll, y, h) {
+  if (total <= rows) return;
+  const bh = Math.max(10, h * rows / total);
+  ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(OV.x + OV.w - 6, y, 4, h);
+  ctx.fillStyle = "#ffd54f"; ctx.fillRect(OV.x + OV.w - 6, y + (h - bh) * scroll / (total - rows), 4, bh);
 }
 
 function drawCollectionTab() {
   const found = EVOLVED_ORDER.filter((id) => state.crafted[id] > 0).length;
   ctx.fillStyle = "#fff";
   ctx.fillText(`Keşfedilen: ${found}/${EVOLVED_ORDER.length}`, OV.x + 10, OV.y + 38);
+  overlay.collScroll = clamp(overlay.collScroll, 0, Math.max(0, EVOLVED_ORDER.length - COLL_ROWS));
   EVOLVED_ORDER.forEach((id, i) => {
-    const y = OV.y + 46 + i * 40, got = state.crafted[id] > 0;
+    if (!collVisible(i)) return;
+    const y = OV.y + 46 + (i - overlay.collScroll) * COLL_PITCH, got = state.crafted[id] > 0;
     ctx.fillStyle = "#4d3a25";
     ctx.fillRect(OV.x + 8, y, OV.w - 16, 36);
     if (got) drawItemIcon(id, OV.x + 14, y + 10, 16);
@@ -114,6 +147,7 @@ function drawCollectionTab() {
       ctx.fillText(`Satış ${formatNumber(EVOLVED[id].sellPrice)}  Birleştirilen: ${state.crafted[id]}`, OV.x + 38, y + 28);
     }
   });
+  drawScrollbar(EVOLVED_ORDER.length, COLL_ROWS, overlay.collScroll, OV.y + 46, COLL_ROWS * COLL_PITCH - 4);
 }
 
 function drawDepoTab() {
@@ -295,6 +329,7 @@ function applyOverlayLayout(tall, canvasH) {
   Object.assign(SK_BAR, { x: OV.x + 8, y: OV.y + OV.h - 42, w: OV.w - 16 });
   Object.assign(SK_BUY, { x: SK_BAR.x + SK_BAR.w - 50, y: SK_BAR.y + 3 });
   DEPO_ROWS = Math.max(6, Math.floor((OV.h - 62) / DEPO_PITCH));
+  MERGE_ROWS = Math.max(3, Math.floor((OV.h - 48) / MERGE_PITCH)); COLL_ROWS = Math.max(3, Math.floor((OV.h - 50) / COLL_PITCH));
 }
 overlay.skillSel = "core";
 
@@ -414,7 +449,10 @@ function overlayClick(x, y) {
   // dokunmatik için tıklama alanı en az 44 CSS px; komşular arasında en yakını seçilir (pickButton, main.js)
   const top = pickButton(OV_TABS.map((_, t) => ({ ...ovTabRect(t), t })).concat([{ ...OV_CLOSE, close: true }]), x, y);
   if (top) { if (top.close) overlay.open = false; else { overlay.tab = top.t; overlay.farmView = 0; } return true; }
-  if (overlay.tab === 0) { const b = pickButton(RECIPES.map((rec, i) => ({ ...ovCraftBtn(i), rec })), x, y); if (b) craft(state, b.rec); }
+  if (overlay.tab === 0) {
+    const list = mergeList(), b = pickButton(list.map((rec, i) => ({ ...ovCraftBtn(i), rec, vis: mergeVisible(i) })).filter((r) => r.vis).concat([{ ...ovMergeFilter(), filter: true }]), x, y);
+    if (b && b.filter) { overlay.mergeOnly = !overlay.mergeOnly; overlay.mergeScroll = 0; } else if (b) craft(state, b.rec);
+  }
   else if (overlay.tab === 4) { const b = pickButton(HELPER_ORDER.map((id, i) => ({ ...ovHelperBtn(i), id })), x, y); if (b) buyHelper(state, b.id); }
   else if (overlay.tab === 5) {
     if (overlay.farmView === 1) {
