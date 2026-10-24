@@ -40,5 +40,6 @@ Ajanlar birbirini doğrudan çağırmaz; her şey dosyalar üzerinden akar. İst
 - Ekran görüntüsü regresyonu: `node game/tools/test/regres.js` (24 ekranı sabit saat/rastgelelikle kaydeder, `design/ekran/regres/` temelleriyle karşılaştırır, fark > %2 ise uyarır; kasıtlı görsel değişiklikte `--guncelle` ile temelleri yenile ve PR'a ekle).
 - Gerçek oyun regresyon testi (sahte saatle 8 dk tıklamalı oynanış: ilk çiftçi ≤ 240 sn, ≥ 100 hasat, kare süresi ≤ 25 ms, konsol hatası yok; ~30 sn): `node game/tools/test/play.js`
 - Denge simülasyonu: `node game/tools/balance/sim.js`
+- Tur süresi hedefi: `node game/tools/balance/sim.js 20000 --turlar 8` 12 tohumu paralel oynar, medyan süreleri `PRESTIGE.targets` ile karşılaştırır ("tur süreleri hedefte" ya da "HEDEF TUTMADI", çıkış kodu 1); tek tohum için `--tek`/`SEED=n`, tohum sayısı `SIMTOHUM`.
 - Çok tohumlu tur dengesi (medyan, p10/p90; tek tohum kaotik): `bash game/tools/balance/turlar.sh [tur] [tohum]`
 - Görselleri yeniden üret: `python3 game/tools/art/gen_assets.py` (Pillow gerekir)

@@ -522,6 +522,11 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
     sv.orchard = "bozuk"; store[g.CONFIG.saveKey] = JSON.stringify(sv); eq(g.loadGame().orchard.length, 4, "bozuk bahçe verisi 4 boş yuvaya döner");
     const rb = g.newState(); rb.plots = new Array(16).fill(null); rb.soldTotal = 2e6; rb.orchard[0] = { age: 900, clock: 1 }; g.rebirth(rb); ok(rb.orchard.every((t) => t === null), "yeniden doğuşta bahçe sıfırlanır");
     const off = g.newState(); off.orchard[0] = { age: 900, clock: 0 }; off.savedAt = Date.now() - 600 * 1000; g.simulateOffline(off, Date.now()); ok((off.inventory.fruit_apple || 0) >= 1, "çevrimdışı da meyve verir"); }
+  // K50: tur eşikleri tablosu ve hedefler (data/automation.js PRESTIGE)
+  { const P = g.PRESTIGE, q = g.newState(); eq(g.rebirthMinSold(q), P.minSold, "1. tur eşiği minSold");
+    q.prestige.count = 1; eq(g.rebirthMinSold(q), Math.ceil(P.minSold * P.minSoldScale[1]), "2. tur eşiği tablodan");
+    q.prestige.count = P.minSoldScale.length - 1; const last = g.rebirthMinSold(q); q.prestige.count++; eq(g.rebirthMinSold(q), Math.ceil(P.minSold * P.minSoldScale[P.minSoldScale.length - 1] * P.tourGrowth), "tablo bitince tourGrowth ile büyür"); ok(g.rebirthMinSold(q) > last, "eşik tur başına artar");
+    ok(P.minSoldScale.every((v, i, a) => i === 0 || v > a[i - 1]), "eşik tablosu artan"); ok(P.targets.every((v, i, a) => i === 0 || v <= a[i - 1]) && P.targets[7] >= 20 && P.targets[7] <= 30, "tur hedefleri azalan, 8. tur 20-30 dk"); }
   // K46: Hasat Festivali
   { const f = g.newState(); ok(f.festival === null && f.festivalClock >= 1200, "ilk festival 20 dk sonra, başta kapalı");
     f.festivalClock = 0.5; eq(g.tickFestival(f, 1, () => 0.5), "start", "süre dolunca festival başlar"); eq(f.festival.left, 180, "festival 3 dk");
