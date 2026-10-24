@@ -48,7 +48,7 @@ const PERK_ORDER = ["startMoney", "startFarmer", "plots", "gain", "discount", "o
 // K45: gelir çarpanı için etkin tohum = seed (knee'ye kadar), sonrası knee + (seed - knee)^softPow (azalan getiri; 8. turda çarpan ~x30'u geçmez).
 const PRESTIGE = { minSold: 1550000, divisor: 10000, bonusPerSeed: 0.04, tourGrowth: 1.75, tourBonus: 0.25, knee: 150, softPow: 0.9,
   // K50: tur başına gereken satış = minSold * minSoldScale[tur]; tablo bittikten sonra son değer her tur tourGrowth katına çıkar
-  minSoldScale: [1, 2.0, 3.5, 6.8, 13.5, 20.5, 36, 50],
+  minSoldScale: [1, 2.0, 3.5, 7.2, 14.2, 25, 37.5, 52],
   // K50: tur süresi hedefleri (dakika, çok tohumlu medyan; sim.js --turlar bunlara karşı denetler: her biri ±%15, monoton azalan, 8. tur 20-30 dk, çarpan <= maxMult)
   targets: [100, 60, 45, 38, 34, 31, 28, 26], tolerance: 0.15, maxMult: 30 };
 
