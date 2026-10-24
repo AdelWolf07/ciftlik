@@ -9,10 +9,43 @@ const dir = path.join(__dirname, "..", "..", "src");
 global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/weather", "data/upgrades", "data/achievements", "data/recipes", "data/orders", "data/skills", "format", "save", "farm"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const api = new Function(code + "\nreturn { ORCHARD, FRUITS, buyTree, CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, BARN, buyBarn, buyCow, cowCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, buyUpgrade, upgradeCost, UPGRADE_ORDER, tickWeather, sellableCount, rebirth, prestigeMult, sellMult, buyGreenhouse, greenhouseCost, seasonMultFor, buyHelper, helperCost, tickMarket, canRebirth, rebirthGain, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkValue, offlineCap, tickFestival, tickOrders, deliverOrder, canDeliver, fxEvents, coordActive };")();
+const api = new Function(code + "\nreturn { PRESTIGE, ORCHARD, FRUITS, buyTree, CONFIG, CROPS, CROP_ORDER, SEASONS, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, itemInfo, skillBonus, buyHen, henCost, BARN, buyBarn, buyCow, cowCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice, buyUpgrade, upgradeCost, UPGRADE_ORDER, tickWeather, sellableCount, rebirth, prestigeMult, sellMult, buyGreenhouse, greenhouseCost, seasonMultFor, buyHelper, helperCost, tickMarket, canRebirth, rebirthGain, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkValue, offlineCap, tickFestival, tickOrders, deliverOrder, canDeliver, fxEvents, coordActive };")();
 const { CONFIG, CROPS, CROP_ORDER, SKILLS, RECIPES, newState, advance, plantPlot, harvestPlot, sellAll, buyFarmer, buyPlot, buySkill, skillAvailable, farmerCost, expansionCost, canPlant, currentSeason, craft, canCraft, skillBonus, buyHen, henCost, BARN, buyBarn, buyCow, cowCost, fishingAction, tickFishing, COOP, PRODUCE, itemPrice } = api;
 
 const total = +process.argv[2] || 3600;
+
+// K50: --turlar varsayılan olarak çok tohumlu (SIMTOHUM, varsayılan 12) çalışır: her tohum ayrı süreçte oynar, tur süreleri medyanla hedefe (data PRESTIGE.targets) karşılaştırılır.
+// Tek tohumlu koşu (hata ayıklama): --tek ya da SEED=n verilmişse.
+const tiMulti = process.argv.indexOf("--turlar");
+if (tiMulti > 0 && !process.env.SEED && !process.argv.includes("--tek")) {
+  const { spawn } = require("child_process");
+  const rounds = +process.argv[tiMulti + 1] || 3, n = +process.env.SIMTOHUM || 12, P = api.PRESTIGE;
+  const runs = [];
+  for (let i = 1; i <= n; i++) runs.push(new Promise((res) => {
+    let out = "";
+    const c = spawn(process.execPath, [__filename, "3600", "--turlar", String(rounds), "--tek"], { env: { ...process.env, SEED: String(i), WSEED: String(i), MSEED: String(i) } });
+    c.stdout.on("data", (d) => (out += d)); c.on("close", () => res(out));
+  }));
+  Promise.all(runs).then((outs) => {
+    const mins = [], gains = [], mult = [], med = (a) => { const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
+    for (const o of outs) for (const l of o.split("\n")) { const m = /^tur (\d+): (\d+) dk.*\+(\d+) tohum, toplam (\d+)/.exec(l); if (m) { const k = +m[1] - 1; (mins[k] = mins[k] || []).push(+m[2]); (gains[k] = gains[k] || []).push(+m[3]); (mult[k] = mult[k] || []).push(+m[4]); } }
+    const bad = []; let last = Infinity;
+    console.log(`--- tur modu (${n} tohum, medyan) ---`);
+    mins.forEach((a, k) => {
+      const m = med(a), goal = P.targets[k], seeds = med(mult[k]), mm = 1 + P.bonusPerSeed * (seeds <= P.knee ? seeds : P.knee + Math.pow(seeds - P.knee, P.softPow));
+      const lo = a.slice().sort((x, y) => x - y)[Math.floor(a.length / 10)], hi = a.slice().sort((x, y) => x - y)[a.length - 1 - Math.floor(a.length / 10)];
+      console.log(`tur ${k + 1}: ${m} dk medyan (p10 ${lo}, p90 ${hi}; hedef ${goal} ±%${P.tolerance * 100}), +${med(gains[k])} tohum, toplam ${seeds}, gelir çarpanı x${mm.toFixed(1)} (n=${a.length})`);
+      if (goal !== undefined && Math.abs(m - goal) > goal * P.tolerance) bad.push(`tur ${k + 1}: ${m} dk, hedef ${goal}`);
+      if (m > last) bad.push(`tur ${k + 1}: ${m} dk önceki turdan (${last}) uzun`);
+      if (mm > P.maxMult && k === 7) bad.push(`tur 8 çarpanı x${mm.toFixed(1)} > x${P.maxMult}`);
+      last = m;
+    });
+    if (rounds >= 8 && !(mins[7] && med(mins[7]) >= 20 && med(mins[7]) <= 30)) bad.push("tur 8 20-30 dk aralığında değil");
+    console.log(bad.length ? "HEDEF TUTMADI: " + bad.join("; ") : "tur süreleri hedefte");
+    process.exit(bad.length ? 1 : 0);
+  });
+  return;
+}
 let s = newState();
 const marks = new Set([60, 120, 300, 600, 900, 1200, 1800, 2400, 3000, 3600, 5400, 7200, 9000, 10800, 14400, 18000, 21600].filter((t) => t <= total));
 const firsts = {};
@@ -154,7 +187,7 @@ if (ti > 0) {
     for (;;) {
       step(true);
       if (tick - startTick > 12 * 3600) break;
-      if (tick % 60 === 0 && api.canRebirth(s) && api.rebirthGain(s) >= Math.max(3, Math.ceil(s.prestige.seeds * 0.5))) break;
+      if (tick % 60 === 0 && api.canRebirth(s)) break; // K50: oyuncu eşik dolar dolmaz yeniden doğar (tur süresi PRESTIGE.minSoldScale ile belirlenir)
     }
     const mins = (tick - startTick) / 60, gain = api.rebirth(s);
     const goal = goals[r] !== undefined ? goals[r] : lastMins, okTime = gain !== null && mins <= goal * 1.1 && mins <= lastMins * 1.05;

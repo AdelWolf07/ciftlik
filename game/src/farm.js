@@ -852,7 +852,10 @@ function tickFestival(state, dt, rng = Math.random) {
 
 // Şimdi yeniden doğulursa kazanılacak Altın Tohum (0: henüz yok)
 function tourSold(state) { return Math.max(0, state.soldTotal - state.prestige.soldAtLast); }
-function rebirthMinSold(state) { return Math.ceil(PRESTIGE.minSold * Math.pow(PRESTIGE.tourGrowth, state.prestige.count)); }
+function rebirthMinSold(state) {
+  const t = PRESTIGE.minSoldScale, n = state.prestige.count;
+  return Math.ceil(PRESTIGE.minSold * (n < t.length ? t[n] : t[t.length - 1] * Math.pow(PRESTIGE.tourGrowth, n - t.length + 1)));
+}
 function rebirthGain(state) {
   // Bu turdaki satışa bağlı; tur sayısı arttıkça çarpan yükselir; "Bereket" kazancı çarpar
   const base = Math.sqrt(tourSold(state) / PRESTIGE.divisor) * (1 + PRESTIGE.tourBonus * state.prestige.count);

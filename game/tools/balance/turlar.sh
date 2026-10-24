@@ -1,7 +1,7 @@
 #!/bin/bash
 # Çok tohumlu tur dengesi: bash game/tools/balance/turlar.sh [tur=5] [tohum=24]
 # Tek tohumlu sim kaotiktir (nakit eşiği rejim sıçratır); tur süreleri/tohum kazancı için medyan ve p10/p90 yazılır.
-# Hedef (medyan): tur 1 ~100 dk, tur 2 ~60, tur 3 ~45, sonrası azalan; her biri ±%15.
+# Hedefler data/automation.js PRESTIGE.targets içinde (medyan, her biri ±%15). K50'den beri `sim.js --turlar N` aynı şeyi (çok tohumlu, hedef denetimli) kendisi yapar; bu betik p10/p90 ayrıntısı içindir.
 cd "$(dirname "$0")/../.." || exit 1
 N=${1:-5}; S=${2:-24}; TMP=$(mktemp -d)
 for i in $(seq 1 "$S"); do
