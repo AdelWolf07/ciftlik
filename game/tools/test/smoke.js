@@ -58,6 +58,27 @@ for (const bad of ["{", "null", "[]", "123", JSON.stringify({ version: "x" }), J
   const m = g.loadGame();
   ok(Array.isArray(m.plots) && m.plots.length >= g.EXPANSION.startPlots, `bozuk kayıt ${bad.slice(0, 12)} yüklenir`);
 }
+// K44: sabit eski kayıt dosyaları (tools/test/fixtures) güncel sürüme göçer, alanlar korunur, NaN yok
+const finiteDeep = (o, path = "") => { if (typeof o === "number") return Number.isFinite(o) ? null : path; if (o && typeof o === "object") for (const k in o) { const r = finiteDeep(o[k], path + "." + k); if (r) return r; } return null; };
+for (const v of [10, 14, 17, 19]) {
+  const raw = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", `save-v${v}.json`), "utf8")); store[g.CONFIG.saveKey] = JSON.stringify(raw); const m = g.loadGame();
+  eq(m.version, g.CONFIG.saveVersion, `v${v} fixture güncel sürüme göçer`); eq(m.money, 4321, `v${v}: para korunur`); eq(m.plots.filter(Boolean).length, 3, `v${v}: ekili tarlalar korunur`); ok(m.plots[1] && m.plots[1].crop === "tomato" && m.plots[1].growth === 1, `v${v}: tarla içeriği`);
+  eq(m.farmers, 3, `v${v}: çiftçi`); eq(m.hens, 2, `v${v}: tavuk`); ok(m.skills.core && m.skills.toprak1, `v${v}: yetenekler`); eq(m.soldTotal, 15000, `v${v}: toplam satış`); eq(m.helpers.seller, 1, `v${v}: satıcı`); eq(m.helpers.coord, 0, `v${v}: koordinatör 0`);
+  eq(m.inventory.carrot, 12, `v${v}: depo`); ok(m.carry.carrot === 2 && m.hold.carrot, `v${v}: çanta ve saklanan`); eq(finiteDeep(m), null, `v${v}: NaN/Infinity yok`);
+  ok(Array.isArray(m.orders) && m.settings && typeof m.settings.coordOn === "boolean" && m.perks && typeof m.guide === "number" && m.upgrades && typeof m.barn === "boolean", `v${v}: yeni alanlar eklendi`);
+  if (v >= 14) { eq(m.helpers.fisher, 1, `v${v}: balıkçı`); ok(m.achievements.harvest1 && m.stats.fish === 4 && m.greenhouse === 1, `v${v}: başarım/istatistik/sera`); }
+  if (v >= 17) { eq(m.upgrades.harvest, 2, `v${v}: yatırımlar`); eq(m.prestige.seeds, 5, `v${v}: Altın Tohum`); eq(m.settings.sound, v !== 17, `v${v}: ses ayarı`); eq(m.stats.orders, 2, `v${v}: teslim sayacı`); ok(m.orders.length === g.ORDERS.slots || m.orders.length === 3, `v${v}: sipariş yuvaları`); }
+  if (v >= 19) { eq(m.cows, 2, "v19: inek"); ok(m.barn === true && m.stats.milk === 7 && m.perks.startMoney === 1, "v19: ahır, süt, kalıcı yükseltme"); eq(m.settings.plantMode, "selected", "v19: yardımcı ayarı korunur"); eq(m.prestige.base, 5, "v19: prestij tabanı"); }
+  const again = g.loadGame(); store[g.CONFIG.saveKey] = JSON.stringify(m); eq(g.loadGame().version, g.CONFIG.saveVersion, `v${v}: göçmüş kayıt tekrar yüklenir`);
+}
+// 300 rastgele bozuk kayıt: her alan (yeni alanlar dahil) çöpe çevrilir, yükleme asla hata vermez ve her sayı sonlu kalır
+{ let sd = 4242; const rnd = () => (sd = (sd * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  const junk = () => [NaN, null, "x", -5, 1e300, [], {}, [1, 2], { a: 1 }, true, "1e999", 0.5, -Infinity][Math.floor(rnd() * 13)];
+  const keys = Object.keys(JSON.parse(JSON.stringify(g.newState()))), full = g.newState(); full.orders = [{ items: { carrot: 5 }, mult: 2, points: 1, left: 100 }, { wait: 5 }]; full.barn = true; full.cows = 2; full.helpers.coord = 1; full.perks = { startMoney: 1 }; full.stats.milk = 3; full.settings.coordFocus = "animals"; full.offlineBank = 5;
+  let threw = 0, bad = 0;
+  for (let n = 0; n < 300; n++) { const x = JSON.parse(JSON.stringify(full)); for (let k = 0; k < 1 + Math.floor(rnd() * 5); k++) { const key = keys[Math.floor(rnd() * keys.length)]; if (rnd() < 0.6) x[key] = junk(); else if (x[key] && typeof x[key] === "object" && !Array.isArray(x[key])) { const sub = Object.keys(x[key]); if (sub.length) x[key][sub[Math.floor(rnd() * sub.length)]] = junk(); } }
+    store[g.CONFIG.saveKey] = JSON.stringify(x); try { const m = g.loadGame(); if (finiteDeep(m) || !Array.isArray(m.plots) || !Array.isArray(m.orders) || m.version !== g.CONFIG.saveVersion) bad++; } catch (e) { threw++; } }
+  eq(threw, 0, "300 bozuk kayıt: hata fırlatmaz"); eq(bad, 0, "300 bozuk kayıt: sonlu sayılar ve geçerli yapı"); }
 store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, money: "abc", plots: [{ crop: "yok", growth: 1 }, { crop: "carrot", growth: 5 }], inventory: { carrot: -3, yok: 4, tomato: 2.7 }, skills: { g1: true, yok: true }, farmers: -2, selectedCrop: "yok", seasonClock: null });
 {
   const m = g.loadGame();

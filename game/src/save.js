@@ -160,7 +160,7 @@ function sanitize(s) {
     if (s.inventory[id] <= 0) delete s.inventory[id];
   }
   s.hold = known(s.hold, isItem);
-  for (const id in s.hold) s.hold[id] = Math.floor(num(s.hold[id], 0));
+  for (const id in s.hold) { if (s.hold[id] === true || s.hold[id] === 1) s.hold[id] = true; else delete s.hold[id]; } // saklanan ürün: true (eskiden sayıya çevrilip kayboluyordu)
   s.achievements = known(s.achievements, (id) => ACHIEVEMENTS.some((a) => a.id === id));
   s.crafted = known(s.crafted, (id) => !!EVOLVED[id]);
   for (const id in s.crafted) s.crafted[id] = Math.floor(num(s.crafted[id], 0));
