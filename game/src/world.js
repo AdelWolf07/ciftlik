@@ -2,7 +2,7 @@
 const WORLD = { w: 384, h: 272 };
 const PLAY = { x: 0, y: 40, w: 252, h: 186 }; // karakterin gezebildiği alan
 const PLOT = { gap: 4, x: 12, y: 46 };
-const PANEL_X = 262;
+let PANEL_X = 262; // dikey (mobil) düzende dışarı alınır, bkz. applyLayout
 const DEPO = { x: 192, y: 50, w: 48, h: 48 }; // depo binası (3x ölçekli 16x16 görsel)
 const COOP_BOX = { x: 192, y: 134, w: 48, h: 48 }; // kümes
 const POND = { x: 176, y: 188, w: 72, h: 36 }; // gölet

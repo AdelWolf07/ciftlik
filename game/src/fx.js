@@ -54,9 +54,9 @@ function drawGoal() {
   const g = nextGoal(state);
   if (!g || overlay.open) return;
   ctx.font = "9px monospace";
-  const w = Math.min(158, Math.ceil(ctx.measureText("> " + g).width) + 8);
-  ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(98, 4, w, 14);
-  ctx.fillStyle = "#ffd54f"; ctx.fillText("> " + g, 102, 14);
+  const w = Math.min(HUD.goal.w, Math.ceil(ctx.measureText("> " + g).width) + 8);
+  ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(HUD.goal.x, HUD.goal.y, w, 14);
+  ctx.fillStyle = "#ffd54f"; ctx.fillText("> " + g, HUD.goal.x + 4, HUD.goal.y + 10);
 }
 
 function drawAwayReport() {
@@ -109,8 +109,8 @@ function drawGolden() {
     ctx.fillStyle = "#ffd54f"; ctx.fillRect(r.x + 3, r.y + r.h - 6, (r.w - 6) * Math.max(0, g.left / GOLDEN.lifetime), 3);
   }
   if (state.boostLeft > 0) {
-    ctx.font = "9px monospace"; ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(98, 20, 100, 13);
-    ctx.fillStyle = "#ffd54f"; ctx.fillText(`Büyüme x${GOLDEN.boostMult}  ${Math.ceil(state.boostLeft)} sn`, 102, 30);
+    ctx.font = "9px monospace"; ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(HUD.boost.x, HUD.boost.y, HUD.boost.w, 13);
+    ctx.fillStyle = "#ffd54f"; ctx.fillText(`Büyüme x${GOLDEN.boostMult}  ${Math.ceil(state.boostLeft)} sn`, HUD.boost.x + 4, HUD.boost.y + 10, HUD.boost.w - 6);
   }
 }
 
