@@ -47,6 +47,11 @@ Ayrıntı ve kabul ölçütleri: `game/research/gorev-listesi.md` "ÜÇÜNCÜ DE
 - [ ] KODCU: K20 siparişler, K21 Altın Tohum ağacı, K22 içe aktarma sınırı, K23 sim v4 (prestij turları), K24 pazar dalgalanması, K25 yardımcı ayarları, K26 yeni ürün/tarif, K27 inek (K28 yedek)
 - [ ] TASARIMCI: T19 Çiftlik sekmesi/prestij paneli, T20 ürün seçici, T21 HUD temizliği, T22 sera okunabilirliği, T23 birleştir ekranı, T24 mobil dokunma, T25 sipariş tahtası, T26 yeni görseller (T27 yedek)
 
+### Saat 4 planı (dördüncü denetim)
+Ayrıntı: `game/research/gorev-listesi.md` "DÖRDÜNCÜ DENETİM". K26-K29 ve T21-T27 bitince:
+- [ ] KODCU: K30 sipariş çeşitliliği, K31 sürükle-hasat, K32 rehber v2, K33 hedef çubuğu mantığı, K34 çevrimdışı verim, K35 prestij formülü, K36 play.js, K37 ROADMAP/NOTES temizliği
+- [ ] TASARIMCI: T28 ürün seçici bilgisi, T29 mobil yazı boyutu, T30 pazar oku/sipariş düğmesi, T31 karşılama kartı, T32 hedef çubuğu, T33 ortam animasyonları, T34 sipariş penceresi (T35 yedek)
+
 12 adım bittiğinde görev yeni özellik fikirlerini `game/NOTES.md` içine "Öneriler" olarak yazar ve yeni adım eklemeden durur. (13-17 kullanıcının isteğiyle sonradan eklendi: Crops & Coops incelemesinden bize uyanlar.)
 
 ## Günlük
