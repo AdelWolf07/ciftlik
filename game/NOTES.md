@@ -22,6 +22,22 @@ Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltm
 - Açılış özeti: alt kısımda "Depo %N · M dk" çubuğu (yokluk/kapasite); doluysa altın renk ve altında "Depo doldu (en çok N dk)".
 - Ekran: `design/ekran/t37_hud30.png`, `t37_ozet.png`, `t37_hud90.png`, `t37t_*`. Yetenek açıklamalarının sığması (Hasat dalı "depo +10 dk") ayrıca kontrol edilecek.
 
+## Tasarımcı notları (Y1: yerleşim sanat paketi)
+- world.png'ye 16 yeni sütun eklendi (`WORLD_ICONS` ile aynı sıra): cobble, brick, furrow (döşenebilir karolar), fence_v, fence_post, fountain, lamp, pot_flower, hedge, house, greenhouse, barn, cow, board, stall, tall_grass. Önizleme: `design/ekran/y1_sheet.png` (8x).
+- Henüz hiçbiri çizime bağlı değil (Y2'de arka plan/dünya yerleşimiyle bağlanır); eski sütunların sırası değişmedi.
+
+### Yerleşim adımlarında dosya sahipliği (çakışmayı önlemek için)
+| Adım | Tasarımcı | Kodcu |
+|---|---|---|
+| Y1 sanat | `tools/art/gen_assets.py`, `assets/*.png`, `WORLD_ICONS` | - |
+| Y2 dünya | `main.js` (buildBackground, drawWorld/Barn/Coop/Pond, drawHens/Helpers çizim yerleri), plan belgesi | `world.js` (PLAY, PLOT, DEPO, COOP_BOX, BARN_BOX, POND, plotRect, worldTargets, yürüme sınırları) |
+| Y3 HUD | `main.js` HUD/UI kutuları, `fx.js` çizimleri | - |
+| Y4 hotbar | `main.js` drawSelector/çizim | seçici girdi ve `selectorEntries` mantığı, sayı tuşları |
+| Y5 ızgara | `main.js`/`overlay.js` çizim | depo ızgarası tıklama (Sakla/Sat) mantığı |
+| Y6 meydan | `fx.js` pano çizimi | pano/tezgâh etkileşim hedefleri (`worldTargets`) |
+| Y7 dikey | `main.js` applyLayout kutuları | mobil girdi/kamera gerekirse |
+Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR, küçük ve sırayla birleşir.
+
 ## Öneriler
 İlk 10 öneri uygulandı (evrimleşmiş ekim, satıcı, başarımlar, prestij, yeni ürünler, hava, ses, mobil, dışa/içe aktarma, denge simi). Güncel fikirler (roadmap'e eklenmedi, karar sefer'de):
 
