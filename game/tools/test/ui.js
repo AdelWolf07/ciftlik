@@ -505,6 +505,47 @@ function t63Check() {
     ok(touched === 9, `${name}: dokunmatik sürüklemede 9 tarla ekilir`);
     await page.evaluate(() => { state.plots = new Array(9).fill(null); state.player.x = 120; state.player.y = 205; });
 
+    // T66: ilk 10 dakika öğreticisi: her adımda hedef vurgulanır, kart tuvale sığar ve hedefi örtmez; tıklama hedefe geçer; Atla ve tekrarla çalışır
+    {
+      const steps = [() => {}, () => { state.plots[0] = { crop: "carrot", growth: 0.4 }; }, () => { state.plots[0] = { crop: "carrot", growth: 1 }; state.harvests = 1; state.carry = { carrot: 3 }; }, () => { state.carry = {}; state.soldTotal = 5; state.money = 500; }, () => { state.farmers = 1; state.money = 2000; }, () => { state.plots.push(null); state.money = 3000; }];
+      const r = await page.evaluate(async (stepsSrc) => {
+        const out = { layouts: [], eff: [] }, W = canvas.width, H = canvas.height;
+        const fresh = () => { const s = newState(); s.settings.daylight = false; Object.assign(state, s); welcomeOpen = false; overlay.open = false; setOpen = false; achOpen = false; ordOpen = false; awayReport = null; };
+        fresh();
+        const fns = stepsSrc.map((src) => eval("(" + src + ")"));
+        for (let i = 0; i < fns.length; i++) {
+          fns[i](); tutorialTick(state); draw();
+          const L = tutorialLayout(); if (!L) { out.layouts.push({ step: i, none: true }); continue; }
+          const c = L.card, t = L.target, inside = (r) => r.x >= 0 && r.y >= 0 && r.x + r.w <= W && r.y + r.h <= H, hit2 = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+          ctx.font = "9px monospace"; const textW = Math.max(...L.lines.map((l) => ctx.measureText(l).width));
+          out.layouts.push({ step: L.step, at: state.tutorial.step, inside: inside(c) && inside(t), noCover: !hit2(c, t), lines: L.lines.length, textFits: textW <= c.w - 12 + 0.5, btnInCard: L.skip.x >= c.x && L.skip.x + L.skip.w <= c.x + c.w && L.skip.y >= c.y && L.skip.y + L.skip.h <= c.y + c.h, text: L.text });
+          if (i === 3) { // etkin dokunma hedefi: Atla düğmesi
+            const k = canvas.getBoundingClientRect().width / canvas.width, list = mainTargets().map((x) => x.rect), sk = L.skip, cx = sk.x + sk.w / 2, cy = sk.y + sk.h / 2; let w = 0, h = 0;
+            const same = (b) => b && b.x === sk.x && b.y === sk.y && b.w === sk.w && b.h === sk.h; for (let x = 0; x < W; x += 0.25) if (same(pickButton(list, x, cy))) w += 0.25; for (let y = 0; y < H; y += 0.25) if (same(pickButton(list, cx, y))) h += 0.25;
+            out.eff = [Math.min(w, h) * k, k];
+          }
+        }
+        // hedefe tıklama kartın altında kalmaz: kart düğmesi dışında hit testi hedefe geçer
+        fresh(); const L0 = tutorialLayout(), t0 = L0.target, bt = pickButton([L0.skip], t0.x + t0.w / 2, t0.y + t0.h / 2); out.passThrough = !bt;
+        // Atla: tıklama kartta, öğretici biter ve kayıtta kalır
+        fresh(); const L1 = tutorialLayout(); fxClick(L1.skip.x + L1.skip.w / 2, L1.skip.y + L1.skip.h / 2); out.skipped = state.tutorial.done === true && !tutorialShowing(); out.saved = JSON.parse(localStorage.getItem("ciftlik-save")).tutorial.done === true;
+        // Ayarlar > Öğreticiyi tekrarla: elle kip, İleri ile ilerler
+        state.harvests = 3; state.soldTotal = 99; setOpen = true; const row = SET_ROWS.findIndex((x) => x.key === "tutorial"); const rr = setRowRect(row); fxClick(rr.x + rr.w / 2, rr.y + rr.h / 2);
+        out.replay = state.tutorial.manual && state.tutorial.step === 0 && !state.tutorial.done && !setOpen; draw(); const L2 = tutorialLayout(); out.nextBtn = !!(L2 && L2.next); if (L2 && L2.next) { fxClick(L2.next.x + L2.next.w / 2, L2.next.y + L2.next.h / 2); } out.nextStep = state.tutorial.step;
+        // yeniden doğuş sonrası (kayıtlı) öğretici tekrar çıkmaz
+        fresh(); tutorialSkip(state); const keep = state.tutorial; out.keep = keep.done;
+        fresh(); state.guide = 99; out.noGuide = !tutorialShowing();
+        return out;
+      }, steps.map((f) => f.toString()));
+      r.layouts.forEach((l) => ok(!l.none && l.step === l.at && l.inside && l.noCover && l.lines <= 3 && l.textFits && l.btnInCard, `${name}: öğretici adım ${l.step + 1}: kart tuvale sığar, hedefi örtmez, metin sığar (${l.text})`));
+      ok(r.passThrough, `${name}: hedefe tıklama kart düğmesine takılmaz (vurgu tıklamayı engellemez)`);
+      ok(r.skipped && r.saved, `${name}: Atla öğreticiyi bitirir ve kayıtta tutar`);
+      ok(r.replay && r.nextBtn && r.nextStep === 1, `${name}: Ayarlar > Öğreticiyi tekrarla elle kipte başlar, İleri ilerletir (adım ${r.nextStep})`);
+      ok(r.noGuide, `${name}: rehber bitmişse öğretici çıkmaz`);
+      if (name !== "masaustu") ok(r.eff[0] >= 43.5, `${name}: öğretici Atla düğmesi etkin dokunma hedefi ${r.eff[0].toFixed(0)} CSS px (>= 44)`);
+      await page.screenshot({ path: path.join(out, `${name}-ogretici.png`) });
+    }
+
     // T61: mobil dokunmatik cila: etkin dokunma hedefi (>= 44 CSS px), güvenli alan, rehber çubuğu, uzun basış ipucu, titreşim, sürükleme izi
     {
       const r = await page.evaluate(async () => {

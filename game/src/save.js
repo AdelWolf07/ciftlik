@@ -36,6 +36,7 @@ const MIGRATIONS = {
   15: (s) => ({ ...s, version: 16, upgrades: { growth: 0, sell: 0, harvest: 0 } }),
   16: (s) => ({ ...s, version: 17, orders: [] }),
   25: (s) => ({ ...s, version: 26, stats: { ...(s.stats || {}), festivals: 0 } }), // K58: festival sayacı
+  26: (s) => ({ ...s, version: 27, tutorial: { step: 0, done: !!((s.harvests || 0) > 0 || (s.soldTotal || 0) > 0 || (s.guide || 0) > 0 || (Array.isArray(s.plots) && s.plots.some((p) => p))), manual: false } }), // T66: öğretici ilerlemesi (eski oyuncular için bitmiş sayılır)
   24: (s) => ({ ...s, version: 25, bait: 0, caught: {} }), // K56: yem seviyesi ve tutulan balık sayıları
   23: (s) => ({ ...s, version: 24, settings: { ...(s.settings || {}), music: true, volume: 7 } }), // T52: müzik ve ses seviyesi
   22: (s) => ({ ...s, version: 23, settings: { ...(s.settings || {}), bigText: false, contrast: false, colorblind: false } }), // T42: erişilebilirlik ayarları
@@ -77,6 +78,7 @@ function newState() {
     orders: [], // pazar siparişleri (data/orders.js); boşsa canlı oyunda doldurulur
     quests: [], // günlük görevler (QUESTS): { type, target, progress, seen, left } ya da { wait }; boşsa canlı oyunda doldurulur
     guide: 0, // rehber adımı (GUIDE), yalnızca ilerler
+    tutorial: { step: 0, done: false, manual: false }, // T66: oklu öğretici (TUTORIAL_STEPS): adım, bitti mi, elle kip (tekrar)
     barn: false, // ahır alındı mı
     cows: 0, // ahırdaki inek sayısı
     cowClock: 0,
@@ -158,6 +160,7 @@ function sanitize(s) {
   const ca = s.caught && typeof s.caught === "object" ? s.caught : {};
   s.caught = {}; for (const f of FISHING.fish) if (Math.floor(num(ca[f.id], 0)) > 0) s.caught[f.id] = Math.floor(num(ca[f.id], 0));
   s.guide = Math.floor(num(s.guide, 0, 0, 100));
+  { const tu = s.tutorial && typeof s.tutorial === "object" ? s.tutorial : {}, st = Math.floor(num(tu.step, 0, 0, 6)); s.tutorial = { step: st, done: tu.done === true || st >= 6, manual: tu.manual === true }; }
   s.barn = s.barn === true;
   s.cows = s.barn ? Math.min(Math.floor(num(s.cows, 0)), BARN.maxCows) : 0;
   s.cowClock = num(s.cowClock, 0, 0, 1e6); s.cowFeed = Math.floor(num(s.cowFeed, 0, 0, BARN.milkPerFeed));
