@@ -18,8 +18,7 @@ function notify(text, ms = 3000) {
 function catchUp() {
   const away = simulateOffline(state, Date.now());
   if (!away) return;
-  const items = Object.keys(away.gained).map((id) => `${away.gained[id]} ${itemInfo(id).name}`).join(", ");
-  notify(`${formatDuration(away.seconds)} yoktun.` + (items ? ` Toplanan: ${items}` : ""), 10000);
+  showAwayReport(away);
 }
 catchUp();
 let resetArmedUntil = 0; // R'ye ikinci basış bu zamana kadar sıfırlar
@@ -291,7 +290,9 @@ function frame(now) {
   const dt = Math.max(0, Math.min((now - last) / 1000, 1)); // ilk karede now < last olabilir
   last = now;
   update(dt);
+  stepFx(dt);
   draw();
+  drawFx();
   requestAnimationFrame(frame);
 }
 
@@ -309,6 +310,7 @@ canvas.addEventListener("click", (e) => {
   const b = canvas.getBoundingClientRect();
   const x = (e.clientX - b.left) * canvas.width / b.width;
   const y = (e.clientY - b.top) * canvas.height / b.height;
+  if (fxClick(x, y)) return;
   if (overlay.open) { overlayClick(x, y); return; }
   CROP_ORDER.forEach((id, k) => { if (hit(cropBtn(k), x, y)) state.selectedCrop = id; });
   if (hit(SELL_BTN, x, y)) sellAll(state);
