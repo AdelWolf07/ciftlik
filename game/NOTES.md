@@ -104,3 +104,6 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Görevler sekmesi yeniden çizildi: görev başına 24 px simge (hasat: havuç, satış: para, sipariş: pano, yumurta, süt, balık, Altın Başak: yıldız, meyve: elma), 10 dilimli ilerleme çubuğu, kalan süre ve ödül kutusu (para simgesi + miktar).
 - HUD rozeti (`drawQuestChip`): 3 görevin simgesi ve mini çubuğu; geniş düzende meydanın altında, dikeyde sağ şeritte; dokununca Görevler sekmesi açılır, üstüne gelince ipucu. Görev tamamlanınca rozet yanıp söner, ödül yazısı süzülür (mevcut bildirim ve ses korunur). Meydandaki çeşme ve saksılar rozet için yukarı alındı.
 - Görüntüler: `design/ekran/t48-gorevler-*.png`. Regres temelleri yenilendi.
+
+## T50 (tasarımcı): çevrimdışı dönüş penceresi
+- Pencere K55 alanlarını gösterir: "Para farkı" (tohum gideri içinde, ayrı satır), "Stoğa eklenen değer", çizgiyle ayrılmış "Net kazanç" (= para farkı + stok değeri; pozitifse yeşil). Satıcı yardımcısı yokken stok değeri varsa "Satıcı yok: ürünler depoda bekliyor, satınca paraya döner." açıklaması çıkar. Toplanan ürünler tek satırda, depo doluluk çubuğu ve "Depo doldu" uyarısı ayrı satırlarda (artık üst üste binmez). Kutu 240x160. `ui.js` iki düzende, büyük yazıda da metnin kutudan taşmadığını ve net kazancın açıklandığını ölçer. Görüntüler: `design/ekran/t50-*.png`.

@@ -4,7 +4,7 @@ const floaters = []; // { x, y, text, color, age }
 let moneyGlow = 0; // saniye
 let welcomeOpen = null; // karşılama kartı: null henüz karar verilmedi, true açık, false kapalı
 let awayReport = null; // { seconds, gained, moneyDelta, seedSpent, stockGain, netValue (= moneyDelta + stockGain), capped }
-const AWAY_BOX = { x: 72, y: 70, w: 240, h: 132 };
+const AWAY_BOX = { x: 72, y: 60, w: 240, h: 160 };
 const AWAY_CLOSE = { x: AWAY_BOX.x + AWAY_BOX.w - 18, y: AWAY_BOX.y + 4, w: 14, h: 14 };
 
 function addFloater(x, y, text, color) {
@@ -125,27 +125,37 @@ function drawOfflineChip() {
 function offlineHint() { const b = offlineBar(state); return `Çevrimdışı depo ${Math.round(b.cap / 60)} dk, verim %${Math.round(b.rate * 100)} (en çok ${Math.round(CONFIG.maxOfflineCap / 60)} dk)`; }
 
 function drawAwayReport() {
-  const b = AWAY_BOX, a = awayReport;
-  ctx.fillStyle = "rgba(20,12,6,0.93)"; ctx.fillRect(b.x, b.y, b.w, b.h);
+  const b = AWAY_BOX, a = awayReport, R = b.x + b.w - 8;
+  ctx.fillStyle = "rgba(20,12,6,0.95)"; ctx.fillRect(b.x, b.y, b.w, b.h);
   ctx.strokeStyle = "#c9955a"; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
   ctx.fillStyle = "#a33"; ctx.fillRect(AWAY_CLOSE.x, AWAY_CLOSE.y, AWAY_CLOSE.w, AWAY_CLOSE.h);
   ctx.font = "10px monospace"; ctx.fillStyle = "#fff"; ctx.fillText("X", AWAY_CLOSE.x + 4, AWAY_CLOSE.y + 11);
   ctx.fillText("Hoş geldin!", b.x + 8, b.y + 14);
   ctx.font = "9px monospace"; ctx.fillStyle = "#e6d9bd";
-  ctx.fillText(`Yokluk: ${formatDuration(a.seconds)} (verim %${Math.round((a.rate || 1) * 100)})`, b.x + 8, b.y + 30, b.w - 16);
-  ctx.fillStyle = "#ffd54f";
-  ctx.fillText(`Para ${a.moneyDelta >= 0 ? "+" : ""}${formatNumber(a.moneyDelta)}${a.spent > 0 ? ` (tohum harcaması ${formatNumber(a.spent)})` : ""}`, b.x + 8, b.y + 43, b.w - 16);
+  ctx.fillText(`Yokluk: ${formatDuration(a.seconds)} (verim %${Math.round((a.rate || 1) * 100)})`, b.x + 8, b.y + 28, b.w - 16);
+  // T50: net kazanç tablosu: para farkı tohum giderini içerir; stoğa giren değer ayrı; net = ikisinin toplamı
+  const fmt = (v) => `${v >= 0 ? "+" : "-"}${formatNumber(Math.abs(v))}`, spent = a.seedSpent || a.spent || 0, stock = a.stockGain || 0, net = a.netValue !== undefined ? a.netValue : a.moneyDelta + stock;
+  const row = (label, val, col, y, indent) => { ctx.fillStyle = "#cdbb9a"; ctx.fillText(label, b.x + 8 + (indent ? 8 : 0), y, b.w - 16 - 70); ctx.fillStyle = col; ctx.textAlign = "right"; ctx.fillText(val, R, y, 68); ctx.textAlign = "left"; };
+  row("Para farkı", fmt(a.moneyDelta), a.moneyDelta >= 0 ? "#ffd54f" : "#ff8a65", b.y + 43);
+  if (spent > 0) row("içinde tohum gideri", fmt(-spent), "#ff8a65", b.y + 54, true);
+  row("Stoğa eklenen değer", fmt(stock), "#81d4fa", b.y + 65);
+  ctx.fillStyle = "rgba(255,255,255,0.25)"; ctx.fillRect(b.x + 8, b.y + 70, b.w - 16, 1);
+  ctx.font = "10px monospace"; ctx.fillStyle = "#fff"; ctx.fillText("Net kazanç", b.x + 8, b.y + 83);
+  ctx.fillStyle = net >= 0 ? "#8bc34a" : "#ff8a65"; ctx.textAlign = "right"; ctx.fillText(fmt(net), R, b.y + 83, 100); ctx.textAlign = "left"; ctx.font = "9px monospace";
+  const sellerless = helperCount(state, "seller") === 0 && stock > 0; // açıklama: satıcı yoksa ürün depoda bekler
+  const note = sellerless ? "Satıcı yok: ürünler depoda bekliyor, satınca paraya döner." : stock > 0 ? "Stoktaki ürünler satılınca para olur." : "";
+  if (note) { ctx.fillStyle = "#a89878"; const w = b.w - 16, words = note.split(" "); let ln = "", y = b.y + 95; for (const wd of words) { const c = ln ? ln + " " + wd : wd; if (ctx.measureText(c).width > w && ln) { ctx.fillText(ln, b.x + 8, y); ln = wd; y += 10; } else ln = c; } ctx.fillText(ln, b.x + 8, y); }
   ctx.fillStyle = "#e6d9bd";
-  const ids = Object.keys(a.gained).slice(0, 5);
-  if (!ids.length) ctx.fillText("Toplanan ürün yok", b.x + 8, b.y + 58);
-  ids.forEach((id, i) => ctx.fillText(`${itemInfo(id).name} +${formatNumber(a.gained[id])}`, b.x + 8, b.y + 58 + i * 11));
+  const ids = Object.keys(a.gained).slice(0, 3), gy = b.y + 117;
+  if (!ids.length) ctx.fillText("Toplanan ürün yok", b.x + 8, gy);
+  else ctx.fillText(ids.map((id) => `${itemInfo(id).name} +${formatNumber(a.gained[id])}`).join(", "), b.x + 8, gy, b.w - 16);
   if (a.cap) { // depo doluluğu: yokluk süresi / kapasite
-    const by = b.y + b.h - 24, bw = b.w - 16, fill = Math.min(1, a.fill || 0);
-    ctx.fillStyle = "rgba(255,255,255,0.15)"; ctx.fillRect(b.x + 8, by, bw, 7);
-    ctx.fillStyle = a.capped ? "#e0b84a" : offlineColor(Math.min(1, a.cap / CONFIG.maxOfflineCap)); ctx.fillRect(b.x + 8, by, Math.round(bw * fill), 7);
-    ctx.font = "7px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(`Depo ${Math.round(fill * 100)}% · ${Math.round(a.cap / 60)} dk`, b.x + 11, by + 6, bw - 6); ctx.font = "9px monospace";
+    const by = b.y + b.h - 28, bw = b.w - 16, fill = Math.min(1, a.fill || 0);
+    ctx.fillStyle = "rgba(255,255,255,0.15)"; ctx.fillRect(b.x + 8, by, bw, 9);
+    ctx.fillStyle = a.capped ? "#e0b84a" : offlineColor(Math.min(1, a.cap / CONFIG.maxOfflineCap)); ctx.fillRect(b.x + 8, by, Math.round(bw * fill), 9);
+    ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(`Depo ${Math.round(fill * 100)}% · ${Math.round(a.cap / 60)} dk`, b.x + 11, by + 8, bw - 6);
   }
-  if (a.capped) { ctx.fillStyle = "#ff8a65"; ctx.fillText(`Depo doldu (en çok ${Math.round(offlineCap(state) / 60)} dk)`, b.x + 8, b.y + b.h - 8); }
+  if (a.capped) { ctx.fillStyle = "#ff8a65"; ctx.fillText(`Depo doldu (en çok ${Math.round(offlineCap(state) / 60)} dk)`, b.x + 8, b.y + b.h - 7, b.w - 16); }
 }
 
 // Özet kutusu yalnızca kendi X düğmesine tıklanınca kapanır; kutu açıkken oyun girdisi engellenmez. true: tıklama tüketildi

@@ -107,6 +107,20 @@ const ok = (c, msg) => { if (!c) { failed++; console.log("HATA:", msg); } else c
       ok(res.q.goalHidden, `${name}: bildirim varken rehber ve çip gizlenir (üst üste binmez)`);
       await page.evaluate(() => { notice = null; noticeQueue.length = 0; });
     }
+    // T50: çevrimdışı dönüş penceresi: satıcısız senaryoda net kazanç pozitif ve açıklamalı, metin kutudan taşmaz (büyük yazıda da)
+    {
+      const res = await page.evaluate(async () => {
+        const wait = () => new Promise((r) => setTimeout(r, 80)), out = { over: [], texts: [] };
+        welcomeOpen = false; state.helpers = { seller: 0, planter: 0, fisher: 0, coord: 0 }; state.settings.bigText = true;
+        awayReport = { seconds: 5400, rate: 0.5, cap: 3600, fill: 1, capped: true, gained: { carrot: 40, tomato: 12, egg: 6 }, moneyDelta: -250, spent: 900, seedSpent: 900, stockGain: 2400, netValue: 2150 };
+        let on = false; const orig = ctx.fillText, b = AWAY_BOX;
+        ctx.fillText = function (t, x, y, mw) { const w = ctx.measureText(String(t)).width, a = ctx.textAlign, eff = mw ? Math.min(w, mw) : w, left = a === "right" ? x - eff : a === "center" ? x - eff / 2 : x; if (String(t) === "Hoş geldin!") on = true; if (!on) return orig.call(this, t, x, y, mw); out.texts.push(String(t)); if (y > b.y && y < b.y + b.h + 4 && (left < b.x || left + eff > b.x + b.w)) out.over.push(String(t).slice(0, 30)); const r = orig.call(this, t, x, y, mw); if (/^Depo doldu/.test(String(t))) on = false; return r; };
+        await wait(); ctx.fillText = orig; awayReport = null; state.settings.bigText = false;
+        return out;
+      });
+      ok(res.over.length === 0, `${name}: dönüş penceresi metni taşmaz${res.over.length ? " (" + [...new Set(res.over)].join(" | ") + ")" : ""}`);
+      ok(res.texts.some((t) => t === "Net kazanç") && res.texts.some((t) => t === "+2.1K") && res.texts.some((t) => /Satıcı yok/.test(t)), `${name}: satıcısız dönüşte net kazanç pozitif gösterilir ve açıklanır`);
+    }
     // T42: büyük yazı + yüksek kontrast + renk körü açıkken hiçbir sekme ve pencere kanvasın dışına taşmaz; ayarlar kayda yazılır
     {
       const res = await page.evaluate(async () => {
