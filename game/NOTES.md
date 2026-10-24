@@ -97,6 +97,9 @@ Araştırmacı emri (2026-10-24, Saat 1): T1 metin taşması/çakışma düzeltm
 - Sekme çubuğu genel: `OV_TAB`/`ovTabRect`; 6'dan fazla sekmede dikey düzende iki satıra bölünür, kısa etiketler (`OV_TAB_SHORT`) kullanılır. 7. sekme denemesi ekran görüntüsünde kontrol edildi.
 - `tools/test/ui.js`: mobilde yazı boyutu × ölçek ≥ 11 testi eklendi.
 
+## Tasarımcı notları (T30: pazar oku)
+- Depo satırlarında birim fiyat pazar talebine göre renkli: ▲ yeşil (çarpan ≥1,05), ▼ kırmızı (≤0,95), yoksa nötr. Seçici Evrim sekmesindeki hücrelerde (geniş düzen) "elde N" yanında pazar çarpanı rozeti (↑/↓/=). Üst "Pazar" etiketi ve Sipariş düğmesi daha önce yapılmıştı (T25). Ekran: `design/ekran/t30_depo.png`, `t30_evrim.png`.
+
 ## Öneriler
 12 adım tamamlandı; aşağıdakiler yeni özellik fikirleridir, roadmap'e eklenmedi (karar sende).
 
