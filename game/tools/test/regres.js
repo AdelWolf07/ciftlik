@@ -42,7 +42,8 @@ function setup() {
 const DAYS = [["isik-sabah", 0.3], ["isik-ogle", 0.45], ["isik-aksam", 0.7], ["isik-gece", 0.9]]; // T53: gün ışığı evreleri (sabah uzun sol gölge, öğle yok, akşam turuncu, gece pencere ışığı)
 const SEASONS_SHOT = [["mevsim-ilkbahar", 0], ["mevsim-yaz", 1], ["mevsim-sonbahar", 2], ["mevsim-kis", 3]];
 const NARROW = new Set(["oyun", "sekme2", "sekme3", "sekme5", "sekme7", "siparis", "ayarlar", "erisilebilirlik", "cevrimdisi", "ipucu-hotbar", "ogretici", "isik-gece", "mevsim-kis", "bina-gelismis"]);
-const VIEWPORTS = [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }], ["mobil-dar", { width: 360, height: 740 }]];
+const BIG = new Set(["oyun", "ayarlar"]); // T76: büyük ekranlarda yalnız oyun ve ayarlar
+const VIEWPORTS = [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }], ["mobil-dar", { width: 360, height: 740 }], ["fhd", { width: 1920, height: 1080 }], ["qhd", { width: 2560, height: 1440 }], ["uhd4k", { width: 3840, height: 2160 }]];
 
 // Tek geçiş: tüm ekranları üretir; { screens, made, bad, rows, hashes, errors } döner
 async function pass(browser, mode) {
@@ -61,9 +62,10 @@ async function pass(browser, mode) {
     await page.clock.pauseAt(Date.parse("2026-01-01T12:00:30Z")); // zaman yalnızca runFor ile ilerler (bire bir aynı kareler)
     await page.clock.runFor(800);
     await page.evaluate(setup);
-    const narrow = name === "mobil-dar";
+    const narrow = name === "mobil-dar", big = ["fhd", "qhd", "uhd4k"].includes(name);
     const shot = async (label, extra, arg) => { // her ekran temiz bir durumdan başlar (simülasyon sapması birikmesin)
       if (narrow && !NARROW.has(label)) return;
+      if (big && !BIG.has(label)) return;
       await page.evaluate(setup);
       if (extra) await page.evaluate(extra, arg);
       await page.clock.runFor(100);

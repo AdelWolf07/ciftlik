@@ -55,10 +55,18 @@ function fitCanvas() {
   const sa = safeArea(), aw = window.innerWidth - sa.l - sa.r, ah = window.innerHeight - sa.t - sa.b;
   const fit = Math.min(aw / canvas.width, ah / canvas.height);
   const phoneLandscape = window.innerHeight < 500 || (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches); // yatay telefon: tam sayıya yuvarlamak tuvali küçültür, kesirli ölçek
-  const k = fit >= 1 && LAYOUT.mode === "wide" && !(phoneLandscape && fit < 3) ? Math.floor(fit) : fit; // dikey düzende kesirli ölçek (dar ekranda sığsın)
+  const dpr = Math.max(1, window.devicePixelRatio || 1); // T76: ölçek aygıt pikselinde tam sayı olsun (yüksek DPI'da 2,5x gibi yarım adımlar da keskin)
+  const k = fit >= 1 && LAYOUT.mode === "wide" && !(phoneLandscape && fit < 3) ? Math.floor(fit * dpr + 1e-6) / dpr : fit; // dikey düzende kesirli ölçek (dar ekranda sığsın)
   canvas.style.width = canvas.width * k + "px";
   canvas.style.height = canvas.height * k + "px";
   fontFloor = LAYOUT.mode === "tall" || (phoneLandscape && k < 2) ? Math.ceil(11 / k) : 0;
+}
+// T76: tam ekran (F tuşu ve Ayarlar satırı); yeniden boyutlanınca durum bozulmaz, yalnız ölçek değişir
+function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  } catch (e) { /* tam ekran engelli: sessizce geç */ }
 }
 window.addEventListener("resize", () => { const l = chooseLayout(); if (l !== LAYOUT.mode) applyLayout(l); else fitCanvas(); });
 applyLayout(chooseLayout());
@@ -257,6 +265,7 @@ window.addEventListener("blur", () => keysDown.clear());
 window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   if (cineActive()) { cineSkip(); return; } // T68
+  if (k === "f" && !e.ctrlKey && !e.metaKey && !e.altKey) { toggleFullscreen(); return; } // T76
   if (k.startsWith("arrow")) e.preventDefault(); // sayfa kaymasın
   if (e.shiftKey && (k === "arrowleft" || k === "arrowright") && !overlay.open) { cycleCrop(k === "arrowright" ? 1 : -1); return; } // T54: Shift+ok ürün değiştirir, yürütmez
   if (achOpen && (k === "arrowup" || k === "arrowdown")) { scrollAch(k === "arrowdown" ? 1 : -1); return; }
