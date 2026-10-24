@@ -89,6 +89,8 @@ function newState() {
     marketClock: 60, // geçici: sonraki talep değişimine kalan süre
     weather: null, // geçici: { type, left }, kaydedilmez
     weatherClock: 240, // geçici: sonraki olaya kalan süre
+    festival: null, // geçici: Hasat Festivali { left }, kaydedilmez
+    festivalClock: FESTIVAL.minGap + 60, // geçici: sonraki festivale kalan süre (ilk festival 20. dakikadan sonra)
     fishing: null, // geçici: olta durumu, kaydedilmez
     selectedCrop: CROP_ORDER[0],
     savedAt: Date.now(),
@@ -108,7 +110,7 @@ function sanitize(s) {
   const st = s.stats && typeof s.stats === "object" ? s.stats : {};
   s.stats = {};
   for (const k of ["eggs", "fish", "goldenFish", "golden", "orders", "milk"]) s.stats[k] = Math.floor(num(st[k], 0));
-  s.fishing = null; s.market = null; s.marketClock = d.marketClock; s.weather = null; s.weatherClock = d.weatherClock; s.golden = null; s.goldenClock = d.goldenClock; s.boostLeft = 0;
+  s.fishing = null; s.festival = null; s.festivalClock = d.festivalClock; s.market = null; s.marketClock = d.marketClock; s.weather = null; s.weatherClock = d.weatherClock; s.golden = null; s.goldenClock = d.goldenClock; s.boostLeft = 0;
   const pr = s.prestige && typeof s.prestige === "object" ? s.prestige : {};
   s.prestige = { seeds: Math.floor(num(pr.seeds, 0, 0, 1e6)), count: Math.floor(num(pr.count, 0, 0, 1e6)), soldAtLast: num(pr.soldAtLast, 0), base: 0 };
   s.prestige.base = Math.floor(num(pr.base, s.prestige.seeds, 0, 1e6));
