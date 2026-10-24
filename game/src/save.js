@@ -59,7 +59,7 @@ function newState() {
     helpers: { seller: 0, planter: 0, fisher: 0 }, // çiftçi dışındaki yardımcıların sayısı
     helperClocks: { seller: 0, planter: 0, fisher: 0 },
     upgrades: { growth: 0, sell: 0, harvest: 0 }, // yatırım seviyeleri
-    settings: { sound: true, plantMode: "selected", sellMin: 1, feedFirst: false }, // ses; yardımcı davranışları (HELPER_SETTINGS)
+    settings: { sound: true, plantMode: "best", sellMin: 1, feedFirst: false }, // ses; yardımcı davranışları (HELPER_SETTINGS)
     prestige: { seeds: 0, count: 0, soldAtLast: 0, base: 0 }, // Altın Tohum, doğuş sayısı, son doğuştaki toplam satış
     perks: {}, // Altın Tohum yükseltmeleri: id -> seviye (PERKS)
     greenhouse: 0, // sera seviyesi (0-3)

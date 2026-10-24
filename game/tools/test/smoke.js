@@ -133,7 +133,7 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
   g.advance(h, 25);
   ok(!h.inventory.carrot && h.inventory.tomato === 2, "satıcı saklananı satmaz, gerisini satar");
   ok(g.buyHelper(h, "planter"), "ekici alınır");
-  h.plots[0] = null; h.selectedCrop = "carrot"; g.advance(h, 6);
+  h.plots[0] = null; h.selectedCrop = "carrot"; h.settings.plantMode = "selected"; g.advance(h, 6);
   ok(h.plots.some((p) => p && p.crop === "carrot"), "ekici boş tarlaya eker");
   const before = g.helperCost(h, "seller"); ok(before > 400, "satıcı maliyeti artar");
 }
@@ -419,18 +419,18 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
 }
 {
   // K25: yardımcı davranış ayarları
-  const d = g.newState(); ok(d.settings.plantMode === "selected" && d.settings.sellMin === 1 && d.settings.feedFirst === false, "varsayılanlar eski davranış");
-  eq(g.cycleHelperSetting(d, "plantMode"), "best", "ekici modu döner"); eq(g.cycleHelperSetting(d, "plantMode"), "selected", "ekici modu başa döner"); eq(g.cycleHelperSetting(d, "sellMin"), 10, "eşik 1 -> 10"); eq(g.cycleHelperSetting(d, "sellMin"), 50, "eşik 10 -> 50"); eq(g.cycleHelperSetting(d, "sellMin"), 1, "eşik 50 -> 1"); ok(g.cycleHelperSetting(d, "yok") === null, "bilinmeyen ayar yok sayılır");
-  const b = g.newState(); b.money = 1e6; b.seasonClock = 0; b.settings.plantMode = "best"; const bc = g.bestCrop(b); ok(bc && g.CROPS[bc].seedCost * 3 <= 1e6, "en kârlı ürün seçilir (" + bc + ")");
+  const d = g.newState(); ok(d.settings.plantMode === "best" && d.settings.sellMin === 1 && d.settings.feedFirst === false, "varsayılan: ekici en kârlı, satıcı eşiği 1, yem önceliği kapalı");
+  eq(g.cycleHelperSetting(d, "plantMode"), "selected", "ekici modu döner"); eq(g.cycleHelperSetting(d, "plantMode"), "best", "ekici modu başa döner"); eq(g.cycleHelperSetting(d, "sellMin"), 10, "eşik 1 -> 10"); eq(g.cycleHelperSetting(d, "sellMin"), 50, "eşik 10 -> 50"); eq(g.cycleHelperSetting(d, "sellMin"), 1, "eşik 50 -> 1"); ok(g.cycleHelperSetting(d, "yok") === null, "bilinmeyen ayar yok sayılır");
+  const b = g.newState(); b.money = 1e6; b.seasonClock = 0; const bc = g.bestCrop(b); ok(bc && g.CROPS[bc].seedCost * 3 <= 1e6, "en kârlı ürün seçilir (" + bc + ")");
   b.helpers.planter = 1; b.selectedCrop = "carrot"; b.plots[0] = null; b.helperClocks.planter = 4.9; g.advance(b, 0.2); ok(b.plots[0] && b.plots[0].crop === bc && bc !== "carrot", "ekici en kârlı modda seçili ürünü yok sayar");
-  const s2 = g.newState(); s2.money = 1e6; s2.helpers.planter = 1; s2.selectedCrop = "carrot"; s2.helperClocks.planter = 4.9; g.advance(s2, 0.2); ok(s2.plots[0] && s2.plots[0].crop === "carrot", "seçili modda eski davranış");
+  const s2 = g.newState(); s2.settings.plantMode = "selected"; s2.money = 1e6; s2.helpers.planter = 1; s2.selectedCrop = "carrot"; s2.helperClocks.planter = 4.9; g.advance(s2, 0.2); ok(s2.plots[0] && s2.plots[0].crop === "carrot", "seçili modda eski davranış");
   const poor = g.newState(); poor.money = 5; poor.settings.plantMode = "best"; eq(g.bestCrop(poor), null, "para yetmiyorsa en kârlı ürün yok"); poor.helpers.planter = 1; poor.selectedCrop = "carrot"; poor.helperClocks.planter = 4.9; g.advance(poor, 0.2); ok(poor.plots[0] && poor.plots[0].crop === "carrot", "en kârlı yoksa seçili ürüne düşer");
   const sl = g.newState(); sl.helpers.seller = 1; sl.settings.sellMin = 10; sl.inventory.carrot = 9; sl.helperClocks.seller = 19.9; g.advance(sl, 0.2); eq(sl.inventory.carrot, 9, "eşiğin altında satıcı satmaz"); sl.inventory.carrot = 10; sl.helperClocks.seller = 19.9; g.advance(sl, 0.2); ok(!sl.inventory.carrot && sl.money > g.CONFIG.startMoney, "eşikte satıcı satar");
   const ff = g.newState(); ff.hens = 2; ff.money = 1e6; ff.settings.feedFirst = true; ff.settings.plantMode = "best"; ff.helpers.planter = 1; ff.helperClocks.planter = 4.9; g.advance(ff, 0.2); eq(ff.plots[0].crop, g.COOP.feed, "yem önceliği: yem azsa havuç ekilir");
   const sv = g.newState(); sv.settings = { sound: false, plantMode: "best", sellMin: 10, feedFirst: true }; store[g.CONFIG.saveKey] = JSON.stringify(sv); const ld = g.loadGame(); ok(ld.settings.plantMode === "best" && ld.settings.sellMin === 10 && ld.settings.feedFirst === true && ld.settings.sound === false, "ayarlar kaydedilir");
-  sv.settings = { sound: true, plantMode: "zzz", sellMin: 7, feedFirst: "x" }; store[g.CONFIG.saveKey] = JSON.stringify(sv); const bd = g.loadGame().settings; ok(bd.plantMode === "selected" && bd.sellMin === 1 && bd.feedFirst === false, "bozuk ayarlar varsayılana döner");
-  store[g.CONFIG.saveKey] = JSON.stringify({ version: 18, money: 1, plots: [null], settings: { sound: false }, savedAt: 1 }); const old = g.loadGame().settings; ok(old.sound === false && old.plantMode === "selected", "eski kayıtta ayarlar varsayılanla tamamlanır");
-  const rb = g.newState(); rb.plots = new Array(16).fill(null); rb.soldTotal = 4e5; rb.settings.plantMode = "best"; g.rebirth(rb); eq(rb.settings.plantMode, "best", "ayarlar yeniden doğuşta kalır");
+  sv.settings = { sound: true, plantMode: "zzz", sellMin: 7, feedFirst: "x" }; store[g.CONFIG.saveKey] = JSON.stringify(sv); const bd = g.loadGame().settings; ok(bd.plantMode === "best" && bd.sellMin === 1 && bd.feedFirst === false, "bozuk ayarlar varsayılana döner");
+  store[g.CONFIG.saveKey] = JSON.stringify({ version: 18, money: 1, plots: [null], settings: { sound: false }, savedAt: 1 }); const old = g.loadGame().settings; ok(old.sound === false && old.plantMode === "best", "eski kayıtta ayarlar varsayılanla tamamlanır");
+  const rb = g.newState(); rb.plots = new Array(16).fill(null); rb.soldTotal = 4e5; rb.settings.plantMode = "selected"; g.rebirth(rb); eq(rb.settings.plantMode, "selected", "ayarlar yeniden doğuşta kalır");
 }
 {
   // K26: yeni ürünler ve tarifler
