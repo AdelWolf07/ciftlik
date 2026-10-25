@@ -476,3 +476,10 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Melez ürünler hotbar ve seçicide mor "M" rozeti, sahnede mor ışıltı taşır (hareketi azalt: sabit). Görseli yoksa renkli kare çizilir; kendi sprite satırı eklenirse otomatik kullanılır.
 - Dikeyde ürün seçici açıkken hedef şeridi gizlenir (sekmelerin üstüne biniyordu).
 - Testler: ui.js T108 (örnek tarifle), regres "melez-sekmesi".
+
+## T110 – Yetenek ağacı uyarlaması (#348)
+- Dal satırlarında ilerleme çubuğu ve x/y sayısı; tamamlanan dalın satırı dal renginde ışır, adı ve çubuğu altın olur, yeşil tik rozeti çıkar.
+- Tüm ağaç alınınca üstteki durum "★ Tüm yetenekler alındı" (altın, hafif nabız; hareketi azalt: sabit).
+- Yeni dalların ikonları (hen, egg, apple, orders, goldstar, moon): `SKILL_ICONS` sütunları ve `SKILL_ICON_BY_EFFECT` eşlemesi; skills.png `tools/art/gen_assets.py` ile üretilir.
+- Geniş düzende "Puan" ve seçili ad ayrı satırlara alındı (üst üste biniyordu).
+- Testler: ui.js T110, regres "yetenek-dallar".

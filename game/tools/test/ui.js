@@ -1592,6 +1592,32 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T110: yetenek ağacı: dal ilerleme çubuğu, tamamlanan dal rozeti, tüm ağaç kutlaması, yeni dalların ikonları
+    for (const [name, vp] of [["mobil", { width: 390, height: 844 }], ["masaustu", { width: 1152, height: 816 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(500);
+      const r = await page.evaluate(() => {
+        welcomeOpen = false; state.guide = 99; setOpen = false; selOpen = false; overlay.open = true; overlay.tab = 3; overlay.skillScroll = 0; state.settings.reduceMotion = true;
+        const grab = () => { const texts = [], fr = [], ft = ctx.fillText.bind(ctx), rc = ctx.fillRect.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; ctx.fillRect = (...a) => { fr.push(a); return rc(...a); }; draw(); ctx.fillText = ft; ctx.fillRect = rc; return { texts, fr }; };
+        state.skills = {}; state.skillPoints = 0;
+        const b0 = SKILLS.filter((x) => x.branch === 0); b0.forEach((x) => { state.skills[x.id] = true; });
+        const part = grab(), n0 = b0.length;
+        const o = { partial: part.texts.includes(`${n0}/${n0}`), noCelebrate: !part.texts.includes("★ Tüm yetenekler alındı") };
+        SKILLS.forEach((x) => { state.skills[x.id] = true; });
+        const all = grab(); o.celebrate = all.texts.includes("★ Tüm yetenekler alındı");
+        const idx = (e) => { const sk = SKILLS.find((x) => x.effect && Object.keys(x.effect)[0] === e); return sk ? skillIcon(sk) : null; };
+        o.icons = ["animalSpeed", "animalSell", "fruit", "golden", "orderPay", "offline"].map(idx);
+        o.cols = SKILL_ICONS.length === images.skills.naturalWidth / 8;
+        o.within = SKILLS.every((x) => SKILL_ICONS.includes(skillIcon(x)));
+        return o;
+      });
+      ok(r.partial && r.noCelebrate, `${name}: tamamlanan dalın x/x sayısı görünür, ağaç bitmeden kutlama yok`);
+      ok(r.celebrate, `${name}: tüm yetenekler alınınca "Tüm yetenekler alındı" yazısı`);
+      ok(r.icons.join(",") === "hen,egg,apple,goldstar,orders,moon" && r.cols && r.within, `${name}: yeni dalların ikonları eşlendi (${r.icons.join(",")}) ve skills.png sütun sayısı uyuşuyor`);
+      await page.close();
+    }
+  }
   { // T81: tüccar tohum teklifleri: liste, 1/5/10 adet düğmeleri, prim rozeti, kart satırı, araba ipucu
     for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
       const page = await browser.newPage({ viewport: vp });
