@@ -54,6 +54,8 @@ function t63Check() {
     await page.keyboard.press("m");
     const nTabs = await page.evaluate(() => OV_TABS.length);
     for (let t = 0; t < nTabs; t++) {
+      const grect = await page.evaluate((t) => { const r = ovGroupRect(ovGroupOf(t)); const b = document.getElementById("game").getBoundingClientRect(); return { x: b.left + (r.x + r.w / 2) * b.width / canvas.width, y: b.top + (r.y + r.h / 2) * b.height / canvas.height }; }, t);
+      await page.mouse.click(grect.x, grect.y); await page.waitForTimeout(60); // T86: önce grup, sonra sekme
       const rect = await page.evaluate((t) => { const r = ovTabRect(t); const b = document.getElementById("game").getBoundingClientRect(); return { x: b.left + (r.x + r.w / 2) * b.width / canvas.width, y: b.top + (r.y + r.h / 2) * b.height / canvas.height }; }, t);
       await page.mouse.click(rect.x, rect.y);
       await page.waitForTimeout(120);
@@ -1257,8 +1259,8 @@ function t63Check() {
       ok(fit.worst <= fit.max && fit.n.every((n) => n > 4), `${name}: satırlar pencereye sığar, her bölüm dolu (${fit.n.join("/")}, en geniş ${fit.worst | 0}/${fit.max})`);
       await page.keyboard.press("ArrowDown"); await page.keyboard.press("ArrowDown");
       ok(await page.evaluate(() => overlay.guideScroll === 2), `${name}: aşağı oku listeyi kaydırır`);
-      await page.keyboard.press("ArrowRight");
-      ok(await page.evaluate(() => overlay.guideSec === 1 && overlay.guideScroll === 0), `${name}: sağ ok sonraki bölüme geçer ve başa sarar`);
+      await page.keyboard.press("]");
+      ok(await page.evaluate(() => overlay.guideSec === 1 && overlay.guideScroll === 0), `${name}: ] sonraki bölüme geçer ve başa sarar`);
       t = await texts(); ok(t.some((x) => /^Ateş Domatesi/.test(x)) && t.some((x) => /Domates/.test(x)), `${name}: Tarifler bölümü tarif verisinden gelir`);
       const c = await page.evaluate(() => { const b = guideTabRect(3), rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * k, y: rc.top + (b.y + b.h / 2) * k }; });
       await page.mouse.click(c.x, c.y); await page.waitForTimeout(100);
@@ -1312,6 +1314,55 @@ function t63Check() {
       await page.setViewportSize({ width: vp.width, height: vp.height - 150 }); await page.waitForTimeout(250);
       const m2 = await page.evaluate(() => { const r = canvas.getBoundingClientRect(); return { h: canvas.height, rows: INV.rows, top: r.top, bottom: innerHeight - r.bottom, fits: r.bottom <= innerHeight + 0.5 }; });
       ok(m2.h < m.h && m2.rows <= m.rows && m2.fits && m2.top <= 24 && m2.bottom <= 24, `${name}: ekran kısalınca tuval küçülür (${m.h} -> ${m2.h}) ve şerit <= 24 px`);
+      await page.close();
+    }
+  }
+  { // T86: sekme çubuğu: 4 grup, simge + tam ad, taşma yok, dokunma hedefi >= 44 CSS px, sol/sağ ok ve eski kısayollar
+    for (const [name, vp] of [["360x740", { width: 360, height: 740 }], ["390x844", { width: 390, height: 844 }], ["1152x816", { width: 1152, height: 816 }], ["1920x1080", { width: 1920, height: 1080 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+      await page.evaluate(() => { welcomeOpen = false; state.guide = 99; setOpen = false; });
+      await page.keyboard.press("m"); await page.waitForTimeout(100);
+      const g = await page.evaluate(() => {
+        const k = canvas.getBoundingClientRect().width / canvas.width, bad = [], texts = [], ft = ctx.fillText.bind(ctx);
+        ctx.font = `${OV_TAB.font}px monospace`;
+        const out = { groups: OV_GROUPS.map((x) => x.name), all: OV_GROUPS.flatMap((x) => x.tabs).sort((a, b) => a - b), n: OV_TABS.length, minH: 1e9, worstFit: 0, inside: true, order: OV_TAB_ORDER.slice() };
+        for (let gi = 0; gi < OV_GROUPS.length; gi++) {
+          overlay.tab = OV_GROUPS[gi].tabs[0];
+          const rs = [ovGroupRect(gi)].concat(ovVisibleTabs().map((t) => ovTabRect(t)));
+          for (const r of rs) { out.minH = Math.min(out.minH, Math.min(r.w, r.h) * k); if (r.x < OV.x || r.x + r.w > OV.x + OV.w || r.y < 0) out.inside = false; }
+          for (const t of ovVisibleTabs()) { const r = ovTabRect(t), need = ctx.measureText(OV_TABS[t]).width + (OV_TAB.tall ? 0 : 17); out.worstFit = Math.max(out.worstFit, need - r.w); }
+          for (let gj = 0; gj < gi; gj++) { const a = ovGroupRect(gj), b = ovGroupRect(gi); if (a.x + a.w > b.x) out.inside = false; }
+        }
+        const c = OV_CLOSE; out.closeOk = c.y >= 0 && c.x + c.w <= canvas.width && Math.min(c.w, c.h) * k > 0;
+        overlay.tab = 0; ctx.fillText = (t2, ...a) => { texts.push(String(t2)); return ft(t2, ...a); }; draw(); drawFx(); drawOverlay(); ctx.fillText = ft; out.texts = texts;
+        return out;
+      });
+      ok(g.all.length === g.n && new Set(g.all).size === g.n && g.groups.length === 4, `${name}: tüm ${g.n} sekme 4 gruba tam bir kez dağılır (${g.groups.join("/")})`);
+      ok(g.inside && g.worstFit <= 0, `${name}: grup ve sekme düğmeleri pencerede kalır, tam ad kısaltılmadan sığar (fazla ${g.worstFit.toFixed(1)} px)`);
+      if (name === "360x740" || name === "390x844") ok(g.minH >= 44, `${name}: grup ve sekme düğmeleri en az 44 CSS px (${g.minH.toFixed(1)})`);
+      ok(["Çiftlik", "Üretim", "İlerleme", "Bilgi", "Birleştir", "Depo", "Yardımcı"].every((x) => g.texts.includes(x)), `${name}: grup adları ve sekme adları tam yazılır`);
+      // sol/sağ ok gezinme (grup sırasıyla, sarar) ve rozet
+      const seq = [];
+      for (let i = 0; i < g.order.length; i++) { await page.keyboard.press("ArrowRight"); seq.push(await page.evaluate(() => overlay.tab)); }
+      const i0 = g.order.indexOf(0), want = g.order.slice(i0 + 1).concat(g.order.slice(0, i0 + 1));
+      ok(JSON.stringify(seq) === JSON.stringify(want), `${name}: sağ ok sekmeleri grup sırasıyla gezer ve başa sarar (${seq.join(",")})`);
+      await page.keyboard.press("ArrowLeft");
+      ok(await page.evaluate((prev) => overlay.tab === prev, g.order[(i0 + g.order.length - 1) % g.order.length]), `${name}: sol ok geri gider`);
+      await page.evaluate(() => { overlay.tab = 3; });
+      const tg = await page.evaluate(() => kbTargets().map((t) => t.name));
+      ok(tg.includes("grup İlerleme") && tg.includes("sekme Yetenek") && tg.includes("sekme Görevler") && !tg.includes("sekme Depo"), `${name}: klavye hedefleri etkin grubun sekmelerini ve tüm grupları içerir`);
+      // gruba tıklayınca o grubun son açık sekmesi
+      await page.evaluate(() => { overlay.lastTab = {}; ovSetTab(7); draw(); drawFx(); });
+      const gc = async (gi) => { const c = await page.evaluate((gi) => { const r = ovGroupRect(gi), b = canvas.getBoundingClientRect(); return { x: b.left + (r.x + r.w / 2) * b.width / canvas.width, y: b.top + (r.y + r.h / 2) * b.height / canvas.height }; }, gi); await page.mouse.click(c.x, c.y); await page.waitForTimeout(60); };
+      await gc(1); const a1 = await page.evaluate(() => overlay.tab); await gc(2); const a2 = await page.evaluate(() => overlay.tab);
+      ok(a1 === 0 && a2 === 7, `${name}: gruba tıklayınca grubun son açık sekmesi gelir (${a1},${a2})`);
+      // eski kısayollar
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("c"); const kc = await page.evaluate(() => [overlay.open, overlay.tab]);
+      await page.keyboard.press("Escape"); await page.keyboard.press("h"); await page.keyboard.press("Escape"); await page.keyboard.press("z"); const kz = await page.evaluate(() => [overlay.open, overlay.tab]);
+      ok(kc[0] && kc[1] === 5 && kz[0] && kz[1] === 10, `${name}: C Çiftlik, Z Rehber kısayolları çalışır (${kc} | ${kz})`);
       await page.close();
     }
   }

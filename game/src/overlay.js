@@ -1,20 +1,36 @@
 // Pencere 1/4 (K49): çerçeve, sekmeler, Birleştirme / Koleksiyon / Depo penceresi. main.js'teki ctx, state, images, hit, ART'ı kullanır.
-const OV = { x: 24, y: 20, w: 336, h: 236 };
+const OV = { x: 24, y: 34, w: 336, h: 236 };
 const OV_TABS = ["Birleştir", "Koleksiyon", "Depo", "Yetenek", "Yardımcı", "Çiftlik", "Bahçe", "Görevler", "İstatistik", "Önlem", "Rehber"];
-// Sekmeler: geniş düzende pencere içinde tek satır; dikeyde pencerenin üstündeki şeritte simgeli (6'dan fazla sekmede iki satır)
-const OV_TAB = { pitch: 51, w: 49, font: 8, h: 16, dy: 6, tall: false, rows: 1, per: 6, strip: 32 };
-const ovTabRect = (t) => {
-  if (!OV_TAB.tall) return { x: OV.x + 4 + t * OV_TAB.pitch, y: OV.y + OV_TAB.dy, w: OV_TAB.w, h: OV_TAB.h };
-  const row = Math.floor(t / OV_TAB.per), col = t % OV_TAB.per;
-  return { x: OV.x + 2 + col * OV_TAB.pitch, y: OV.y - OV_TAB.strip + 2 + row * (OV_TAB.h + 2), w: OV_TAB.w, h: OV_TAB.h };
+// T86: sekmeler 4 grupta; pencerenin üstündeki şeritte iki satır: grup düğmeleri (sağda kapat) ve etkin grubun sekmeleri (simge + tam ad).
+// Sekme numaraları (overlay.tab) değişmedi; yalnız gezinme sırası ve yerleşim gruplara göre.
+const OV_GROUPS = [
+  { name: "Çiftlik", tabs: [5, 6, 9] },
+  { name: "Üretim", tabs: [0, 2, 4] },
+  { name: "İlerleme", tabs: [3, 7, 8] },
+  { name: "Bilgi", tabs: [1, 10] },
+];
+const OV_TAB_ORDER = OV_GROUPS.flatMap((g) => g.tabs); // sol/sağ ok bu sırada gezer
+const OV_TAB = { font: 8, h: 14, gap: 2, tall: false, strip: 34 };
+const ovGroupOf = (t) => OV_GROUPS.findIndex((g) => g.tabs.includes(t));
+const ovStripY = () => OV.y - OV_TAB.strip + 2;
+const ovGroupRect = (g) => {
+  const n = OV_GROUPS.length, avail = OV.w - 4 - OV_CLOSE.w - 2 * OV_TAB.gap, w = Math.floor((avail - OV_TAB.gap * (n - 1)) / n);
+  return { x: OV.x + 2 + g * (w + OV_TAB.gap), y: ovStripY(), w, h: OV_TAB.h };
 };
-const OV_TAB_SHORT = ["Birleş.", "Koleks.", "Depo", "Yetenek", "Yardım", "Çiftlik", "Bahçe", "Görev", "İstat.", "Önlem", "Rehber"];
+const ovTabRect = (t) => { // yalnız etkin grubun sekmeleri görünür; yerleşim her sekme için grubundaki sırasına göre
+  const g = OV_GROUPS[ovGroupOf(t)], n = g.tabs.length, w = Math.floor((OV.w - 4 - OV_TAB.gap * (n - 1)) / n);
+  return { x: OV.x + 2 + g.tabs.indexOf(t) * (w + OV_TAB.gap), y: ovStripY() + OV_TAB.h + OV_TAB.gap, w, h: OV_TAB.h };
+};
+const ovVisibleTabs = () => OV_GROUPS[ovGroupOf(overlay.tab)].tabs;
+function ovSetTab(t) { overlay.tab = t; overlay.farmView = 0; overlay.helperView = 0; }
+function ovStepTab(d) { const i = OV_TAB_ORDER.indexOf(overlay.tab); ovSetTab(OV_TAB_ORDER[(i + d + OV_TAB_ORDER.length) % OV_TAB_ORDER.length]); }
+const ovGroupBadge = (g) => OV_GROUPS[g].tabs.reduce((a, t) => a + badgeForTab(t), 0);
 // "?" simge değil, çizilen bir işaret (Rehber sekmesi)
 function ovTabIcon(name, x, y, size) {
   if (name !== "?") { drawIconSized(name, x, y, size); return; }
   const f = ctx.font, a = ctx.textAlign; ctx.font = `bold ${size}px monospace`; ctx.textAlign = "center"; ctx.fillStyle = "#ffe082"; ctx.fillText("?", x + size / 2, y + size - 1); ctx.font = f; ctx.textAlign = a;
 }
-const OV_CLOSE = { x: OV.x + OV.w - 22, y: OV.y + 6, w: 16, h: 16 };
+const OV_CLOSE = { x: OV.x + OV.w - 20, y: OV.y - 32, w: 18, h: 14 };
 const OV_TAB_ICONS = ["merge", "trophy", "bag", "star", "farmer", "greenhouse", "seed", "orders", "training", "rain", "?"];
 const OV_WIDE = { cell: 62, btn: 76 }; // düğme genişlikleri; dikey düzende daralır
 const MERGE_PITCH = 44, COLL_PITCH = 40;
@@ -42,7 +58,7 @@ const ovDepoHold = (i) => { const r = ovDepoRow(i); return { x: r.x + r.w - 76, 
 const ovDepoSell = (i) => { const r = ovDepoRow(i); return { x: r.x + r.w - 33, y: r.y + DEPO_BTN.dy, w: 31, h: DEPO_BTN.h }; };
 const depoVisible = (i) => i >= overlay.depoScroll && i < overlay.depoScroll + DEPO_ROWS;
 function scrollDepo(d) { overlay.depoScroll = clamp(overlay.depoScroll + d, 0, Math.max(0, depoIds().length - DEPO_ROWS)); }
-const overlay = { open: false, tab: 0, depoScroll: 0, mergeScroll: 0, collScroll: 0, perkScroll: 0, mergeOnly: false, farmView: 0, helperView: 0 }; // farmView: 0 çiftlik, 1 Altın Tohum yükseltmeleri
+const overlay = { open: false, tab: 0, lastTab: {}, depoScroll: 0, mergeScroll: 0, collScroll: 0, perkScroll: 0, mergeOnly: false, farmView: 0, helperView: 0 }; // farmView: 0 çiftlik, 1 Altın Tohum yükseltmeleri
 
 const ITEM_ROWS = EVOLVED_ORDER.slice(0, 4).concat(Object.keys(PRODUCE), EVOLVED_ORDER.slice(4, 11), Object.keys(FRUITS), EVOLVED_ORDER.slice(11, 13), Object.keys(RARE_FISH), EVOLVED_ORDER.slice(13)); // items.png satır sırası: ilk 4 evrimleşmiş, yumurta/balıklar, sonra K26 tarif ürünleri (T26 görselleri sona ekler)
 const hasArt = (img, row) => row >= 0 && ready(img) && (row + 1) * ART <= img.naturalHeight;
@@ -110,19 +126,23 @@ function drawOverlay() {
   ctx.fillStyle = "rgba(0,0,0,0.55)";
   ctx.fillRect(0, -12, canvas.width, canvas.height + 24); // T71: kayarken üst/alt boşluk kalmasın
   ctx.fillStyle = "#3b2a1a";
-  ctx.fillRect(OV.x, OV.y - (OV_TAB.tall ? OV_TAB.strip : 0), OV.w, OV.h + (OV_TAB.tall ? OV_TAB.strip : 0));
-  ctx.font = "9px monospace";
-  OV_TABS.forEach((name, t) => {
-    const r = ovTabRect(t);
-    ctx.fillStyle = overlay.tab === t ? "#2e7d32" : ovHover(r) ? (ovDown ? "#3f3222" : "#6b5a40") : "#5a4630"; // T71: sekme üzerine gelme / basılı
-    ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.fillStyle = "#fff"; ctx.font = `${OV_TAB.font}px monospace`;
-    const label = ctx.measureText(name).width > r.w - 4 && OV_TAB_SHORT[t] ? OV_TAB_SHORT[t] : name; // sığmıyorsa kısa ad
-    if (OV_TAB.tall) { ovTabIcon(OV_TAB_ICONS[t] || "star", r.x + (r.w - 12) / 2, r.y + 3, 12); ctx.textAlign = "center"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h - 4, r.w - 2); ctx.textAlign = "left"; }
-    else if (label !== name && OV_TAB_ICONS[t]) ovTabIcon(OV_TAB_ICONS[t], r.x + (r.w - 12) / 2, r.y + 2, 12); // T40: kısaltma ("Koleks.") yerine simge, adı ipucunda
-    else ctx.fillText(label, r.x + 3, r.y + 11, r.w - 4);
+  ctx.fillRect(OV.x, OV.y - OV_TAB.strip, OV.w, OV.h + OV_TAB.strip);
+  overlay.lastTab[ovGroupOf(overlay.tab)] = overlay.tab;
+  const tabFill = (r, on) => { ctx.fillStyle = on ? "#2e7d32" : ovHover(r) ? (ovDown ? "#3f3222" : "#6b5a40") : "#5a4630"; ctx.fillRect(r.x, r.y, r.w, r.h); }; // T71: üzerine gelme / basılı
+  ctx.font = `${OV_TAB.font}px monospace`; ctx.textAlign = "center";
+  OV_GROUPS.forEach((g, i) => {
+    const r = ovGroupRect(i), on = ovGroupOf(overlay.tab) === i;
+    tabFill(r, on); ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(g.name, r.x + r.w / 2, r.y + r.h / 2 + 3, r.w - 4);
+    drawBadge(r, ovGroupBadge(i));
+  });
+  ovVisibleTabs().forEach((t) => {
+    const r = ovTabRect(t), name = OV_TABS[t];
+    tabFill(r, overlay.tab === t); ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+    if (OV_TAB.tall) { ovTabIcon(OV_TAB_ICONS[t] || "star", r.x + (r.w - 12) / 2, r.y + 3, 12); ctx.fillText(name, r.x + r.w / 2, r.y + r.h - 5, r.w - 2); }
+    else { const tw = Math.min(r.w - 20, ctx.measureText(name).width), x0 = r.x + (r.w - tw - 15) / 2; ovTabIcon(OV_TAB_ICONS[t] || "star", x0, r.y + 1, 12); ctx.textAlign = "left"; ctx.fillText(name, x0 + 15, r.y + r.h / 2 + 3, r.w - 20); ctx.textAlign = "center"; }
     drawBadge(r, badgeForTab(t));
   });
+  ctx.textAlign = "left";
   ctx.font = OV_TAB.tall ? "14px monospace" : "10px monospace";
   ctx.fillStyle = ovHover(OV_CLOSE) ? (ovDown ? "#6e1f1f" : "#c44") : "#a33";
   ctx.fillRect(OV_CLOSE.x, OV_CLOSE.y, OV_CLOSE.w, OV_CLOSE.h);
