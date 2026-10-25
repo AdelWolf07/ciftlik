@@ -383,11 +383,19 @@ function layoutRebirthAsk() {
 function drawRebirthAsk() {
   if (!rebirthAsk) return;
   layoutRebirthAsk();
-  const gain = rebirthGain(state), seeds = state.prestige.seeds;
+  const lg = rebirthAsk === "legend", gain = lg ? legendGain(state) : rebirthGain(state), seeds = state.prestige.seeds;
   ctx.fillStyle = "rgba(0,0,0,0.65)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = "#3b2a1a"; ctx.fillRect(RB_BOX.x, RB_BOX.y, RB_BOX.w, RB_BOX.h); ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 1; ctx.strokeRect(RB_BOX.x + 0.5, RB_BOX.y + 0.5, RB_BOX.w - 1, RB_BOX.h - 1);
-  ctx.textAlign = "center"; ctx.font = "11px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText("Yeniden doğ?", RB_BOX.x + RB_BOX.w / 2, RB_BOX.y + 18);
-  ctx.font = "9px monospace"; ctx.fillStyle = "#e6c36a"; ctx.fillText(`+${gain} Altın Tohum, gelir x${seedMult(seeds).toFixed(2)} > x${seedMult(seeds + gain).toFixed(2)}`, RB_BOX.x + RB_BOX.w / 2, RB_BOX.y + 36, RB_BOX.w - 12);
+  ctx.textAlign = "center"; ctx.font = "11px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText(lg ? "Efsane Çiftlik?" : "Yeniden doğ?", RB_BOX.x + RB_BOX.w / 2, RB_BOX.y + 18);
+  ctx.font = "9px monospace"; ctx.fillStyle = "#e6c36a";
+  if (lg) {
+    ctx.fillText(`+${gain} Efsane Mührü, gelir x${legendMult(state).toFixed(2)} > x${(legendMult(state) + LEGEND.bonusPerSeal * gain).toFixed(2)}`, RB_BOX.x + RB_BOX.w / 2, RB_BOX.y + 36, RB_BOX.w - 12);
+    ctx.fillStyle = "#cdbb9a"; ctx.fillText("Çiftlik, Altın Tohum ve güçler sıfırlanır.", RB_BOX.x + RB_BOX.w / 2, RB_BOX.y + 52, RB_BOX.w - 12); ctx.fillText("Doğuş sayısı 0'dan başlar.", RB_BOX.x + RB_BOX.w / 2, RB_BOX.y + 63, RB_BOX.w - 12);
+    ctx.fillStyle = "#8bc34a"; ctx.fillText("Mühür, yetenek, başarım, koleksiyon kalır.", RB_BOX.x + RB_BOX.w / 2, RB_BOX.y + 76, RB_BOX.w - 12);
+    ctx.font = "10px monospace"; ovBtn(RB_NO, "Vazgeç", "plain"); ovBtn(RB_YES, `Mühür +${gain}`, "ok"); ctx.textAlign = "left";
+    return;
+  }
+  ctx.fillText(`+${gain} Altın Tohum, gelir x${seedMult(seeds).toFixed(2)} > x${seedMult(seeds + gain).toFixed(2)}`, RB_BOX.x + RB_BOX.w / 2, RB_BOX.y + 36, RB_BOX.w - 12);
   ctx.fillStyle = "#cdbb9a"; ctx.fillText("Para, tarla, çiftçi, yardımcı, tavuk, sera", RB_BOX.x + RB_BOX.w / 2, RB_BOX.y + 52, RB_BOX.w - 12); ctx.fillText("ve yatırımlar sıfırlanır.", RB_BOX.x + RB_BOX.w / 2, RB_BOX.y + 63, RB_BOX.w - 12);
   ctx.fillStyle = "#8bc34a"; ctx.fillText("Yetenek, başarım, koleksiyon kalır.", RB_BOX.x + RB_BOX.w / 2, RB_BOX.y + 76, RB_BOX.w - 12);
   ctx.font = "10px monospace"; ovBtn(RB_NO, "Vazgeç", "plain"); ovBtn(RB_YES, `Doğ +${gain}`, "ok"); ctx.textAlign = "left";

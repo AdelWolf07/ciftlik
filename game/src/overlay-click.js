@@ -47,8 +47,8 @@ function overlayClick(x, y) {
       return true;
     }
     if (overlay.farmView === 2) { // T83: doğuş kartı
-      const b = pickButton([{ ...ovPerkBack(), back: true }, { ...ovRebirthGo(), go: true }], x, y);
-      if (b && b.back) overlay.farmView = 0; else if (b && b.go) rebirthUI();
+      const b = pickButton([{ ...ovPerkBack(), back: true }, { ...ovRebirthGo(), go: true }].concat(state.prestige.count >= LEGEND.minCount ? [{ ...ovLegendBtn(), legend: true }] : []), x, y);
+      if (b && b.back) overlay.farmView = 0; else if (b && b.go) rebirthUI(); else if (b && b.legend) legendUI();
       return true;
     }
     const b = pickButton(UPGRADE_ORDER.map((id, i) => ({ ...ovUpgradeBtn(i), up: id })).concat([{ ...ovFarmGHBtn(), gh: true }, { ...ovRebirthBtn(), rb: true }, { ...ovPerkOpenBtn(), perks: true }]), x, y);
@@ -89,7 +89,7 @@ function overlayTargets() {
   else if (overlay.tab === 9) DEFENSE_ORDER.forEach((id, i) => add("önlem " + id, ovDefenseBtn(i)));
   else if (overlay.tab === 6) ORCHARD.trees.forEach((t, i) => add("ağaç " + t.id, ovTreeBtn(i)));
   else if (overlay.tab === 5) {
-    if (overlay.farmView === 2) { add("geri", ovPerkBack(), 24); add("yeniden doğ", ovRebirthGo(), 24); }
+    if (overlay.farmView === 2) { add("geri", ovPerkBack(), 24); add("yeniden doğ", ovRebirthGo(), 24); if (state.prestige.count >= LEGEND.minCount) add("efsane", ovLegendBtn(), 24); }
     else if (overlay.farmView === 1) { if (overlay.perkConfirm) { add("onayla", ovPerkDlgBtn(true), 24); add("vazgeç", ovPerkDlgBtn(false), 24); } else { perkTargets().forEach((t) => add("tohum " + t.perk, t, 26)); add("geri", ovPerkBack(), 24); add("dağıt", ovPerkRespec(), 24); } }
     else { UPGRADE_ORDER.forEach((id, i) => add("yatırım " + id, ovUpgradeBtn(i))); add("sera", ovFarmGHBtn()); add("yeniden doğ", ovRebirthBtn()); add("tohum harca", ovPerkOpenBtn()); }
   }
