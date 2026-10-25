@@ -36,9 +36,14 @@ function overlayClick(x, y) {
   }
   else if (overlay.tab === 5) {
     if (overlay.farmView === 1) {
-      const b = pickButton(PERK_ORDER.map((id, i) => ({ ...ovPerkBtn(i), perk: id })).filter((x, i) => perkVisible(i)).concat([{ ...ovPerkBack(), back: true }, { ...ovPerkRespec(), respec: true }]), x, y);
-      if (!(b && b.respec)) overlay.perkConfirm = false;
-      if (b && b.back) overlay.farmView = 0; else if (b && b.respec) { if (perkRespecFee(state) > 0) { if (overlay.perkConfirm) { respecPerks(state); overlay.perkConfirm = false; sfx("achievement", performance.now()); notify("Güçler yeniden dağıtılabilir", 1500); } else overlay.perkConfirm = true; } } else if (b && buyPerk(state, b.perk)) { sfx("achievement", performance.now()); notify(`${PERKS[b.perk].name} alındı`, 1500); }
+      if (overlay.perkConfirm) { // T91: tuval içi onay penceresi; dışına dokunmak vazgeçer
+        const d = pickButton([{ ...ovPerkDlgBtn(true), yes: true }, { ...ovPerkDlgBtn(false), yes: false }], x, y);
+        overlay.perkConfirm = false;
+        if (d && d.yes && respecPerks(state)) { sfx("achievement", performance.now()); notify("Güçler yeniden dağıtılabilir", 1500); }
+        return true;
+      }
+      const b = pickButton(perkTargets().concat([{ ...ovPerkBack(), back: true }, { ...ovPerkRespec(), respec: true }]), x, y);
+      if (b && b.back) overlay.farmView = 0; else if (b && b.respec) { if (perkRespecFee(state) > 0) overlay.perkConfirm = true; } else if (b && buyPerk(state, b.perk)) { sfx("achievement", performance.now()); notify(`${PERKS[b.perk].name} alındı`, 1500); }
       return true;
     }
     if (overlay.farmView === 2) { // T83: doğuş kartı
@@ -47,7 +52,7 @@ function overlayClick(x, y) {
       return true;
     }
     const b = pickButton(UPGRADE_ORDER.map((id, i) => ({ ...ovUpgradeBtn(i), up: id })).concat([{ ...ovFarmGHBtn(), gh: true }, { ...ovRebirthBtn(), rb: true }, { ...ovPerkOpenBtn(), perks: true }]), x, y);
-    if (b && b.up) buyUpgrade(state, b.up); else if (b && b.gh) buyGreenhouse(state); else if (b && b.rb) overlay.farmView = 2; else if (b && b.perks) overlay.farmView = 1;
+    if (b && b.up) buyUpgrade(state, b.up); else if (b && b.gh) buyGreenhouse(state); else if (b && b.rb) overlay.farmView = 2; else if (b && b.perks) { overlay.farmView = 1; overlay.perkConfirm = false; }
   }
   else if (overlay.tab === 9) {
     const b = pickButton(DEFENSE_ORDER.map((id, i) => ({ ...ovDefenseBtn(i), id })), x, y);
@@ -85,7 +90,7 @@ function overlayTargets() {
   else if (overlay.tab === 6) ORCHARD.trees.forEach((t, i) => add("ağaç " + t.id, ovTreeBtn(i)));
   else if (overlay.tab === 5) {
     if (overlay.farmView === 2) { add("geri", ovPerkBack(), 24); add("yeniden doğ", ovRebirthGo(), 24); }
-    else if (overlay.farmView === 1) { PERK_ORDER.forEach((id, i) => { if (perkVisible(i)) add("tohum " + id, ovPerkBtn(i), 26); }); add("geri", ovPerkBack(), 24); add("dağıt", ovPerkRespec(), 24); }
+    else if (overlay.farmView === 1) { if (overlay.perkConfirm) { add("onayla", ovPerkDlgBtn(true), 24); add("vazgeç", ovPerkDlgBtn(false), 24); } else { perkTargets().forEach((t) => add("tohum " + t.perk, t, 26)); add("geri", ovPerkBack(), 24); add("dağıt", ovPerkRespec(), 24); } }
     else { UPGRADE_ORDER.forEach((id, i) => add("yatırım " + id, ovUpgradeBtn(i))); add("sera", ovFarmGHBtn()); add("yeniden doğ", ovRebirthBtn()); add("tohum harca", ovPerkOpenBtn()); }
   }
   return out;

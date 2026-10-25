@@ -288,7 +288,7 @@ window.addEventListener("keydown", (e) => {
   if (achOpen && (k === "arrowleft" || k === "arrowright")) { achSetTab(achTab + (k === "arrowright" ? 1 : -1)); return; } // T70: kategori sekmesi
   if (!overlay.open) keysDown.add(k);
   if (k === "m") overlay.open = !overlay.open;
-  else if (k === "escape") { overlay.open = false; selOpen = false; invSel = null; setOpen = false; traderOpen = false; rebirthAsk = false; }
+  else if (k === "escape") { overlay.open = false; selOpen = false; invSel = null; setOpen = false; traderOpen = false; rebirthAsk = false; overlay.perkConfirm = false; }
   else if (k === "?" || k === "z") { if (overlay.open && overlay.tab === 10) overlay.open = false; else { overlay.open = true; overlay.tab = 10; overlay.farmView = 0; overlay.helperView = 0; } } // T84: Rehber (K dışa aktarma, H eğitim adımını atlar)
   else if (overlay.open && overlay.tab === 10 && (k === "arrowup" || k === "arrowdown")) guideScrollBy(k === "arrowdown" ? 1 : -1);
   else if (overlay.open && overlay.tab === 10 && (k === "[" || k === "]")) guideSetSec(overlay.guideSec + (k === "]" ? 1 : -1)); // Rehber bölümleri
@@ -305,7 +305,7 @@ window.addEventListener("keydown", (e) => {
   else if (k === "q") harvestAllInReach();
   else if (k === "h") { skipGuide(state); notify("Rehber adımı atlandı", 1200); }
   else if (k === "p" || k === "t" || k === "y") { const key = { p: "plantMode", t: "sellMin", y: "feedFirst" }[k]; cycleHelperSetting(state, key); notify(`${HELPER_SETTINGS[key].label}: ${helperSettingName(state, key)}`, 2000); } // kısayol; düğmeleri Yardımcı sekmesinde
-  else if (k === "g") { overlay.open = true; overlay.tab = 5; overlay.farmView = 1; }
+  else if (k === "g") { overlay.open = true; overlay.tab = 5; overlay.farmView = 1; overlay.perkConfirm = false; }
   else if (k === "u") takeOverSave();
   else if (k === "j") restoreBackupUI();
   else if (k === "k") exportSaveUI();
