@@ -376,6 +376,11 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - `cluck`/`moo` tanımları çift yazılmıştı (sonrakisi geçerliydi); tek tanıma indirildi.
 - Pencere geçişi düşük güç modunda da anında (`perfLite()`); "hareketi azalt" zaten anında.
 
+## T92: Yardımcı sekmesi düzeni
+- Üstteki boş bant kalktı: satırlar `OV.y+4`'ten başlar (`HELPER_PITCH`: geniş 32, dikey 36). Plan görünümü de aynı ölçüde yukarı alındı.
+- Ayarlar iki grupta (`HELPER_GROUPS`: Genel 4, Koordinatör 2); geniş düzende grup adı solda, dikeyde düğmelerin üstünde. Düğme dikeyde >= 34 mantıksal px (>= 44 CSS px). Seçili değer alt çizgide bölmeli çubukla ve renkle görünür.
+- `ui.js` T92 bloğu: boşluk, taşma, grup adları, düğme boyu, dokununca değer döner. Canlı bölge testi kuyruğu başta temizler (CI'da aralıklı "hotbar carrot." kalıntısı).
+
 ## T94: Birleştir listesi, kaydırma gölgesi, rozet
 - `mergeList()`: keşfedilmiş ve yapılabilir tarifler normal satırda; kalanı tek "Kilitli tarifler (N)" satırında (`rec.lockedRow`, dokununca `overlay.mergeLockedOpen` açılır/kapanır, klavye hedefi "kilitli tarifler"). Üst yazı "Tarifler: x/N keşfedildi".
 - `drawScrollbar`: 6 px belirgin çubuk, altta/üstte "daha fazlası var" gölgesi (tüm kaydırılan sekmelerde).

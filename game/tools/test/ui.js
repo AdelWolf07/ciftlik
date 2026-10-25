@@ -215,6 +215,19 @@ function t63Check() {
       }
       await page.evaluate(() => { setOpen = false; });
     }
+    // K72: dil seçimi (gerçek tıklama): EN'de ayar adları ve başarım adları sığar, TR'ye dönülür
+    {
+      await page.evaluate(() => { welcomeOpen = false; overlay.open = false; achOpen = false; ordOpen = false; setOpen = true; state.settings.lang = "tr"; });
+      const row = await page.evaluate(() => { const r = setRowRect(SET_ROWS.findIndex((x) => x.key === "lang")); const b = document.getElementById("game").getBoundingClientRect(); return { x: b.left + (r.x + r.w / 2) * b.width / canvas.width, y: b.top + (r.y + r.h / 2) * b.height / canvas.height }; });
+      await page.mouse.click(row.x, row.y); await page.waitForTimeout(150);
+      ok(await page.evaluate(() => state.settings.lang === "en" && LANG === "en" && ACHIEVEMENTS[0].name === "First harvest"), `${name}: dil düğmesi EN'e geçirir, oyun yeniden açılmadan metinler değişir`);
+      const taşan = await page.evaluate(() => { const bad = []; ctx.font = "9px monospace"; SET_ROWS.forEach((r, i) => { const rr = setRowRect(i), avail = rr.w - (LAYOUT.mode === "tall" && r.stepper ? 84 : 66) - 14; if (ctx.measureText(r.name).width > avail) bad.push(r.name); const vw = 62; for (const v of [r.on, r.off]) if (v && ctx.measureText(v).width > vw) bad.push(v); }); ACHIEVEMENTS.forEach((a) => { if (ctx.measureText(a.name).width > 90) bad.push(a.name); }); return bad; });
+      ok(taşan.length === 0, `${name}: EN metinler sığar (${taşan.join(", ")})`);
+      await page.evaluate(() => { draw(); achOpen = true; draw(); achOpen = false; overlay.open = true; overlay.tab = 7; draw(); overlay.open = false; setOpen = true; draw(); });
+      await page.mouse.click(row.x, row.y); await page.waitForTimeout(150);
+      ok(await page.evaluate(() => state.settings.lang === "tr" && LANG === "tr" && ACHIEVEMENTS[0].name === "İlk hasat"), `${name}: dil düğmesi TR'ye döndürür`);
+      await page.evaluate(() => { setOpen = false; });
+    }
 
     // T53: gün ışığı: palet içi renkler, okunurluk, ayar, kare süresi
     {
@@ -1120,7 +1133,7 @@ function t63Check() {
       const sc = await page.evaluate(() => ({ crop: state.selectedCrop, ord: ordOpen })); await page.keyboard.press("o");
       ok(sc.crop === "carrot" && sc.ord === true, `${name}: 1 ve O kısayolları bozulmadı`);
       // canlı bölge: bildirimler yazılır, tekrar yağmuru yok
-      const lv = await page.evaluate(() => new Promise((res) => { for (let i = 0; i < 30; i++) notify("Deneme bildirimi", 500); setTimeout(() => { const one = document.getElementById("live").textContent; for (const t of ["İkinci", "Üçüncü", "Dördüncü", "Beşinci"]) notify(t, 500); setTimeout(() => res({ one, txt: document.getElementById("live").textContent }), 300); }, 300); }));
+      const lv = await page.evaluate(() => new Promise((res) => { clearTimeout(live.timer); live.timer = 0; live.q = []; live.last = ""; document.getElementById("live").textContent = ""; for (let i = 0; i < 30; i++) notify("Deneme bildirimi", 500); setTimeout(() => { const one = document.getElementById("live").textContent; for (const t of ["İkinci", "Üçüncü", "Dördüncü", "Beşinci"]) notify(t, 500); setTimeout(() => res({ one, txt: document.getElementById("live").textContent }), 300); }, 300); }));
       ok(lv.one === "Deneme bildirimi" && lv.txt.split(". ").length <= 3 && !lv.txt.includes("İkinci"), `${name}: canlı bölge bildirimi yazar, tekrar yağmuru yok, kuyruk en çok 3 (${lv.one} | ${lv.txt})`);
       await page.close();
     }
@@ -1173,12 +1186,18 @@ function t63Check() {
       await page.close();
     }
   }
+<<<<<<< HEAD
   { // T94: Birleştir: kilitli tarifler tek satırda, açılır/kapanır; yapılabilir keşfedilmemiş tarif satırda kalır; kaydırma gölgesi; rozet taşmaz
     for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+=======
+  { // T92: Yardımcı sekmesi: boş bant yok, iki ayar grubu, değer bölmeleri, taşma yok, dokununca değer döner
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }], ["mobil-dar", { width: 360, height: 740 }]]) {
+>>>>>>> origin/main
       const page = await browser.newPage({ viewport: vp });
       page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
       await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
       const r = await page.evaluate(() => {
+<<<<<<< HEAD
         welcomeOpen = false; state.guide = 99; state.inventory = { carrot: 30, tomato: 12 }; state.crafted = {}; overlay.open = true; overlay.tab = 0; overlay.mergeOnly = false; overlay.mergeLockedOpen = false; overlay.mergeScroll = 0;
         const cap = () => { const texts = [], ft = ctx.fillText.bind(ctx), rects = [], fr = ctx.fillRect.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; ctx.fillRect = (x, y, w, h) => { rects.push([x, y, w, h]); return fr(x, y, w, h); }; drawOverlay(); ctx.fillText = ft; ctx.fillRect = fr; const x1 = OV.x + OV.w, y1 = OV.y + OV.h; return { texts, out: rects.filter((q) => q[2] > 0 && q[3] > 0 && q[1] > OV.y && (q[0] < OV.x || q[0] + q[2] > x1 + 1 || q[1] + q[3] > y1 + 1)).length }; };
         const doable = RECIPES.filter((rec) => canCraft(state, rec)).length, before = mergeList(), c0 = cap();
@@ -1192,6 +1211,24 @@ function t63Check() {
         const o = await page.evaluate(() => ({ open: overlay.mergeLockedOpen, len: mergeList().length, doable: RECIPES.filter((rec) => canCraft(state, rec)).length }));
         ok(o.open && o.len === r.total + 1, `${name}: kilitli satıra dokununca tarifler açılır (${o.len})`);
       } else ok(true, `${name}: kilitli satır ilk ekranda değil, açma testi atlandı`);
+=======
+        welcomeOpen = false; state.guide = 99; state.helpers = { farmer: 2, seller: 1, planter: 1, fisher: 1, coord: 1 }; state.money = 5000; overlay.open = true; overlay.tab = 4; overlay.helperView = 0;
+        const texts = [], rects = [], fonts = [], ft = ctx.fillText.bind(ctx), fr = ctx.fillRect.bind(ctx), k = canvas.getBoundingClientRect().width / canvas.width;
+        ctx.fillText = (t, ...a) => { texts.push(String(t)); fonts.push(parseFloat(ctx.font) * k); return ft(t, ...a); };
+        ctx.fillRect = (x, y, w, h) => { rects.push([x, y, w, h]); return fr(x, y, w, h); };
+        drawOverlay(); ctx.fillText = ft; ctx.fillRect = fr;
+        const x1 = OV.x + OV.w, y1 = OV.y + OV.h, out = rects.filter((q) => q[2] > 0 && q[3] > 0 && q[1] > OV.y && (q[0] < OV.x || q[0] + q[2] > x1 + 1 || q[1] + q[3] > y1 + 1)).length;
+        const sets = HELPER_SET_KEYS.map((_, i) => ovHelperSetting(i)), row0 = ovHelperRow(0), last = sets[sets.length - 1];
+        const rc = canvas.getBoundingClientRect(), b = sets[1];
+        return { texts, out, minSet: Math.min(...sets.map((q) => Math.min(q.w, q.h) * k)), gap: row0.y - OV.y, bottom: last.y + last.h <= y1, noOverlap: sets.every((q, i) => sets.every((o, j) => i === j || q.x + q.w <= o.x || o.x + o.w <= q.x || q.y + q.h <= o.y || o.y + o.h <= q.y)), fonts: Math.min(...fonts.filter((f) => f > 0)), cur: state.settings.harvestOrder, click: { x: rc.left + (b.x + b.w / 2) * k, y: rc.top + (b.y + b.h / 2) * k } };
+      });
+      ok(r.gap <= 8 && r.out === 0 && r.bottom, `${name}: üstte boş bant yok, ayarlar pencereye sığar (boşluk ${r.gap}, taşma ${r.out})`);
+      ok(r.texts.includes("Genel") && r.texts.includes("Koordinatör") && r.noOverlap, `${name}: ayarlar "Genel" ve "Koordinatör" gruplarında, çakışma yok`);
+      ok(r.minSet >= (name === "masaustu" ? 20 : 33), `${name}: ayar düğmeleri yeterince büyük (${r.minSet.toFixed(0)} CSS px)`);
+      ok(name === "masaustu" || r.fonts >= 11, `${name}: yazılar >= 11 CSS px (${r.fonts.toFixed(1)})`);
+      await page.mouse.click(r.click.x, r.click.y); await page.waitForTimeout(100);
+      ok(await page.evaluate((c) => state.settings.harvestOrder !== c, r.cur), `${name}: ayar düğmesine dokununca değer döner`);
+>>>>>>> origin/main
       await page.close();
     }
   }
