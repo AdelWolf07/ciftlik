@@ -375,3 +375,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - `SFX_MAX_VOICES = 6`: çalan ses bitiş zamanları `audio.voices`'ta tutulur, doluysa yeni efekt atılır (`audio.dropped`). Ana kazanç `DynamicsCompressor` üzerinden çıkar.
 - `cluck`/`moo` tanımları çift yazılmıştı (sonrakisi geçerliydi); tek tanıma indirildi.
 - Pencere geçişi düşük güç modunda da anında (`perfLite()`); "hareketi azalt" zaten anında.
+
+## T92: Yardımcı sekmesi düzeni
+- Üstteki boş bant kalktı: satırlar `OV.y+4`'ten başlar (`HELPER_PITCH`: geniş 32, dikey 36). Plan görünümü de aynı ölçüde yukarı alındı.
+- Ayarlar iki grupta (`HELPER_GROUPS`: Genel 4, Koordinatör 2); geniş düzende grup adı solda, dikeyde düğmelerin üstünde. Düğme dikeyde >= 34 mantıksal px (>= 44 CSS px). Seçili değer alt çizgide bölmeli çubukla ve renkle görünür.
+- `ui.js` T92 bloğu: boşluk, taşma, grup adları, düğme boyu, dokununca değer döner. Canlı bölge testi kuyruğu başta temizler (CI'da aralıklı "hotbar carrot." kalıntısı).
