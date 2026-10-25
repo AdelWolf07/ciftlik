@@ -219,6 +219,21 @@ function t63Check() {
     }
     // K72: dil seçimi (gerçek tıklama): EN'de ayar adları ve başarım adları sığar, TR'ye dönülür
     {
+      { // K93: pencere açıkken kapatma tuşuna gerçek tıklama pencereyi kapatır; ayarlar (dişli) açılmaz
+        for (const win of ["ord", "trader"]) {
+          const pt = await page.evaluate((w) => {
+            welcomeOpen = false; overlay.open = false; achOpen = false; ordOpen = false; traderOpen = false; setOpen = false; awayReport = null;
+            let r;
+            if (w === "ord") { ordOpen = true; layoutOrders(); r = ORD_CLOSE; } else { state.trader = { left: TRADER.stay, offers: newTraderOffers(state) }; traderOpen = true; layoutTrader(); r = TRD_CLOSE; }
+            const b = canvas.getBoundingClientRect(), k = b.width / canvas.width;
+            return { x: b.left + (r.x + r.w / 2) * k, y: b.top + (r.y + r.h / 2) * k };
+          }, win);
+          await page.mouse.click(pt.x, pt.y); await page.waitForTimeout(100);
+          const st = await page.evaluate(() => ({ closed: !ordOpen && !traderOpen, gear: setOpen }));
+          ok(st.closed && !st.gear, `${name}: ${win === "ord" ? "siparişler" : "tüccar"} penceresi kapatma tuşuyla kapanır, ayarlar açılmaz`);
+          await page.evaluate(() => { setOpen = false; ordOpen = false; traderOpen = false; });
+        }
+      }
       await page.evaluate(() => { welcomeOpen = false; overlay.open = false; achOpen = false; ordOpen = false; setOpen = true; state.settings.lang = "tr"; });
       const row = await page.evaluate(() => { const r = setRowRect(SET_ROWS.findIndex((x) => x.key === "lang")); const b = document.getElementById("game").getBoundingClientRect(); return { x: b.left + (r.x + r.w / 2) * b.width / canvas.width, y: b.top + (r.y + r.h / 2) * b.height / canvas.height }; });
       await page.mouse.click(row.x, row.y); await page.waitForTimeout(150);
