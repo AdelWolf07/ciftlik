@@ -1152,7 +1152,8 @@ function effectiveSeeds(seeds) {
   return seeds <= PRESTIGE.knee ? seeds : PRESTIGE.knee + Math.pow(seeds - PRESTIGE.knee, PRESTIGE.softPow);
 }
 function seedMult(seeds) { return 1 + PRESTIGE.bonusPerSeed * effectiveSeeds(seeds); }
-function prestigeMult(state) { return seedMult(state.prestige.seeds); }
+function legendMult(state) { return 1 + LEGEND.bonusPerSeal * state.legend.seals; } // K71
+function prestigeMult(state) { return seedMult(state.prestige.seeds) * legendMult(state); }
 
 function festivalSellMult(state) { return state.festival ? FESTIVAL.sellMult : 1; }
 function sellMult(state) {
@@ -1290,6 +1291,25 @@ function canRebirth(state) {
   return state.plots.length >= EXPANSION.maxPlots && tourSold(state) >= rebirthMinSold(state) && rebirthGain(state) >= 1;
 }
 
+// Efsane Çiftlik (K71): kazanılacak mühür = floor(Altın Tohum / seedsPerSeal); 10+ doğuş ve en az 1 mühür gerekir
+function legendGain(state) { return Math.floor(state.prestige.seeds / LEGEND.seedsPerSeal); }
+function canLegend(state) { return state.prestige.count >= LEGEND.minCount && legendGain(state) >= 1; }
+function legendRebirth(state) {
+  if (!canLegend(state)) return null;
+  const gain = legendGain(state), rec = state.records;
+  if (rec.tourTime > 0) { rec.tourHist.push(Math.round(rec.tourTime)); if (rec.tourHist.length > TOUR_HIST) rec.tourHist.shift(); }
+  rec.tourTime = 0; rec.winT = 0; rec.winSold = state.soldTotal;
+  const keep = {
+    records: rec,
+    skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, crafted: state.crafted, hold: state.hold,
+    harvests: state.harvests, soldTotal: state.soldTotal, harvestPointsGiven: state.harvestPointsGiven, sellPointsGiven: state.sellPointsGiven,
+    stats: state.stats, caught: state.caught, bait: state.bait, settings: state.settings, tutorial: state.tutorial,
+    legend: { seals: state.legend.seals + gain, count: state.legend.count + 1 }, prestige: { seeds: 0, count: 0, soldAtLast: state.soldTotal, base: 0 },
+  };
+  Object.assign(state, newState(), keep);
+  return gain;
+}
+
 // Yeniden doğuş: çiftlik sıfırlanır; yetenekler, başarımlar, koleksiyon, istatistikler ve Altın Tohum kalır. Kazanılan tohumu döndürür (yapılamazsa null)
 function rebirth(state) {
   if (!canRebirth(state)) return null;
@@ -1301,7 +1321,7 @@ function rebirth(state) {
     records: rec,
     skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, crafted: state.crafted, hold: state.hold,
     harvests: state.harvests, soldTotal: state.soldTotal, harvestPointsGiven: state.harvestPointsGiven, sellPointsGiven: state.sellPointsGiven,
-    stats: state.stats, caught: state.caught, bait: state.bait, settings: state.settings, tutorial: state.tutorial, perks: state.perks, perkFee: state.perkFee, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal },
+    stats: state.stats, caught: state.caught, bait: state.bait, settings: state.settings, tutorial: state.tutorial, legend: state.legend, perks: state.perks, perkFee: state.perkFee, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal },
   };
   Object.assign(state, newState(), keep);
   state.money = Math.max(state.money, perkValue(state, "startMoney"));

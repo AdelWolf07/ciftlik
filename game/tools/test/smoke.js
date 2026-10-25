@@ -5,9 +5,9 @@ const path = require("path");
 const store = {};
 global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
 const dir = path.join(__dirname, "..", "..", "src");
-const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/weather", "data/upgrades", "data/achievements", "data/recipes", "data/orders", "data/skills", "format", "save", "farm", "tutorial", "itemcard", "world", "sound"];
+const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/weather", "data/upgrades", "data/achievements", "data/recipes", "data/orders", "data/metin", "data/skills", "format", "save", "farm", "tutorial", "itemcard", "world", "sound"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
-const g = new Function(code + "\nreturn { sellItem, SUPPLY, satFactor, satLoad, supplyInfo, saleValue, tickSupply, recordSale, CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, buyUpgrade, upgradeCost, UPGRADES, weatherMult, tickWeather, WEATHER, sfx, audio, SFX, soundWatch, soundWatchReset, soundOn, MUSIC, cropInfo, spriteRow, SELECTABLE_CROPS, EVOLVED_CROPS, rebirth, rebirthGain, canRebirth, prestigeMult, QUESTS, tickQuests, questReward, questSync, questDifficulty, newQuest, ORCHARD, FRUITS, buyTree, treeReady, seedMult, tickFestival, FESTIVAL, festivalSellMult, effectiveSeeds, orderRefill, orderReward, PRESTIGE, buyGreenhouse, greenhouseCost, GREENHOUSE, seasonMultFor, sellableCount, checkAchievements, ACHIEVEMENTS, tickGolden, clickGolden, GOLDEN, nextGoal, exportSave, importSave, itemPrice, fxEvents, plantableCrop, fishingAction, tickFishing, pickFish, TRADER, tickTrader, newTraderOffers, acceptOffer, canAcceptOffer, saveStatus, tabClaim, tabRelease, restoreBackup, backupCount, resetGame, clockWentBack, SAVE_GUARD, CROP_PREMIUM, FISHING, RARE_FISH, currentSeason, buyBait, baitCost, fishEligible, catchFish, buyHen, henCost, COOP, itemInfo, PRODUCE, BARN, buyBarn, buyCow, cowCost, feedReserved, canPlant, HELPER_SETTINGS, cycleHelperSetting, helperSettingName, bestCrop, helperCrop, sellMult, MARKET, marketMult, tickMarket, marketHighlight, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkSpent, perkValue, offlineCap, ORDERS, tickOrders, newOrder, orderReward, canDeliver, deliverOrder, buyHelper, helperCost, buyPlot, expansionCost, buySkill, skillAvailable, guideText, skipGuide, GUIDE, feedWarning, COORD, coordPlan, offlineBar, HELPERS, coordNeeds, coordCrop, coordActive, coordReserved, PRESTIGE, rebirthMinSold, tourSold, simulateOffline, plantBlockReason, harvestPoints, inventoryValue, skillSum, SKILL_BRANCHES, carryCount, carryCap, depositCarry, movePlayer, walkToward, nearestTarget, inReach, plotRect, DEPO, PLAY, PLAYER_SIZE, worldTargets, targetAt , itemCard, TUTORIAL_STEPS, tutorialActive, tutorialTick, tutorialNext, tutorialSkip, tutorialRestart, GUIDE , cropUnlocked, cropRebirthLocked, seedPremium, buySeeds, maxSeedBuy, coordSummary, coordPick, coordRank, coordHolds, coordProjected, coordMarketCrop, seasonCrop, statsSummary, DEFENSES, DEFENSE, DEFENSE_ORDER, defenseCost, buyDefense, weatherMult, PERK_BRANCHES, PERK_RESPEC, perkUnlocked, perkRespecFee, respecPerks, tickRecords, HIVE, PEN, hiveCost, penCost, buyHive, buyPen };")();
+const g = new Function(code + "\nreturn { t, setLang, LANGS, METIN, yerel, ACHIEVEMENTS, QUESTS, TUTORIAL_STEPS, LEGEND, legendMult, legendGain, canLegend, legendRebirth, sellItem, SUPPLY, satFactor, satLoad, supplyInfo, saleValue, tickSupply, recordSale, CONFIG, CROPS, CROP_ORDER, SEASONS, EVOLVED, EVOLVED_ORDER, RECIPES, SKILLS, EXPANSION, formatNumber, newState, loadGame, saveGame, advance, plantPlot, harvestPlot, sellAll, craft, canCraft, buyFarmer, buyUpgrade, upgradeCost, UPGRADES, weatherMult, tickWeather, WEATHER, sfx, audio, SFX, soundWatch, soundWatchReset, soundOn, MUSIC, cropInfo, spriteRow, SELECTABLE_CROPS, EVOLVED_CROPS, rebirth, rebirthGain, canRebirth, prestigeMult, QUESTS, tickQuests, questReward, questSync, questDifficulty, newQuest, ORCHARD, FRUITS, buyTree, treeReady, seedMult, tickFestival, FESTIVAL, festivalSellMult, effectiveSeeds, orderRefill, orderReward, PRESTIGE, buyGreenhouse, greenhouseCost, GREENHOUSE, seasonMultFor, sellableCount, checkAchievements, ACHIEVEMENTS, tickGolden, clickGolden, GOLDEN, nextGoal, exportSave, importSave, itemPrice, fxEvents, plantableCrop, fishingAction, tickFishing, pickFish, TRADER, tickTrader, newTraderOffers, acceptOffer, canAcceptOffer, saveStatus, tabClaim, tabRelease, restoreBackup, backupCount, resetGame, clockWentBack, SAVE_GUARD, CROP_PREMIUM, FISHING, RARE_FISH, currentSeason, buyBait, baitCost, fishEligible, catchFish, buyHen, henCost, COOP, itemInfo, PRODUCE, BARN, buyBarn, buyCow, cowCost, feedReserved, canPlant, HELPER_SETTINGS, cycleHelperSetting, helperSettingName, bestCrop, helperCrop, sellMult, MARKET, marketMult, tickMarket, marketHighlight, PERKS, PERK_ORDER, buyPerk, perkAvailable, perkSpent, perkValue, offlineCap, ORDERS, tickOrders, newOrder, orderReward, canDeliver, deliverOrder, buyHelper, helperCost, buyPlot, expansionCost, buySkill, skillAvailable, guideText, skipGuide, GUIDE, feedWarning, COORD, coordPlan, offlineBar, HELPERS, coordNeeds, coordCrop, coordActive, coordReserved, PRESTIGE, rebirthMinSold, tourSold, simulateOffline, plantBlockReason, harvestPoints, inventoryValue, skillSum, SKILL_BRANCHES, carryCount, carryCap, depositCarry, movePlayer, walkToward, nearestTarget, inReach, plotRect, DEPO, PLAY, PLAYER_SIZE, worldTargets, targetAt , itemCard, TUTORIAL_STEPS, tutorialActive, tutorialTick, tutorialNext, tutorialSkip, tutorialRestart, GUIDE , cropUnlocked, cropRebirthLocked, seedPremium, buySeeds, maxSeedBuy, coordSummary, coordPick, coordRank, coordHolds, coordProjected, coordMarketCrop, seasonCrop, statsSummary, DEFENSES, DEFENSE, DEFENSE_ORDER, defenseCost, buyDefense, weatherMult, PERK_BRANCHES, PERK_RESPEC, perkUnlocked, perkRespecFee, respecPerks, tickRecords, HIVE, PEN, hiveCost, penCost, buyHive, buyPen };")();
 
 let failed = 0;
 const ok = (cond, msg) => { if (!cond) { failed++; console.log("HATA:", msg); } };
@@ -60,7 +60,7 @@ for (const bad of ["{", "null", "[]", "123", JSON.stringify({ version: "x" }), J
 }
 // K44: sabit eski kayıt dosyaları (tools/test/fixtures) güncel sürüme göçer, alanlar korunur, NaN yok
 const finiteDeep = (o, path = "") => { if (typeof o === "number") return Number.isFinite(o) ? null : path; if (o && typeof o === "object") for (const k in o) { const r = finiteDeep(o[k], path + "." + k); if (r) return r; } return null; };
-for (const v of [10, 14, 17, 19, 20, 21, 23, 25, 26, 28, 29, 30, 31, 32, 33, 34]) {
+for (const v of [10, 14, 17, 19, 20, 21, 23, 25, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36]) {
   const raw = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", `save-v${v}.json`), "utf8")); store[g.CONFIG.saveKey] = JSON.stringify(raw); const m = g.loadGame();
   eq(m.version, g.CONFIG.saveVersion, `v${v} fixture güncel sürüme göçer`); eq(m.money, 4321, `v${v}: para korunur`); eq(m.plots.filter(Boolean).length, 3, `v${v}: ekili tarlalar korunur`); ok(m.plots[1] && m.plots[1].crop === "tomato" && m.plots[1].growth === 1, `v${v}: tarla içeriği`);
   eq(m.farmers, 3, `v${v}: çiftçi`); eq(m.hens, 2, `v${v}: tavuk`); ok(m.skills.core && m.skills.toprak1, `v${v}: yetenekler`); eq(m.soldTotal, 15000, `v${v}: toplam satış`); eq(m.helpers.seller, 1, `v${v}: satıcı`); eq(m.helpers.coord, 0, `v${v}: koordinatör 0`);
@@ -1072,6 +1072,44 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
   // kayıt
   const sv = mk(); sv.hives = 2; sv.sheep = 3; sv.sheepFeed = 2; sv.hiveClock = 40; sv.stats.honey = 5; sv.stats.wool = 4; g.saveGame(sv); const ld = g.loadGame(); ok(ld.hives === 2 && ld.sheep === 3 && ld.sheepFeed === 2 && ld.stats.honey === 5 && ld.stats.wool === 4, "kovan/koyun kaydı korunur");
   const jk = g.newState(); jk.hives = 99; jk.sheep = 99; jk.barn = false; jk.sheepFeed = 99; jk.hiveClock = -5; g.saveGame(jk); const lj = g.loadGame(); ok(lj.hives === g.HIVE.max && lj.sheep === 0 && lj.hiveClock >= 0, "bozuk kovan/koyun alanları temizlenir");
+}
+// K71: Efsane Çiftlik
+{
+  const mk = () => { const s = g.newState(); s.prestige.count = 10; s.prestige.seeds = 1200; s.perks = { plots: 1 }; s.soldTotal = 5e6; s.skills = { x: 1 }; return s; };
+  const a = mk(); a.prestige.count = 9; ok(!g.canLegend(a) && g.legendRebirth(a) === null, "10. doğuştan önce Efsane yok");
+  const b = mk(); b.prestige.seeds = g.LEGEND.seedsPerSeal - 1; ok(!g.canLegend(b), "mühür için yeterli tohum yoksa Efsane yok");
+  const c = mk(), m0 = g.sellMult(c), gain = g.legendGain(c); eq(gain, 3, "1200 tohum = 3 mühür");
+  c.money = 999; c.hens = 3; c.farmers = 2;
+  eq(g.legendRebirth(c), 3, "Efsane mühür sayısını döndürür");
+  eq(c.legend.seals, 3, "mühür eklenir"); eq(c.legend.count, 1, "Efsane sayısı artar");
+  eq(c.prestige.seeds, 0, "Altın Tohum sıfırlanır"); eq(c.prestige.count, 0, "doğuş sayısı sıfırlanır"); ok(Object.keys(c.perks).length === 0 && c.perkFee === 0, "güçler sıfırlanır");
+  eq(c.money, g.newState().money, "çiftlik sıfırlanır"); eq(c.hens, 0, "tavuk sıfırlanır"); eq(c.soldTotal, 5e6, "toplam satış kalır"); eq(c.skills.x, 1, "yetenek kalır");
+  ok(Math.abs(g.legendMult(c) - (1 + g.LEGEND.bonusPerSeal * 3)) < 1e-9 && g.sellMult(c) > 1.7, "mühür gelir çarpanı verir");
+  c.prestige.count = 10; c.prestige.seeds = 800; eq(g.legendRebirth(c), 2, "ikinci Efsane mühürleri toplar"); eq(c.legend.seals, 5, "mühür birikir");
+  const d = mk(); g.saveGame(d); const l0 = g.loadGame(); eq(l0.legend.seals, 0, "yeni kayıtta mühür 0");
+  d.legend = { seals: 4, count: 2 }; g.saveGame(d); const l1 = g.loadGame(); ok(l1.legend.seals === 4 && l1.legend.count === 2, "mühür kaydı korunur");
+  d.legend = { seals: -3, count: "x" }; g.saveGame(d); const l2 = g.loadGame(); ok(l2.legend.seals === 0 && l2.legend.count === 0, "bozuk mühür alanı temizlenir");
+}
+// K72: dil altyapısı
+{
+  g.setLang("tr");
+  const eksik = Object.keys(g.METIN.tr).filter((k) => !g.METIN.en[k]).concat(Object.keys(g.METIN.en).filter((k) => !g.METIN.tr[k]));
+  ok(eksik.length === 0, `tüm anahtarlar iki dilde var (eksik: ${eksik.join(", ")})`);
+  ok(Object.keys(g.METIN.en).length >= 100, `EN en az 100 anahtar (${Object.keys(g.METIN.en).length})`);
+  eq(g.t("ayar.sound"), "Efekt sesi", "TR metin"); eq(g.t("olmayan.anahtar"), "olmayan.anahtar", "bilinmeyen anahtar anahtarın kendisini döndürür");
+  eq(g.t("ogr.farmerSave", { n: "50" }), "Çiftçi için 50 para biriktir", "değişken doldurulur");
+  ok(g.ACHIEVEMENTS.every((a) => g.METIN.tr["basarim." + a.id]), "her başarımın adı tabloda");
+  ok(Object.keys(g.QUESTS.types).every((q) => g.METIN.tr["gorev." + q] && g.METIN.tr["gorev." + q + ".label"]), "her görev türünün adı ve etiketi tabloda");
+  ok(g.TUTORIAL_STEPS.every((s) => g.METIN.tr["ogr.step." + s.id]), "her öğretici adımı tabloda");
+  const a0 = g.ACHIEVEMENTS[0].name, q0 = g.QUESTS.types.harvest.label(5);
+  g.setLang("en");
+  ok(g.ACHIEVEMENTS[0].name !== a0 && g.ACHIEVEMENTS[0].name === "First harvest", "dil değişince başarım adı yenilenir");
+  eq(g.QUESTS.types.harvest.label(5), "Harvest 5 crops", "dil değişince görev etiketi yenilenir"); ok(q0 === "5 ürün hasat et", "TR görev etiketi");
+  g.METIN.tr.__yalniz_tr = "yalnız"; eq(g.t("__yalniz_tr"), "yalnız", "EN'de eksik anahtar TR'ye düşer"); delete g.METIN.tr.__yalniz_tr;
+  g.setLang("xx"); eq(g.t("ayar.sound"), "Efekt sesi", "bilinmeyen dil TR olur");
+  const d = g.newState(); eq(d.settings.lang, "tr", "yeni kayıtta dil TR"); d.settings.lang = "en"; g.saveGame(d); eq(g.loadGame().settings.lang, "en", "dil ayarı kaydedilir");
+  d.settings.lang = "zz"; g.saveGame(d); eq(g.loadGame().settings.lang, "tr", "bozuk dil TR olur");
+  g.setLang("tr");
 }
 console.log(failed ? `${failed} hata` : "tüm kontroller geçti");
 process.exit(failed ? 1 : 0);

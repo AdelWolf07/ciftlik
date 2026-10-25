@@ -4,6 +4,7 @@ function frame(now) {
   const dt = Math.max(0, Math.min((now - last) / 1000, 1)); // ilk karede now < last olabilir
   perfSample((now - last) / 1000 * 1000);
   last = now;
+  if (LANG !== state.settings.lang) setLang(state.settings.lang); // K72: dil ayarı kayıttan/içe aktarmadan da gelir
   update(dt);
   stepFx(dt);
   if (perfShouldDraw(now)) { draw(); drawFx(); }
@@ -15,7 +16,17 @@ function rebirthUI() { // T83: onay tuval içi pencerede (rebirthAsk); window.co
   if (!canRebirth(state)) { notify(`Yeniden doğuş için ${EXPANSION.maxPlots} tarla ve ${formatNumber(rebirthMinSold(state))} satış gerek (bu tur ${formatNumber(tourSold(state))})`, 3500); return; }
   rebirthAsk = true; sfx("ask");
 }
+function legendUI() { // K71: Efsane Çiftlik; aynı onay penceresi
+  if (!canLegend(state)) { notify(`Efsane için ${LEGEND.minCount}. doğuş ve ${LEGEND.seedsPerSeal} Altın Tohum gerek (${state.prestige.count}. doğuş, ${state.prestige.seeds} tohum)`, 3500); return; }
+  rebirthAsk = "legend";
+}
 function rebirthDo() {
+  if (rebirthAsk === "legend") {
+    rebirthAsk = false;
+    const g = legendRebirth(state);
+    if (g) { saveGame(state); overlay.open = false; overlay.farmView = 0; notify(`Efsane Çiftlik! +${g} Efsane Mührü`, 4000); }
+    return;
+  }
   rebirthAsk = false;
   if (!canRebirth(state)) return;
   const gain = rebirthGain(state);
