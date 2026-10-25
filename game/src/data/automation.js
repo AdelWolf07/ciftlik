@@ -65,6 +65,10 @@ const PRESTIGE = { minSold: 1750000, divisor: 20000, bonusPerSeed: 0.04, tourGro
   // K50: tur süresi hedefleri (dakika, çok tohumlu medyan; sim.js --turlar bunlara karşı denetler: her biri ±%15, monoton azalan, 8. tur 20-30 dk, çarpan <= maxMult)
   targets: [140, 85, 63, 53, 48, 43, 39, 36], tolerance: 0.15, maxMult: 30 };
 
+// Efsane Çiftlik (K71): 10. doğuştan sonra tüm Altın Tohum Efsane Mührüne dönüşür. Mühür gelir çarpanına kalıcı bonus verir (seal başına +%bonusPerSeal).
+// Sıfırlanan: çiftlik, Altın Tohum, doğuş sayısı ve harcanan güçler. Kalan: mühür, yetenek, başarım, koleksiyon, istatistik, kayıtlar.
+const LEGEND = { minCount: 10, seedsPerSeal: 400, bonusPerSeal: 0.25 };
+
 // Tarla genişletme: başlangıçta startPlots tarla var, her satın alma bir tarla ekler.
 const EXPANSION = {
   startPlots: 9,

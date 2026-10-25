@@ -37,6 +37,7 @@ const MIGRATIONS = {
   16: (s) => ({ ...s, version: 17, orders: [] }),
   28: (s) => ({ ...s, version: 29, supply: {} }), // K74: arz-talep doygunluk sayaçları
   32: (s) => ({ ...s, version: 33, perkFee: 0 }), // K63: Altın Tohum ağacı, yeniden dağıtım bedeli (eski güçler olduğu gibi kalır)
+  35: (s) => ({ ...s, version: 36, legend: { seals: 0, count: 0 } }), // K71: Efsane Çiftlik
   34: (s) => ({ ...s, version: 35, hives: 0, hiveClock: 0, sheep: 0, sheepClock: 0, sheepFeed: 0, stats: { ...(s.stats || {}), honey: 0, wool: 0 } }), // K66: kovan ve koyun
   31: (s) => ({ ...s, version: 32, defenses: { cover: 0, scarecrow: 0, well: 0 } }), // K62: hava karşı önlemleri
   33: (s) => ({ ...s, version: 34, records: { ...(s.records || {}), rateHist: [], srcSold: {}, tourHist: [] } }), // T87: istatistik grafik verisi
@@ -77,6 +78,7 @@ function newState() {
     upgrades: { growth: 0, sell: 0, harvest: 0 }, // yatırım seviyeleri
     settings: { sound: true, music: true, volume: 7, daylight: true, haptic: true, reduceMotion: false, lowPower: false, plantMode: "best", harvestOrder: "first", sellMin: 1, feedFirst: false, coordOn: true, coordFocus: "orders", bigText: false, contrast: false, colorblind: false }, // ses; yardımcı davranışları (HELPER_SETTINGS)
     prestige: { seeds: 0, count: 0, soldAtLast: 0, base: 0 }, // Altın Tohum, doğuş sayısı, son doğuştaki toplam satış
+    legend: { seals: 0, count: 0 }, // K71: Efsane Mührü sayısı ve Efsane sıfırlaması sayısı
     perkFee: 0, // K63: yeniden dağıtımda kalıcı kaybolan tohum
     perks: {}, // Altın Tohum yükseltmeleri: id -> seviye (PERKS)
     greenhouse: 0, // sera seviyesi (0-3)
@@ -162,6 +164,8 @@ function sanitize(s) {
   s.perks = {};
   let perkCostSum = 0;
   for (const id of PERK_ORDER) { const l = Math.min(PERKS[id].costs.length, Math.floor(num(pk[id], 0, 0, 100))); if (l > 0) { s.perks[id] = l; perkCostSum += PERKS[id].costs.slice(0, l).reduce((a, b) => a + b, 0); } }
+  const lg = s.legend && typeof s.legend === "object" ? s.legend : {};
+  s.legend = { seals: Math.floor(num(lg.seals, 0, 0, 1e4)), count: Math.floor(num(lg.count, 0, 0, 1e4)) };
   s.perkFee = Math.floor(num(s.perkFee, 0, 0, 1e6));
   if (perkCostSum + s.perkFee > s.prestige.seeds) { s.perks = {}; s.perkFee = Math.min(s.perkFee, s.prestige.seeds); } // harcanan tohum toplamı aşamaz
   const se = s.settings && typeof s.settings === "object" ? s.settings : {};
