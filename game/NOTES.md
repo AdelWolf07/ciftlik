@@ -309,3 +309,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Tohum satırı: ürün simgesi ve adı, birim fiyat, stok, "Nadir xN satış" rozeti (yıldız simgesi + metin, renge bağlı değil) ve 1/5/10 adet düğmeleri (altında toplam fiyat; parası ya da stoğu yetmeyen pasif). Alım `buySeeds`, adetler `TRADER.seedQtys`.
 - Arabada tohum teklifi varken (hazır takas yoksa) filiz simgeli baloncuk çıkar. Ürün kartında "Nadir ürün: satış xN" ve elde tüccar tohumu satırı.
 - Klavye hedefleri: her tohum adet düğmesi ayrı hedef. Düzeltme: pencere açıkken görev çipi tıklamayı yutuyordu (fx.js).
+## T79: performans ve pil
+- `src/perf.js`: kare aralığı kayan ortalaması (120 kare). 22 ms üstü olursa `PERF.auto` kalıcı açılır ve bir kez "Yavaş cihaz: efektler azaltıldı" bildirilir. `perfLite()` açıkken parçacık bütçesi 1/3, hava parçacıkları 1/3, ortam ışıkları (drawAmbient) kapalı.
+- Ayarlar > "Düşük güç modu" (`settings.lowPower`, kayıtlı): çizim 30 kare/sn, güncelleme her karede sürer (oyun hızı değişmez). Ayar kutusu 12 satır: geniş satır aralığı 18, dikeyde kutu `446 - h` ile yukarı kayar.
+- Sekme gizliyken `frame()` yeniden `requestAnimationFrame` istemez; `visibilitychange` dönüşte `last` sıfırlanır, `catchUp()` geçen süreyi oynatır, döngü yeniden başlar (K65 saat güvenliği aynen).
+- Testler (ui.js T79): gizli sekmede rAF yok, otomatik azaltma eşiği, 30 kare/sn, 4x CPU kısıtında çizim maliyeti (normal <= 33 ms, düşük güç <= 20 ms), düşük güçte sahne okunur.
