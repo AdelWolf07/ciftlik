@@ -324,7 +324,7 @@ function t63Check() {
     {
       const r = await page.evaluate(async () => {
         const out = {};
-        out.dims = [images.chars.naturalWidth === CHAR_COLS.length * ART && images.chars.naturalHeight === CHAR_ROWS.length * ART, images.animals.naturalWidth === 4 * ART && images.animals.naturalHeight === 2 * ART];
+        out.dims = [images.chars.naturalWidth === CHAR_COLS.length * ART && images.chars.naturalHeight === CHAR_ROWS.length * ART, images.animals.naturalWidth === 4 * ART && images.animals.naturalHeight === 3 * ART];
         // hız-kare: her STRIDE_PX yolda tam bir kare ilerler; durunca yürüme dizisi ilerlemez
         delete motion.test; trackMotion("test", 0, 0); const seq = [];
         for (let k = 0; k < 9; k++) { const m = trackMotion("test", (k + 1) * STRIDE_PX, 0); seq.push(walkFrame(m)); }
@@ -1300,6 +1300,32 @@ function t63Check() {
       ok(walk.on && keys.size >= Math.min(walk.n, 8), `${name}: Tab depo sekmesinde hedefleri sırayla gezer (${keys.size}/${walk.n})`);
       await page.evaluate(() => { overlay.open = true; }); await page.keyboard.press("Escape"); await page.waitForTimeout(80);
       ok(await page.evaluate(() => !overlay.open), `${name}: Esc pencereyi kapatır`);
+      await page.close();
+    }
+  }
+  { // T98: kovan ve koyun görselleri: yeni ürün simgeleri gerçek sprite, kovanlar çizilir, koyun ağılda dolaşır ve tıklanır, yem göstergesi, sesler
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(500);
+      const r = await page.evaluate(() => {
+        welcomeOpen = false; state.guide = 99; overlay.open = false; setOpen = false; state.hens = 4; state.barn = true; state.cows = 2; state.hives = 3; state.sheep = 3; state.sheepFeed = 2; state.seasonClock = 0; PERF.auto = false;
+        const out = { art: ["honey", "wool", "honey_cake", "mead", "wool_basket", "wool_cloak"].every((id) => hasArt(images.items, ITEM_ROWS.indexOf(id))), sfx: !!SFX.baa && !!SFX.buzz };
+        const so = ctx.drawImage.bind(ctx), hits = { hive: 0, sheep: 0, wool: 0 }; const hw = WORLD_ICONS.indexOf("hive") * ART;
+        ctx.drawImage = (img, ...a) => { if (img === images.world && a[0] === hw) hits.hive++; if (img === images.animals && a[1] === 2 * ART) hits.sheep++; return so(img, ...a); };
+        draw(); ctx.drawImage = so; out.hits = hits;
+        const sh = animalRects().filter((a) => a.kind === "sheep"); out.sheepN = sh.length;
+        out.inside = LAYOUT.mode !== "wide" || sh.every((a) => a.x >= ANIMAL_PEN.x && a.x + 16 <= ANIMAL_PEN.x + ANIMAL_PEN.w);
+        out.lines = animalLines("sheep").join("|"); out.penX = ANIMAL_PEN.x; out.wide = LAYOUT.mode === "wide";
+        state.hives = 0; out.penNoHive = ANIMAL_PEN.x;
+        return out;
+      });
+      ok(r.art, `${name}: bal, yün, bal keki, bal şarabı, yün sepet ve pelerin gerçek sprite`);
+      ok(r.sfx, `${name}: koyun ve kovan sesleri tanımlı`);
+      ok(r.hits.hive === 3 && r.hits.sheep === 3, `${name}: 3 kovan ve 3 koyun çizilir (${JSON.stringify(r.hits)})`);
+      ok(r.sheepN === 3 && r.inside, `${name}: koyunlar ${r.wide ? "ağılın içinde" : "patikada"} dolaşır`);
+      ok(/Yem: .*\+2 yün/.test(r.lines) && /Sonraki yün|Yem yok/.test(r.lines), `${name}: koyun kartı yem ve sonraki yün (${r.lines})`);
+      ok(!r.wide || (r.penX === 88 && r.penNoHive === 124), `${name}: kovan alınınca ağıl sola uzar`);
       await page.close();
     }
   }

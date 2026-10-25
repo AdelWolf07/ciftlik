@@ -3,7 +3,7 @@
 // Dünya süsü: mevsim başına bir kez çizilen sabit arka plan (çim, yol, çit, ağaç, çalı, gölge); her karede tek drawImage
 const bgCache = {};
 // Sefer isteği: wide düzende çiftlik üstündeki boş şeritte hayvanlar için çitli ağıl (hayvan varsa); hayvanlar içinde dolaşır. Dikey düzende yer yok, yol üstünde dolaşırlar
-const ANIMAL_PEN = { x: 124, y: 4, w: 112, h: 34 };
+const ANIMAL_PEN = { get x() { return state.hives > 0 ? 88 : 124; }, y: 4, get w() { return 236 - this.x; }, h: 34 }; // T98: kovan alınca ağıl sola uzar (kovanlar solda)
 const penOn = () => LAYOUT.mode === "wide" && (state.hens > 0 || !!state.barn);
 // T59: bina aşamaları durumdan türer (kayıtta ek alan yok): ev tarla sayısına ve doğuşa, sera seviyeye, kümes/ahır hayvan sayısına, depo doluluğa bağlı
 const houseStage = (st) => (st.plots.length >= EXPANSION.maxPlots || st.prestige.count > 0 ? 2 : st.plots.length >= 12 ? 1 : 0);
@@ -107,7 +107,7 @@ function buildBackground(seasonCol, seasonId) {
 
 function drawBackground(seasonCol, season) {
   if (!ready(images.seasons) || !ready(images.world)) return false;
-  const st = houseStage(state), pn = penOn(), e = bgCache[season.id]; // ev aşaması değişince arka plan yeniden kurulur
+  const st = houseStage(state), pn = penOn() ? ANIMAL_PEN.x : 0, e = bgCache[season.id]; // ev aşaması değişince arka plan yeniden kurulur
   if (!e || e.stage !== st || e.pen !== pn) bgCache[season.id] = { stage: st, pen: pn, c: buildBackground(seasonCol, season.id) };
   ctx.drawImage(bgCache[season.id].c, 0, 0);
   return true;
@@ -176,7 +176,7 @@ function drawHelpers() {
 // animals.png: satır tavuk/inek; sütun 0 duruş, 1 adım, 2-3 yemleme/otlama. Arada durup yem yer (tavuk gagalar, inek otlar).
 function drawRoamers(sprite, n, x0, x1, y0, y1, speed) {
   if (!ready(images.animals)) return;
-  const now = Date.now() / 1000, row = sprite === "hen" ? 0 : 1;
+  const now = Date.now() / 1000, row = ROAMERS[sprite].row;
   for (let k = 0; k < n; k++) {
     const ph = k * 1.9, x = x0 + ((Math.sin(now * speed + ph) + 1) / 2) * (x1 - x0), y = y0 + ((Math.sin(now * speed * 0.66 + ph * 2) + 1) / 2) * (y1 - y0) - animalHop(sprite, k, now); // T72: tıklanınca zıplar
     const m = trackMotion(sprite + k, x, y), grazing = ((now * 0.18 + k * 0.37) % 1) < (row ? 0.4 : 0.25);
@@ -189,6 +189,27 @@ function drawRoamers(sprite, n, x0, x1, y0, y1, speed) {
   }
 }
 function drawHens() { if (ready(images.animals)) drawRoamers("hen", Math.min(state.hens, 4), ROAMERS.hen.x0, ROAMERS.hen.x1, ROAMERS.hen.y0, ROAMERS.hen.y1, 0.35); }
+function drawSheep() { if (ready(images.animals) && state.sheep > 0) { const r = ROAMERS.sheep; drawRoamers("sheep", r.count(), r.x0, r.x1, r.y0, r.y1, r.speed); } }
+// T98: kovanlar (geniş: ağılın solunda, dar: patikanın üstünde) ve çevresinde dönen arılar; hareketi azalt/düşük güçte arı yok, kışın kovan sessiz
+const hiveXY = (k) => (LAYOUT.mode === "wide" ? { x: 92 + k * 14, y: 15 } : { x: 6 + k * 15, y: 88 });
+function drawHives() {
+  const n = Math.min(state.hives || 0, 3); if (!n || !ready(images.world)) return;
+  const now = Date.now() / 1000, bees = !reducedMotion() && !perfLite() && (HIVE.rate[currentSeason(state).id] || 0) > 0;
+  for (let k = 0; k < n; k++) {
+    const h = hiveXY(k); ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(h.x + 3, h.y + 14, 10, 2);
+    worldSprite(ctx, "hive", h.x, h.y);
+    if (!bees) continue;
+    for (let b = 0; b < 2; b++) { const a = now * (1.6 + b * 0.7) + k * 2 + b * 3, bx = Math.round(h.x + 8 + Math.cos(a) * (7 + b * 2)), by = Math.round(h.y + 6 + Math.sin(a * 1.3) * (4 + b)); ctx.fillStyle = "#2b1d0e"; ctx.fillRect(bx, by, 2, 1); ctx.fillStyle = "#ffd54f"; ctx.fillRect(bx, by - 1, 1, 1); }
+  }
+}
+// T98: koyun yem göstergesi: ağılın sağ alt köşesinde yün simgesi ve yem hakkı kutuları (renk + dolu kutu sayısı)
+function drawSheepGauge() {
+  if (!(state.sheep > 0) || !penOn()) return;
+  const x = ANIMAL_PEN.x + ANIMAL_PEN.w - 34, y = ANIMAL_PEN.y + ANIMAL_PEN.h - 8;
+  ctx.fillStyle = "rgba(20,12,6,0.7)"; ctx.fillRect(x - 1, y - 1, 6 + PEN.woolPerFeed * 4 + 8, 8);
+  drawItemIcon("wool", x, y - 1, 7);
+  for (let k = 0; k < PEN.woolPerFeed; k++) { ctx.fillStyle = k < state.sheepFeed ? "#e8e0d0" : "#6b5a40"; ctx.fillRect(x + 9 + k * 4, y + 1, 3, 4); }
+}
 function drawCows() { if (ready(images.animals) && state.barn) drawRoamers("cow", Math.min(state.cows, 4), ROAMERS.cow.x0, ROAMERS.cow.x1, ROAMERS.cow.y0, ROAMERS.cow.y1, 0.22); }
 
 // T59: kapı önü hayvanları: n tane, x0'dan başlayarak; durur, ara sıra yem/ot yer (animals.png satır 0 tavuk, 1 inek; sütun 0 duruş, 2-3 yemleme)

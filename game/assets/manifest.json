@@ -96,7 +96,13 @@
       "saffron_rice",
       "lavender_wine",
       "royal_banquet",
-      "dragon_sorbet"
+      "dragon_sorbet",
+      "honey_cake",
+      "mead",
+      "wool_basket",
+      "wool_cloak",
+      "honey",
+      "wool"
     ],
     "description": "Satır = evrimleşmiş ürün (rows sırası), tek kare"
   },
@@ -230,7 +236,7 @@
   "world": {
     "file": "world.png",
     "frameSize": 16,
-    "frames": 62,
+    "frames": 63,
     "columns": [
       "depo",
       "coop",
@@ -293,7 +299,8 @@
       "snow_barn",
       "snow_barn2",
       "snow_barn3",
-      "trader_cart"
+      "trader_cart",
+      "hive"
     ],
     "description": "Dünya nesneleri: sütun sırası columns"
   },

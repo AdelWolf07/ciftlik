@@ -71,6 +71,7 @@ Tüm sesler `src/sound.js` içinde WebAudio ile sentezlenir. Efekt `SFX[ad]` tab
 | order, quest, achievement, golden | sipariş teslimi, görev/öğretici adımı, başarım, Altın Başak |
 | cast, bite, catch | balık: olta atma, kapma, yakalama |
 | cluck, moo | yumurta/süt ve hayvana tıklama (tavuk, inek) |
+| baa, buzz | yün ve bal (koyun tıklaması ve kırkım, kovan) |
 | birth | yeni hayvan, yeniden doğuş |
 | season | mevsim ve festival başlangıcı/bitişi |
 | merchant, leave | gezgin tüccar geldi, ayrıldı |
