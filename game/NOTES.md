@@ -416,3 +416,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Sistem ipuçları (`src/hints.js`): tüccar, hava olayı (Önlem), doygunluk, bahçe ağacı için tek seferlik kısa bildirim; yalnız metin rehberi bitince, öğretici/karşılama/pencere kapalıyken, kuyrukta başka bildirim yokken. Görülenler ayrı `ciftlik-ipuclari` anahtarında (kayıt sürümü değişmez). Otomasyon tarayıcısında çıkmaz (`navigator.webdriver`), test `HINTS.force` ile açar.
 - Boş durum metinleri yönlendirici: İstatistik "Henüz veri yok: biraz oynayınca dolar", Önlem "Hava olayı yok: önlemleri önceden al".
 - Test: ui.js T99, regres "karsilama" ekranı; akis.js yeşil (öğretici adımları değişmedi).
+
+## T101 – Önlem sekmesi dili (#316)
+- Kısaltmalar kalktı: "sv0/2: ceza -%40/sv" yerine "Seviye 0/2" + "Olayda kayıp: %40 (her eksik seviye)" (dikeyde iki satır, yatayda tek satır); tam seviyede "olay ceza yerine bonus verir". "! Eksik 0/6" yerine "Korunma 0/6 önlem" (renk: kırmızı/sarı/yeşil, tam: ✓ Hazır).
+- Dokunma/üzerine gelme ipuçları: her kartın seviye çubuğu ve üstteki Korunma özeti (`defHintAreas`, hud.js hintAreas).
+- Test: ui.js T101.

@@ -1350,6 +1350,23 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T101: Önlem sekmesi: kısaltma yok ("sv0/2", "! Eksik"), sade cümleler, çubuk ve özet ipuçları
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(500);
+      const r = await page.evaluate(() => {
+        welcomeOpen = false; state.guide = 99; setOpen = false; state.money = 1e6; state.defenses = { cover: 2, scarecrow: 1, well: 0 }; overlay.open = true; overlay.tab = 9;
+        const t = []; const ft = ctx.fillText.bind(ctx); ctx.fillText = (s, ...a) => { t.push(String(s)); return ft(s, ...a); }; drawOverlay(); ctx.fillText = ft;
+        const areas = hintAreas().filter((a) => /^(Korunma|.*dolu çubuk)/.test(a.text));
+        return { bad: t.filter((s) => /^sv\d|ceza -|! Eksik/.test(s)), lv: t.filter((s) => /^Seviye \d\/\d/.test(s)).length, chip: t.includes("Korunma") && t.some((s) => /^\d+\/\d+ önlem$/.test(s)), loss: t.some((s) => /kayıp/.test(s)), areas: areas.length, texts: areas.map((a) => a.text.slice(0, 24)).join("|") };
+      });
+      ok(!r.bad.length, `${name}: Önlem sekmesinde "sv0/2", "ceza -%40/sv", "! Eksik" kısaltmaları yok (${r.bad.join(",")})`);
+      ok(r.lv >= 3 && r.chip && r.loss, `${name}: "Seviye x/y", "Korunma ... önlem" ve kayıp cümleleri var`);
+      ok(r.areas === 4, `${name}: 3 çubuk ve 1 özet ipucu alanı (${r.areas}: ${r.texts})`);
+      await page.close();
+    }
+  }
   { // T81: tüccar tohum teklifleri: liste, 1/5/10 adet düğmeleri, prim rozeti, kart satırı, araba ipucu
     for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
       const page = await browser.newPage({ viewport: vp });
