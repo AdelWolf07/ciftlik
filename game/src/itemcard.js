@@ -10,6 +10,7 @@ function itemCard(state, id) {
   const stock = state.inventory[id] || 0, hold = state.hold && state.hold[id];
   const sup = supplyInfo(state, id); // K74: doygunluk (taze piyasada gösterilmez)
   lines.push(`Satış: ${formatNumber(Math.round(itemPrice(state, id) * sup.mult))}${sup.sat >= 0.1 ? ` (${sup.label.toLowerCase()}, x${sup.mult.toFixed(2).replace(".", ",")})` : ""}  Stok: ${formatNumber(stock)}${hold ? " (saklanıyor)" : ""}`);
+  if (crop && seedPremium(state, id) > 1) lines.push(`Nadir ürün: satış x${String(seedPremium(state, id).toFixed(1)).replace(".", ",")}${(state.seedBag[id] || 0) > 0 ? `  Tüccar tohumu: ${state.seedBag[id]}` : ""}`);
   if (plantable) {
     lines.push(crop.evolved ? `Ekim: 1 adet harcanır  Süre: ${cardTime(crop.growSeconds)}` : `Tohum: ${formatNumber(crop.seedCost)}  Süre: ${cardTime(crop.growSeconds)}`);
     if (crop.seasonMult) lines.push("Sezon: " + SEASONS.map((s) => `${s.id === season ? "*" : ""}${s.name.slice(0, 3)} x${crop.seasonMult[s.id]}`).join(" "));

@@ -303,3 +303,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Tuval: `tabindex=0`, `role=application`, `aria-label` (kısa kullanım). Gizli `#live` (aria-live=polite): her `notify()` oraya da yazılır; aynı metin 4 sn tekrarlanmaz, kuyruk en çok 3. Odak değişince hedef adı okunur.
 - Kısayol değişikliği: ürün seçici Tab'dan I tuşuna taşındı (Tab artık odak gezintisi). 1-9, O, M, H, E/Boşluk, F, G, X, Q aynen.
 - Sınama: ui.js T78 bloğu (yalnız klavye ile tarla hedefleme/ekme, pencere, tuzak yok, canlı bölge). regres.js odak-halkasi.
+
+## T81: tüccar tohum teklifleri (arayüz)
+- Tüccar penceresi satır yükseklikleri türe göre (`trdRow`): tohum satırı 52, diğerleri 48; pencere yüksekliği satırlardan hesaplanır ve dikey ortalanır.
+- Tohum satırı: ürün simgesi ve adı, birim fiyat, stok, "Nadir xN satış" rozeti (yıldız simgesi + metin, renge bağlı değil) ve 1/5/10 adet düğmeleri (altında toplam fiyat; parası ya da stoğu yetmeyen pasif). Alım `buySeeds`, adetler `TRADER.seedQtys`.
+- Arabada tohum teklifi varken (hazır takas yoksa) filiz simgeli baloncuk çıkar. Ürün kartında "Nadir ürün: satış xN" ve elde tüccar tohumu satırı.
+- Klavye hedefleri: her tohum adet düğmesi ayrı hedef. Düzeltme: pencere açıkken görev çipi tıklamayı yutuyordu (fx.js).

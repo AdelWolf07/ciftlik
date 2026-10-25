@@ -89,7 +89,7 @@ function mainTargets() {
   const out = [], hb = hotbarRects();
   if (traderOpen && traderPresent()) { // T55: tüccar penceresi
     layoutTrader(); out.push({ name: "tüccar kapat", rect: TRD_CLOSE });
-    state.trader.offers.forEach((o, i) => out.push({ name: "tüccar teklif " + i, rect: trdBtn(i) }));
+    state.trader.offers.forEach((o, i) => { if (trdIsSeed(o)) TRADER.seedQtys.forEach((q, k) => out.push({ name: `tüccar tohum ${q} adet`, rect: trdQtyBtn(i, k) })); else out.push({ name: "tüccar teklif " + i, rect: trdBtn(i) }); });
     return out;
   }
   if (setOpen) { // ayarlar penceresi kiplidir: yalnız kendi hedefleri tıklanır
