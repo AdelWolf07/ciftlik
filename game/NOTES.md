@@ -349,3 +349,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - `overlay.tab` numaraları aynı kaldı; yalnızca yerleşim ve gezinme gruba göre. Gruba tıklayınca o grubun son açık sekmesi gelir (`overlay.lastTab`). Sol/sağ ok `OV_TAB_ORDER` sırasıyla sekmeler arası gezer (Rehber bölümleri artık `[` ve `]`).
 - Geniş düzende pencere y=34'e indi (şerit 34 px); mobilde şerit 74 px, her düğme >= 34 mantıksal px (en dar ekranda >= 44 CSS px), etiketler kısaltılmaz.
 - Yeni sekme eklerken `OV_TABS`, `OV_TAB_ICONS` ve `OV_GROUPS` üçünü de güncelle.
+
+## T87: İstatistik grafikleri
+- `src/overlay-stats.js`: rekor listesi (geniş tek sütun, dikey iki sütun), gelir/dk çizgi grafiği (son 60 dk), gelir kaynağı yığılmış çubuğu ve yüzde dizelgesi, tur süreleri çubukları (sarı çizgi: `PRESTIGE.targets` hedefi, kırmızı: hedefi aşan), ürün başına hasat ızgarası (simge + sayı).
+- Veri `state.records` içinden: `rateHist` (60 dk), `srcSold` ({crop, craft, animal, fruit, order, other}), `tourHist` (saniye), `harvests`. Alan yoksa ya da boşsa "Henüz veri yok / doğuş yok / hasat yok" yazısı çizilir.
+- Kare maliyeti ölçülür (ui.js, <= 25 ms); "PNG indir" alt yazısı mobilde >= 11 CSS px.
