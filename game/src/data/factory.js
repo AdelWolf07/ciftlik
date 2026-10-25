@@ -1,6 +1,6 @@
 // İşleme tesisleri (K103): hammaddeyi otomatik işler. Zincir: Mısır -> Un -> Ekmek -> Makarna, Süt -> Tereyağı, Çilek + Elma -> Reçel.
 // Tesis satın alınır (seviye 1), sonra seviye atlatılır (en çok maxLevel): her seviye üretimi hızlandırır. Tesis hammaddeyi yem payına ve koordinatör ayırdığı stoğa dokunmadan kullanır.
-// Ürün fiyatı malzemelerin değerinin markup katıdır (ekin tabanlı 1,5; ürün tabanlı 1,3): tesis ekonomiyi hızlandırmasın, yalnızca depoyu değerli ürüne çevirsin. Görselleri henüz yok: renkli kare (melezler gibi EVOLVED_ORDER'e girmez).
+// Ürün fiyatı malzemelerin değerinin markup katıdır (ekin tabanlı 1,25; ürün tabanlı 1,15): tesis ekonomiyi hızlandırmasın, yalnızca depoyu değerli ürüne çevirsin. Görselleri henüz yok: renkli kare (melezler gibi EVOLVED_ORDER'e girmez).
 // Arayüz sözleşmesi (tasarımcı): FACTORIES = [{ id, name, desc, unlock (toplam satış), baseCost, recipes: [{ output, inputs }] }], state.factories = { id: seviye },
 // factoryInfo(state, id) -> { id, name, level, maxLevel, unlocked, cost (sonraki seviye), canBuy, interval (sn), clock (0..1 ilerleme), recipes: [{ output, name, inputs, ready }] }, buyFactory(state, id) (ilk alma ve seviye atlatma).
 const FACTORY = { maxLevel: 5, costGrowth: 2.2, speedPerLevel: 0.5, interval: 30 };
@@ -12,8 +12,8 @@ const FACTORIES = [
 ];
 // [id, ad, ingilizce ad, renk, ölçekli mi (hayvan ürününden mi), markup]
 for (const [id, name, en, color, scaled, markup] of [
-  ["flour", "Un", "Flour", "#efe6cf", false, 1.5], ["bread", "Ekmek", "Bread", "#c98a3f", false, 1.3], ["pasta", "Makarna", "Pasta", "#e8c96b", false, 1.3],
-  ["butter", "Tereyağı", "Butter", "#f6e08a", true, 1.3], ["jam", "Reçel", "Jam", "#a8324f", false, 1.5],
+  ["flour", "Un", "Flour", "#efe6cf", false, 1.25], ["bread", "Ekmek", "Bread", "#c98a3f", false, 1.15], ["pasta", "Makarna", "Pasta", "#e8c96b", false, 1.15],
+  ["butter", "Tereyağı", "Butter", "#f6e08a", true, 1.15], ["jam", "Reçel", "Jam", "#a8324f", false, 1.25],
 ]) {
   const rec = FACTORIES.flatMap((f) => f.recipes).find((r) => r.output === id);
   const price = (m) => { let v = 0; for (const k in m) v += m[k] * (CROPS[k] ? CROPS[k].sellPrice : PRODUCE[k] ? PRODUCE[k].sellPrice : EVOLVED[k] ? EVOLVED[k].sellPrice : 0); return v; };

@@ -1028,9 +1028,18 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
   const z = g.newState(); z.barn = true; z.cows = 4; z.soldTotal = 3e6; z.factories.mill = 1; z.inventory = { corn: 3 }; g.runFactories(z, 100); ok(z.inventory.corn === 3 && !z.inventory.flour, "inek yemi için ayrılan mısıra dokunulmaz");
   // ekonomi: ürün malzemeden değerli ama en çok 1,6 katı (tesis ekonomiyi hızlandırmasın)
   const e = g.newState(); e.soldTotal = 1.9e6;
-  for (const f of g.FACTORIES) for (const r of f.recipes) { let inV = 0; for (const id in r.inputs) inV += r.inputs[id] * g.itemPrice(e, id); const out = g.itemPrice(e, r.output); ok(out >= inV * 1.1 && out <= inV * 1.6, `${r.output}: değer malzemenin 1,1-1,6 katı (${Math.round(out)} / ${Math.round(inV)})`); }
+  for (const f of g.FACTORIES) for (const r of f.recipes) { let inV = 0; for (const id in r.inputs) inV += r.inputs[id] * g.itemPrice(e, id); const out = g.itemPrice(e, r.output); ok(out >= inV * 1.05 && out <= inV * 1.6, `${r.output}: değer malzemenin 1,05-1,6 katı (${Math.round(out)} / ${Math.round(inV)})`); }
   for (const id of ["flour", "bread", "pasta", "butter", "jam"]) ok(g.AD_EN[id] && g.EVOLVED[id].name, `${id}: ad ve İngilizce ad var`);
   const k = g.newState(); k.factories = { mill: 3, bakery: 9, bogus: 2 }; k.soldTotal = 5; g.saveGame(k); const l = g.loadGame(); ok(l.factories.mill === 3 && l.factories.bakery === g.FACTORY.maxLevel && !l.factories.bogus, "tesis seviyeleri kayıttan döner, bozuk değer sınırlanır");
+}
+// K104: Koordinatör tesisleri yönetir: satın alır/yükseltir, hammaddeyi satıştan tutar, siparişe ayrılan stoğu işlemez
+{
+  const mk = () => { const x = g.newState(); x.helpers.coord = 1; x.helpers.seller = 1; x.soldTotal = 3e6; x.orders = []; return x; };
+  const a = mk(); a.money = 1e9; g.advance(a, g.HELPERS.coord.interval + 0.1); ok(Object.keys(a.factories).length === 1, "Koordinatör en ucuz tesisi alır");
+  const b = mk(); b.money = 1e6; g.advance(b, g.HELPERS.coord.interval + 0.1); eq(Object.keys(b.factories).length, 0, "para bedelin 10 katı değilse tesis almaz");
+  const c = mk(); c.money = 1e9; c.factories.mill = 1; ok(g.coordHolds(c, "corn") === false, "stok yokken tutulacak ürün yok"); c.inventory = { corn: 4 }; ok(g.coordHolds(c, "corn"), "tesisin hammaddesi satıştan tutulur");
+  const d = mk(); d.factories.mill = 1; d.orders = [{ items: { corn: 6 }, mult: 2, points: 0, left: 900 }]; d.inventory = { corn: 6 }; g.runFactories(d, 100); ok(d.inventory.corn === 6 && !d.inventory.flour, "siparişe ayrılan mısır una çevrilmez");
+  const e = mk(); e.factories.mill = 1; e.inventory = { corn: 6 }; g.runFactories(e, 100); ok(e.inventory.flour >= 1, "siparişsiz hammadde işlenir");
 }
 // K102: günlük giriş serisi (cezasız) ve haftalık sezon etkinliği
 {

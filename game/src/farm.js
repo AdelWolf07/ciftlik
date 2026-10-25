@@ -417,8 +417,9 @@ const factoryDef = (id) => FACTORIES.find((f) => f.id === id);
 const factoryLevel = (state, id) => state.factories[id] || 0;
 const factoryInterval = (state, id) => FACTORY.interval / (1 + FACTORY.speedPerLevel * (factoryLevel(state, id) - 1));
 const factoryCost = (state, id) => { const f = factoryDef(id), l = factoryLevel(state, id); return !f || l >= FACTORY.maxLevel ? Infinity : Math.ceil(f.baseCost * Math.pow(FACTORY.costGrowth, l)); };
-const factoryNeed = (state, id) => Math.max(0, (state.inventory[id] || 0) - feedReserved(state, id) - coordReserved(state, id));
-const factoryReady = (state, r) => Object.keys(r.inputs).every((id) => factoryNeed(state, id) >= r.inputs[id]);
+const factoryReserve = (state) => (coordActive(state) ? coordPlan(state).reserve : {}); // K104: koordinatörün siparişe ayırdığı stok kullanılmaz
+const factoryNeed = (state, id, rsv) => Math.max(0, (state.inventory[id] || 0) - feedReserved(state, id) - (rsv[id] || 0));
+const factoryReady = (state, r, rsv = factoryReserve(state)) => Object.keys(r.inputs).every((id) => factoryNeed(state, id, rsv) >= r.inputs[id]);
 function buyFactory(state, id) {
   const f = factoryDef(id), c = factoryCost(state, id);
   if (!f || state.soldTotal < f.unlock || !(state.money >= c) || c === Infinity) return false;
@@ -428,16 +429,22 @@ function factoryInfo(state, id) {
   const f = factoryDef(id), level = factoryLevel(state, id), c = factoryCost(state, id);
   return { id, name: f.name, desc: f.desc, level, maxLevel: FACTORY.maxLevel, unlocked: state.soldTotal >= f.unlock, cost: c, canBuy: state.soldTotal >= f.unlock && c !== Infinity && state.money >= c, interval: level ? factoryInterval(state, id) : 0, clock: level ? Math.min(1, (state.factoryClock[id] || 0) / factoryInterval(state, id)) : 0, recipes: f.recipes.map((r) => ({ output: r.output, name: EVOLVED[r.output].name, inputs: r.inputs, ready: factoryReady(state, r) })) };
 }
+// K104: Koordinatör tesisi satın alır/yükseltir: bedel eldeki paranın %10'unu geçmiyorsa, en ucuz seviye önce
+function coordFactory(state) {
+  let best = null, bc = Infinity;
+  for (const f of FACTORIES) { const c = factoryCost(state, f.id); if (c < bc && state.soldTotal >= f.unlock && c <= state.money * 0.1) { best = f.id; bc = c; } }
+  return !!best && buyFactory(state, best);
+}
 function runFactories(state, dt) {
   for (const f of FACTORIES) {
     if (!factoryLevel(state, f.id)) continue;
     const iv = factoryInterval(state, f.id);
-    let clock = (state.factoryClock[f.id] || 0) + dt;
+    let clock = (state.factoryClock[f.id] || 0) + dt, rsv = factoryReserve(state);
     while (clock >= iv) {
-      const r = f.recipes.find((x) => factoryReady(state, x));
+      const r = f.recipes.find((x) => factoryReady(state, x, rsv));
       if (!r) { clock = iv; break; } // işi yok, bekleme birikmez
       for (const id in r.inputs) { state.inventory[id] -= r.inputs[id]; if (state.inventory[id] <= 0) delete state.inventory[id]; }
-      state.inventory[r.output] = (state.inventory[r.output] || 0) + 1; clock -= iv;
+      state.inventory[r.output] = (state.inventory[r.output] || 0) + 1; clock -= iv; rsv = factoryReserve(state);
     }
     state.factoryClock[f.id] = clock;
   }
@@ -710,9 +717,15 @@ function coordIncoming(state, id) {
 }
 function coordProjected(state, id) { return satCurve(satLoad(state, id) + coordIncoming(state, id) / supplyCap(state, id), satFloor(id)); }
 // Satıcı yalnızca doygun ürünü bekletir (stok makul sınırı aşarsa yine satar); elle satış etkilenmez
+function factoryHold(state, id) {
+  let n = 0;
+  for (const f of FACTORIES) if (factoryLevel(state, f.id)) for (const r of f.recipes) if (r.inputs[id]) n = Math.max(n, r.inputs[id] * 2);
+  return n;
+}
 function coordHolds(state, id) {
   if (!coordActive(state) || !(CROPS[id] || EVOLVED[id] || PRODUCE[id] || FRUITS[id])) return false;
   const n = state.inventory[id] || 0;
+  if (n > 0 && n <= factoryHold(state, id)) return true; // K104: sahip olunan tesisin hammaddesinden iki parti satılmaz
   return n > 0 && satFactor(state, id) < COORD.holdBelow && n <= supplyCap(state, id) * COORD.holdCap;
 }
 // Piyasa için ekilecek ürün: kâr/sn x pazar x (stokla birlikte) arz-talep çarpanı; doygun olanlar elenir (hepsi doygunsa en iyisi)
@@ -818,6 +831,7 @@ const HELPER_WORK = {
   coord(state) {
     if (!coordActive(state)) return false;
     for (let i = 0; i < state.orders.length; i++) if (canDeliver(state, i)) return deliverOrder(state, i);
+    if (coordFactory(state)) return true;
     const plan = coordPlan(state); // yalnızca siparişin gerektirdiği ürünler üretilir; ara ürünler önce
     if (coordTrade(state, plan)) return true;
     for (const id of plan.order.slice().reverse()) {
