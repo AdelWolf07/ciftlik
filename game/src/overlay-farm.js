@@ -48,7 +48,7 @@ function drawHelperTab() {
     ctx.fillStyle = "#e6c36a";
     const pb = id === "coord" && n > 0 ? ovPlanBtn() : null; // T82: Plan düğmesi Koordinatör satırında
     ctx.textAlign = "right";
-    ctx.fillText(`${per < 10 ? per.toFixed(1) : Math.round(per)} sn/iş`, (pb ? pb.x : b.x) - 6, r.y + 13);
+    if (!pb) ctx.fillText(`${per < 10 ? per.toFixed(1) : Math.round(per)} sn/iş`, b.x - 6, r.y + 13); // Plan düğmesi olan satırda yer yok (Koordinatör: hız adı altında kalır)
     ctx.textAlign = "left";
     ctx.fillStyle = "#cdbb9a";
     ctx.fillText(h.desc, r.x + 38, r.y + 26, (pb ? pb.x : b.x) - r.x - 42);
