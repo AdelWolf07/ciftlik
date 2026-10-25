@@ -5,9 +5,9 @@ const sellableCountSingle = (id) => Math.max(0, (state.inventory[id] || 0) - fee
 // Yardımcılar sekmesi: her satırda simge, ad, hız, açıklama ve satın alma düğmesi
 const ovHelperRow = (i) => ({ x: OV.x + 8, y: OV.y + 27 + i * 36, w: OV.w - 16, h: 33 });
 const ovHelperBtn = (i) => { const r = ovHelperRow(i); return { x: r.x + r.w - OV_WIDE.btn - 6, y: r.y + 4, w: OV_WIDE.btn, h: 24 }; };
-const HELPER_SET_KEYS = ["plantMode", "sellMin", "feedFirst", "coordOn", "coordFocus"];
-const HELPER_SET_LABEL = { plantMode: "Ekici modu", sellMin: "Satıcı eşiği", feedFirst: "Yem önce", coordOn: "Koordinatör", coordFocus: "Öncelik" };
-const ovHelperSetting = (i) => { const w = Math.floor((OV.w - 16 - 16) / 5); return { x: OV.x + 8 + i * (w + 4), y: OV.y + 206, w, h: OV_TAB.tall ? 30 : 28 }; };
+const HELPER_SET_KEYS = ["plantMode", "harvestOrder", "sellMin", "feedFirst", "coordOn", "coordFocus"];
+const HELPER_SET_LABEL = { plantMode: "Ekici modu", harvestOrder: "Çiftçi sırası", sellMin: "Satıcı eşiği", feedFirst: "Yem önce", coordOn: "Koordinatör", coordFocus: "Öncelik" };
+const ovHelperSetting = (i) => { const n = HELPER_SET_KEYS.length, w = Math.floor((OV.w - 16 - 4 * (n - 1)) / n); return { x: OV.x + 8 + i * (w + 4), y: OV.y + 206, w, h: OV_TAB.tall ? 30 : 28 }; };
 const HELPER_COLORS = { farmer: "#e0b84a", seller: "#d4572e", planter: "#4caf50", fisher: "#4f9ad6", coord: "#8e63c9" };
 const HELPER_ICON = {}; // özel simgesi olmayan yardımcı için ortak simge eşlemesi (şu an hepsinin kendi simgesi var)
 
