@@ -501,3 +501,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Alt bölüm: haftanın etkinliği, kalan süre, 3 kademe çubuğu. Ödül hedef dolunca kendiliğinden verildiği için düğme yok.
 - Ödül hazırsa sekmede rozet olur; oyun başına bir kez, karşılama/öğretici/çevrimdışı rapor kapandıktan sonra Defter kendiliğinden açılır (otomasyon `navigator.webdriver` altında açılmaz).
 - Dikeyde 7 hücre >= 40 CSS px; yazı boyu dikeyde 9, yatayda 8.
+
+## T115: Tesisler sekmesi (işleme zinciri arayüzü)
+- `src/tesis.js`: Çiftlik grubunda yeni "Tesis" sekmesi (sekme 12, `TESIS_TAB`); K103 verisine bağlı (`FACTORIES`, `factoryInfo`, `buyFactory`). İlk tesis eşiği (toplam satış) aşılana dek sekme görünmez.
+- Yatayda 2x2 kart (düğme altta), dikeyde tek sütun 4 satır (düğme sağda, 32 mantıksal px). Kart: ad, seviye (Sv n/5), açıklama, tarifler (çıktı ikonu + girdiler; hazırsa yeşil), üretim çubuğu ve aralık (sn).
+- Düğme: Satın al / Seviye n: bedel; para yetmezse soluk, kilitliyse "Kilitli: eşik satış", azamide "Azami". Tesis kendiliğinden üretir.
+- Sekme rozeti: satın alınabilir yeni tesis sayısı. Yeni ürünlerin (Un, Ekmek...) sprite'ı yok, renkli kare.
