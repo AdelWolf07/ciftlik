@@ -25,14 +25,24 @@ function perkValue(state, id) { const l = perkLevel(state, id); return l > 0 ? P
 function perkSpent(state) {
   let t = 0;
   for (const id of PERK_ORDER) for (let i = 0; i < perkLevel(state, id); i++) t += PERKS[id].costs[i];
-  return t;
+  return t + (state.perkFee || 0);
 }
 function perkAvailable(state) { return state.prestige.seeds - perkSpent(state); }
 function perkCost(state, id) { const l = perkLevel(state, id); return l >= PERKS[id].costs.length ? Infinity : PERKS[id].costs[l]; }
+// K63: ön koşul (requires) en az 1 seviye alınmış olmalı
+function perkUnlocked(state, id) { return !PERKS[id].requires || perkLevel(state, PERKS[id].requires) > 0; }
 function buyPerk(state, id) {
-  const cost = PERKS[id] ? perkCost(state, id) : Infinity;
+  const cost = PERKS[id] && perkUnlocked(state, id) ? perkCost(state, id) : Infinity;
   if (cost > perkAvailable(state)) return false;
   state.perks[id] = perkLevel(state, id) + 1;
+  return true;
+}
+// K63: yeniden dağıtım: harcanan tohumun feeRate'i (en az 1) kalıcı kaybolur, kalanı iade edilir. Harcama yoksa 0
+function perkRespecFee(state) { const sp = perkSpent(state) - (state.perkFee || 0); return sp > 0 ? Math.max(1, Math.ceil(sp * PERK_RESPEC.feeRate)) : 0; }
+function respecPerks(state) {
+  const fee = perkRespecFee(state);
+  if (fee <= 0) return false;
+  state.perkFee = (state.perkFee || 0) + fee; state.perks = {};
   return true;
 }
 // Çevrimdışı kazanç deposu (bar) süresi: taban 30 dk + Hasat dalı yetenekleri (offline, sn) + Uzun uyku (dk), en çok 90 dk
@@ -221,7 +231,7 @@ function runOrchard(state, dt) {
 // Kümes: tavuk * dt kadar birikir, her layInterval bir yem harcanıp yumurta çıkar. Yem yoksa bekler.
 function runCoop(state, dt) {
   if (state.hens <= 0) return;
-  state.henClock += dt * state.hens;
+  state.henClock += dt * state.hens * (1 + perkValue(state, "animalSpeed"));
   while (state.henClock >= COOP.layInterval) {
     if (!(state.inventory[COOP.feed] > 0)) { state.henClock = COOP.layInterval; return; }
     state.inventory[COOP.feed]--;
@@ -275,7 +285,7 @@ function fishingAction(state, rng = Math.random) {
   }
   state.fishing = null;
   if (f.phase === "wait") return "Çok erken çektin";
-  const id = pickFish(rng, skillSum(state, "luck"), state);
+  const id = pickFish(rng, skillSum(state, "luck") + perkValue(state, "fishLuck"), state);
   catchFish(state, id);
   return `${itemInfo(id).name} tuttun!`;
 }
@@ -330,7 +340,7 @@ function checkAchievements(state) {
 // Ahır: inek * dt kadar birikir, her milkInterval bir süt çıkar; her milkPerFeed sütte 1 mısır yenir. Yem yoksa bekler.
 function runBarn(state, dt) {
   if (state.cows <= 0) return;
-  state.cowClock += dt * state.cows;
+  state.cowClock += dt * state.cows * (1 + perkValue(state, "animalSpeed"));
   while (state.cowClock >= BARN.milkInterval) {
     if (state.cowFeed <= 0) {
       if (!(state.inventory[BARN.feed] > 0)) { state.cowClock = BARN.milkInterval; return; }
@@ -647,7 +657,7 @@ const HELPER_WORK = {
     return false;
   },
   fisher(state) {
-    catchFish(state, pickFish(Math.random, skillSum(state, "luck"), state));
+    catchFish(state, pickFish(Math.random, skillSum(state, "luck") + perkValue(state, "fishLuck"), state));
     return true;
   },
   seller(state) {
@@ -1006,9 +1016,9 @@ function cropPremium(state) {
 // Birim satış fiyatı (yumurta ve balıkta ilerlemeye göre ölçeklenir)
 function itemPrice(state, id) {
   const base = itemInfo(id).sellPrice * marketMult(state, id);
-  if (CROPS[id]) return base * cropPremium(state) * seedPremium(state, id);
+  if (CROPS[id]) return base * cropPremium(state) * seedPremium(state, id) * (1 + perkValue(state, "cropSell"));
   if (!PRODUCE[id] && !FRUITS[id] && !RARE_FISH[id] && !(EVOLVED[id] && EVOLVED[id].scaled)) return base;
-  return base * Math.max(1, Math.sqrt(state.soldTotal) / PRODUCE_SCALE.divisor);
+  return base * Math.max(1, Math.sqrt(state.soldTotal) / PRODUCE_SCALE.divisor) * (PRODUCE[id] || RARE_FISH[id] ? 1 + perkValue(state, "animalSell") : 1);
 }
 
 // Pazar dalgalanması (data/weather.js MARKET): ürünün güncel talep çarpanı (pazar yoksa 1)
@@ -1232,7 +1242,7 @@ function rebirth(state) {
     records: rec,
     skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, crafted: state.crafted, hold: state.hold,
     harvests: state.harvests, soldTotal: state.soldTotal, harvestPointsGiven: state.harvestPointsGiven, sellPointsGiven: state.sellPointsGiven,
-    stats: state.stats, caught: state.caught, bait: state.bait, settings: state.settings, tutorial: state.tutorial, perks: state.perks, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal },
+    stats: state.stats, caught: state.caught, bait: state.bait, settings: state.settings, tutorial: state.tutorial, perks: state.perks, perkFee: state.perkFee, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal },
   };
   Object.assign(state, newState(), keep);
   state.money = Math.max(state.money, perkValue(state, "startMoney"));

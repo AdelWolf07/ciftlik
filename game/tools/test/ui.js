@@ -1122,6 +1122,28 @@ function t63Check() {
       await page.close();
     }
   }
+  { // K63: Altın Tohum ağacı: dal şeridi, kilitli satır, yeniden dağıtım (iki dokunuş), çakışma yok
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+      const r = await page.evaluate(() => {
+        welcomeOpen = false; state.guide = 99; state.weather = null; state.prestige = { seeds: 40, count: 3, soldAtLast: 0, base: 40 }; state.perks = {}; state.perkFee = 0; overlay.open = true; overlay.tab = 5; overlay.farmView = 1; overlay.perkScroll = 0; overlay.perkConfirm = false;
+        const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); ctx.fillText = ft;
+        const rs = ovPerkRespec(), bk = ovPerkBack(), click = (b) => { const rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * k, y: rc.top + (b.y + b.h / 2) * k }; };
+        return { locked: texts.includes("Önce: Geniş arazi"), kilit: texts.includes("Kilitli"), apart: rs.x + rs.w <= bk.x, inside: rs.x >= OV.x && rs.y >= OV.y, rs: click(rs), plots: click(ovPerkBtn(0)) };
+      });
+      ok(r.locked && r.kilit, `${name}: ön koşulu olmayan güç kilitli ve "Önce: ..." yazar`);
+      ok(r.apart && r.inside, `${name}: Dağıt düğmesi Geri ile çakışmaz ve pencere içinde`);
+      await page.mouse.click(r.plots.x, r.plots.y);
+      ok(await page.evaluate(() => state.perks.plots === 1 && perkAvailable(state) === 38), `${name}: ön koşulsuz güç satın alınır`);
+      await page.mouse.click(r.rs.x, r.rs.y);
+      ok(await page.evaluate(() => overlay.perkConfirm === true && state.perks.plots === 1), `${name}: ilk dokunuş yalnız onay ister`);
+      await page.mouse.click(r.rs.x, r.rs.y);
+      ok(await page.evaluate(() => !overlay.perkConfirm && !state.perks.plots && state.perkFee === 1 && perkAvailable(state) === 39), `${name}: ikinci dokunuş dağıtır (bedel 1, iade 1)`);
+      await page.close();
+    }
+  }
   { // T81: tüccar tohum teklifleri: liste, 1/5/10 adet düğmeleri, prim rozeti, kart satırı, araba ipucu
     for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
       const page = await browser.newPage({ viewport: vp });
