@@ -119,6 +119,20 @@ function drawStatsTab() {
   });
   ctx.textAlign = "left";
 }
+// Önlem sekmesi (K62): hava olaylarına karşı örtü, korkuluk ve kuyu; geçici düz arayüz, tasarımcı yeniden çizebilir
+const ovDefenseRow = (i) => ({ x: OV.x + 8, y: OV.y + 34 + i * 48, w: OV.w - 16, h: 44 });
+const ovDefenseBtn = (i) => { const r = ovDefenseRow(i); return { x: r.x + r.w - OV_WIDE.btn - 6, y: r.y + 10, w: OV_WIDE.btn, h: 24 }; };
+function drawDefenseTab() {
+  ctx.fillStyle = "#cdbb9a"; ctx.fillText("Hava önlemleri: tam hazırlıkta olay ceza yerine bonus verir", OV.x + 8, OV.y + 31, OV.w - 16);
+  DEFENSE_ORDER.forEach((id, i) => {
+    const r = ovDefenseRow(i), b = ovDefenseBtn(i), d = DEFENSES[id], lv = state.defenses[id], cost = defenseCost(state, id);
+    ctx.fillStyle = "#4d3a25"; ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = "#fff"; ctx.fillText(`${d.name} sv${lv}/${d.costs.length}`, r.x + 8, r.y + 14, b.x - r.x - 12);
+    for (let k = 0; k < d.costs.length; k++) { ctx.fillStyle = k < lv ? "#4caf50" : "#2a1f14"; ctx.fillRect(r.x + 8 + k * 14, r.y + 20, 12, 5); }
+    ctx.fillStyle = "#cdbb9a"; ctx.fillText(d.desc, r.x + 8, r.y + 38, b.x - r.x - 12);
+    drawBuyBtn(b, cost === Infinity ? "Maks" : `Al ${formatNumber(cost)}`, state.money >= cost, cost === Infinity, cost - state.money);
+  });
+}
 function drawQuestTab() {
   ctx.fillStyle = "#cdbb9a"; ctx.fillText(`Görevler yalnızca çevrimiçi ilerler. Tamamlanan: ${state.stats.quests}`, OV.x + 8, OV.y + 31, OV.w - 16);
   for (let i = 0; i < QUESTS.slots; i++) {

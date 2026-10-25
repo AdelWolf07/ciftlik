@@ -1,6 +1,6 @@
 // Pencere 1/4 (K49): çerçeve, sekmeler, Birleştirme / Koleksiyon / Depo penceresi. main.js'teki ctx, state, images, hit, ART'ı kullanır.
 const OV = { x: 24, y: 20, w: 336, h: 236 };
-const OV_TABS = ["Birleştir", "Koleksiyon", "Depo", "Yetenek", "Yardımcı", "Çiftlik", "Bahçe", "Görevler", "İstatistik", "Rehber"];
+const OV_TABS = ["Birleştir", "Koleksiyon", "Depo", "Yetenek", "Yardımcı", "Çiftlik", "Bahçe", "Görevler", "İstatistik", "Önlem", "Rehber"];
 // Sekmeler: geniş düzende pencere içinde tek satır; dikeyde pencerenin üstündeki şeritte simgeli (6'dan fazla sekmede iki satır)
 const OV_TAB = { pitch: 51, w: 49, font: 8, h: 16, dy: 6, tall: false, rows: 1, per: 6, strip: 32 };
 const ovTabRect = (t) => {
@@ -8,14 +8,14 @@ const ovTabRect = (t) => {
   const row = Math.floor(t / OV_TAB.per), col = t % OV_TAB.per;
   return { x: OV.x + 2 + col * OV_TAB.pitch, y: OV.y - OV_TAB.strip + 2 + row * (OV_TAB.h + 2), w: OV_TAB.w, h: OV_TAB.h };
 };
-const OV_TAB_SHORT = ["Birleş.", "Koleks.", "Depo", "Yetenek", "Yardım", "Çiftlik", "Bahçe", "Görev", "İstat.", "Rehber"];
+const OV_TAB_SHORT = ["Birleş.", "Koleks.", "Depo", "Yetenek", "Yardım", "Çiftlik", "Bahçe", "Görev", "İstat.", "Önlem", "Rehber"];
 // "?" simge değil, çizilen bir işaret (Rehber sekmesi)
 function ovTabIcon(name, x, y, size) {
   if (name !== "?") { drawIconSized(name, x, y, size); return; }
   const f = ctx.font, a = ctx.textAlign; ctx.font = `bold ${size}px monospace`; ctx.textAlign = "center"; ctx.fillStyle = "#ffe082"; ctx.fillText("?", x + size / 2, y + size - 1); ctx.font = f; ctx.textAlign = a;
 }
 const OV_CLOSE = { x: OV.x + OV.w - 22, y: OV.y + 6, w: 16, h: 16 };
-const OV_TAB_ICONS = ["merge", "trophy", "bag", "star", "farmer", "greenhouse", "seed", "orders", "training", "?"];
+const OV_TAB_ICONS = ["merge", "trophy", "bag", "star", "farmer", "greenhouse", "seed", "orders", "training", "rain", "?"];
 const OV_WIDE = { cell: 62, btn: 76 }; // düğme genişlikleri; dikey düzende daralır
 const MERGE_PITCH = 44, COLL_PITCH = 40;
 let MERGE_ROWS = 4, COLL_ROWS = 4; // pencereye sığan satır; fazlası kaydırılır
@@ -29,11 +29,11 @@ function scrollOverlay(d) {
   if (overlay.tab === 2) scrollDepo(d);
   else if (overlay.tab === 0) overlay.mergeScroll = clamp(overlay.mergeScroll + d, 0, Math.max(0, mergeList().length - MERGE_ROWS));
   else if (overlay.tab === 1) overlay.collScroll = clamp(overlay.collScroll + d, 0, Math.max(0, COLLECTION.length - COLL_ROWS));
-  else if (overlay.tab === 9) guideScrollBy(d);
+  else if (overlay.tab === 10) guideScrollBy(d);
   else if (overlay.tab === 5) overlay.perkScroll = clamp(overlay.perkScroll + d, 0, Math.max(0, PERK_ORDER.length - PERK_ROWS));
 }
-const overlayScrolls = () => overlay.tab <= 2 || overlay.tab === 9 || (overlay.tab === 5 && overlay.farmView === 1);
-const overlayScrollStep = () => (overlay.tab === 0 ? MERGE_PITCH : overlay.tab === 1 ? COLL_PITCH : overlay.tab === 5 ? PERK_PITCH : overlay.tab === 9 ? guideLinePitch() : DEPO_PITCH);
+const overlayScrolls = () => overlay.tab <= 2 || overlay.tab === 10 || (overlay.tab === 5 && overlay.farmView === 1);
+const overlayScrollStep = () => (overlay.tab === 0 ? MERGE_PITCH : overlay.tab === 1 ? COLL_PITCH : overlay.tab === 5 ? PERK_PITCH : overlay.tab === 10 ? guideLinePitch() : DEPO_PITCH);
 const ovCraftBtn = (i) => { const r = ovRecipeRow(i); return { x: r.x + r.w - OV_WIDE.cell - 6, y: r.y + 8, w: OV_WIDE.cell, h: 25 }; };
 let DEPO_ROWS = 12; // pencereye sığan satır; fazlası kaydırılır (fare tekerleği ya da listeyi sürükle)
 let DEPO_PITCH = 22, DEPO_BTN = { h: 14, dy: 3 }; // dikeyde satırlar ve düğmeler büyür
@@ -138,7 +138,8 @@ function drawOverlay() {
   else if (overlay.tab === 6) drawOrchardTab();
   else if (overlay.tab === 7) drawQuestTab();
   else if (overlay.tab === 8) drawStatsTab();
-  else if (overlay.tab === 9) drawGuideTab();
+  else if (overlay.tab === 9) drawDefenseTab();
+  else if (overlay.tab === 10) drawGuideTab();
   else drawFarmTab();
 }
 

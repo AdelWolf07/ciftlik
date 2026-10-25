@@ -325,3 +325,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Çiftlik sekmesindeki doğuş paneli iki ince ilerleme çizgisi (tarla, satış) gösterir; düğme "Doğuş durumu >" (hazırken parlayan "DOĞUŞ HAZIR +N") ayrıntı kartını açar (`overlay.farmView = 2`).
 - Kart: tarla ve satış çubukları (veri `rebirthProgress`), tahmini süre (bu turdaki ortalama satış hızından; hız bilinmiyorsa "biraz oyna"), şimdi kazanılacak Altın Tohum ve gelir çarpanı geçişi, iki sütun "- Sıfırlanır / + Kalır" (simge + işaret, renk körü güvenli), büyük düğme.
 - Doğuş artık `window.confirm` kullanmaz: tuval içi onay penceresi (`rebirthAsk`, fx.js). Enter onaylamaz; yalnız "Doğ +N" düğmesi. Esc ve dışına basmak vazgeçer. Klavye hedefleri a11y'ye bağlı.
+
+## T84: Rehber sekmesi
+- Menüde 11. sekme "Rehber" (`src/overlay-guide.js`); Z ya da ? tuşuyla açılır/kapanır (K dışa aktarma, H eğitim adımını atlama olduğu için kullanılmadı).
+- Beş bölüm: Ürünler, Tarifler, Yardımcı, Pazar (doygunluk, pazar, hava, festival, çevrimdışı), Doğuş. Metinler `CROPS`, `RECIPES`, `HELPERS`, `SUPPLY`, `MARKET`, `WEATHER`, `PRESTIGE`, `PERKS` verisinden üretilir; denge değişince Rehber kendiliğinden güncellenir.
+- Satırlar genişliğe göre sarılır; fare tekerleği, sürükleme ve yukarı/aşağı ok kaydırır, sol/sağ ok bölüm değiştirir; bölüm düğmeleri klavye odağında ("rehber ...").
+- Simge yok: sekmede çizilen "?" işareti (`ovTabIcon`). Yeni sekme eklerken `OV_TAB_SHORT` ve `OV_TAB_ICONS` dizilerini de güncelle.

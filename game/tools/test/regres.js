@@ -108,9 +108,9 @@ async function pass(browser, mode) {
     await shot("koordinator-plan", () => { overlay.helperView = 1; overlay.open = true; overlay.tab = 4; state.helpers.coord = 1; state.settings.coordOn = true; state.money = 5000; state.orders[0] = { items: { carrot: 5 }, reward: 100, left: 120 }; }); // T82
     await shot("dogus-karti", () => { state.money = 5000; while (state.plots.length < 13) state.plots.push(null); state.soldTotal = 900000; state.records.tourTime = 1800; overlay.open = true; overlay.tab = 5; overlay.farmView = 2; }); // T83
     await shot("dogus-onay", () => { while (state.plots.length < EXPANSION.maxPlots) state.plots.push(null); state.soldTotal = 4e6; state.records.tourTime = 2400; overlay.open = true; overlay.tab = 5; overlay.farmView = 2; rebirthAsk = true; });
-    await shot("rehber-urunler", () => { rebirthAsk = false; overlay.open = true; overlay.tab = 9; guideSetSec(0); }); // T84
-    await shot("rehber-pazar", () => { rebirthAsk = false; overlay.open = true; overlay.tab = 9; guideSetSec(3); });
-    await shot("rehber-dogus", () => { rebirthAsk = false; overlay.open = true; overlay.tab = 9; guideSetSec(4); guideScrollBy(5); });
+    await shot("rehber-urunler", () => { rebirthAsk = false; overlay.open = true; overlay.tab = 10; guideSetSec(0); }); // T84
+    await shot("rehber-pazar", () => { rebirthAsk = false; overlay.open = true; overlay.tab = 10; guideSetSec(3); });
+    await shot("rehber-dogus", () => { rebirthAsk = false; overlay.open = true; overlay.tab = 10; guideSetSec(4); guideScrollBy(5); });
     await shot("balik-koleksiyon", () => { state.caught = { sardine: 12, carp: 5, perch: 2, salmon: 1, koi: 1 }; state.bait = 1; overlay.open = true; overlay.tab = 1; overlay.collScroll = 0; });
     await shot("yeni-urunler", () => { state.prestige.count = 2; state.plots[0] = { crop: "lavender", growth: 1 }; state.plots[1] = { crop: "saffron", growth: 1 }; state.plots[2] = { crop: "dragonfruit", growth: 1 }; state.plots[3] = { crop: "lavender", growth: 0.5 }; state.inventory = { lavender_tea: 2, saffron_rice: 1, lavender_wine: 1, royal_banquet: 1, dragon_sorbet: 1, fish_soup: 2, smoked_fish: 1, perch: 3, pike: 2, salmon: 1, eel: 1, koi: 1 }; });
     await shot("odak-halkasi", () => { kb.on = true; const i = kbTargets().findIndex((t) => /^tarla 2:/.test(t.name)); kbSet(i); }); // T78
