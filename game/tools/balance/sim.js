@@ -195,7 +195,8 @@ console.log(`gelir payı: ${Object.keys(SHARE_NAMES).map((k) => `${SHARE_NAMES[k
 { const big = Object.keys(SHARE_NAMES).filter((k) => sh0[k] > 30); if (big.length) console.log(`UYARI: tek kaynak geliri %30'u aşıyor: ${big.map((k) => `${SHARE_NAMES[k]} ${pct(sh0[k])}`).join(", ")}`); }
 
 function buyPerks() { // harcanabilir tohumları öncelik sırasıyla yükseltmelere ver (NOPERKS=1: karşılaştırma)
-  const pri = ["startMoney", "gain", "plots", "startFarmer", "discount", "weather", "offline", "orders", "hands", "golden"];
+  let pri = ["startMoney", "gain", "plots", "startFarmer", "discount", "weather", "offline", "orders", "hands", "golden"];
+  if (process.env.PERKBRANCH) { const b = +process.env.PERKBRANCH; pri = ["startMoney", "gain"].concat(api.PERK_ORDER.filter((id) => api.PERKS[id].branch === b)); } // K63: yalnızca bir dalı (ve temel güçleri) al
   for (let again = true; again;) { again = false; for (const id of pri) if (api.buyPerk(s, id)) { again = true; break; } }
   s.money = Math.max(s.money, api.perkValue(s, "startMoney")); s.farmers = api.perkValue(s, "startFarmer");
   while (s.plots.length < 9 + api.perkValue(s, "plots")) s.plots.push(null);

@@ -42,7 +42,7 @@ const ovDepoHold = (i) => { const r = ovDepoRow(i); return { x: r.x + r.w - 76, 
 const ovDepoSell = (i) => { const r = ovDepoRow(i); return { x: r.x + r.w - 33, y: r.y + DEPO_BTN.dy, w: 31, h: DEPO_BTN.h }; };
 const depoVisible = (i) => i >= overlay.depoScroll && i < overlay.depoScroll + DEPO_ROWS;
 function scrollDepo(d) { overlay.depoScroll = clamp(overlay.depoScroll + d, 0, Math.max(0, depoIds().length - DEPO_ROWS)); }
-const overlay = { open: false, tab: 0, depoScroll: 0, mergeScroll: 0, collScroll: 0, perkScroll: 0, mergeOnly: false, farmView: 0, helperView: 0 }; // farmView: 0 çiftlik, 1 Altın Tohum yükseltmeleri
+const overlay = { open: false, tab: 0, depoScroll: 0, mergeScroll: 0, collScroll: 0, perkScroll: 0, perkConfirm: false, mergeOnly: false, farmView: 0, helperView: 0 }; // farmView: 0 çiftlik, 1 Altın Tohum yükseltmeleri
 
 const ITEM_ROWS = EVOLVED_ORDER.slice(0, 4).concat(Object.keys(PRODUCE), EVOLVED_ORDER.slice(4, 11), Object.keys(FRUITS), EVOLVED_ORDER.slice(11, 13), Object.keys(RARE_FISH), EVOLVED_ORDER.slice(13)); // items.png satır sırası: ilk 4 evrimleşmiş, yumurta/balıklar, sonra K26 tarif ürünleri (T26 görselleri sona ekler)
 const hasArt = (img, row) => row >= 0 && ready(img) && (row + 1) * ART <= img.naturalHeight;

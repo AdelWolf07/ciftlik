@@ -31,8 +31,9 @@ function overlayClick(x, y) {
   }
   else if (overlay.tab === 5) {
     if (overlay.farmView === 1) {
-      const b = pickButton(PERK_ORDER.map((id, i) => ({ ...ovPerkBtn(i), perk: id })).filter((x, i) => perkVisible(i)).concat([{ ...ovPerkBack(), back: true }]), x, y);
-      if (b && b.back) overlay.farmView = 0; else if (b && buyPerk(state, b.perk)) { sfx("achievement", performance.now()); notify(`${PERKS[b.perk].name} alındı`, 1500); }
+      const b = pickButton(PERK_ORDER.map((id, i) => ({ ...ovPerkBtn(i), perk: id })).filter((x, i) => perkVisible(i)).concat([{ ...ovPerkBack(), back: true }, { ...ovPerkRespec(), respec: true }]), x, y);
+      if (!(b && b.respec)) overlay.perkConfirm = false;
+      if (b && b.back) overlay.farmView = 0; else if (b && b.respec) { if (perkRespecFee(state) > 0) { if (overlay.perkConfirm) { respecPerks(state); overlay.perkConfirm = false; sfx("achievement", performance.now()); notify("Güçler yeniden dağıtılabilir", 1500); } else overlay.perkConfirm = true; } } else if (b && buyPerk(state, b.perk)) { sfx("achievement", performance.now()); notify(`${PERKS[b.perk].name} alındı`, 1500); }
       return true;
     }
     if (overlay.farmView === 2) { // T83: doğuş kartı
@@ -79,7 +80,7 @@ function overlayTargets() {
   else if (overlay.tab === 6) ORCHARD.trees.forEach((t, i) => add("ağaç " + t.id, ovTreeBtn(i)));
   else if (overlay.tab === 5) {
     if (overlay.farmView === 2) { add("geri", ovPerkBack(), 24); add("yeniden doğ", ovRebirthGo(), 24); }
-    else if (overlay.farmView === 1) { PERK_ORDER.forEach((id, i) => { if (perkVisible(i)) add("tohum " + id, ovPerkBtn(i), 26); }); add("geri", ovPerkBack(), 24); }
+    else if (overlay.farmView === 1) { PERK_ORDER.forEach((id, i) => { if (perkVisible(i)) add("tohum " + id, ovPerkBtn(i), 26); }); add("geri", ovPerkBack(), 24); add("dağıt", ovPerkRespec(), 24); }
     else { UPGRADE_ORDER.forEach((id, i) => add("yatırım " + id, ovUpgradeBtn(i))); add("sera", ovFarmGHBtn()); add("yeniden doğ", ovRebirthBtn()); add("tohum harca", ovPerkOpenBtn()); }
   }
   return out;
