@@ -1488,7 +1488,7 @@ function t63Check() {
         overlay.open = true; overlay.tab = 6;
         const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); ctx.fillText = ft;
         const ts = overlayTargets().filter((x) => x.name.startsWith("ağaç ")), inside = ts.every((x) => x.rect.y + x.rect.h <= OV.y + OV.h && x.rect.x + x.rect.w <= OV.x + OV.w);
-        const sum = orchardSummary(), want = 60 / 90 * ORCHARD.rate[currentSeason(state).id];
+        const sum = orchardSummary(), want = treeRate(0);
         return { texts, inside, n: ts.length, sum, want, h: OV.h, si: supplyInfo(state, "fruit_apple").mult };
       });
       const has = (re) => r.texts.some((t) => re.test(t));
