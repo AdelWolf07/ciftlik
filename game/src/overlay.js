@@ -9,6 +9,7 @@ const OV_GROUPS = [
   { name: "İlerleme", tabs: [3, 7, 8] },
   { name: "Bilgi", tabs: [1, 10] },
 ];
+yerelDizi(OV_TABS, "sekme."); OV_GROUPS.forEach((g, i) => yerel(g, "grup." + i, { name: "" })); // K87: sekme ve grup adları dil tablosundan
 const OV_TAB_ORDER = OV_GROUPS.flatMap((g) => g.tabs); // sol/sağ ok bu sırada gezer
 const OV_TAB = { font: 8, h: 14, gap: 2, tall: false, strip: 34 };
 const ovGroupOf = (t) => OV_GROUPS.findIndex((g) => g.tabs.includes(t));

@@ -150,3 +150,4 @@ Ayrıntı: `game/research/gorev-listesi.md` "BEŞİNCİ DENETİM".
 - K86 (#312): tüccar kampı tıklaması gezen hayvandan önce denetlenir; sistem testi hayvanı kampın üstüne koyup tek tıklamayla doğrular.
 - K90 (#319): geçersiz overlay.tab ilk sekmeye döner (ovFixTab); ui.js kontrolü eklendi.
 - K88/K89 (#314, #318): süt 90→64, peynir 1500→1100 (süt/peynir geç oyun payı %37→%29); minSoldScale ve bonusPerSeed (0.043) ile tur 2/5 hedefe yaklaştı (tüm turlar hedef ±%10, --turlar 8 hedefte; --turlar 15 medyanında tur 10 +2 dk gürültü).
+- K87 (#313): ürün/balık/meyve/evrimleşmiş/ağaç/yem adları, sekme ve grup adları, mevsim/hava/önlem adları, HUD ve tüccar metinleri dil tablosuna taşındı (EN çeviri; ui.js EN sekme ve tüccar çizim denetimi). Kalan: yardımcı/yetenek/rehber açıklamaları, çoğu bildirim.

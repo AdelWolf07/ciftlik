@@ -31,13 +31,13 @@ function draw() {
     moneyPopBegin(MONEY_BOX.x + MONEY_BOX.w - 5, MONEY_BOX.y + 12); ctx.fillText(formatNumber(shownMoney()), MONEY_BOX.x + MONEY_BOX.w - 5, MONEY_BOX.y + 12, MONEY_BOX.w - 24); ctx.restore(); ctx.textAlign = "left";
     ctx.fillStyle = textColor; ctx.font = "9px monospace";
     drawIcon("star", 6, 3);
-    ctx.fillText("Yetenek puanı: " + state.skillPoints, 26, 15);
+    ctx.fillText(t("hud.skillPts", { n: state.skillPoints }), 26, 15);
   } else {
     drawIcon("coin", 6, 3);
     moneyPopBegin(26, 16, true); ctx.fillText(formatNumber(shownMoney()), 26, 16); ctx.restore();
     ctx.font = "9px monospace";
     drawIconSized("star", 6, 18, 14);
-    ctx.fillText("Puan: " + state.skillPoints, 26, 30);
+    ctx.fillText(t("hud.pts", { n: state.skillPoints }), 26, 30);
   }
   ctx.font = "10px monospace";
   ctx.fillStyle = "rgba(0,0,0,0.5)";
@@ -122,12 +122,12 @@ function draw() {
     ctx.fillStyle = "#fff";
     const held = Object.values(state.inventory).reduce((a, b) => a + b, 0);
     ctx.font = "9px monospace";
-    ctx.fillText(`Depo: ${formatNumber(held)} ürün`, D.x + 3, D.y + 9);
-    ctx.fillText(`Değer: ${formatNumber(inventoryValue(state))}`, D.x + 3, D.y + 18);
+    ctx.fillText(t("hud.depot", { n: formatNumber(held) }), D.x + 3, D.y + 9);
+    ctx.fillText(t("hud.value", { n: formatNumber(inventoryValue(state)) }), D.x + 3, D.y + 18);
     const full = carryCount(state) >= carryCap(state);
     if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf("bag") * ART, 0, ART, ART, D.x + 3, D.y + 20, 10, 10);
     ctx.fillStyle = full ? "#ff8a80" : "#fff";
-    ctx.fillText(`Çanta: ${carryCount(state)}/${carryCap(state)}`, D.x + 16, D.y + 28);
+    ctx.fillText(t("hud.bag", { a: carryCount(state), b: carryCap(state) }), D.x + 16, D.y + 28);
   } else drawInvActions();
   ctx.font = "10px monospace";
   ctx.font = UI.menuFont;
@@ -145,7 +145,7 @@ function draw() {
   ctx.fillStyle = "#fff";
   drawIconSized("bag", SELL_BTN.x + 2, SELL_BTN.y + (SELL_BTN.h - 16) / 2, 16);
   ctx.font = "9px monospace";
-  ctx.fillText("Hepsini sat", SELL_BTN.x + 21, SELL_BTN.y + SELL_BTN.h / 2 + 3, SELL_BTN.w - 22);
+  ctx.fillText(t("hud.sellAll"), SELL_BTN.x + 21, SELL_BTN.y + SELL_BTN.h / 2 + 3, SELL_BTN.w - 22);
   ctx.font = "10px monospace";
   ctx.fillStyle = achOpen ? "#2e7d32" : "#8a5a2b";
   ctx.fillRect(ACH_BTN.x, ACH_BTN.y, ACH_BTN.w, ACH_BTN.h);
@@ -161,14 +161,14 @@ function draw() {
   ctx.fillStyle = "#fff";
   ctx.font = "9px monospace";
   drawIcon("farmer", FARMER_BTN.x + 2, FARMER_BTN.y + (FARMER_BTN.h - 16) / 2);
-  ctx.fillText(`Çiftçi ${formatNumber(fc)} x${state.farmers}`, FARMER_BTN.x + 20, FARMER_BTN.y + FARMER_BTN.h / 2 + 4);
+  ctx.fillText(t("hud.farmer", { n: formatNumber(fc), c: state.farmers }), FARMER_BTN.x + 20, FARMER_BTN.y + FARMER_BTN.h / 2 + 4);
   ctx.fillText(ec === Infinity ? "Tarla: maks" : `+Tarla ${formatNumber(ec)}`, EXPAND_BTN.x + 4, EXPAND_BTN.y + EXPAND_BTN.h / 2 + 4);
   const ready_n = orderReadyCount();
   ctx.fillStyle = ordOpen ? "#2e7d32" : ready_n ? "#8a5a1b" : "#444";
   ctx.fillRect(ORDER_BTN.x, ORDER_BTN.y, ORDER_BTN.w, ORDER_BTN.h);
   ctx.fillStyle = "#fff";
   drawIconSized("orders", ORDER_BTN.x + 2, ORDER_BTN.y + (ORDER_BTN.h - 16) / 2, 16);
-  ctx.fillText("Sipariş", ORDER_BTN.x + 20, ORDER_BTN.y + ORDER_BTN.h / 2 + 4, ORDER_BTN.w - 22);
+  ctx.fillText(t("hud.order"), ORDER_BTN.x + 20, ORDER_BTN.y + ORDER_BTN.h / 2 + 4, ORDER_BTN.w - 22);
   drawBadge(ORDER_BTN, ready_n);
   if (wideHud) { drawPlazaChip(); drawBadge(BOARD_BOX, ready_n); const sl = stallLabel(); if (sl) { ctx.font = "8px monospace"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(20,12,6,0.8)"; ctx.fillRect(sl.x, sl.y, sl.w, sl.h); ctx.fillStyle = "#ffe082"; ctx.fillText(sl.text, sl.x + sl.w / 2, sl.y + 8); ctx.textAlign = "left"; } }
   if (selOpen) drawSelector(); // seçici penceresi düğmelerin üstünde
@@ -292,7 +292,7 @@ function drawWeatherBanner() {
   if (!w || age < 0 || age > 3000 || overlay.open) return;
   const fade = age > 2400 ? 1 - (age - 2400) / 600 : age < 200 ? age / 200 : 1, W = LAYOUT.mode === "wide" ? PANEL_X : canvas.width, bw = 124, bx = Math.round((W - bw) / 2), by = PLAY.y + 6 + (Date.now() < seasonFx.until ? 21 : 0);
   ctx.save(); ctx.globalAlpha = fade; ctx.fillStyle = "#2b1d14"; ctx.fillRect(bx - 1, by - 1, bw + 2, 19); ctx.fillStyle = "#8fc1e3"; ctx.fillRect(bx, by, bw, 17); ctx.fillStyle = "#f2f7fa"; ctx.fillRect(bx + 2, by + 2, bw - 4, 13);
-  drawIconSized(weatherIcon(w.type), bx + 3, by + 2, 13); ctx.fillStyle = "#2b1d14"; ctx.font = "9px monospace"; ctx.textAlign = "center"; ctx.fillText(`${WEATHER_NAMES[w.type]} başladı`, bx + 20 + (bw - 22) / 2, by + 11, bw - 24); ctx.textAlign = "left"; ctx.restore();
+  drawIconSized(weatherIcon(w.type), bx + 3, by + 2, 13); ctx.fillStyle = "#2b1d14"; ctx.font = "9px monospace"; ctx.textAlign = "center"; ctx.fillText(t("hud.weatherStart", { name: WEATHER_NAMES[w.type] }), bx + 20 + (bw - 22) / 2, by + 11, bw - 24); ctx.textAlign = "left"; ctx.restore();
 }
 function drawHudBadges(textColor) { // üst: hava rozeti, sera seviyesi, Altın Tohum
   const sb = HUD.season, w = weatherNow(), tall = LAYOUT.mode === "tall";
@@ -567,7 +567,7 @@ function drawInvActions() {
   const can = (state.inventory[id] || 0) > feedReserved(state, id);
   ctx.fillStyle = can ? "#2e7d32" : "#444"; ctx.fillRect(a.sell.x, a.sell.y, a.sell.w, a.sell.h);
   ctx.fillStyle = state.hold[id] ? "#1f5f99" : "#6b5a40"; ctx.fillRect(a.hold.x, a.hold.y, a.hold.w, a.hold.h);
-  ctx.fillStyle = can ? "#fff" : "#888"; ctx.textAlign = "center"; ctx.fillText("Sat", a.sell.x + a.sell.w / 2, a.sell.y + 11);
+  ctx.fillStyle = can ? "#fff" : "#888"; ctx.textAlign = "center"; ctx.fillText(t("hud.sell"), a.sell.x + a.sell.w / 2, a.sell.y + 11);
   ctx.fillStyle = "#fff"; ctx.fillText(state.hold[id] ? "SAKLI" : "Sakla", a.hold.x + a.hold.w / 2, a.hold.y + 11); ctx.textAlign = "left";
 }
 
@@ -606,7 +606,7 @@ function drawSelector() {
     } else {
       ctx.fillText(c.name, lx, b.y + 9, room);
       ctx.font = "7px monospace";
-      if (c.evolved) { ctx.fillStyle = "#cdbb9a"; ctx.fillText("elde " + formatNumber(state.inventory[id] || 0), lx, b.y + 18, room - 22); drawMultBadge(b.x + b.w - 2, b.y + 18, Math.round(marketMult(state, id) * 10) / 10, "7px monospace", false); }
+      if (c.evolved) { ctx.fillStyle = "#cdbb9a"; ctx.fillText(t("hud.have", { n: formatNumber(state.inventory[id] || 0) }), lx, b.y + 18, room - 22); drawMultBadge(b.x + b.w - 2, b.y + 18, Math.round(marketMult(state, id) * 10) / 10, "7px monospace", false); }
       else if (seasonLocked) { c.plantSeasons.forEach((sid, k) => drawIconSized(sid, lx + k * 9, b.y + 10, 8)); }
       else { ctx.fillStyle = "#cdbb9a"; ctx.fillText(formatNumber(c.seedCost), lx, b.y + 18); drawMultBadge(b.x + b.w - 2, b.y + 18, mult, "7px monospace", false); }
     }
