@@ -1444,12 +1444,12 @@ function t63Check() {
         welcomeOpen = false; state.guide = 99; setOpen = false; state.skills = {}; state.skillPoints = 3; overlay.open = true; overlay.tab = 3; overlay.skillSel = "core"; overlay.skillZoom = false;
         const texts = [], ft = ctx.fillText.bind(ctx), grab = () => { texts.length = 0; ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); ctx.fillText = ft; return texts.slice(); };
         const t0 = grab(), k = canvas.getBoundingClientRect().width / canvas.width, ts = overlayTargets(), nodes = ts.filter((x) => x.name.startsWith("yetenek ") && x.name !== "yetenek al");
-        const out = { empty: t0.includes("Henüz bonus yok: parlayan bir geni seç"), name: t0.some((t) => t.startsWith("Çekirdek · ")), minNode: Math.min(...nodes.map((x) => x.rect.w)) * k, hasZoomTarget: ts.some((x) => x.name === "yakınlaştır"), nodes: nodes.length, tall: LAYOUT.mode === "tall" };
+        const out = { empty: t0.includes("Henüz bonus yok: parlayan bir geni seç"), name: t0.some((t) => t.startsWith("Çekirdek · ") || t.startsWith("Çekirdek - ")), minNode: Math.min(...nodes.map((x) => x.rect.w)) * k, hasZoomTarget: ts.some((x) => x.name === "yakınlaştır"), nodes: nodes.length, tall: LAYOUT.mode === "tall" };
         // K94: satır düzeni: kaydırınca son dalın düğümü görünür ve tıklanınca seçilir; yakınlaştırma düğmesi yok
         overlay.skillScroll = 99; draw(); draw(); const last = SKILLS[SKILLS.length - 1], lr = ovShifted(() => skillRect(last)), n3 = overlayTargets().filter((x) => x.name === "yetenek " + last.id);
         out.scrolled = n3.length === 1 && overlay.skillScroll > 0 && ovShifted(() => lr.y >= OV.y && lr.y + lr.h <= SK_BAR.y);
         if (n3.length) { overlayClick(lr.x + lr.w / 2, lr.y + lr.h / 2); out.sel = overlay.skillSel === last.id; } overlay.skillScroll = 0; overlay.skillSel = "core";
-        state.skills = { core: true }; overlay.skillSel = "core"; out.owned = grab().some((t) => t === "Çekirdek · açık");
+        state.skills = { core: true }; overlay.skillSel = "core"; out.owned = grab().some((t) => t === "Çekirdek · açık" || t === "Çekirdek - açık"); // dikeyde ad satırı yok, bilgi çubuğu gösterir (T113)
         return out;
       });
       ok(r.empty && r.name, `${name}: boş özet metni ve seçili ad üstte`);
