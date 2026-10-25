@@ -1067,7 +1067,7 @@ function t63Check() {
       page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
       await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
       const r0 = await page.evaluate(() => {
-        welcomeOpen = false; state.guide = 99; overlay.open = false; state.soldTotal = 3e6; state.inventory = { carrot: 40, tomato: 30, egg: 9, pickle: 5 }; state.hold = {};
+        welcomeOpen = false; GOALS.forEach((g) => { state.goalsDone[g.id] = true; }); state.guide = 99; overlay.open = false; state.soldTotal = 3e6; state.inventory = { carrot: 40, tomato: 30, egg: 9, pickle: 5 }; state.hold = {};
         state.trader = { left: 120, offers: [
           { type: "buy", give: { carrot: 20 }, pay: 5000, done: false },
           { type: "swap", give: { tomato: 10 }, get: { perch: 3 }, done: false },
@@ -1153,7 +1153,7 @@ function t63Check() {
       page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
       await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
       const r = await page.evaluate(() => {
-        welcomeOpen = false; state.guide = 99; state.weather = null; state.prestige = { seeds: 40, count: 3, soldAtLast: 0, base: 40 }; state.perks = {}; state.perkFee = 0; overlay.open = true; overlay.tab = 5; overlay.farmView = 1; overlay.perkScroll = 0; overlay.perkConfirm = false;
+        welcomeOpen = false; GOALS.forEach((g) => { state.goalsDone[g.id] = true; }); state.guide = 99; state.weather = null; state.prestige = { seeds: 40, count: 3, soldAtLast: 0, base: 40 }; state.perks = {}; state.perkFee = 0; overlay.open = true; overlay.tab = 5; overlay.farmView = 1; overlay.perkScroll = 0; overlay.perkConfirm = false;
         const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); ctx.fillText = ft;
         const [rs, bk] = ovShifted(() => [ovPerkRespec(), ovPerkBack()]), click = (b) => { const rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * k, y: rc.top + (b.y + b.h / 2) * k }; };
         return { locked: texts.includes("Önce: Geniş arazi"), kilit: texts.includes("Kilitli"), apart: rs.x + rs.w <= bk.x, inside: rs.x >= OV.x && rs.y >= OV.y - ovUp(), rs: click(rs), plots: click(ovShifted(() => ovPerkBtn(perkRowOf("plots")))), yes: null };
