@@ -545,7 +545,7 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
     const rb = g.newState(); rb.plots = new Array(16).fill(null); rb.soldTotal = 2e6; rb.orchard[0] = { age: 900, clock: 1 }; g.rebirth(rb); ok(rb.orchard.every((t) => t === null), "yeniden doğuşta bahçe sıfırlanır");
     const off = g.newState(); off.orchard[0] = { age: 900, clock: 0 }; off.savedAt = Date.now() - 600 * 1000; g.simulateOffline(off, Date.now()); ok((off.inventory.fruit_apple || 0) >= 1, "çevrimdışı da meyve verir"); }
   // K50: tur eşikleri tablosu ve hedefler (data/automation.js PRESTIGE)
-  { const P = g.PRESTIGE, q = g.newState(); eq(g.rebirthMinSold(q), P.minSold, "1. tur eşiği minSold");
+  { const P = g.PRESTIGE, q = g.newState(); eq(g.rebirthMinSold(q), P.minSold * P.minSoldScale[0], "1. tur eşiği minSold x minSoldScale[0]");
     q.prestige.count = 1; eq(g.rebirthMinSold(q), Math.ceil(P.minSold * P.minSoldScale[1]), "2. tur eşiği tablodan");
     q.prestige.count = P.minSoldScale.length - 1; const last = g.rebirthMinSold(q); q.prestige.count++; eq(g.rebirthMinSold(q), Math.ceil(P.minSold * P.minSoldScale[P.minSoldScale.length - 1] * P.tourGrowth), "tablo bitince tourGrowth ile büyür"); ok(g.rebirthMinSold(q) > last, "eşik tur başına artar");
     ok(P.minSoldScale.every((v, i, a) => i === 0 || v > a[i - 1]), "eşik tablosu artan"); ok(P.targets.every((v, i, a) => i === 0 || v <= a[i - 1]) && P.targets[0] >= 120 && P.targets[0] <= 160 && P.targets[7] >= 30 && P.targets[7] <= 42, "tur hedefleri azalan, 1. tur ~140 dk, 8. tur 30-42 dk"); }
@@ -1026,6 +1026,16 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
   ok(r.records.rateHist !== undefined && r.records.srcSold !== undefined, "doğuşta kalır");
   const j = g.newState(); j.records.rateHist = [1, "x", NaN, 1e99, ...new Array(100).fill(5)]; j.records.srcSold = { crop: 5, bogus: 7, order: -3 }; j.records.tourHist = [100, null, 9, 1, 2, 3, 4, 5, 6, 7, 8]; g.saveGame(j); const lj = g.loadGame();
   ok(lj.records.rateHist.length === 60 && lj.records.rateHist.every((x) => Number.isFinite(x) && x >= 0), "bozuk gelir geçmişi temizlenir"); ok(lj.records.srcSold.crop === 5 && !lj.records.srcSold.bogus && !lj.records.srcSold.order, "bozuk kaynak anahtarları atılır"); ok(lj.records.tourHist.length === 8, "tur geçmişi en çok 8");
+}
+// K79: En kârlı / Mevsimlik modlar yoldaki arzı sayar: tüm tarlalara aynı ürün ekilmez
+{
+  const mk = (mode) => { const a = g.newState(); a.settings.plantMode = mode; a.settings.coordOn = false; a.helpers.coord = 0; a.money = 1e7; a.plots = new Array(16).fill(null); a.soldTotal = 5e5; a.seasonClock = 0; return a; };
+  const a = mk("best"), open = g.CROP_ORDER.filter((id) => g.canPlant(a, id)).length;
+  for (let i = 0; i < 16; i++) a.plots[i] = { crop: g.helperCrop(a, "carrot"), growth: 0 };
+  const cnt = {}; for (const p of a.plots) cnt[p.crop] = (cnt[p.crop] || 0) + 1; const top = Math.max(...Object.values(cnt));
+  ok(Object.keys(cnt).length >= 2 && top <= 16 * 0.6, `En kârlı mod: ${open} açık üründe 16 tarla tek ürüne yüklenmez (${JSON.stringify(cnt)})`);
+  const s1 = mk("season"), first = g.helperCrop(s1, "carrot"); s1.supply[first] = 6; ok(g.helperCrop(s1, "carrot") !== first, "Mevsimlik mod: yüklü (doygun) ürünün yerine başka ürün seçilir");
+  const s2 = mk("season"); const f2 = g.helperCrop(s2, "carrot"); for (let i = 0; i < 16; i++) s2.plots[i] = { crop: f2, growth: 0 }; ok(g.helperCrop(s2, "carrot") !== f2 || g.coordProjected(s2, f2) > 0.9, "Mevsimlik mod: tarlada büyüyen arz hesaba katılır");
 }
 console.log(failed ? `${failed} hata` : "tüm kontroller geçti");
 process.exit(failed ? 1 : 0);

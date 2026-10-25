@@ -137,3 +137,4 @@ Ayrıntı: `game/research/gorev-listesi.md` "BEŞİNCİ DENETİM".
 - [x] **K62 Hava derinliği**: yeni olaylar Fırtına ve Dolu (Don, Kuraklık ile birlikte dört olumsuz olay), karşı önlemler Örtü / Korkuluk / Sulama kuyusu (`state.defenses`, 2 seviye, ceza azaltır; tam hazırlıkta olay x1,1 bonus), "Önlem" sekmesi. Ürün yok olmaz, çevrimdışıyken hava oynamaz. Kayıt sürümü 32.
 - K63: Altın Tohum ağacı: 3 dal (Ekin, Hayvan, Otomasyon) x 4 ön koşullu düğüm + 2 temel güç, "Dağıt" ile yeniden dağıtım (%20 bedel), kayıt v33; sim her dal ±%15 hedefte, dallar arası <%25.
 - T87 verisi (tasarımcı isteği): records.rateHist (60 dk), srcSold {crop,craft,animal,fruit,order,other}, tourHist (8 tur); kayıt v34.
+- K79 (#260): En kârlı / Mevsimlik ekici modları yoldaki arzı sayar (eşitlikte az ekili ürün); 1. tur eşiği x1,07 (denge).
