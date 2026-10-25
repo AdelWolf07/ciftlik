@@ -1274,6 +1274,35 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T97: erişilebilirlik 3: 11 sekmenin hepsinde klavye hedefleri, benzersiz adlar, tuval içinde, Tab ile gezinme ve Esc ile kapanma
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+      await page.evaluate(() => { welcomeOpen = false; state.guide = 99; state.money = 1e6; state.inventory = { carrot: 5, egg: 3 }; setOpen = false; ordOpen = false; achOpen = false; walkTarget = null; });
+      const rows = [];
+      for (let t = 0; t < 11; t++) {
+        const r = await page.evaluate((t) => {
+          overlay.open = true; overlay.tab = t; overlay.farmView = 0; overlay.helperView = 0; draw();
+          const list = kbTargets(), names = list.map((x) => x.name);
+          return { t, n: list.length, uniq: new Set(names).size === names.length, tabs: names.filter((s) => s.startsWith("sekme ")).length, nm: names.slice(0, 4).join("|"), inside: list.every((x) => x.rect.w > 0 && x.rect.h > 0 && x.rect.x >= 0 && x.rect.y >= 0 && x.rect.x + x.rect.w <= canvas.width && x.rect.y + x.rect.h <= canvas.height), sizes: list.filter((x) => x.rect.w < 12 || x.rect.h < 12).map((x) => x.name) };
+        }, t);
+        rows.push(r);
+      }
+      ok(rows.every((r) => r.n >= 8 && r.tabs >= 2), `${name}: her sekmede sekme şeridi ve içerik hedefleri var (${rows.map((r) => r.n + "/" + r.tabs).join(",")}) ${rows[0].nm}`);
+      ok(rows.every((r) => r.uniq), `${name}: hedef adları sekme başına benzersiz`);
+      ok(rows.every((r) => r.inside), `${name}: tüm hedefler tuvalin içinde`);
+      ok(rows.every((r) => !r.sizes.length), `${name}: hiçbir hedef 12 px altında değil ${rows.flatMap((r) => r.sizes).join(",")}`);
+      await page.evaluate(() => { overlay.tab = 2; }); await page.keyboard.press("Tab"); await page.waitForTimeout(60);
+      const walk = await page.evaluate(() => { const seen = new Set(); return { on: kb.on, n: kbTargets().length }; });
+      let steps = 0; const keys = new Set();
+      for (let k = 0; k < walk.n + 2 && steps < 80; k++) { keys.add(await page.evaluate(() => kb.key)); await page.keyboard.press("Tab"); steps++; }
+      ok(walk.on && keys.size >= Math.min(walk.n, 8), `${name}: Tab depo sekmesinde hedefleri sırayla gezer (${keys.size}/${walk.n})`);
+      await page.evaluate(() => { overlay.open = true; }); await page.keyboard.press("Escape"); await page.waitForTimeout(80);
+      ok(await page.evaluate(() => !overlay.open), `${name}: Esc pencereyi kapatır`);
+      await page.close();
+    }
+  }
   { // T98: kovan ve koyun görselleri: yeni ürün simgeleri gerçek sprite, kovanlar çizilir, koyun ağılda dolaşır ve tıklanır, yem göstergesi, sesler
     for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
       const page = await browser.newPage({ viewport: vp });
