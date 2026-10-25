@@ -994,7 +994,7 @@ function t63Check() {
     for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
       const page = await browser.newPage({ viewport: vp });
       page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
-      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.addInitScript((sd) => { let a = sd >>> 0; Math.random = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, 1); /* hayvan konumları rastgele: sabit tohum, test kararsız olmasın */ await page.goto(page_url); await page.waitForTimeout(400);
       await page.evaluate(() => { welcomeOpen = false; state.guide = 99; state.hens = 3; state.barn = true; state.cows = 2; state.inventory = { carrot: 10, corn: 3 }; overlay.open = false; setOpen = false; state.settings.reduceMotion = false; walkTarget = null; });
       const pos = () => page.evaluate(() => { const a = animalRects()[0], rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width; return { x: rc.left + (a.x + 8) * k, y: rc.top + (a.y + 8) * k, k }; });
       const p1 = await pos(); await page.mouse.click(p1.x, p1.y); await page.waitForTimeout(60);
