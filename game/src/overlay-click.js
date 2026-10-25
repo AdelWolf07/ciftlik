@@ -1,6 +1,7 @@
 // Pencere 4/4 (K49): overlayClick ve overlayTargets (tıklama yönlendirme).
 // Pencere açıkken tıklamayı o işler; true döner
 function overlayClick(x, y) {
+  ovFixTab();
   // dokunmatik için tıklama alanı en az 44 CSS px; komşular arasında en yakını seçilir (pickButton, main.js)
   const top = pickButton(OV_GROUPS.map((_, g) => ({ ...ovGroupRect(g), g })).concat(ovVisibleTabs().map((t) => ({ ...ovTabRect(t), t })), [{ ...OV_CLOSE, close: true }]), x, y);
   if (top) {
@@ -11,7 +12,7 @@ function overlayClick(x, y) {
   }
   if (overlay.tab === 0) {
     const list = mergeList(), b = pickButton(list.map((rec, i) => (rec.lockedRow ? { ...ovRecipeRow(i), rec, vis: mergeVisible(i) } : { ...ovCraftBtn(i), rec, vis: mergeVisible(i) })).filter((r) => r.vis).concat([{ ...ovMergeFilter(), filter: true }]), x, y);
-    if (b && b.filter) { overlay.mergeOnly = !overlay.mergeOnly; overlay.mergeScroll = 0; } else if (b && b.rec.lockedRow) overlay.mergeLockedOpen = !overlay.mergeLockedOpen; else if (b) craft(state, b.rec);
+    if (b && b.filter) { overlay.mergeOnly = !overlay.mergeOnly; overlay.mergeScroll = 0; } else if (b && b.rec.lockedRow) overlay.mergeLockedOpen = !overlay.mergeLockedOpen; else if (b) { const first = !recipeFound(b.rec); if (craft(state, b.rec) && first) { notify(`Yeni tarif keşfedildi: ${EVOLVED[b.rec.output].name}!`, 3000); sfx("quest"); } }
   }
   else if (overlay.tab === 1) {
     if (pickButton([ovBaitBtn()], x, y)) { if (buyBait(state)) { sfx("achievement", performance.now()); notify(`Yem: ${FISHING.bait[state.bait].name}`, 1800); } else if (baitCost(state) !== null) notify(`Yem için ${formatNumber(baitCost(state))} para gerek`, 1500); }
@@ -76,6 +77,7 @@ function overlayClick(x, y) {
 
 // Dokunmatik denetimi için: açık pencerenin tıklanabilir görünür dikdörtgenleri ({ad, rect, en az CSS px}); hit alanı pickButton ile ayrıca 44 CSS px'e genişler
 function overlayTargets() {
+  ovFixTab();
   const out = OV_GROUPS.map((g, i) => ({ name: "grup " + g.name, rect: ovGroupRect(i), min: 28 })).concat(ovVisibleTabs().map((t) => ({ name: "sekme " + OV_TABS[t], rect: ovTabRect(t), min: 28 })), [{ name: "kapat", rect: OV_CLOSE, min: 28 }]);
   const add = (name, rect, min = 28) => out.push({ name, rect, min });
   if (overlay.tab === 0) mergeList().forEach((rec, i) => { if (mergeVisible(i)) { if (rec.lockedRow) add("kilitli tarifler", ovRecipeRow(i)); else add("birleştir " + rec.output, ovCraftBtn(i)); } });

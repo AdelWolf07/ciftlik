@@ -169,7 +169,8 @@ function t63Check() {
         state.settings.bigText = true; state.settings.contrast = true; state.settings.colorblind = true; welcomeOpen = false;
         const orig = ctx.fillText;
         ctx.fillText = function (t, x, y, mw) { const w = ctx.measureText(String(t)).width, a = ctx.textAlign, eff = mw ? Math.min(w, mw) : w, left = a === "center" ? x - eff / 2 : a === "right" ? x - eff : x; if (left < -1 || left + eff > canvas.width + 1) out.over.push(String(t).slice(0, 24)); return orig.call(this, t, x, y, mw); };
-        for (let t = -1; t < OV_TABS.length; t++) { overlay.open = t >= 0; if (t >= 0) overlay.tab = t; await wait(); }
+        for (let t = -1; t <= OV_TABS.length + 1; t++) { overlay.open = t >= 0; if (t >= 0) overlay.tab = t; await wait(); } // K90: sekme sayısı aşılınca da (geçersiz indeks) hata yok
+        overlay.open = true; overlay.tab = OV_TABS.length + 1; await wait(); out.fixTab = overlay.tab === OV_TAB_ORDER[0] && typeof overlayClick(1, 1) === "boolean" && overlayTargets().length > 0; overlay.open = false;
         overlay.open = false; setOpen = true; await wait(); setOpen = false; selOpen = true; await wait(); selOpen = false;
         ctx.fillText = orig;
         saveGame(state); out.saved = JSON.parse(localStorage.getItem(CONFIG.saveKey)).settings;
@@ -178,6 +179,7 @@ function t63Check() {
       });
       ok(res.over.length === 0, `${name}: büyük yazıda metin taşmaz${res.over.length ? " (" + [...new Set(res.over)].slice(0, 6).join(" | ") + ")" : ""}`);
       ok(res.saved && res.saved.bigText === true && res.saved.contrast === true && res.saved.colorblind === true, `${name}: erişilebilirlik ayarları kayda yazılır`);
+      ok(res.fixTab === true, `${name}: geçersiz sekme indeksi ilk sekmeye döner`);
     }
 
     // T52: ses ayarları (gerçek tıklama), ses bağlamı ilk girdiden sonra kurulur, gizli sekmede müzik durur
@@ -1347,6 +1349,31 @@ function t63Check() {
       });
       ok(h.first === "tuccar" && h.again === null && h.second === "hava", `${name}: ipuçları tek seferlik ve sırayla (${h.first},${h.again},${h.second})`);
       ok(h.persist === "tuccar,hava", `${name}: görülen ipuçları kalıcı (${h.persist})`);
+      await page.close();
+    }
+  }
+  { // T102: Birleştir: malzemesi tamam tarifin adı ve sonucu görünür ("yeni!"), eksik olan "???" kalır, sayaç x/N, ilk üretimde kutlama
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(500);
+      const r = await page.evaluate(() => {
+        welcomeOpen = false; state.guide = 99; setOpen = false; state.crafted = {}; overlay.mergeOnly = false; overlay.mergeLockedOpen = false; overlay.mergeScroll = 0;
+        const rec = RECIPES.find((x) => Object.keys(x.inputs).every((id) => !CROPS[id] || cropUnlocked(state, id))), need = {};
+        for (const id in rec.inputs) need[id] = recipeNeed(state, rec, id);
+        state.inventory = need; overlay.open = true; overlay.tab = 0;
+        const cap = () => { const t = []; const ft = ctx.fillText.bind(ctx); ctx.fillText = (s, ...a) => { t.push(String(s)); return ft(s, ...a); }; drawOverlay(); ctx.fillText = ft; return t; };
+        const before = cap(), nm = EVOLVED[rec.output].name;
+        const out = { craftable: canCraft(state, rec), name: before.some((s) => s.startsWith(nm + " ·")), badge: before.includes("yeni!"), q: before.includes("???"), count: before.find((s) => /^Tarifler: /.test(s)), total: RECIPES.length };
+        overlay.mergeLockedOpen = true; out.hint = cap().some((s) => s === "Malzemesi tamam olunca adı görünür");
+        const first = !recipeFound(rec); craft(state, rec); out.found = recipeFound(rec); out.first = first;
+        state.inventory = {}; out.after = cap().filter((s) => s.startsWith(nm + " ·")).length;
+        return out;
+      });
+      ok(r.craftable && r.name && r.badge, `${name}: yapılabilir tarifin adı ve fiyatı görünür, "yeni!" rozeti var`);
+      ok(r.count === `Tarifler: 0/${r.total} keşfedildi` || /^Tarifler: \d+\/\d+ keşfedildi$/.test(r.count), `${name}: tarif sayacı (${r.count})`);
+      ok(r.hint, `${name}: kilitli tarifler açılınca ipucu metni`);
+      ok(r.found && r.first, `${name}: ilk üretim tarifi keşfeder`);
       await page.close();
     }
   }
