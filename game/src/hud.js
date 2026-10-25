@@ -23,6 +23,7 @@ function draw() {
   const textColor = season.id === "winter" ? "#1d2b36" : "#fff"; // kar zemininde koyu yazı
   ctx.fillStyle = textColor;
   const wideHud = LAYOUT.mode === "wide";
+  if (!photoMode) { // T80: fotoğraf modunda arayüz çizilmez
   if (wideHud) { // para sayacı sağ üstte, mevsim kutusunun altında; sol üstte yalnız yetenek puanı
     ctx.fillStyle = "rgba(20,12,6,0.6)"; ctx.fillRect(MONEY_BOX.x, MONEY_BOX.y, MONEY_BOX.w, MONEY_BOX.h);
     drawIconSized("coin", MONEY_BOX.x + 2, MONEY_BOX.y, 16);
@@ -54,6 +55,7 @@ function draw() {
   ctx.font = "8px monospace"; ctx.fillStyle = "#e8e0c8";
   ctx.fillText(`${SEASON_TO[nextS.id]} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, sb.x + 24, sb.y + 29);
   ctx.font = "10px monospace";
+  }
 
   state.plots.forEach((plot, i) => {
     const r = plotRect(state, i);
@@ -101,7 +103,9 @@ function draw() {
   drawDaylight(); // gün ışığı tonu ve pencere ışıkları: yalnız oyun alanı, HUD ve paneller karartılmaz
   drawNightLights();
 
-  drawSeasonFx(season); drawWeatherBanner();
+  drawSeasonFx(season);
+  if (photoMode) return; // T80: yalnız sahne
+  drawWeatherBanner();
   drawHudBadges(textColor);
   drawFestivalHud();
   if (UI.panelBack) { ctx.fillStyle = "rgba(20,12,6,0.6)"; ctx.fillRect(0, UI.panelBack.y, canvas.width, canvas.height - UI.panelBack.y); }

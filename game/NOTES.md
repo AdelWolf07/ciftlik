@@ -331,3 +331,10 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Beş bölüm: Ürünler, Tarifler, Yardımcı, Pazar (doygunluk, pazar, hava, festival, çevrimdışı), Doğuş. Metinler `CROPS`, `RECIPES`, `HELPERS`, `SUPPLY`, `MARKET`, `WEATHER`, `PRESTIGE`, `PERKS` verisinden üretilir; denge değişince Rehber kendiliğinden güncellenir.
 - Satırlar genişliğe göre sarılır; fare tekerleği, sürükleme ve yukarı/aşağı ok kaydırır, sol/sağ ok bölüm değiştirir; bölüm düğmeleri klavye odağında ("rehber ...").
 - Simge yok: sekmede çizilen "?" işareti (`ovTabIcon`). Yeni sekme eklerken `OV_TAB_SHORT` ve `OV_TAB_ICONS` dizilerini de güncelle.
+
+## T80: Fotoğraf modu ve "Çiftliğim" kartı
+- `src/photo.js`: `photoMode` açıkken `draw()` yalnız sahneyi çizer (para/mevsim kutusu, hotbar, paneller, hava başlığı yok); `photoScene()` bunu bir kez çizip kırpar (geniş 384x240, dikey 272x340).
+- Fotoğraf: İstatistik sekmesi > "Fotoğraf". Geniş 1280x720, dikey 720x1280; sahne en büyük TAMSAYI ölçekle (en yakın komşu) çerçeve içine konur, köşede "Çiftliğim · gg.aa.yyyy".
+- Kart: İstatistik sekmesi > "Çiftliğim kartı" (iki düğme yan yana): küçük sahne + yeniden doğuş, toplam kazanç, en iyi tur, başarım sayısı. Kayıt kodu ve kişisel veri yok.
+- İndirme `canvas.toBlob` + geçici `<a download>`; file:// tuvali kirli olduğundan ui.js `toBlob` ve `click` casus eder.
+- Örnek çıktılar: `design/ekran/foto-ornek-*.png`, `kart-ornek-*.png`.
