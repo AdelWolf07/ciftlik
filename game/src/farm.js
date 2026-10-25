@@ -411,6 +411,39 @@ function goalChainSteps(state) {
   return GOALS.map((g) => ({ id: g.id, name: g.name, desc: g.desc, progress: Math.max(0, Math.min(1, g.f(state))), done: !!state.goalsDone[g.id] || g.f(state) >= 1, reward: goalRewardText(g.reward) }));
 }
 
+// K102: günlük giriş (claimDaily düğmeyle, cezasız) ve haftalık sezon etkinliği (tickWeekly ödülü kendisi verir). Zaman parametre: testlenebilir
+const dayOf = (now) => Math.floor(now / DAILY.day);
+function dailyInfo(state, now = Date.now()) {
+  const d = state.daily, today = dayOf(now), back = today < d.last; // saat geri alınmışsa talep yok
+  const claimable = !back && today > d.last;
+  const streak = !claimable ? d.streak : d.last > 0 && today > d.last + 1 ? Math.max(1, Math.floor(d.streak / 2)) : d.streak, next = (streak % DAILY.rewards.length) + 1; // kaçırılırsa yarıya iner (en az 1)
+  const mult = DAILY.rewards[next - 1];
+  return { claimable, streak, next, money: Math.floor(rebirthMinSold(state) * DAILY.moneyShare * mult), shard: next === DAILY.shardDay };
+}
+function claimDaily(state, now = Date.now()) {
+  const i = dailyInfo(state, now);
+  if (!i.claimable) return null;
+  const d = state.daily; d.last = dayOf(now); d.streak = i.next; state.money += i.money;
+  if (i.shard && ++d.shards >= DAILY.shardsPerSeed) { d.shards -= DAILY.shardsPerSeed; state.prestige.seeds += 1; }
+  return i;
+}
+const weekOf = (now) => Math.floor((now + WEEKLY.offset) / WEEKLY.week);
+// Arayüz sözleşmesi: { week, id, name, desc, tiers: [{ target, progress (adet), done, money }], left (ms) }
+function weeklyInfo(state, now = Date.now()) {
+  const w = weekOf(now), ev = WEEKLY.events[w % WEEKLY.events.length], scale = 1 + WEEKLY.scalePerTour * state.prestige.count, cur = state.weekly.week === w ? Math.max(0, (state.stats[ev.stat] || 0) - (state.weekly.base || 0)) : 0;
+  const tiers = WEEKLY.tierMult.map((m, k) => ({ target: Math.ceil(ev.base * m * scale), progress: cur, done: state.weekly.week === w && state.weekly.done > k, money: Math.floor(rebirthMinSold(state) * WEEKLY.tierShare[k]) }));
+  return { week: w, id: ev.id, name: ev.name, desc: ev.desc, tiers, left: (w + 1) * WEEKLY.week - WEEKLY.offset - now };
+}
+function tickWeekly(state, now = Date.now()) {
+  const w = weekOf(now), wk = state.weekly;
+  if (w < wk.week) return 0; // saat geri alındı
+  const ev = WEEKLY.events[w % WEEKLY.events.length];
+  if (wk.week !== w) { wk.week = w; wk.base = state.stats[ev.stat] || 0; wk.done = 0; } // yeni hafta: sayaç o anki değerden başlar
+  const info = weeklyInfo(state, now); let got = 0;
+  while (wk.done < info.tiers.length && info.tiers[wk.done].progress >= info.tiers[wk.done].target) { state.money += info.tiers[wk.done].money; wk.done++; wk.total++; got++; }
+  return got;
+}
+
 // K96: tohum melezleme (veri: data/hybrids.js, arayüz: hybrid.js). Ebeveyn ekinler açık olmalı ve para yetmeli; sonuç HYBRID_QTY adet melez tohum (depoda melez ürün)
 const hybridOf = (a, b) => (a && b && a !== b ? HYBRIDS.find((h) => (h.a === a && h.b === b) || (h.a === b && h.b === a)) || null : null);
 function canHybridize(state, a, b) {
@@ -1368,7 +1401,7 @@ function legendRebirth(state) {
   rec.tourTime = 0; rec.winT = 0; rec.winSold = state.soldTotal;
   const keep = {
     records: rec,
-    skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, hybrids: state.hybrids, goalsDone: state.goalsDone, crafted: state.crafted, hold: state.hold,
+    skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, hybrids: state.hybrids, goalsDone: state.goalsDone, daily: state.daily, weekly: state.weekly, crafted: state.crafted, hold: state.hold,
     harvests: state.harvests, soldTotal: state.soldTotal, harvestPointsGiven: state.harvestPointsGiven, sellPointsGiven: state.sellPointsGiven,
     stats: state.stats, caught: state.caught, bait: state.bait, settings: state.settings, tutorial: state.tutorial,
     legend: { seals: state.legend.seals + gain, count: state.legend.count + 1 }, prestige: { seeds: 0, count: 0, soldAtLast: state.soldTotal, base: 0 },
@@ -1386,7 +1419,7 @@ function rebirth(state) {
   rec.tourTime = 0; rec.winT = 0; rec.winSold = state.soldTotal;
   const keep = {
     records: rec,
-    skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, hybrids: state.hybrids, goalsDone: state.goalsDone, crafted: state.crafted, hold: state.hold,
+    skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, hybrids: state.hybrids, goalsDone: state.goalsDone, daily: state.daily, weekly: state.weekly, crafted: state.crafted, hold: state.hold,
     harvests: state.harvests, soldTotal: state.soldTotal, harvestPointsGiven: state.harvestPointsGiven, sellPointsGiven: state.sellPointsGiven,
     stats: state.stats, caught: state.caught, bait: state.bait, settings: state.settings, tutorial: state.tutorial, legend: state.legend, perks: state.perks, perkFee: state.perkFee, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal },
   };

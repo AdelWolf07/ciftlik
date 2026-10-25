@@ -37,6 +37,7 @@ const MIGRATIONS = {
   16: (s) => ({ ...s, version: 17, orders: [] }),
   28: (s) => ({ ...s, version: 29, supply: {} }), // K74: arz-talep doygunluk sayaçları
   32: (s) => ({ ...s, version: 33, perkFee: 0 }), // K63: Altın Tohum ağacı, yeniden dağıtım bedeli (eski güçler olduğu gibi kalır)
+  39: (s) => ({ ...s, version: 40, daily: { last: 0, streak: 0, shards: 0 }, weekly: { week: 0, base: 0, done: 0, total: 0 } }), // K102: günlük giriş ve haftalık etkinlik
   38: (s) => ({ ...s, version: 39, hybrids: {} }), // K96: keşfedilen melezler
   37: (s) => ({ ...s, version: 38, goalsDone: {} }), // K95: hedef zinciri
   36: (s) => ({ ...s, version: 37, settings: { ...(s.settings || {}), lang: "tr" } }), // K72: dil ayarı
@@ -88,6 +89,7 @@ function newState() {
     achievements: {}, // id -> true
     treeRefund: 0, // K100: ağaç yenilenince iade edilen puan; açılışta bir kez bildirilir
     hybrids: {}, // K96: keşfedilen melezler (HYBRIDS): id -> true; yeniden doğuşta kalır
+    daily: { last: 0, streak: 0, shards: 0 }, weekly: { week: 0, base: 0, done: 0, total: 0 }, // K102: kalıcı
     goalsDone: {}, // K95: biten zincir hedefleri (GOALS): id -> true; yeniden doğuşta kalır
     stats: { eggs: 0, fish: 0, goldenFish: 0, golden: 0, orders: 0, milk: 0, fruit: 0, quests: 0, festivals: 0, trades: 0, honey: 0, wool: 0 }, // başarımlar için sayaçlar
     bait: 0, // olta yemi seviyesi (FISHING.bait); yeniden doğuşta kalır
@@ -237,6 +239,9 @@ function sanitize(s) {
   s.treeRefund = Math.max(0, Math.floor(num(s.treeRefund, 0, 0, 1e6)));
   s.hybrids = known(s.hybrids, (id) => HYBRIDS.some((h) => h.id === id));
   s.goalsDone = known(s.goalsDone, (id) => GOALS.some((g) => g.id === id));
+  { const d = s.daily && typeof s.daily === "object" ? s.daily : {}, w = s.weekly && typeof s.weekly === "object" ? s.weekly : {}, i = (v, hi) => Math.floor(num(v, 0, 0, hi));
+    s.daily = { last: i(d.last, 1e6), streak: i(d.streak, DAILY.rewards.length), shards: i(d.shards, DAILY.shardsPerSeed - 1) };
+    s.weekly = { week: i(w.week, 1e6), base: i(w.base, 1e12), done: i(w.done, WEEKLY.tierMult.length), total: i(w.total, 1e6) }; }
   s.crafted = known(s.crafted, (id) => !!EVOLVED[id]);
   for (const id in s.crafted) s.crafted[id] = Math.floor(num(s.crafted[id], 0));
   s.skills = known(s.skills, (id) => SKILLS.some((x) => x.id === id));
