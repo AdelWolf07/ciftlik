@@ -494,3 +494,10 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Dikeyde hedef şeridi ses düğmesinin dokunma alanına girmez (`goalMaxW`).
 - `motionOff()` = hareketi azalt ya da düşük güç: melez ışıltısı, yetenek nabzı ve altın kutlama sabit kalır (şerit kayması zaten `chainAnimated` ile kapalıydı).
 - Test: ui.js T112 (üç çözünürlük: 390x844, 360x740, 1152x816).
+
+## T114: Çiftlik Defteri (günlük giriş + haftalık etkinlik)
+- `src/defter.js`: İlerleme grubunda yeni "Defter" sekmesi (sekme 11, `DEFTER_TAB`). K102 verisi (`dailyInfo`, `claimDaily`, `weeklyInfo`) yoksa sekme görünmez.
+- Üst bölüm: 7 günlük hücre (yapıldı / bugün / bekleyen), 7. gün Altın Tohum parçası, seri ve parça sayacı, "Bugünkü ödülü al" düğmesi.
+- Alt bölüm: haftanın etkinliği, kalan süre, 3 kademe çubuğu. Ödül hedef dolunca kendiliğinden verildiği için düğme yok.
+- Ödül hazırsa sekmede rozet olur; oyun başına bir kez, karşılama/öğretici/çevrimdışı rapor kapandıktan sonra Defter kendiliğinden açılır (otomasyon `navigator.webdriver` altında açılmaz).
+- Dikeyde 7 hücre >= 40 CSS px; yazı boyu dikeyde 9, yatayda 8.

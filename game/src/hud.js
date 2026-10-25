@@ -468,10 +468,10 @@ function drawBadge(rect, n) {
   ctx.fillStyle = "#2b1d14"; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
   ctx.fillStyle = "#e53935"; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = "#ff8a80"; ctx.fillRect(x, y, w, 1);
-  ctx.font = (tall ? "8" : "7") + "px monospace"; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(txt, x + w / 2, y + h - 2); ctx.textAlign = "left";
+  const f0 = ctx.font; ctx.font = (tall ? "8" : "7") + "px monospace"; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(txt, x + w / 2, y + h - 2); ctx.textAlign = "left"; ctx.font = f0; // yazı boyu sızmasın (sonraki sekme etiketleri)
 }
 const craftableCount = () => RECIPES.filter((rec) => canCraft(state, rec)).length;
-const badgeForTab = (tab) => (tab === 0 ? craftableCount() : tab === 3 ? state.skillPoints : 0);
+const badgeForTab = (tab) => (tab === 0 ? craftableCount() : tab === 3 ? state.skillPoints : tab === DEFTER_TAB ? defterBadge() : 0);
 function achNewCount() { return achOpen ? 0 : achNewIds().length; } // T70: kimlik tabanlı (panel açılınca görülmüş sayılır)
 
 // Mevsim çarpanı rozeti: ↑ yeşil (>1), ↓ kırmızı (<1), = gri; sağa hizalı. big: dikey düzen (9 px yazı, 5 px üçgen)

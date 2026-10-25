@@ -54,6 +54,7 @@ function t63Check() {
     await page.keyboard.press("m");
     const nTabs = await page.evaluate(() => OV_TABS.length);
     for (let t = 0; t < nTabs; t++) {
+      if (!(await page.evaluate((t) => ovTabOn(t), t))) continue; // T114: veri yokken Defter sekmesi yok
       const grect = await page.evaluate((t) => { const r = ovGroupRect(ovGroupOf(t)); const b = document.getElementById("game").getBoundingClientRect(); return { x: b.left + (r.x + r.w / 2) * b.width / canvas.width, y: b.top + (r.y + r.h / 2) * b.height / canvas.height }; }, t);
       await page.mouse.click(grect.x, grect.y); await page.waitForTimeout(60); // T86: önce grup, sonra sekme
       const rect = await page.evaluate((t) => { const r = ovTabRect(t); const b = document.getElementById("game").getBoundingClientRect(); return { x: b.left + (r.x + r.w / 2) * b.width / canvas.width, y: b.top + (r.y + r.h / 2) * b.height / canvas.height }; }, t);
@@ -1176,7 +1177,7 @@ function t63Check() {
       page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
       await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
       const r = await page.evaluate(() => {
-        welcomeOpen = false; state.guide = 99; state.weather = null; state.prestige = { seeds: 60, count: 4, soldAtLast: 0, base: 60 }; state.perks = { plots: 1, golden: 1, animalSpeed: 2 }; state.perkFee = 0; overlay.open = true; overlay.tab = 5; overlay.farmView = 1; overlay.perkScroll = 0; overlay.perkConfirm = false;
+        welcomeOpen = false; state.guide = 99; state.weather = null; state.daily.last = dayOf(Date.now()); state.prestige = { seeds: 60, count: 4, soldAtLast: 0, base: 60 }; state.perks = { plots: 1, golden: 1, animalSpeed: 2 }; state.perkFee = 0; overlay.open = true; overlay.tab = 5; overlay.farmView = 1; overlay.perkScroll = 0; overlay.perkConfirm = false;
         const shot = () => { const texts = [], rects = [], ft = ctx.fillText.bind(ctx), fr = ctx.fillRect.bind(ctx), k = canvas.getBoundingClientRect().width / canvas.width, fonts = []; ctx.fillText = (t, ...a) => { texts.push(String(t)); if (!/^(eksik|bedel)/.test(t)) fonts.push(parseFloat(ctx.font) * k); return ft(t, ...a); }; ctx.fillRect = (x, y, w, h) => { rects.push([x, y, w, h]); return fr(x, y, w, h); }; drawOverlay(); ctx.fillText = ft; ctx.fillRect = fr; const x1 = OV.x + OV.w, y1 = OV.y + OV.h; return { texts, minFont: Math.min(...fonts.filter((f) => f > 0)), out: rects.filter((q) => q[2] > 0 && q[3] > 0 && q[1] > OV.y && (q[0] < OV.x || q[0] + q[2] > x1 + 1 || q[1] + q[3] > y1 + 1)).length }; };
         const out = { rows: perkRows().length, heads: perkRows().filter((q) => q.head !== undefined).length, nested: perkRows().filter((q) => q.parent >= 0).length };
         let s = shot(); out.first = s; out.maxScroll = perkRows().length - PERK_ROWS;
@@ -1676,6 +1677,30 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T114: Çiftlik Defteri sekmesi: günlük giriş (7 hücre) ve haftalık etkinlik (3 kademe); ödül varken açılışta bir kez açılır
+    for (const [name, vp] of [["mobil", { width: 390, height: 844 }], ["mobil-dar", { width: 360, height: 740 }], ["masaustu", { width: 1152, height: 816 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(500);
+      await page.evaluate(() => { welcomeOpen = false; state.guide = 99; setOpen = false; selOpen = false; state.daily.last = 0; state.daily.streak = 2; tickWeekly(state); const w = weeklyInfo(state), ev = WEEKLY.events.find((e) => e.id === w.id); state.stats[ev.stat] = (state.weekly.base || 0) + w.tiers[0].target + 1; tickWeekly(state); });
+      const r = await page.evaluate(() => {
+        overlay.open = false; defterAutoDone = false; defterAutoOpen(true);
+        const o = { auto: overlay.open && overlay.tab === DEFTER_TAB, badge: defterBadge(), inGroup: ovVisibleTabs().includes(DEFTER_TAB) };
+        draw(); const g = defterGeo(), k = canvas.getBoundingClientRect().width / canvas.width, c = canvas.getBoundingClientRect(), ts = overlayTargets();
+        o.inside = [g.btn, g.cell(0), g.cell(6)].every((q) => q.x >= OV.x && q.x + q.w <= OV.x + OV.w && q.y + q.h <= OV.y + OV.h) && g.tierY + 3 * g.rowH <= OV.y + OV.h;
+        o.cellW = g.cw * k; o.targets = ts.filter((t) => t.name === "günlük ödül").length;
+        o.pt = { x: c.left + (g.btn.x + g.btn.w / 2) * k, y: c.top + (g.btn.y + g.btn.h / 2) * k };
+        const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); ctx.fillText = ft;
+        o.texts = texts; o.money = state.money; return o;
+      });
+      ok(r.auto && r.badge === 1 && r.inGroup, `${name}: ödül varken Defter açılışta açılır, rozet ${r.badge}`);
+      ok(r.inside && r.targets === 1 && r.cellW >= 40, `${name}: Defter içeriği panele sığar, hücre ${Math.round(r.cellW)} CSS px`);
+      ok(r.texts.includes("Günlük giriş") && r.texts.includes("Haftalık etkinlik") && r.texts.some((t) => /^Seri: 2 gün/.test(t)) && r.texts.includes("alındı"), `${name}: seri ve alınan kademe yazılı`);
+      await page.mouse.click(r.pt.x, r.pt.y); await page.waitForTimeout(80);
+      ok(await page.evaluate((m) => state.daily.streak === 3 && state.money > m && defterBadge() === 0, r.money), `${name}: günlük ödül düğmesi ödülü alır, rozet söner`);
+      await page.close();
+    }
+  }
   { // T81: tüccar tohum teklifleri: liste, 1/5/10 adet düğmeleri, prim rozeti, kart satırı, araba ipucu
     for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
       const page = await browser.newPage({ viewport: vp });
@@ -1900,7 +1925,7 @@ function t63Check() {
       const g = await page.evaluate(() => {
         const k = canvas.getBoundingClientRect().width / canvas.width, bad = [], texts = [], ft = ctx.fillText.bind(ctx);
         ctx.font = `${OV_TAB.font}px monospace`;
-        const out = { groups: OV_GROUPS.map((x) => x.name), all: OV_GROUPS.flatMap((x) => x.tabs).sort((a, b) => a - b), n: OV_TABS.length, minH: 1e9, worstFit: 0, inside: true, order: OV_TAB_ORDER.slice() };
+        const out = { groups: OV_GROUPS.map((x) => x.name), all: OV_GROUPS.flatMap((x) => x.tabs).sort((a, b) => a - b), n: OV_TABS.length, minH: 1e9, worstFit: 0, inside: true, order: OV_TAB_ORDER.filter(ovTabOn) };
         for (let gi = 0; gi < OV_GROUPS.length; gi++) {
           overlay.tab = OV_GROUPS[gi].tabs[0];
           const rs = [ovGroupRect(gi)].concat(ovVisibleTabs().map((t) => ovTabRect(t)));
