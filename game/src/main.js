@@ -289,6 +289,9 @@ window.addEventListener("keydown", (e) => {
   if (!overlay.open) keysDown.add(k);
   if (k === "m") overlay.open = !overlay.open;
   else if (k === "escape") { overlay.open = false; selOpen = false; invSel = null; setOpen = false; traderOpen = false; rebirthAsk = false; }
+  else if (k === "?" || k === "z") { if (overlay.open && overlay.tab === 10) overlay.open = false; else { overlay.open = true; overlay.tab = 10; overlay.farmView = 0; overlay.helperView = 0; } } // T84: Rehber (K dışa aktarma, H eğitim adımını atlar)
+  else if (overlay.open && overlay.tab === 10 && (k === "arrowup" || k === "arrowdown")) guideScrollBy(k === "arrowdown" ? 1 : -1);
+  else if (overlay.open && overlay.tab === 10 && (k === "arrowleft" || k === "arrowright")) guideSetSec(overlay.guideSec + (k === "arrowright" ? 1 : -1));
   else if (k === "i") { if (!overlay.open) selOpen = !selOpen; } // T78: Tab artık odak gezintisi; ürün seçici I tuşunda
   else if (overlay.open) return;
   else if (k === "r") {
