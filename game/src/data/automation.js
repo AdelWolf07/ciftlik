@@ -30,19 +30,31 @@ const GREENHOUSE = {
 // Altın Tohum toplamı = floor(sqrt(toplam satış / divisor)); her tohum kalıcı +bonusPerSeed gelir.
 // Altın Tohum harcama ağacı (kalıcı yükseltmeler, yeniden doğuşta kalır). costs[i] = (i+1). seviyenin tohum bedeli, values[i] = o seviyedeki etki.
 // Toplam tohum (gelir çarpanı) harcamayla azalmaz; harcanabilir = toplam - harcanan.
+// K63: ağaç 3 dal (ekin, hayvan, otomasyon) x 4 düğüm + dal dışı 2 temel güç. requires: bu güç en az 1 seviye alınmadan açılmaz.
+const PERK_BRANCHES = [
+  { id: "ekin", name: "Ekin", color: "#6aa84f" },
+  { id: "hayvan", name: "Hayvan", color: "#ec7063" },
+  { id: "otomasyon", name: "Otomasyon", color: "#5dade2" },
+  { id: "temel", name: "Temel", color: "#e6c36a" },
+];
+const PERK_RESPEC = { feeRate: 0.2 }; // yeniden dağıtımda harcanan tohumun bu oranı (en az 1) kalıcı kaybolur, kalanı iade edilir
 const PERKS = {
-  startMoney: { name: "Başlangıç parası", costs: [1, 2, 4, 7], values: [300, 3000, 30000, 300000], desc: (v) => `Yeni turda ${v} para ile başla` },
-  startFarmer: { name: "Hazır çiftçi", costs: [3, 9], values: [1, 3], desc: (v) => `Yeni turda ${v} çiftçiyle başla` },
-  offline: { name: "Uzun uyku", costs: [3, 6], values: [15, 30], desc: (v) => `Çevrimdışı depo +${v} dk` }, // dakika; toplam en çok CONFIG.maxOfflineCap
-  weather: { name: "Hava kalkanı", costs: [4], values: [0.25], desc: () => "Hava cezası -%25 (seraya ek)" },
-  plots: { name: "Geniş arazi", costs: [2, 3, 5], values: [1, 2, 3], desc: (v) => `+${v} başlangıç tarlası` },
-  discount: { name: "Yatırım indirimi", costs: [3, 5, 8], values: [0.1, 0.2, 0.3], desc: (v) => `Yatırımlar -%${Math.round(v * 100)}` },
-  orders: { name: "Sipariş ustası", costs: [4, 8], values: [0.4, 0.7], desc: (v) => `Sipariş -%${Math.round(v * 100)} sürede yenilenir, ödül +%${Math.round(v * 25)}` },
-  golden: { name: "Altın göz", costs: [4, 8], values: [0.25, 0.5], desc: (v) => `Altın Başak +%${Math.round(v * 100)} sık çıkar` },
-  hands: { name: "Hızlı eller", costs: [5, 10, 15], values: [0.1, 0.2, 0.3], desc: (v) => `Yardımcılar +%${Math.round(v * 100)} hızlı` },
-  gain: { name: "Bereket", costs: [2, 3, 5, 8, 12], values: [0.1, 0.2, 0.3, 0.4, 0.5], desc: (v) => `Yeniden doğuş kazancı +%${Math.round(v * 100)}` },
+  plots: { name: "Geniş arazi", branch: 0, requires: null, costs: [2, 3, 5], values: [1, 2, 3], desc: (v) => `+${v} başlangıç tarlası` },
+  golden: { name: "Altın göz", branch: 0, requires: "plots", costs: [4, 8], values: [0.25, 0.5], desc: (v) => `Altın Başak +%${Math.round(v * 100)} sık çıkar` },
+  cropSell: { name: "Ekin pazarı", branch: 0, requires: "plots", costs: [4, 8, 12], values: [0.1, 0.2, 0.3], desc: (v) => `Ekin satış fiyatı +%${Math.round(v * 100)}` },
+  weather: { name: "Hava kalkanı", branch: 0, requires: "golden", costs: [4], values: [0.25], desc: () => "Hava cezası -%25 (seraya ek)" },
+  animalSpeed: { name: "Besi ustası", branch: 1, requires: null, costs: [3, 6, 10], values: [0.1, 0.2, 0.3], desc: (v) => `Tavuk ve inekler +%${Math.round(v * 100)} hızlı üretir` },
+  animalSell: { name: "Çiftlik markası", branch: 1, requires: "animalSpeed", costs: [4, 8, 12], values: [0.05, 0.1, 0.15], desc: (v) => `Yumurta, süt ve balık fiyatı +%${Math.round(v * 100)}` },
+  orders: { name: "Sipariş ustası", branch: 1, requires: "animalSpeed", costs: [4, 8], values: [0.4, 0.7], desc: (v) => `Sipariş -%${Math.round(v * 100)} sürede yenilenir, ödül +%${Math.round(v * 25)}` },
+  fishLuck: { name: "Olta şansı", branch: 1, requires: "animalSell", costs: [4, 8], values: [0.25, 0.5], desc: (v) => `Nadir balık şansı +%${Math.round(v * 100)}` },
+  startFarmer: { name: "Hazır çiftçi", branch: 2, requires: null, costs: [3, 9], values: [1, 3], desc: (v) => `Yeni turda ${v} çiftçiyle başla` },
+  hands: { name: "Hızlı eller", branch: 2, requires: "startFarmer", costs: [5, 10, 15], values: [0.15, 0.3, 0.45], desc: (v) => `Yardımcılar +%${Math.round(v * 100)} hızlı` },
+  offline: { name: "Uzun uyku", branch: 2, requires: "startFarmer", costs: [3, 6], values: [15, 30], desc: (v) => `Çevrimdışı depo +${v} dk` }, // dakika; toplam en çok CONFIG.maxOfflineCap
+  discount: { name: "Yatırım indirimi", branch: 2, requires: "hands", costs: [3, 5, 8], values: [0.1, 0.2, 0.3], desc: (v) => `Yatırımlar -%${Math.round(v * 100)}` },
+  startMoney: { name: "Başlangıç parası", branch: 3, requires: null, costs: [1, 2, 4, 7], values: [300, 3000, 30000, 300000], desc: (v) => `Yeni turda ${v} para ile başla` },
+  gain: { name: "Bereket", branch: 3, requires: null, costs: [2, 3, 5, 8, 12], values: [0.1, 0.2, 0.3, 0.4, 0.5], desc: (v) => `Yeniden doğuş kazancı +%${Math.round(v * 100)}` },
 };
-const PERK_ORDER = ["startMoney", "startFarmer", "plots", "gain", "discount", "offline", "weather", "orders", "golden", "hands"];
+const PERK_ORDER = ["plots", "golden", "cropSell", "weather", "animalSpeed", "animalSell", "orders", "fishLuck", "startFarmer", "hands", "offline", "discount", "startMoney", "gain"];
 
 // Yeniden doğuş (K35): tur başına satış `sold` ise gereken en az minSold * tourGrowth^tur; kazanç = floor(sqrt(sold / divisor) * (1 + tourBonus * tur)).
 // Tur arttıkça hem eşik hem tohum kazancı yükselir; Altın Tohum geliri hızlandırdığı için tur süreleri kısalır.

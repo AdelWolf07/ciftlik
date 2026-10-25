@@ -36,6 +36,7 @@ const MIGRATIONS = {
   15: (s) => ({ ...s, version: 16, upgrades: { growth: 0, sell: 0, harvest: 0 } }),
   16: (s) => ({ ...s, version: 17, orders: [] }),
   28: (s) => ({ ...s, version: 29, supply: {} }), // K74: arz-talep doygunluk sayaçları
+  32: (s) => ({ ...s, version: 33, perkFee: 0 }), // K63: Altın Tohum ağacı, yeniden dağıtım bedeli (eski güçler olduğu gibi kalır)
   31: (s) => ({ ...s, version: 32, defenses: { cover: 0, scarecrow: 0, well: 0 } }), // K62: hava karşı önlemleri
   30: (s) => ({ ...s, version: 31, records: { playTime: 0, tourTime: 0, bestTour: 0, bestRate: 0, bestSale: 0, winT: 0, winSold: s.soldTotal || 0, harvests: {} } }), // K61: istatistik ve rekorlar (sıfırdan başlar)
   29: (s) => ({ ...s, version: 30, seedBag: {} }), // K77: tüccardan alınan tohumlar
@@ -74,6 +75,7 @@ function newState() {
     upgrades: { growth: 0, sell: 0, harvest: 0 }, // yatırım seviyeleri
     settings: { sound: true, music: true, volume: 7, daylight: true, haptic: true, reduceMotion: false, lowPower: false, plantMode: "best", harvestOrder: "first", sellMin: 1, feedFirst: false, coordOn: true, coordFocus: "orders", bigText: false, contrast: false, colorblind: false }, // ses; yardımcı davranışları (HELPER_SETTINGS)
     prestige: { seeds: 0, count: 0, soldAtLast: 0, base: 0 }, // Altın Tohum, doğuş sayısı, son doğuştaki toplam satış
+    perkFee: 0, // K63: yeniden dağıtımda kalıcı kaybolan tohum
     perks: {}, // Altın Tohum yükseltmeleri: id -> seviye (PERKS)
     greenhouse: 0, // sera seviyesi (0-3)
     achievements: {}, // id -> true
@@ -153,7 +155,8 @@ function sanitize(s) {
   s.perks = {};
   let perkCostSum = 0;
   for (const id of PERK_ORDER) { const l = Math.min(PERKS[id].costs.length, Math.floor(num(pk[id], 0, 0, 100))); if (l > 0) { s.perks[id] = l; perkCostSum += PERKS[id].costs.slice(0, l).reduce((a, b) => a + b, 0); } }
-  if (perkCostSum > s.prestige.seeds) s.perks = {}; // harcanan tohum toplamı aşamaz
+  s.perkFee = Math.floor(num(s.perkFee, 0, 0, 1e6));
+  if (perkCostSum + s.perkFee > s.prestige.seeds) { s.perks = {}; s.perkFee = Math.min(s.perkFee, s.prestige.seeds); } // harcanan tohum toplamı aşamaz
   const se = s.settings && typeof s.settings === "object" ? s.settings : {};
   s.settings = { sound: se.sound !== false, music: se.music !== false, volume: Math.round(num(se.volume, 7, 0, 10)), daylight: se.daylight !== false, haptic: se.haptic !== false, reduceMotion: se.reduceMotion === true, lowPower: se.lowPower === true, bigText: se.bigText === true, contrast: se.contrast === true, colorblind: se.colorblind === true };
   for (const k in HELPER_SETTINGS) s.settings[k] = HELPER_SETTINGS[k].values.includes(se[k]) ? se[k] : HELPER_SETTINGS[k].values[0];
