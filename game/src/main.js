@@ -125,7 +125,7 @@ function mainTargets() {
   if (LAYOUT.mode === "wide") out.push({ name: "sipariş panosu", rect: BOARD_BOX }, { name: "tezgâh", rect: STALL_BOX });
   { const lot = nextLot(); if (lot) out.push({ name: "arsa", rect: lot }); }
   MENU_BTNS.forEach((mb) => out.push({ name: "menü " + mb.name, rect: mb }));
-  out.push({ name: "ayarlar", rect: gearBtn() });
+  if (!hudBtnsHidden()) out.push({ name: "ayarlar", rect: gearBtn() });
   { const qc = questChipRect(); if (qc) out.push({ name: "görev rozeti", rect: qc }); }
   out.push({ name: "hepsini sat", rect: SELL_BTN }, { name: "başarım", rect: ACH_BTN }, { name: "çiftçi al", rect: FARMER_BTN }, { name: "tarla al", rect: EXPAND_BTN }, { name: "sipariş", rect: ORDER_BTN }, { name: "ses", rect: soundBtn() });
   return out;

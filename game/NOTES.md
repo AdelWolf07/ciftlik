@@ -483,3 +483,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Yeni dalların ikonları (hen, egg, apple, orders, goldstar, moon): `SKILL_ICONS` sütunları ve `SKILL_ICON_BY_EFFECT` eşlemesi; skills.png `tools/art/gen_assets.py` ile üretilir.
 - Geniş düzende "Puan" ve seçili ad ayrı satırlara alındı (üst üste biniyordu).
 - Testler: ui.js T110, regres "yetenek-dallar".
+
+## T112 – Melez sekmesi ve hedef şeridi mobil denetimi (#360)
+- Dikeyde ürün seçici açıkken dişli ve ses düğmesi gizlenir, dokunma almaz (Melez sekmesinin ucu sesi kapatıyordu).
+- Dikeyde hedef şeridi ses düğmesinin dokunma alanına girmez (`goalMaxW`).
+- `motionOff()` = hareketi azalt ya da düşük güç: melez ışıltısı, yetenek nabzı ve altın kutlama sabit kalır (şerit kayması zaten `chainAnimated` ile kapalıydı).
+- Test: ui.js T112 (üç çözünürlük: 390x844, 360x740, 1152x816).
