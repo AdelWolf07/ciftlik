@@ -292,6 +292,7 @@ function update(dt) {
   if (sid !== lastSeasonId) { lastSeasonId = sid; sfx("season"); }
   const ach = checkAchievements(state);
   if (ach.length) { notify(`Başarım: ${ach.join(", ")}`, 3500); sfx("achievement"); }
+  { const wn = tickWeekly(state); if (wn) notify(`Haftalık etkinlik: ${wn} kademe tamam`, 3500); } // K102
   checkGoals(state); // K95: ödül verir; bildirim şeridini goalchain.js (chainTick) gösterir
   soundWatch(state);
   const fmsg = tickFishing(state, dt);

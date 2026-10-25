@@ -49,3 +49,20 @@ const GOALS = [
   { id: "g_skillall", name: "Ağacın sahibi", desc: "Bütün yetenekleri aç", f: (s) => pr(skillCount(s), SKILLS.length), reward: { money: 5e7 } },
   { id: "g_legend", name: "Efsane", desc: "Efsane Çiftlik'e ulaş", f: (s) => pr(s.legend.count, 1), reward: { seeds: 3 } },
 ];
+
+// K102: günlük giriş serisi (cezasız: kaçırılırsa seri yarıya iner, sıfırlanmaz) ve haftalık sezon etkinliği.
+// Ödüller para ve nadir "Altın Tohum parçası" olarak küçük tutulur: para, o turun gereken satışının (rebirthMinSold) yüzdesidir, oyunu hızlandırmaz.
+const DAILY = { day: 86400000, moneyShare: 0.002, rewards: [1, 1, 2, 2, 3, 3, 0], shardDay: 7, shardsPerSeed: 4 }; // 7. günde para yerine 1 parça
+const WEEKLY = {
+  week: 7 * 86400000, offset: 3 * 86400000, tierMult: [1, 2.5, 5], tierShare: [0.003, 0.006, 0.012], scalePerTour: 0.5, // hafta Pazartesi başlar (epoch Perşembe)
+  events: [
+    { id: "w_eggs", name: "Yumurta haftası", desc: "Yumurta topla", stat: "eggs", base: 60 },
+    { id: "w_fish", name: "Balık haftası", desc: "Balık tut", stat: "fish", base: 25 },
+    { id: "w_orders", name: "Sipariş haftası", desc: "Sipariş teslim et", stat: "orders", base: 12 },
+    { id: "w_milk", name: "Süt haftası", desc: "Süt topla", stat: "milk", base: 40 },
+    { id: "w_fruit", name: "Meyve haftası", desc: "Meyve topla", stat: "fruit", base: 30 },
+    { id: "w_quests", name: "Görev haftası", desc: "Günlük görev tamamla", stat: "quests", base: 7 },
+    { id: "w_trades", name: "Tüccar haftası", desc: "Tüccarla takas yap", stat: "trades", base: 8 },
+    { id: "w_honey", name: "Bal haftası", desc: "Bal topla", stat: "honey", base: 30 },
+  ],
+};
