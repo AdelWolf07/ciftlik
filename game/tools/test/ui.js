@@ -608,7 +608,7 @@ function t63Check() {
         };
         const at = (k) => { state.seasonClock = k * CONFIG.seasonSeconds + 30; };
         const tintCalls = (c) => c.filter((q) => q.w === W && q.x === 0 && q.y === 0 && /^rgba/.test(q.c));
-        state.settings.reduceMotion = false; state.settings.contrast = false; state.weather = null; state.festival = null;
+        state.settings.reduceMotion = false; state.settings.contrast = false; state.weather = null; state.festival = null; parts.length = 0;
         at(0); seasonFx.id = null; seasonFx.prev = null; draw();
         o.noFirst = seasonFx.prev === null;
         o.tints = [0, 1, 2, 3].map((k) => { at(k); seasonFx.id = null; seasonFx.prev = null; const c = tintCalls(spy(() => draw())).filter((q) => !/43,29,20/.test(q.c)); return c.length ? c[0].c : "yok"; });
@@ -620,9 +620,9 @@ function t63Check() {
         seasonFx.start = Date.now(); state.settings.reduceMotion = true; o.rmBlend = seasonBlend(); state.settings.reduceMotion = false;
         const ice = (k) => { at(k); return spy(() => draw()).filter((q) => q.c === "#c5d8e6" && q.w === POND.w && q.h === POND.h).length; };
         o.iceW = ice(3); o.iceS = ice(1);
-        const leaves = (k, rm) => { at(k); seasonFx.id = null; seasonFx.prev = null; state.settings.reduceMotion = rm; const n = spy(() => draw()).filter((q) => q.w === 3 && (q.h === 2 || q.h === 3) && /^#(c9501c|e67e22|d0b560)$/i.test(q.c)).length; state.settings.reduceMotion = false; return n; };
+        const leaves = (k, rm) => { parts.length = 0; at(k); seasonFx.id = null; seasonFx.prev = null; state.settings.reduceMotion = rm; const n = spy(() => draw()).filter((q) => q.w === 3 && (q.h === 2 || q.h === 3) && /^#(c9501c|e67e22|d0b560)$/i.test(q.c)).length; state.settings.reduceMotion = false; return n; };
         o.leafA = leaves(2, false) - leaves(2, true);
-        at(3); seasonFx.id = null; seasonFx.prev = null; o.flakeCount = spy(() => draw()).filter((q) => ((q.w === 3 && q.h === 3) || (q.w === 2 && q.h === 2)) && /^#(ffffff|f2f7fa)$/i.test(q.c)).length;
+        at(3); parts.length = 0; seasonFx.id = null; seasonFx.prev = null; o.flakeCount = spy(() => draw()).filter((q) => ((q.w === 3 && q.h === 3) || (q.w === 2 && q.h === 2)) && /^#(ffffff|f2f7fa)$/i.test(q.c)).length;
         parts.length = 0; for (let i = 0; i < 52; i++) addPart({ kind: "dot", x: 10, y: 10, life: 5 });
         at(2); seasonFx.id = null; draw(); at(3); draw(); o.budget = parts.length + seasonFx.parts.length;
         parts.length = 0;
@@ -839,7 +839,7 @@ function t63Check() {
         overlay.open = false; welcomeOpen = false; achOpen = false; ordOpen = false; setOpen = false; state.settings.reduceMotion = false; state.festival = null;
         const EX = { storm: { name: "Fırtına", mult: 0.8, weight: 0 }, hail: { name: "Dolu", mult: 0.7, weight: 0 } }; const added = []; for (const k in EX) if (!WEATHER.types[k]) { WEATHER.types[k] = EX[k]; added.push(k); }
         const spy = (fn) => { const calls = [], f0 = ctx.fillRect.bind(ctx); ctx.fillRect = (x, y, w, h) => { calls.push({ x, y, w, h, c: String(ctx.fillStyle) }); return f0(x, y, w, h); }; try { fn(); } finally { ctx.fillRect = f0; } return calls; };
-        o.types = {}; o.budget = wxCount(1e9) === WX_BUDGET - parts.length && WX_BUDGET <= 80; o.tone = {};
+        state.weather = null; o.types = {}; o.budget = wxCount(1e9) === WX_BUDGET - parts.length && WX_BUDGET <= 80; o.tone = {};
         for (const ty of ["rain", "drought", "frost", "storm", "hail"]) {
           state.weather = { type: ty, left: 40 }; let err = null;
           try { const c = spy(() => { draw(); drawFx(); }); o.types[ty] = c.length; } catch (e) { err = String(e); o.types[ty] = -1; }
@@ -860,7 +860,7 @@ function t63Check() {
         state.weather = null; state.farmers = 1; state.seasonClock = Math.max(state.seasonClock, WEATHER.minStart + 1); state.weatherClock = 25; o.warn = weatherWarning() === 25; state.weatherClock = 90; o.noWarn = weatherWarning() === 0; state.weatherClock = 25; const tw = []; ctx.fillText = (s, ...a) => { tw.push(String(s)); return of(s, ...a); }; draw(); ctx.fillText = of; o.warnDrawn = tw.some((s) => /^(Hava! 25s|! 25 sn)$/.test(s));
         for (const k of added) delete WEATHER.types[k];
         state.weather = sv.w; state.weatherClock = sv.wc; state.settings.reduceMotion = sv.rm; state.festival = sv.fest; state.farmers = sv.farmers; state.seasonClock = sv.sc;
-        const t0 = performance.now(); state.weather = { type: "storm", left: 40 }; WEATHER.types.storm = EX.storm; for (let i = 0; i < 40; i++) { draw(); drawFx(); } o.ms = (performance.now() - t0) / 40; delete WEATHER.types.storm; state.weather = sv.w;
+        const t0 = performance.now(); state.weather = { type: "storm", left: 40 }; for (let i = 0; i < 40; i++) { draw(); drawFx(); } o.ms = (performance.now() - t0) / 40; state.weather = sv.w;
         return o;
       });
       ok(Object.values(r.types).every((n) => typeof n === "number" && n > 0), `${name}: yağmur, kuraklık, don, fırtına ve dolu hatasız çizilir (${JSON.stringify(r.types)})`);
