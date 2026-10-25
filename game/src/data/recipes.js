@@ -12,7 +12,7 @@ const EVOLVED = {
   melon_juice: { name: "Karpuz Suyu", sellPrice: 17000, color: "#f06292" },
   feast: { name: "Büyük Şölen", sellPrice: 22000, color: "#ffb300" },
   wine: { name: "Şarap", sellPrice: 100000, color: "#4a148c" },
-  cheese: { name: "Peynir", sellPrice: 1100, color: "#ffd54f", scaled: true }, // süt gibi satış toplamına göre ölçeklenir (itemPrice)
+  cheese: { name: "Peynir", sellPrice: 950, color: "#ffd54f", scaled: true }, // süt gibi satış toplamına göre ölçeklenir (itemPrice)
   // K60: doğuşa bağlı ürünlerin tarifleri (fiyatlar malzeme değerinin 2.5-5 katı)
   lavender_tea: { name: "Lavanta Çayı", sellPrice: 90000, color: "#b39ddb" },
   saffron_rice: { name: "Safranlı Pilav", sellPrice: 110000, color: "#ffb300" },
