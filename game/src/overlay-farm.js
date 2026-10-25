@@ -248,6 +248,7 @@ function rebirthProgress(state) {
   const rate = t > 30 ? sold / t : 0, left = Math.max(0, need - sold);
   return { plots: Math.min(1, state.plots.length / EXPANSION.maxPlots), sold: Math.min(1, sold / need), need, soldNow: sold, eta: left <= 0 ? 0 : rate > 0 ? left / rate : null };
 }
+const ovLegendBtn = () => ({ x: OV.x + OV.w - 96, y: OV.y + 26, w: 88, h: 14 }); // K71: yalnız 10+ doğuştan sonra görünür
 const ovRebirthGo = () => ({ x: OV.x + 8, y: OV.y + OV.h - 30, w: OV.w - 16, h: 24 });
 const REBIRTH_LOSE = [["coin", "Para"], [null, "Tarlalar"], ["farmer", "Çiftçi, yardımcılar"], [null, "Tavuk, inek"], ["greenhouse", "Sera, yatırımlar"]];
 const REBIRTH_KEEP = [["star", "Yetenekler"], ["trophy", "Başarımlar"], ["bag", "Koleksiyon"], ["seed", "Altın Tohum"], [null, "Ayarlar, kayıt"]];
@@ -255,6 +256,7 @@ function drawRebirthCard() {
   const bk = ovPerkBack(), f = rebirthProgress(state), can = canRebirth(state), gain = rebirthGain(state), seeds = state.prestige.seeds, X = OV.x + 8, W = OV.w - 16;
   ctx.fillStyle = "#ffd54f"; ctx.fillText("Yeniden Doğuş", X, OV.y + 38);
   ovBtn(bk, "< Geri", "plain");
+  if (state.prestige.count >= LEGEND.minCount || state.legend.seals > 0) { const lb = ovLegendBtn(); ovBtn(lb, canLegend(state) ? `Efsane +${legendGain(state)}` : `Mühür ${state.legend.seals}`, canLegend(state) ? "ok" : "plain"); }
   const bar = (y, label, v, text) => {
     ctx.fillStyle = "#fff"; ctx.fillText(label, X, y + 7); ctx.textAlign = "right"; ctx.fillStyle = v >= 1 ? "#8bc34a" : "#e6c36a"; ctx.fillText(text + (v >= 1 ? " tamam" : ""), X + W, y + 7); ctx.textAlign = "left";
     ctx.fillStyle = "#2a1f14"; ctx.fillRect(X, y + 11, W, 7); ctx.fillStyle = v >= 1 ? "#8bc34a" : "#e6c36a"; ctx.fillRect(X, y + 11, Math.round(W * v), 7);

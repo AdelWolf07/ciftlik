@@ -81,5 +81,5 @@ function photoSave(c, name) {
   } catch (e) { notify("Fotoğraf kaydedilemedi", 2500); }
 }
 const photoStamp = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`; };
-const photoDownload = () => photoSave(photoCanvas(), `ciftlik-foto-${photoStamp()}.png`);
-const cardDownload = () => photoSave(cardCanvas(), `ciftligim-${photoStamp()}.png`);
+const photoDownload = () => (sfx("photo"), photoSave(photoCanvas(), `ciftlik-foto-${photoStamp()}.png`));
+const cardDownload = () => (sfx("photo"), photoSave(cardCanvas(), `ciftligim-${photoStamp()}.png`));

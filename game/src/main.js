@@ -13,9 +13,19 @@ function frame(now) {
 // Yeniden doğuş: onay penceresinde kazanılacak tohum gösterilir
 function rebirthUI() { // T83: onay tuval içi pencerede (rebirthAsk); window.confirm yok
   if (!canRebirth(state)) { notify(`Yeniden doğuş için ${EXPANSION.maxPlots} tarla ve ${formatNumber(rebirthMinSold(state))} satış gerek (bu tur ${formatNumber(tourSold(state))})`, 3500); return; }
-  rebirthAsk = true;
+  rebirthAsk = true; sfx("ask");
+}
+function legendUI() { // K71: Efsane Çiftlik; aynı onay penceresi
+  if (!canLegend(state)) { notify(`Efsane için ${LEGEND.minCount}. doğuş ve ${LEGEND.seedsPerSeal} Altın Tohum gerek (${state.prestige.count}. doğuş, ${state.prestige.seeds} tohum)`, 3500); return; }
+  rebirthAsk = "legend";
 }
 function rebirthDo() {
+  if (rebirthAsk === "legend") {
+    rebirthAsk = false;
+    const g = legendRebirth(state);
+    if (g) { saveGame(state); overlay.open = false; overlay.farmView = 0; notify(`Efsane Çiftlik! +${g} Efsane Mührü`, 4000); }
+    return;
+  }
   rebirthAsk = false;
   if (!canRebirth(state)) return;
   const gain = rebirthGain(state);
