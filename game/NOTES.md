@@ -421,3 +421,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Malzemesi tamam (yapılabilir) tarifin adı, fiyatı ve simgesi keşfedilmeden de görünür; satırda "yeni!" rozeti. Eksik malzemeli keşfedilmemiş tarif "???" ve silüet kalır. İlk üretimde "Yeni tarif keşfedildi: …" bildirimi ve ses.
 - Kilitli tarifler açılınca satırda "Malzemesi tamam olunca adı görünür" ipucu. Sayaç x/22 (RECIPES.length) değişmez.
 - Test: ui.js T102.
+
+## T101 – Önlem sekmesi dili (#316)
+- Kısaltmalar kalktı: "sv0/2: ceza -%40/sv" yerine "Seviye 0/2" + "Olayda kayıp: %40 (her eksik seviye)" (dikeyde iki satır, yatayda tek satır); tam seviyede "olay ceza yerine bonus verir". "! Eksik 0/6" yerine "Korunma 0/6 önlem" (renk: kırmızı/sarı/yeşil, tam: ✓ Hazır).
+- Dokunma/üzerine gelme ipuçları: her kartın seviye çubuğu ve üstteki Korunma özeti (`defHintAreas`, hud.js hintAreas).
+- Test: ui.js T101.

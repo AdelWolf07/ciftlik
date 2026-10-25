@@ -11,6 +11,8 @@ const DEF_ICON = { cover: "frost", scarecrow: "farmer", well: "drought" };
 const DEF_PITCH = () => (LAYOUT.mode === "tall" ? 52 : 40);
 const ovDefenseRow = (i) => ({ x: OV.x + 8, y: OV.y + 50 + i * DEF_PITCH(), w: OV.w - 16, h: DEF_PITCH() - 3 });
 const ovDefenseBtn = (i) => { const r = ovDefenseRow(i), tall = LAYOUT.mode === "tall", h = tall ? 34 : 24; return { x: r.x + r.w - OV_WIDE.btn - 4, y: r.y + Math.round((r.h - h) / 2), w: OV_WIDE.btn, h }; };
+// T101: çubuk ve özet için dokunma/üzerine gelme ipucu alanları (hud.js hintAreas)
+const defHintAreas = () => { const out = [], sum = defSummary(state); DEFENSE_ORDER.forEach((id, i) => { const r = ovDefenseRow(i), { lv, max } = defLevels(state, id), tx = r.x + 38; out.push({ x: tx, y: r.y + 14, w: ovDefenseBtn(i).x - tx - 6, h: 12, text: `${DEFENSES[id].name}: dolu çubuk = aldığın seviye (${lv}/${max}); her eksik seviye olay kaybını %${Math.round(DEFENSE.perLevel * 100)} artırır` }); }); out.push({ x: OV.x + 8, y: OV.y + 8, w: OV.w - 16, h: LAYOUT.mode === "tall" ? 36 : 34, text: `Korunma: ${sum.have}/${sum.all} önlem seviyesi alındı${sum.ready ? ", hepsi hazır" : ", eksikler olay gelirse kayıp yaratır"}` }); return out; };
 const defX = (v) => "x" + String(+v.toFixed(2)).replace(".", ",");
 const defLevels = (st, id) => ({ lv: st.defenses[id] || 0, max: DEFENSES[id].costs.length });
 // Hangi olaylara karşı: WEATHER.types içindeki defense alanından
@@ -37,7 +39,7 @@ function drawDefenseTab() {
   ctx.fillStyle = "#cdbb9a"; ctx.fillText(fc.none ? "İlk çiftçi ve 8. dakikadan sonra başlar" : "Olayın türü önceden bilinmez; önlem hepsine hazırlar", top.x + 8, top.y + top.h - 8, top.w - 70);
   const chip = { x: top.x + top.w - 58, y: top.y + 5, w: 52, h: top.h - 10 };
   ctx.fillStyle = sum.ready ? "#2e7d32" : sum.have ? "#a77a00" : "#5a2a2a"; ctx.fillRect(chip.x, chip.y, chip.w, chip.h);
-  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(sum.ready ? "✓ Hazır" : "! Eksik", chip.x + chip.w / 2, chip.y + 11, chip.w - 4); ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.fillText(`${sum.have}/${sum.all}`, chip.x + chip.w / 2, chip.y + chip.h - 4, chip.w - 4); ctx.textAlign = "left";
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(sum.ready ? "✓ Hazır" : "Korunma", chip.x + chip.w / 2, chip.y + 11, chip.w - 4); ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.fillText(`${sum.have}/${sum.all} önlem`, chip.x + chip.w / 2, chip.y + chip.h - 4, chip.w - 4); ctx.textAlign = "left";
   // önlem kartları
   DEFENSE_ORDER.forEach((id, i) => {
     const r = ovDefenseRow(i), b = ovDefenseBtn(i), d = DEFENSES[id], { lv, max } = defLevels(state, id), cost = defenseCost(state, id), full = lv >= max, tx = r.x + 38, tw = b.x - tx - 6;
@@ -49,7 +51,10 @@ function drawDefenseTab() {
     const guards = defGuards(id).join(" · "); ctx.fillStyle = "#ffe082"; ctx.textAlign = "right"; ctx.fillText(guards ? "korur: " + guards : "", tx + tw, r.y + 12, tw * 0.45); ctx.textAlign = "left";
     const bw = Math.floor((tw - 4 * (max - 1)) / max);
     for (let k = 0; k < max; k++) { ctx.fillStyle = k < lv ? "#4caf50" : "#2a1f14"; ctx.fillRect(tx + k * (bw + 4), r.y + 17, bw, 6); }
-    ctx.fillStyle = "#cdbb9a"; ctx.fillText(full ? `sv${lv}/${max}: olay ceza yerine bonus (${defX(DEFENSE.readyBonus)})` : `sv${lv}/${max}: ceza -%${Math.round(DEFENSE.perLevel * 100)}/sv`, tx, r.y + (r.h > 40 ? 38 : r.h - 6), tw);
+    ctx.fillStyle = "#cdbb9a"; // T101: sade cümleler (kısaltma yok); dar satırda tek, dikeyde iki satır
+    const loss = Math.round(DEFENSE.perLevel * 100), cy = r.y + (r.h > 40 ? 33 : r.h - 6);
+    if (r.h > 40) { ctx.fillText(full ? `Seviye ${lv}/${max} (tam)` : `Seviye ${lv}/${max}`, tx, cy, tw); ctx.fillText(full ? `Olay ceza yerine bonus verir (${defX(DEFENSE.readyBonus)})` : `Olayda kayıp: %${loss} (her eksik seviye)`, tx, cy + 11, tw); }
+    else ctx.fillText(full ? `Seviye ${lv}/${max} · olayda bonus ${defX(DEFENSE.readyBonus)}` : `Seviye ${lv}/${max} · eksik başına %${loss} kayıp`, tx, cy, tw);
     drawBuyBtn(b, cost === Infinity ? "Maks" : `Al ${formatNumber(cost)}`, state.money >= cost, cost === Infinity, cost - state.money);
   });
   // son 3 olay
