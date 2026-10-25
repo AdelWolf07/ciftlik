@@ -416,3 +416,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Sistem ipuçları (`src/hints.js`): tüccar, hava olayı (Önlem), doygunluk, bahçe ağacı için tek seferlik kısa bildirim; yalnız metin rehberi bitince, öğretici/karşılama/pencere kapalıyken, kuyrukta başka bildirim yokken. Görülenler ayrı `ciftlik-ipuclari` anahtarında (kayıt sürümü değişmez). Otomasyon tarayıcısında çıkmaz (`navigator.webdriver`), test `HINTS.force` ile açar.
 - Boş durum metinleri yönlendirici: İstatistik "Henüz veri yok: biraz oynayınca dolar", Önlem "Hava olayı yok: önlemleri önceden al".
 - Test: ui.js T99, regres "karsilama" ekranı; akis.js yeşil (öğretici adımları değişmedi).
+
+## T100 – Mobil panel yüksekliği (#315)
+- Dikey düzende pencere içeriğe göre boyutlanır (`ovFit`, `ovWantH`, overlay-skills.js; en az 150, en çok `OV.hMax`): Birleştir, Depo, Görevler ve Önlem kısa içerikte küçülür, kalan alanda sahne (tarla, hotbar) görünür. Koleksiyon, Yetenek, Yardımcı, Çiftlik, Bahçe, İstatistik, Rehber tam yükseklikte kalır (içerik zaten dolduruyor). Geniş düzen sabit (236).
+- Satır sayıları ve yetenek çubuğu gibi yüksekliğe bağlı türevler `ovDerive` ile yeniden hesaplanır; `drawOverlay`, `overlayClick` ve `overlayTargets` başında `ovFit()` çağrılır.
+- Test: ui.js T100 (mobilde küçülme, uzun sekmeler tam, geniş düzende sabit, hedefler panel içinde).

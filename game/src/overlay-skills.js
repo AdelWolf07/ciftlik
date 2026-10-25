@@ -20,10 +20,29 @@ function applyOverlayLayout(tall, canvasH) {
     SK_RX.splice(0, 3, 42, 84, 126); SK_RY.splice(0, 3, 20, 40, 60); SK_CY = 100; SK_NODE = 18; DEPO_PITCH = 22; DEPO_BTN = { h: 14, dy: 3 }; UP_PITCH = 30; UP_Y = 62; PERK_PITCH = 25; PERK_TOP = 26;
   }
   Object.assign(OV_CLOSE, tall ? { x: OV.x + OV.w - 32, y: OV.y - OV_TAB.strip + 2, w: 30, h: OV_TAB.h } : { x: OV.x + OV.w - 20, y: OV.y - OV_TAB.strip + 2, w: 18, h: OV_TAB.h });
+  OV.hMax = OV.h; OV.fitTall = tall;
+  ovDerive(tall);
+}
+// T100: pencere yüksekliğine bağlı türevler (çubuk, satır sayıları); dikey düzende içeriğe göre boyutlanınca yeniden hesaplanır
+function ovDerive(tall) {
   Object.assign(SK_BAR, { x: OV.x + 8, y: OV.y + OV.h - 42, w: OV.w - 16 });
   Object.assign(SK_BUY, tall ? { x: SK_BAR.x + SK_BAR.w - 56, y: SK_BAR.y + 2, w: 52, h: 24 } : { x: SK_BAR.x + SK_BAR.w - 50, y: SK_BAR.y + 3, w: 46, h: 16 });
   DEPO_ROWS = Math.max(6, Math.floor((OV.h - 62) / DEPO_PITCH)); PERK_ROWS = Math.max(4, Math.floor((OV.h - PERK_TOP - 2) / PERK_PITCH));
   MERGE_ROWS = Math.max(3, Math.floor((OV.h - 48) / MERGE_PITCH)); COLL_ROWS = Math.max(3, Math.floor((OV.h - 50) / COLL_PITCH));
+}
+// T100: dikey düzende panel, sekme içeriğine göre (en az 150, en çok OV.hMax) boyutlanır; kalan alanda sahne görünür. Geniş düzen sabit kalır.
+function ovWantH(tab) {
+  const full = OV.hMax, rows = (n, cap) => Math.max(1, Math.min(n, cap));
+  if (tab === 0) return 48 + rows(mergeList().length, Math.floor((full - 48) / MERGE_PITCH)) * MERGE_PITCH + 6;
+  if (tab === 2) return 62 + rows(depoIds().length, Math.floor((full - 62) / DEPO_PITCH)) * DEPO_PITCH;
+  if (tab === 7) return 34 + QUESTS.slots * 48 + 6;
+  if (tab === 9) return 50 + DEFENSE_ORDER.length * DEF_PITCH() + 4 + 8 + 16 * (Math.max(1, defLog.length) + 1) + 6;
+  return full;
+}
+function ovFit() {
+  if (!OV.fitTall || !OV.hMax) return;
+  const h = clamp(Math.round(ovWantH(overlay.tab)), 150, OV.hMax);
+  if (h !== OV.h) { OV.h = h; ovDerive(true); }
 }
 overlay.skillSel = "core";
 

@@ -1352,6 +1352,26 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T100: dikey düzende panel içeriğe göre boyutlanır (kısa Birleştir/Görevler/Önlem/Depo küçülür, uzun sekmeler tam), geniş düzen sabit; tıklama ve hedefler tuval içinde
+    for (const [name, vp] of [["mobil", { width: 390, height: 844 }], ["masaustu", { width: 1152, height: 816 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(500);
+      const r = await page.evaluate(() => {
+        welcomeOpen = false; state.guide = 99; setOpen = false; state.inventory = { carrot: 2 }; state.crafted = {}; overlay.open = true; overlay.mergeOnly = true;
+        const h = {}; for (const t of [0, 1, 2, 7, 8, 9, 10]) { overlay.tab = t; drawOverlay(); h[t] = OV.h; }
+        overlay.tab = 0; drawOverlay(); const ts = overlayTargets(), inside = ts.every((x) => x.rect.y + x.rect.h <= OV.y + OV.h + 1 && x.rect.x >= 0 && x.rect.x + x.rect.w <= canvas.width);
+        return { h, max: OV.hMax, tall: LAYOUT.mode === "tall", inside };
+      });
+      if (r.tall) {
+        ok(r.h[0] < r.max - 40 && r.h[0] >= 150, `${name}: kısa Birleştir listesinde panel küçülür (${r.h[0]}/${r.max})`);
+        ok(r.h[7] < r.max && r.h[9] <= r.max && r.h[2] >= 150, `${name}: Görevler/Önlem/Depo içeriğe göre (${r.h[7]},${r.h[9]},${r.h[2]})`);
+        ok(r.h[8] === r.max && r.h[10] === r.max, `${name}: uzun sekmeler (İstatistik, Rehber) tam yükseklik`);
+      } else ok(Object.values(r.h).every((v) => v === 236), `${name}: geniş düzende panel sabit (${Object.values(r.h).join(",")})`);
+      ok(r.inside, `${name}: hedefler panelin içinde`);
+      await page.close();
+    }
+  }
   { // T81: tüccar tohum teklifleri: liste, 1/5/10 adet düğmeleri, prim rozeti, kart satırı, araba ipucu
     for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
       const page = await browser.newPage({ viewport: vp });
