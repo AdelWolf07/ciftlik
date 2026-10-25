@@ -1,6 +1,6 @@
 // Pencere 1/4 (K49): çerçeve, sekmeler, Birleştirme / Koleksiyon / Depo penceresi. main.js'teki ctx, state, images, hit, ART'ı kullanır.
 const OV = { x: 24, y: 20, w: 336, h: 236 };
-const OV_TABS = ["Birleştir", "Koleksiyon", "Depo", "Yetenek", "Yardımcı", "Çiftlik", "Bahçe", "Görevler", "İstatistik"];
+const OV_TABS = ["Birleştir", "Koleksiyon", "Depo", "Yetenek", "Yardımcı", "Çiftlik", "Bahçe", "Görevler", "İstatistik", "Önlem"];
 // Sekmeler: geniş düzende pencere içinde tek satır; dikeyde pencerenin üstündeki şeritte simgeli (6'dan fazla sekmede iki satır)
 const OV_TAB = { pitch: 51, w: 49, font: 8, h: 16, dy: 6, tall: false, rows: 1, per: 6, strip: 32 };
 const ovTabRect = (t) => {
@@ -132,6 +132,7 @@ function drawOverlay() {
   else if (overlay.tab === 6) drawOrchardTab();
   else if (overlay.tab === 7) drawQuestTab();
   else if (overlay.tab === 8) drawStatsTab();
+  else if (overlay.tab === 9) drawDefenseTab();
   else drawFarmTab();
 }
 
