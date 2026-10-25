@@ -938,6 +938,16 @@ function deliverOrder(state, i) {
 // K65: sistem saati kayıttan belirgin biçimde geriye alınmış mı (1 dk tolerans); öyleyse çevrimdışı kazanç yoktur
 const clockWentBack = (state, now) => now < state.savedAt - 60000;
 
+function supplyLoadSum(state) { let n = 0; for (const id in state.supply || {}) n += state.supply[id]; return n; }
+// K81: elle saklanan ya da Koordinatör'ün doygun diye beklettiği stok (adet, satış değeri)
+function offlineHeld(state) {
+  let count = 0, value = 0;
+  for (const id in state.inventory) {
+    if (!itemInfo(id) || !(state.hold[id] || coordHolds(state, id))) continue;
+    const n = state.inventory[id]; count += n; value += saleValue(state, id, n);
+  }
+  return { count, value };
+}
 function simulateOffline(state, now) {
   let secs = Math.min((now - state.savedAt) / 1000, offlineCap(state));
   if (!(secs >= 10)) return null;
@@ -948,9 +958,11 @@ function simulateOffline(state, now) {
   secs *= rate; // verim: geçen sürenin yalnızca rate kadarı oynatılır
   const step = 2;
   const market = state.market; state.market = null; // çevrimdışıyken ortalama talep (1) alınır
-  const worth0 = state.money + inventoryValue(state);
+  const worth0 = state.money + inventoryValue(state), sold0 = state.soldTotal, load0 = supplyLoadSum(state); // K81: özet için satış, doygunluk
   state._offline = { left: secs, spent: 0 };
   try { while (secs > 0) { state._offline.left = secs; advance(state, Math.min(step, secs)); secs -= step; } } finally { var spent = state._offline.spent; delete state._offline; }
+  tickSupply(state, total - secs0); // K81: oynatılmayan süre için de doygunluk toparlanır (tau gerçek süreyle)
+  if (state.weather) { state.weather.left -= total - secs0; if (state.weather.left <= 0) state.weather = null; } // süren hava olayı gerçek süreyle biter; yokluğunda yenisi başlamaz (tickWeather çevrimiçi)
   state.records.playTime += total - secs0; state.records.tourTime += total - secs0; // K61: oynatılmayan çevrimdışı süre de sayılır (advance yalnızca verimli payı saydı)
   const gained = {};
   for (const id in state.inventory) {
@@ -961,7 +973,8 @@ function simulateOffline(state, now) {
   fxEvents.length = 0; // oynatılan geçmişin geri bildirimi gösterilmez
   questSync(state);
   const stockGain = inventoryValue(state) - (worth0 - before.money), moneyDelta = state.money - before.money; // K55: para farkı ve satılmamış stok değeri ayrı; netValue = para farkı + stok değeri
-  return { seconds: total, rate, cap: offlineCap(state), fill: Math.min(1, ((now - state.savedAt) / 1000) / offlineCap(state)), gained, moneyDelta, spent, seedSpent: spent, stockGain, netValue: moneyDelta + stockGain, worthDelta: state.money + inventoryValue(state) - worth0, capped };
+  const held = offlineHeld(state), load1 = supplyLoadSum(state);
+  return { sold: state.soldTotal - sold0, heldCount: held.count, heldValue: held.value, satRelief: load0 > 0 ? Math.max(0, 1 - load1 / load0) : 0, defenses: Object.values(state.defenses).reduce((a, b) => a + b, 0), seconds: total, rate, cap: offlineCap(state), fill: Math.min(1, ((now - state.savedAt) / 1000) / offlineCap(state)), gained, moneyDelta, spent, seedSpent: spent, stockGain, netValue: moneyDelta + stockGain, worthDelta: state.money + inventoryValue(state) - worth0, capped };
 }
 
 // K60: doğuşa bağlı ürün açık mı (yalnızca prestige.count'a bakar; kayıtta bayrak yok)

@@ -4,7 +4,7 @@ const floaters = []; // { x, y, text, color, age }
 let moneyGlow = 0; // saniye
 let welcomeOpen = null; // karşılama kartı: null henüz karar verilmedi, true açık, false kapalı
 let awayReport = null; // { seconds, gained, moneyDelta, seedSpent, stockGain, netValue (= moneyDelta + stockGain), capped }
-const AWAY_BOX = { x: 72, y: 60, w: 240, h: 160 };
+const AWAY_BOX = { x: 72, y: 60, w: 240, h: 178 };
 const AWAY_CLOSE = { x: AWAY_BOX.x + AWAY_BOX.w - 18, y: AWAY_BOX.y + 4, w: 14, h: 14 };
 
 function addFloater(x, y, text, color) {
@@ -299,6 +299,14 @@ function drawAwayReport() {
   const ids = Object.keys(a.gained).slice(0, 3), gy = b.y + 117;
   if (!ids.length) ctx.fillText("Toplanan ürün yok", b.x + 8, gy);
   else ctx.fillText(ids.map((id) => `${itemInfo(id).name} +${formatNumber(a.gained[id])}`).join(", "), b.x + 8, gy, b.w - 16);
+  { // K81: satılan, bekletilen, doygunluk toparlanması, hava olayı notu
+    const parts = [];
+    if (a.sold > 0) parts.push(`Satılan ${formatNumber(a.sold)}`);
+    if (a.heldCount > 0) parts.push(`Bekletilen ${formatNumber(a.heldCount)} ürün`);
+    if (a.satRelief >= 0.05) parts.push(`Doygunluk %${Math.round(a.satRelief * 100)} toparlandı`);
+    ctx.fillStyle = "#cdbb9a"; if (parts.length) ctx.fillText(parts.join(" · "), b.x + 8, b.y + 129, b.w - 16);
+    ctx.fillStyle = "#a89878"; ctx.fillText(a.defenses > 0 ? "Hava olayı gelmedi, önlemlerin hazır." : "Yokluğunda hava olayı gelmez, ceza yok.", b.x + 8, b.y + 140, b.w - 16);
+  }
   if (a.cap) { // depo doluluğu: yokluk süresi / kapasite
     const by = b.y + b.h - 28, bw = b.w - 16, fill = Math.min(1, a.fill || 0);
     ctx.fillStyle = "rgba(255,255,255,0.15)"; ctx.fillRect(b.x + 8, by, bw, 9);

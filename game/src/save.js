@@ -6,7 +6,7 @@ const MIGRATIONS = {
     ...s,
     version: 2,
     seasonClock: 0,
-    plots: s.plots.map((p) => {
+    plots: (Array.isArray(s.plots) ? s.plots : []).map((p) => {
       if (!p || !CROPS[p.crop]) return null;
       return { crop: p.crop, growth: Math.min((Date.now() - p.plantedAt) / (CROPS[p.crop].growSeconds * 1000), 1) };
     }),
@@ -265,7 +265,7 @@ function sanitize(s) {
 
 // K65: kayıt güvenliği. Sekme kilidi (iki sekme birbirinin kaydını ezmez), yazma hatası bildirimi, son iki kayıt için otomatik yedek.
 const SAVE_GUARD = { tabTtl: 25000, backupEvery: 300000, backups: ["-bak1", "-bak2"] };
-const saveStatus = { readOnly: false, failed: false, lastBackup: 0, restored: null }; // readOnly: başka sekme sahip; failed: son yazma başarısız
+const saveStatus = { readOnly: false, failed: false, lastBackup: 0, restored: null, corrupt: false }; // readOnly: başka sekme sahip; failed: son yazma başarısız
 const tabId = (typeof crypto !== "undefined" && crypto.getRandomValues ? Array.from(crypto.getRandomValues(new Uint32Array(2))).join("-") : Date.now() + "-" + performance.now()); // Math.random kullanılmaz: sabit tohumlu testler (regres.js) kaymasın
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -328,9 +328,10 @@ function parseSave(raw) {
 
 // Ana kayıt yoksa ya da bozuksa son iki yedekten ilk geçerli olan yüklenir (saveStatus.restored: hangisi)
 function loadGame() {
-  saveStatus.restored = null;
+  saveStatus.restored = null; saveStatus.corrupt = false;
   const raw = lsGet(CONFIG.saveKey), main = raw ? parseSave(raw) : null;
   if (main) return main;
+  if (raw) { saveStatus.corrupt = true; lsSet(CONFIG.saveKey + "-bad", raw); } // K82: bozuk kayıt silinmez, -bad yuvasında kalır (yeni kayıt ana yuvanın üstüne yazar)
   for (const s of SAVE_GUARD.backups) { const b = lsGet(CONFIG.saveKey + s), st = b ? parseSave(b) : null; if (st) { saveStatus.restored = s; return st; } }
   return newState();
 }
@@ -359,6 +360,6 @@ function importSave(text) {
 }
 
 function resetGame() {
-  lsDel(CONFIG.saveKey); for (const s of SAVE_GUARD.backups) lsDel(CONFIG.saveKey + s);
+  lsDel(CONFIG.saveKey); lsDel(CONFIG.saveKey + "-bad"); for (const s of SAVE_GUARD.backups) lsDel(CONFIG.saveKey + s);
   return newState();
 }

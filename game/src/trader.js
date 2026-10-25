@@ -18,8 +18,8 @@ function trdRow(i) {
   for (let k = 0; k < i; k++) y += trdIsSeed(offers[k]) ? 54 : 50;
   return { x: TRD_BOX.x + 6, y, w: TRD_BOX.w - 12, h: trdIsSeed(offers[i]) ? 52 : 48 };
 }
-const trdBtn = (i) => { const r = trdRow(i); return { x: r.x + r.w - 72, y: r.y + 6, w: 64, h: 26 }; };
-const trdQtyBtn = (i, k) => { const r = trdRow(i); return { x: r.x + r.w - 3 * 32 - 2 + k * 32, y: r.y + 12, w: 30, h: 30 }; }; // 1 / 5 / 10 adet düğmeleri
+const trdBtn = (i) => { const r = trdRow(i), tall = LAYOUT.mode === "tall"; return { x: r.x + r.w - 72, y: r.y + (tall ? 10 : 6), w: 64, h: tall ? 34 : 26 }; }; // T93: dikeyde >= 44 CSS px
+const trdQtyBtn = (i, k) => { const r = trdRow(i), tall = LAYOUT.mode === "tall", s = tall ? 33 : 30; return { x: r.x + r.w - 3 * (s + 2) - 2 + k * (s + 2), y: r.y + 12, w: s, h: s }; }; // 1 / 5 / 10 adet düğmeleri
 function layoutTrader() {
   const tall = LAYOUT.mode === "tall";
   const offers = state.trader ? state.trader.offers : [], h = 28 + offers.reduce((a, o) => a + (trdIsSeed(o) ? 54 : 50), 0);
@@ -56,9 +56,23 @@ function drawTraderCamp() {
     drawIconSized("merchant", bx + 1, by, 12);
     ctx.fillStyle = "#2e7d32"; ctx.fillRect(bx + 9, by + 7, 5, 6); ctx.fillStyle = "#fff"; ctx.font = "7px monospace"; ctx.textAlign = "center"; ctx.fillText(String(n), bx + 11.5, by + 12); ctx.textAlign = "left";
   }
+  const say = traderSpeech(state.trader.left); // T93: geliş ve gidiş konuşma balonu (kalan süreden türer; kayda yazılmaz)
+  if (say && !n) {
+    ctx.font = "8px monospace"; const sw = Math.ceil(ctx.measureText(say).width) + 8, sx = clamp(Math.round(x) - sw / 2 + 8, 2, 250 - sw), sy = cy - 20;
+    ctx.fillStyle = "#fffde7"; ctx.fillRect(sx, sy, sw, 12); ctx.fillStyle = "#c9955a"; ctx.fillRect(sx, sy, sw, 1); ctx.fillRect(sx, sy + 11, sw, 1); ctx.fillRect(sx, sy, 1, 12); ctx.fillRect(sx + sw - 1, sy, 1, 12);
+    ctx.fillStyle = "#fffde7"; ctx.fillRect(Math.round(x) + 7, sy + 12, 3, 2); ctx.fillStyle = "#3b2a1a"; ctx.fillText(say, sx + 4, sy + 9);
+  }
   const label = traderFmt(state.trader.left); ctx.font = "8px monospace";
-  const w = Math.ceil(ctx.measureText(label).width) + 8, lx = clamp(cx + 12 - w / 2, 2, 250 - w);
-  ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(lx, cy + 17, w, 11); ctx.fillStyle = state.trader.left < 30 ? "#ff8a65" : "#ffd54f"; ctx.fillText(label, lx + 4, cy + 26);
+  const w = Math.ceil(ctx.measureText(label).width) + 8, lx = clamp(cx + 12 - w / 2, 2, 250 - w), frac = clamp(state.trader.left / TRADER.stay, 0, 1), low = state.trader.left < 30;
+  ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(lx, cy + 17, w, 11); ctx.fillStyle = low ? "#ff8a65" : "#ffd54f"; ctx.fillText(label, lx + 4, cy + 26);
+  ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(lx, cy + 29, w, 3); ctx.fillStyle = low ? "#ff8a65" : "#ffd54f"; ctx.fillRect(lx + 1, cy + 30, Math.round((w - 2) * frac), 1); // kalış süresi çubuğu
+}
+const traderSpeech = (left) => (left > TRADER.stay - 8 && left <= TRADER.stay - 3 ? "Merhaba!" : left > 1 && left <= 6 ? "Hoşça kal!" : "");
+// T93: teklif durumu rozeti: renk + yazı (renk körü güvenli)
+function trdChip(r, bx, text, good) {
+  ctx.font = "8px monospace"; const w = Math.ceil(ctx.measureText(text).width) + 8, x = bx - 6 - w;
+  ctx.fillStyle = good ? "rgba(70,150,60,0.7)" : "rgba(170,60,50,0.7)"; ctx.fillRect(x, r.y + 2, w, 11);
+  ctx.fillStyle = good ? "#e4ffd8" : "#ffd2c8"; ctx.fillText(text, x + 4, r.y + 10);
 }
 const traderCampHit = (x, y) => traderPresent() && !!pickButton([TRADER_CAMP], x, y);
 
@@ -85,6 +99,8 @@ function drawSeedOffer(o, i, r) {
   ctx.fillStyle = "#ffe0b2"; ctx.fillText(`Nadir x${trdPrem(o.crop)} satış`, r.x + 52, r.y + 9, 72);
   ctx.fillStyle = "#ffd54f"; ctx.fillRect(r.x + 46, r.y + 5, 5, 1); ctx.fillRect(r.x + 48, r.y + 3, 1, 5); ctx.fillRect(r.x + 47, r.y + 4, 3, 3); // yıldız (renkten bağımsız işaret)
   drawItemIcon(o.crop, r.x + 8, r.y + 15, 20);
+  if (cropRebirthLocked(state, o.crop) && !have) { ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(r.x + 18, r.y + 25, 11, 11); drawIconSized("lock", r.x + 19, r.y + 26, 9); } // T93: doğuşla açılmamış ürün: kilit
+  trdChip(r, r.x + r.w, o.done ? "Tükendi" : max > 0 ? "Alınabilir" : "Para yetmiyor", !o.done && max > 0);
   ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(info.name, r.x + 32, r.y + 24, r.w - 130);
   ctx.font = "8px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText(`${formatNumber(o.unit)}/adet`, r.x + 32, r.y + 34);
   ctx.fillStyle = "#cdbb9a"; ctx.fillText(`Stok ${formatNumber(o.stock)}`, r.x + 32 + 52, r.y + 34, 50);
@@ -102,6 +118,7 @@ function drawTrader() {
   drawIconSized("merchant", b.x + 6, b.y + 3, 16);
   ctx.font = "10px monospace"; ctx.fillStyle = "#fff"; ctx.fillText("Gezgin tüccar", b.x + 26, b.y + 15);
   ctx.font = "9px monospace"; ctx.textAlign = "right"; ctx.fillStyle = t.left < 30 ? "#ff8a65" : "#ffd54f"; ctx.fillText(`Gider: ${traderFmt(t.left)}`, TRD_CLOSE.x - 6, b.y + 15); ctx.textAlign = "left";
+  ctx.fillStyle = "#2a1f14"; ctx.fillRect(b.x + 6, b.y + 19, b.w - 12, 3); ctx.fillStyle = t.left < 30 ? "#ff8a65" : "#ffd54f"; ctx.fillRect(b.x + 6, b.y + 19, Math.round((b.w - 12) * clamp(t.left / TRADER.stay, 0, 1)), 3); // kalış süresi çubuğu
   ctx.fillStyle = "#a33"; ctx.fillRect(TRD_CLOSE.x, TRD_CLOSE.y, TRD_CLOSE.w, TRD_CLOSE.h);
   ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("X", TRD_CLOSE.x + TRD_CLOSE.w / 2, TRD_CLOSE.y + TRD_CLOSE.h / 2 + 3); ctx.textAlign = "left";
   t.offers.forEach((o, i) => {
@@ -120,7 +137,8 @@ function drawTrader() {
     const note = o.type === "recipe" ? "Tarif yarı malzemeyle, ürün koleksiyona yazılır" : o.type === "buy" ? `Piyasanın ~${Math.round(o.pay / Math.max(1, Object.keys(o.give).reduce((s, id) => s + o.give[id] * unitValue(state, id), 0)) * 10) / 10}x fiyatına` : "Nadir ürünle takas";
     ctx.fillText(note, r.x + 8, r.y + 43, r.w - 90);
     ctx.font = "9px monospace";
-    if (o.done) ovBtn(bt, "Tamam", "max"); else ovBtn(bt, "Kabul", can ? "ok" : "no", can ? "" : "eksik var");
+    trdChip(r, bt.x, o.done ? "Tamam" : can ? "Karşılanabilir" : "Eksik", !o.done && can);
+    if (o.done) ovBtn(bt, "Tamam", "max"); else ovBtn(bt, "Kabul", can ? "ok" : "no");
   });
   if (!t.offers.length) { ctx.fillStyle = "#8a7d68"; ctx.fillText("Bugün teklifi yok.", b.x + 12, b.y + 50); }
 }
