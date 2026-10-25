@@ -1388,6 +1388,34 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T88: Önlem sekmesi: tahmin, korunma özeti, kartlar, satın alma düğmesi, olay günlüğü, taşma (büyük yazı dahil)
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+      const snap = () => page.evaluate(() => {
+        const texts = [], rects = [], ft = ctx.fillText.bind(ctx), fr = ctx.fillRect.bind(ctx);
+        ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); };
+        ctx.fillRect = (x, y, w, h) => { rects.push([x, y, w, h]); return fr(x, y, w, h); };
+        drawOverlay(); ctx.fillText = ft; ctx.fillRect = fr;
+        const x1 = OV.x + OV.w, y1 = OV.y + OV.h;
+        return { texts, out: rects.filter((r) => r[2] > 0 && r[3] > 0 && r[1] > OV.y && r[0] >= OV.x && (r[0] + r[2] > x1 + 1 || r[1] + r[3] > y1 + 1)).length };
+      });
+      await page.evaluate(() => { welcomeOpen = false; state.guide = 99; state.money = 100000; overlay.open = true; overlay.tab = 9; });
+      let r = await snap();
+      ok(["Örtü", "Korkuluk", "Sulama kuyusu", "korur: Don · Dolu", "korur: Fırtına", "korur: Kuraklık", "Hava olayları henüz başlamadı", "Henüz hava olayı yaşanmadı", "! Eksik"].every((x) => r.texts.includes(x)) && r.out === 0, `${name}: Önlem sekmesi boş durumu ve "korur" etiketleri çizilir (taşma ${r.out})`);
+      const c = await page.evaluate(() => { const b = ovDefenseBtn(0), rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * k, y: rc.top + (b.y + b.h / 2) * k }; });
+      await page.mouse.click(c.x, c.y); await page.waitForTimeout(100);
+      ok(await page.evaluate(() => state.defenses.cover === 1 && state.money === 100000 - DEFENSES.cover.costs[0]), `${name}: Al düğmesi önlemi satın alır`);
+      await page.evaluate(() => { state.farmers = 1; state.seasonClock = 900; state.weatherClock = 120; state.weather = { type: "frost", left: 40 }; defLogPush(state, "frost"); state.weather = null; state.settings.bigText = true; });
+      r = await snap();
+      ok(r.texts.includes("Sonraki hava olayı ~2:00") && r.texts.includes("x0,5 yerine x0,7") && r.texts.includes("önlem +20%") && r.texts.includes("Don") && r.out === 0, `${name}: tahmin geri sayımı, olay sonucu (önlem +20%) ve büyük yazıda taşma yok (${r.texts.filter((x) => /x0|önlem \+/.test(x)).join(" | ")})`);
+      await page.evaluate(() => { state.weather = { type: "frost", left: 33 }; });
+      r = await snap();
+      ok(r.texts.some((x) => /^Şimdi: Don x0,7, 33 sn$/.test(x)), `${name}: olay sürerken "Şimdi" satırı çarpanı ve kalan süreyi yazar`);
+      await page.close();
+    }
+  }
   { // T61: index.html güvenli alan ve viewport-fit desteği
     const html = fs.readFileSync(path.join(__dirname, "..", "..", "index.html"), "utf8");
     ok(/viewport-fit=cover/.test(html) && /env\(safe-area-inset-top/.test(html) && /env\(safe-area-inset-bottom/.test(html), "index.html: viewport-fit=cover ve safe-area-inset dolgusu var");

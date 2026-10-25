@@ -275,7 +275,7 @@ function update(dt) {
   if (tr === "arrive") { notify(`Gezgin tüccar geldi! ${TRADER.stay / 60} dk kalır, ${state.trader.offers.length} teklif`, 4000); sfx("merchant"); }
   else if (tr === "leave") notify("Gezgin tüccar ayrıldı", 2500);
   const wnew = tickWeather(state, dt);
-  if (wnew) notify(`${WEATHER.types[wnew].name} başladı`, 2500);
+  if (wnew) { notify(`${WEATHER.types[wnew].name} başladı`, 2500); defLogPush(state, wnew); }
   const sid = currentSeason(state).id;
   if (sid !== lastSeasonId) { lastSeasonId = sid; sfx("season"); }
   const ach = checkAchievements(state);

@@ -349,3 +349,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - `overlay.tab` numaraları aynı kaldı; yalnızca yerleşim ve gezinme gruba göre. Gruba tıklayınca o grubun son açık sekmesi gelir (`overlay.lastTab`). Sol/sağ ok `OV_TAB_ORDER` sırasıyla sekmeler arası gezer (Rehber bölümleri artık `[` ve `]`).
 - Geniş düzende pencere y=34'e indi (şerit 34 px); mobilde şerit 74 px, her düğme >= 34 mantıksal px (en dar ekranda >= 44 CSS px), etiketler kısaltılmaz.
 - Yeni sekme eklerken `OV_TABS`, `OV_TAB_ICONS` ve `OV_GROUPS` üçünü de güncelle.
+
+## T88: Önlem sekmesi görselleştirme
+- `src/overlay-defense.js`: önlem kartları (simge, seviye çubuğu, "korur: Don · Dolu", Al düğmesi), üstte tahmin/özet şeridi ("✓ Hazır" / "! Eksik n/m", "Sonraki hava olayı ~m:ss") ve "Son olaylar (bu oturum)" listesi ("x0,5 yerine x0,7 | önlem +20%").
+- Olay günlüğü `defLog` yalnızca oturumluk (kayda yazılmaz); `core.js` yeni hava olayında `defLogPush(state, tip)` çağırır.
+- Eski Önlem çizimi `overlay-farm.js`'ten kaldırıldı; betik `overlay-skills.js`'ten sonra yüklenir.
