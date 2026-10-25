@@ -144,13 +144,33 @@ const ovUpgradeBtn = (i) => { const r = ovUpgradeRow(i); return { x: r.x + r.w -
 const ovRebirthPanel = () => ({ x: OV.x + 8, y: OV.y + UP_Y + 3 * UP_PITCH + 2, w: OV.w - 16, h: OV.h - (UP_Y + 3 * UP_PITCH + 2) - 6 });
 const ovRebirthBtn = () => { const r = ovRebirthPanel(); return { x: r.x + 6, y: r.y + r.h - 24, w: Math.round((r.w - 12) * 0.6) - 2, h: 20 }; };
 const ovPerkOpenBtn = () => { const r = ovRebirthPanel(), b = ovRebirthBtn(); return { x: b.x + b.w + 4, y: b.y, w: r.x + r.w - 6 - (b.x + b.w + 4), h: 20 }; };
-const ovPerkBack = () => (LAYOUT.mode === "tall" ? { x: OV.x + OV.w - 66, y: OV.y + 10, w: 58, h: 34 } : { x: OV.x + OV.w - 58, y: OV.y + 25, w: 50, h: 18 });
+const ovPerkBack = () => (LAYOUT.mode === "tall" ? { x: OV.x + OV.w - 66, y: OV.y + 10, w: 58, h: 34 } : { x: OV.x + OV.w - 58, y: OV.y + 3, w: 50, h: 18 });
+let PERK_TOP = 26; // satırların pencere üstünden uzaklığı (applyOverlayLayout)
 let PERK_PITCH = 25; // dikeyde 34 (applyOverlayLayout)
 let PERK_ROWS = 7; // pencereye sığan yükseltme satırı; fazlası kaydırılır (applyOverlayLayout)
 const ovPerkRespec = () => { const k = ovPerkBack(); return { x: k.x - 72, y: k.y, w: 68, h: k.h }; }; // K63: yeniden dağıt düğmesi
-const ovPerkRow = (i) => ({ x: OV.x + 8, y: OV.y + 46 + (i - overlay.perkScroll) * PERK_PITCH, w: OV.w - 16, h: PERK_PITCH - 2 });
+// T91: ağaç satırları: dal başlığı + dalın güçleri (ön koşula göre iç içe); kaydırma satır sırasıyla
+let _perkRows = null;
+function perkRows() {
+  if (_perkRows) return _perkRows;
+  const rows = [];
+  PERK_BRANCHES.forEach((br, bi) => {
+    rows.push({ head: bi });
+    const add = (id, depth, parent) => { const idx = rows.length; rows.push({ id, depth, parent }); for (const c of PERK_ORDER) if (PERKS[c].branch === bi && PERKS[c].requires === id) add(c, depth + 1, idx); };
+    for (const id of PERK_ORDER) if (PERKS[id].branch === bi && !PERKS[id].requires) add(id, 0, -1);
+  });
+  return (_perkRows = rows);
+}
+const perkRowOf = (id) => perkRows().findIndex((r) => r.id === id);
+const ovPerkRow = (i) => ({ x: OV.x + 8, y: OV.y + PERK_TOP + (i - overlay.perkScroll) * PERK_PITCH, w: OV.w - 16, h: PERK_PITCH - 2 });
 const perkVisible = (i) => i >= overlay.perkScroll && i < overlay.perkScroll + PERK_ROWS;
 const ovPerkBtn = (i) => { const r = ovPerkRow(i); return { x: r.x + r.w - OV_WIDE.btn + 14, y: r.y + 2, w: OV_WIDE.btn - 20, h: PERK_PITCH - 6 }; };
+const perkTargets = () => perkRows().map((r, i) => ({ r, i })).filter((x) => x.r.id && perkVisible(x.i)).map((x) => ({ ...ovPerkBtn(x.i), perk: x.r.id }));
+// onay penceresi (tuval içi): Dağıt dokununca açılır
+const ovPerkDlg = () => { const w = Math.min(OV.w - 24, 230), h = LAYOUT.mode === "tall" ? 120 : 92; return { x: OV.x + Math.round((OV.w - w) / 2), y: OV.y + Math.round((OV.h - h) / 2), w, h }; };
+const ovPerkDlgBtn = (yes) => { const d = ovPerkDlg(), w = Math.floor((d.w - 24) / 2), h = LAYOUT.mode === "tall" ? 34 : 20; return { x: d.x + 8 + (yes ? w + 8 : 0), y: d.y + d.h - h - 8, w, h }; };
+const perkTint = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
+const PERK_BRANCH_ICON = ["carrot", "egg", "farmer", "coin"]; // dal simgeleri: ekin, hayvan, otomasyon, temel
 
 function drawBuyBtn(b, label, afford, maxed, missing) { ovBtn(b, label, maxed ? "max" : afford ? "ok" : "no", !maxed && !afford && missing > 0 ? `eksik ${formatNumber(missing)}` : ""); } // T71: ortak düğme
 
@@ -240,28 +260,56 @@ function drawRebirthCard() {
   ctx.fillText(can ? `YENİDEN DOĞ +${gain}` : "Henüz hazır değil", go.x + go.w / 2, go.y + 16, go.w - 6); ctx.textAlign = "left"; ctx.font = "9px monospace";
 }
 // Altın Tohum yükseltmeleri: kalıcı, yeniden doğuşta kalır
+function drawPerkHead(br, bi, r) {
+  const ids = PERK_ORDER.filter((id) => PERKS[id].branch === bi), got = ids.reduce((n, id) => n + perkLevel(state, id), 0), all = ids.reduce((n, id) => n + PERKS[id].costs.length, 0);
+  ctx.fillStyle = perkTint(br.color, 0.3); ctx.fillRect(r.x, r.y, r.w, r.h);
+  ctx.fillStyle = br.color; ctx.fillRect(r.x, r.y + r.h - 1, r.w, 1);
+  if (bi >= 2) drawIconSized(PERK_BRANCH_ICON[bi], r.x + 3, r.y + 3, 12); else drawItemIcon(PERK_BRANCH_ICON[bi], r.x + 3, r.y + 3, 12);
+  ctx.fillStyle = "#fff"; ctx.fillText(br.name, r.x + 19, r.y + r.h - 8, 90);
+  ctx.fillStyle = "#cdbb9a"; ctx.textAlign = "right"; ctx.fillText(`${got}/${all}`, r.x + r.w - 12, r.y + r.h - 8); ctx.textAlign = "left";
+}
+function drawPerkNode(row, i, av) {
+  const id = row.id, p = PERKS[id], br = PERK_BRANCHES[p.branch], l = perkLevel(state, id), r = ovPerkRow(i), b = ovPerkBtn(i), cost = perkCost(state, id), can = cost <= av;
+  const open = perkUnlocked(state, id), maxed = cost === Infinity, ind = row.depth * 14, x0 = r.x + 8 + ind;
+  // ön koşul çizgisi: üst güçten bu satıra (üst satır kaydırılıp çıkmışsa liste başından)
+  if (row.parent >= 0) {
+    const top = OV.y + PERK_TOP, py = Math.max(top, ovPerkRow(row.parent).y + r.h), cx = x0 - 10, my = r.y + r.h / 2; // üst satırın altından inen çizgi
+    ctx.fillStyle = open ? br.color : "#6b5a40"; ctx.fillRect(cx, py, 1, Math.max(0, my - py)); ctx.fillRect(cx, my, 8, 1);
+  }
+  ctx.fillStyle = maxed ? "#3d4a2a" : open ? "#4d3a25" : "#33281a"; ctx.fillRect(x0 - 2, r.y, r.w - ind + 2, r.h);
+  ctx.fillStyle = open ? br.color : "#6b5a40"; ctx.fillRect(x0 - 2, r.y, 3, r.h);
+  const nx = x0 + (open ? 3 : 14), nameMax = b.x - nx - 40;
+  if (!open) drawIconSized("lock", x0 + 3, r.y + 1, 10);
+  ctx.fillStyle = open ? "#fff" : "#8a7a60"; ctx.fillText(p.name, nx, r.y + 10, nameMax);
+  for (let k = 0; k < p.costs.length; k++) { ctx.fillStyle = k < l ? "#e6c36a" : "#2a1f14"; ctx.fillRect(b.x - 6 - (p.costs.length - k) * 6, r.y + 4, 5, 5); }
+  ctx.fillStyle = open ? "#cdbb9a" : "#a08a64"; ctx.fillText(open ? p.desc(p.values[Math.min(l, p.values.length - 1)]) : `Önce: ${PERKS[p.requires].name}`, nx, r.y + 20, b.x - nx - 4);
+  ovBtn(b, maxed ? "Maks" : !open ? "Kilitli" : `Al ${cost}`, maxed ? "max" : open && can ? "ok" : "no", maxed || !open || can ? "" : `eksik ${cost - av}`);
+}
+// Altın Tohum yükseltmeleri: kalıcı, yeniden doğuşta kalır
 function drawPerkView() {
-  const av = perkAvailable(state), bk = ovPerkBack();
+  const av = perkAvailable(state), bk = ovPerkBack(), rows = perkRows(), total = rows.length;
   ctx.fillStyle = "#fff";
-  drawIconSized("seed", OV.x + 8, OV.y + 27, 14);
-  const rs = ovPerkRespec(), fee = perkRespecFee(state);
-  ctx.fillText(`Altın Tohum: ${av} harcanabilir`, OV.x + 26, OV.y + 38, rs.x - OV.x - 30);
-  ovBtn(rs, overlay.perkConfirm ? "Emin misin?" : "Dağıt", fee > 0 ? (overlay.perkConfirm ? "blue" : "ok") : "no", fee > 0 ? `bedel ${fee}` : "");
+  const tall = LAYOUT.mode === "tall", hy = tall ? 27 : 5, rs = ovPerkRespec(), fee = perkRespecFee(state);
+  drawIconSized("seed", OV.x + 8, OV.y + hy, 14);
+  ctx.fillStyle = "#ffe082"; ctx.fillText(`Kalan: ${av} Altın Tohum`, OV.x + 26, OV.y + hy + 11, rs.x - OV.x - 30); // sabit üst şerit
+  ovBtn(rs, "Dağıt", fee > 0 ? "ok" : "no", tall && fee > 0 ? `bedel ${fee}` : "");
   ctx.fillStyle = "#6b5a40"; ctx.fillRect(bk.x, bk.y, bk.w, bk.h);
   ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("< Geri", bk.x + bk.w / 2, bk.y + 12); ctx.textAlign = "left";
-  overlay.perkScroll = clamp(overlay.perkScroll, 0, Math.max(0, PERK_ORDER.length - PERK_ROWS));
-  PERK_ORDER.forEach((id, i) => {
-    if (!perkVisible(i)) return;
-    const p = PERKS[id], l = perkLevel(state, id), r = ovPerkRow(i), b = ovPerkBtn(i), cost = perkCost(state, id), can = cost <= av;
-    const open = perkUnlocked(state, id);
-    ctx.fillStyle = "#4d3a25"; ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.fillStyle = PERK_BRANCHES[p.branch].color; ctx.fillRect(r.x, r.y, 3, r.h);
-    ctx.fillStyle = open ? "#fff" : "#8a7a60"; ctx.fillText(p.name, r.x + 7, r.y + 10, b.x - r.x - 40);
-    for (let k = 0; k < p.costs.length; k++) { ctx.fillStyle = k < l ? "#e6c36a" : "#2a1f14"; ctx.fillRect(b.x - 6 - (p.costs.length - k) * 6, r.y + 4, 5, 5); }
-    ctx.fillStyle = "#cdbb9a"; ctx.fillText(open ? p.desc(p.values[Math.min(l, p.values.length - 1)]) : `Önce: ${PERKS[p.requires].name}`, r.x + 7, r.y + 20, b.x - r.x - 12);
-    ovBtn(b, cost === Infinity ? "Maks" : !open ? "Kilitli" : `Al ${cost}`, cost === Infinity ? "max" : open && can ? "ok" : "no", cost === Infinity || !open || can ? "" : `eksik ${cost - av}`);
-  });
-  drawScrollbar(PERK_ORDER.length, PERK_ROWS, overlay.perkScroll, OV.y + 46, PERK_ROWS * PERK_PITCH - 2);
+  overlay.perkScroll = clamp(overlay.perkScroll, 0, Math.max(0, total - PERK_ROWS));
+  rows.forEach((row, i) => { if (!perkVisible(i)) return; if (row.head !== undefined) drawPerkHead(PERK_BRANCHES[row.head], row.head, ovPerkRow(i)); else drawPerkNode(row, i, av); });
+  drawScrollbar(total, PERK_ROWS, overlay.perkScroll, OV.y + PERK_TOP, PERK_ROWS * PERK_PITCH - 2);
+  if (overlay.perkConfirm) { // tuval içi onay penceresi
+    const d = ovPerkDlg(), spent = perkSpent(state) - (state.perkFee || 0), tall = LAYOUT.mode === "tall";
+    ctx.fillStyle = "rgba(10,6,2,0.72)"; ctx.fillRect(OV.x, OV.y, OV.w, OV.h);
+    ctx.fillStyle = "#4d3a25"; ctx.fillRect(d.x, d.y, d.w, d.h); ctx.fillStyle = "#ffe082"; ctx.fillRect(d.x, d.y, d.w, 2);
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+    ctx.fillText("Güçler yeniden dağıtılsın mı?", d.x + d.w / 2, d.y + (tall ? 20 : 16), d.w - 12);
+    ctx.fillStyle = "#cdbb9a";
+    ctx.fillText(`Bedel: ${fee} Altın Tohum (kalıcı kaybolur)`, d.x + d.w / 2, d.y + (tall ? 40 : 32), d.w - 12);
+    ctx.fillText(`İade: ${Math.max(0, spent - fee)} Altın Tohum`, d.x + d.w / 2, d.y + (tall ? 58 : 46), d.w - 12);
+    ctx.textAlign = "left";
+    ovBtn(ovPerkDlgBtn(false), "Vazgeç", "plain"); ovBtn(ovPerkDlgBtn(true), "Dağıt", "ok");
+  }
 }
 const UPGRADE_ICONS = { growth: "fertilizer", sell: "stall", harvest: "training" };
 const UPGRADE_EFFECT = { growth: "Büyüme hızı", sell: "Satış geliri", harvest: "Yardımcı hızı" };

@@ -364,3 +364,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Ürünler: tablo satırı (simge, ad, tohum→satış, süre, dört mevsim çipi); en iyi mevsim sarı çerçeveli, mevsimlik ürünün ekilebildiği mevsimde yeşil nokta. Dikey düzende iki satır (ad+fiyat, altında çipler). Veri `CROPS`'tan; yeni ürün otomatik gelir.
 - Pazar: `satCurve` ile çizilen doygunluk eğrisi (yatay satış/kapasite, kesikli çizgi taban `SUPPLY.floor`). Başlıklarda ayırıcı çizgi, tarif başlıklarında ürün simgesi.
 - Masaüstünde Tarifler/Yardımcı/Doğuş iki sütun; bölüm sekmeleri `OV.y+4`'e çıktı (boş şerit yok); kaydırma çubuğu 5 px sarı. Çok satırlı öğeler (`n` birim) kaydırmada öğe başına oturur (`guideSnap`).
+
+## T91: Altın Tohum ağacı arayüzü
+- `perkRows()`: dal başlığı + dalın güçleri, ön koşula göre iç içe (`depth`, `parent`); kaydırma satır sırasıyla. Ön koşul çizgisi üst satırın altından iner; kilitli satırda kilit simgesi ve "Önce: X", alınmış (Maks) satır yeşilimsi.
+- Üst şerit sabit: "Kalan: N Altın Tohum", Dağıt ve Geri. Satırlar geniş düzende `OV.y+26`'dan (`PERK_TOP`), dikeyde `OV.y+46`'dan başlar.
+- Yeniden dağıtım artık tuval içi onay penceresi (`overlay.perkConfirm`, `ovPerkDlg`): bedel ve iade yazar, dışına dokunmak vazgeçirir; klavye odağında "onayla"/"vazgeç".
