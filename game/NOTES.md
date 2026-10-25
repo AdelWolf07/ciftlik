@@ -369,3 +369,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - `perkRows()`: dal başlığı + dalın güçleri, ön koşula göre iç içe (`depth`, `parent`); kaydırma satır sırasıyla. Ön koşul çizgisi üst satırın altından iner; kilitli satırda kilit simgesi ve "Önce: X", alınmış (Maks) satır yeşilimsi.
 - Üst şerit sabit: "Kalan: N Altın Tohum", Dağıt ve Geri. Satırlar geniş düzende `OV.y+26`'dan (`PERK_TOP`), dikeyde `OV.y+46`'dan başlar.
 - Yeniden dağıtım artık tuval içi onay penceresi (`overlay.perkConfirm`, `ovPerkDlg`): bedel ve iade yazar, dışına dokunmak vazgeçirir; klavye odağında "onayla"/"vazgeç".
+
+## T92: Yardımcı sekmesi düzeni
+- Üstteki boş bant kalktı: satırlar `OV.y+4`'ten başlar (`HELPER_PITCH`: geniş 32, dikey 36). Plan görünümü de aynı ölçüde yukarı alındı.
+- Ayarlar iki grupta (`HELPER_GROUPS`: Genel 4, Koordinatör 2); geniş düzende grup adı solda, dikeyde düğmelerin üstünde. Düğme dikeyde >= 34 mantıksal px (>= 44 CSS px). Seçili değer alt çizgide bölmeli çubukla ve renkle görünür.
+- `ui.js` T92 bloğu: boşluk, taşma, grup adları, düğme boyu, dokununca değer döner. Canlı bölge testi kuyruğu başta temizler (CI'da aralıklı "hotbar carrot." kalıntısı).

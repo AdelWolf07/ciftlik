@@ -3,26 +3,38 @@
 const sellableCountSingle = (id) => Math.max(0, (state.inventory[id] || 0) - feedReserved(state, id));
 
 // Yardımcılar sekmesi: her satırda simge, ad, hız, açıklama ve satın alma düğmesi
-const ovHelperRow = (i) => ({ x: OV.x + 8, y: OV.y + 27 + i * 36, w: OV.w - 16, h: 33 });
-const ovHelperBtn = (i) => { const r = ovHelperRow(i); return { x: r.x + r.w - OV_WIDE.btn - 6, y: r.y + 4, w: OV_WIDE.btn, h: 24 }; };
+const HELPER_PITCH = () => (OV_TAB.tall ? 36 : 32); // T92: üstteki boş bant kalktı, liste OV.y+4'ten başlar
+const ovHelperRow = (i) => ({ x: OV.x + 8, y: OV.y + 4 + i * HELPER_PITCH(), w: OV.w - 16, h: HELPER_PITCH() - 3 });
+const ovHelperBtn = (i) => { const r = ovHelperRow(i); return { x: r.x + r.w - OV_WIDE.btn - 6, y: r.y + (OV_TAB.tall ? 4 : 3), w: OV_WIDE.btn, h: OV_TAB.tall ? 24 : 22 }; };
 const HELPER_SET_KEYS = ["plantMode", "harvestOrder", "sellMin", "feedFirst", "coordOn", "coordFocus"];
 const HELPER_SET_LABEL = { plantMode: "Ekici modu", harvestOrder: "Çiftçi sırası", sellMin: "Satıcı eşiği", feedFirst: "Yem önce", coordOn: "Koordinatör", coordFocus: "Öncelik" };
-const ovHelperSetting = (i) => { const n = HELPER_SET_KEYS.length, w = Math.floor((OV.w - 16 - 4 * (n - 1)) / n); return { x: OV.x + 8 + i * (w + 4), y: OV.y + 206, w, h: OV_TAB.tall ? 30 : 28 }; };
+// T92: ayarlar iki grupta: "Genel" (4) ve "Koordinatör" (2). Geniş düzende grup adı solda, dikeyde düğmelerin üstünde; dikeyde düğme >= 34 mantıksal px
+const HELPER_GROUPS = [{ name: "Genel", keys: ["plantMode", "harvestOrder", "sellMin", "feedFirst"] }, { name: "Koordinatör", keys: ["coordOn", "coordFocus"] }];
+const HELPER_SET_COLOR = ["#7fb069", "#e0b84a", "#d4572e"]; // ayarın seçili değerine göre alt çizgi rengi
+function helperGroupGeo(g) {
+  const tall = OV_TAB.tall, n = HELPER_GROUPS[g].keys.length, top = OV.y + 4 + HELPER_ORDER.length * HELPER_PITCH() + 2, bh = tall ? 34 : 28, lab = tall ? 12 : 0;
+  const y = top + g * (bh + lab + 4), x0 = OV.x + 8 + (tall ? 0 : 56), w = Math.floor((OV.x + OV.w - 8 - x0 - 4 * (n - 1)) / n);
+  return { x0, y: y + lab, w, h: bh, labelX: OV.x + 8, labelY: tall ? y + 9 : y + bh / 2 + 3 };
+}
+const ovHelperSetting = (i) => {
+  const key = HELPER_SET_KEYS[i], g = HELPER_GROUPS.findIndex((q) => q.keys.includes(key)), geo = helperGroupGeo(g), k = HELPER_GROUPS[g].keys.indexOf(key);
+  return { x: geo.x0 + k * (geo.w + 4), y: geo.y, w: geo.w, h: geo.h };
+};
 const HELPER_COLORS = { farmer: "#e0b84a", seller: "#d4572e", planter: "#4caf50", fisher: "#4f9ad6", coord: "#8e63c9" };
 const HELPER_ICON = {}; // özel simgesi olmayan yardımcı için ortak simge eşlemesi (şu an hepsinin kendi simgesi var)
 
 // T82: Koordinatör planı: coordSummary satırları (sipariş, ekim, kaçınılan, bekletilen). Tür etiketi renk + harf + metin (renk körü güvenli)
 const ovPlanBtn = () => { const b = ovHelperBtn(HELPER_ORDER.indexOf("coord")); return { x: b.x - 44, y: b.y, w: 40, h: b.h }; };
-const ovPlanBack = () => ({ x: OV.x + OV.w - 62, y: OV.y + 27, w: 54, h: 18 });
+const ovPlanBack = () => ({ x: OV.x + OV.w - 62, y: OV.y + 4, w: 54, h: 18 });
 const PLAN_KIND = { order: ["S", "Sipariş", "#4f9ad6"], plant: ["E", "Ekim", "#4caf50"], avoid: ["K", "Kaçınır", "#d4572e"], hold: ["B", "Bekletir", "#e0b84a"] };
 const PLAN_ROW = 26, PLAN_MAX = 7;
 function drawPlanView() {
   const rows = coordSummary(state), back = ovPlanBack();
-  ctx.font = "10px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText("Koordinatör planı", OV.x + 10, OV.y + 40);
+  ctx.font = "10px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText("Koordinatör planı", OV.x + 10, OV.y + 17);
   ovBtn(back, "Geri", "plain");
-  if (!rows.length) { ctx.font = "9px monospace"; ctx.fillStyle = "#cdbb9a"; ctx.fillText(helperCount(state, "coord") ? "Koordinatör kapalı. Alttaki ayardan aç." : "Koordinatör yok. Önce satın al.", OV.x + 12, OV.y + 70, OV.w - 24); return; }
+  if (!rows.length) { ctx.font = "9px monospace"; ctx.fillStyle = "#cdbb9a"; ctx.fillText(helperCount(state, "coord") ? "Koordinatör kapalı. Alttaki ayardan aç." : "Koordinatör yok. Önce satın al.", OV.x + 12, OV.y + 47, OV.w - 24); return; }
   rows.slice(0, PLAN_MAX).forEach((r, i) => {
-    const y = OV.y + 50 + i * PLAN_ROW, k = PLAN_KIND[r.kind] || ["?", r.kind, "#888"];
+    const y = OV.y + 27 + i * PLAN_ROW, k = PLAN_KIND[r.kind] || ["?", r.kind, "#888"];
     ctx.fillStyle = "#4d3a25"; ctx.fillRect(OV.x + 8, y, OV.w - 16, PLAN_ROW - 2);
     ctx.fillStyle = k[2]; ctx.fillRect(OV.x + 8, y, 16, PLAN_ROW - 2);
     ctx.font = "10px monospace"; ctx.fillStyle = "#1c1208"; ctx.textAlign = "center"; ctx.fillText(k[0], OV.x + 16, y + 15); ctx.textAlign = "left";
@@ -56,14 +68,22 @@ function drawHelperTab() {
     const afford = state.money >= cost;
     ovBtn(b, `Al ${formatNumber(cost)}`, afford ? "ok" : "no", afford ? "" : `eksik ${formatNumber(cost - state.money)}`); // T71
   });
+  const tall = OV_TAB.tall;
+  HELPER_GROUPS.forEach((grp, g) => { // grup adı
+    const geo = helperGroupGeo(g);
+    ctx.fillStyle = "#ffe082"; ctx.font = "9px monospace"; ctx.textAlign = "left"; ctx.fillText(grp.name, geo.labelX, geo.labelY, tall ? OV.w - 16 : 52);
+    if (tall) { ctx.fillStyle = "rgba(205,187,154,0.3)"; ctx.fillRect(geo.labelX + 62, geo.labelY - 3, OV.w - 16 - 62, 1); }
+  });
   HELPER_SET_KEYS.forEach((key, i) => { // davranış ayarları: dokununca sıradaki değer
-    const b = ovHelperSetting(i);
+    const b = ovHelperSetting(i), def = HELPER_SETTINGS[key], vi = Math.max(0, def.values.findIndex((v) => v === state.settings[key])), col = HELPER_SET_COLOR[Math.min(vi, HELPER_SET_COLOR.length - 1)];
     ctx.fillStyle = "#5a4630"; ctx.fillRect(b.x, b.y, b.w, b.h);
-    ctx.fillStyle = "#2a1f14"; ctx.fillRect(b.x, b.y + b.h - 3, b.w, 3);
-    ctx.fillStyle = "#cdbb9a"; ctx.font = "7px monospace"; ctx.textAlign = "center";
-    ctx.fillText(HELPER_SET_LABEL[key], b.x + b.w / 2, b.y + 9, b.w - 4);
+    ctx.fillStyle = "#2a1f14"; ctx.fillRect(b.x, b.y + b.h - 4, b.w, 4);
+    const segW = Math.floor((b.w - 4) / def.values.length); // seçili değeri gösteren bölmeli çizgi
+    def.values.forEach((_, k) => { ctx.fillStyle = k === vi ? col : "#4a3a28"; ctx.fillRect(b.x + 2 + k * segW, b.y + b.h - 3, segW - 1, 2); });
+    ctx.fillStyle = "#cdbb9a"; ctx.font = tall ? "9px monospace" : "8px monospace"; ctx.textAlign = "center";
+    ctx.fillText(HELPER_SET_LABEL[key], b.x + b.w / 2, b.y + (tall ? 12 : 9), b.w - 4);
     ctx.fillStyle = "#fff"; ctx.font = "9px monospace";
-    ctx.fillText(helperSettingName(state, key), b.x + b.w / 2, b.y + b.h - 8, b.w - 4);
+    ctx.fillText(helperSettingName(state, key), b.x + b.w / 2, b.y + b.h - (tall ? 12 : 9), b.w - 4);
     ctx.textAlign = "left";
   });
 }
