@@ -394,3 +394,7 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Geniş düzende (masaüstü) çiftliğin üstündeki boş şeritte çitli bir ağıl çizilir (`ANIMAL_PEN`, scene.js): saman zemin, dört kenar çit. Tavuk ve inekler (`ROAMERS`, animals.js) patika yerine ağılın içinde dolaşır.
 - Dar/mobil düzende ağıl yok, hayvanlar eskisi gibi patikada kalır. Tıklama, kalp ve mini kart aynı kalır.
 - Test: ui.js T95 (ağıl yalnız geniş düzende, hayvanlar içeride / patikada).
+
+## T97 – Erişilebilirlik 3
+- Denetim: yazı boyutu (Ayarlar "büyük yazı"), yüksek kontrast, renk körü rozeti, doygunluk kutu sayısı ve tüccar/kilit yazı rozetleri zaten renkten bağımsız; yeni kod gerekmedi.
+- ui.js T97: 11 sekmenin her birinde klavye hedefleri (sekme şeridi + içerik), benzersiz adlar, tuval içinde, en az 12 px, Tab ile gezinme ve Esc ile kapanma doğrulanır (masaüstü ve mobil).
