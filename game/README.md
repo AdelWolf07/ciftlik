@@ -61,3 +61,22 @@ Ajanlar birbirini doğrudan çağırmaz; her şey dosyalar üzerinden akar. İst
 - Sim v7 (K53): meyve bahçesi, günlük görevler ve festival modelli; çıktıda "gelir payı" satırı (ekin, birleştirme, yumurta, balık, süt/peynir, sipariş, meyve, görev, festival ek geliri). Tek kaynak gelirin %35'ini aşarsa `UYARI` yazar (çok tohumlu modda tüm turların medyanı).
 - Çok tohumlu tur dengesi (medyan, p10/p90; tek tohum kaotik): `bash game/tools/balance/turlar.sh [tur] [tohum]`
 - Görselleri yeniden üret: `python3 game/tools/art/gen_assets.py` (Pillow gerekir)
+
+## Ses tablosu (T90)
+Tüm sesler `src/sound.js` içinde WebAudio ile sentezlenir. Efekt `SFX[ad]` tablosunda; `gap` (ms) aynı sesin tekrarını sınırlar, aynı anda en çok 6 efekt çalar (`SFX_MAX_VOICES`). Ana kazanç sıkıştırıcıdan geçer, müzik/ambiyans ve efekt ayrı yoldan kapanır (Ayarlar), sekme gizliyken tüm ses durur.
+
+| Ses | Olay |
+|---|---|
+| harvest, sell, plant, buy | hasat, satış, ekim, satın alma (yardımcı, tarla) |
+| order, quest, achievement, golden | sipariş teslimi, görev/öğretici adımı, başarım, Altın Başak |
+| cast, bite, catch | balık: olta atma, kapma, yakalama |
+| cluck, moo | yumurta/süt ve hayvana tıklama (tavuk, inek) |
+| birth | yeni hayvan, yeniden doğuş |
+| season | mevsim ve festival başlangıcı/bitişi |
+| merchant, leave | gezgin tüccar geldi, ayrıldı |
+| saturate | bir ürün "çok doygun" kademesine girdi |
+| defense | önlem satın alındı |
+| weather, clear | hava olayı başladı, bitti |
+| photo | fotoğraf ve Çiftliğim kartı indirme |
+| ask | yeniden doğuş onay penceresi açıldı |
+| click | düğme ve pencere dokunuşu |

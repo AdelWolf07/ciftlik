@@ -1464,6 +1464,46 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T90: yeni olay sesleri, gap sınırı, eşzamanlı ses sınırı (<= 6), kare süresi, ayrı müzik/efekt kapatma
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+      await page.mouse.click(vp.width / 2, 40); await page.waitForTimeout(100); // ilk girdi: ses bağlamı kurulur
+      const r = await page.evaluate(() => {
+        const out = {}; welcomeOpen = false; state.guide = 99; state.settings.sound = true; state.settings.music = true; state.settings.volume = 7; PERF.auto = false;
+        out.ctx = !!audio.ctx;
+        out.names = ["leave", "saturate", "defense", "weather", "clear", "photo", "ask"].every((n) => SFX[n] && SFX[n].notes.length);
+        const t0 = 5e8; audio.last = {}; audio.voices = [];
+        out.first = sfx("defense", t0); out.second = sfx("defense", t0 + 10); out.third = sfx("defense", t0 + 400); // gap 150 ms
+        audio.last = {}; audio.voices = []; audio.dropped = 0;
+        const names = ["sell", "buy", "order", "birth", "quest", "merchant", "leave", "defense", "photo", "ask", "catch", "weather"];
+        out.burst = names.map((n) => sfx(n, t0 + 5000)).filter(Boolean).length; out.dropped = audio.dropped; // aynı anda <= 6
+        audio.last = {}; audio.voices = [];
+        // olaylardan ses: durum farkı
+        soundWatchReset(); soundWatch(state); const p0 = audio.played;
+        state.weather = { type: "rain", left: 30 }; soundWatch(state); const p1 = audio.played;
+        state.weather = null; soundWatch(state); const p2 = audio.played;
+        state.supply = { carrot: 1000 }; soundWatch(state); const p3 = audio.played;
+        out.watch = [p1 - p0, p2 - p1, p3 - p2];
+        // müzik ve efekt ayrı
+        state.settings.sound = false; applyAudioSettings(); out.sfxOff = !sfx("buy", t0 + 9000); state.settings.sound = true; state.settings.music = false; applyAudioSettings(); out.sfxOn = sfx("buy", t0 + 9500);
+        state.settings.music = true; applyAudioSettings();
+        // kare süresi: çok çiftçi + festival + hava olayı
+        state.farmers = 8; state.plots = new Array(16).fill(null); state.festival = { left: 100 }; state.weather = { type: "storm", left: 60 };
+        const t = performance.now(); for (let i = 0; i < 60; i++) { soundWatch(state); draw(); } out.ms = (performance.now() - t) / 60;
+        state.weather = null; state.festival = null;
+        return out;
+      });
+      ok(r.ctx && r.names, `${name}: ses bağlamı kurulur, yeni efektler tanımlı`);
+      ok(r.first === true && r.second === false && r.third === true, `${name}: gap sınırı tekrarı keser (${r.first}/${r.second}/${r.third})`);
+      ok(r.burst <= 6 && r.dropped >= 6, `${name}: aynı anda en çok 6 ses (${r.burst} çalan, ${r.dropped} atılan)`);
+      ok(r.watch[0] === 1 && r.watch[1] === 1 && r.watch[2] === 1, `${name}: hava olayı başı, sonu ve doygunluk uyarısı ses çıkarır (${r.watch.join(",")})`);
+      ok(r.sfxOff && r.sfxOn, `${name}: efekt kapalıyken ses yok, müzik kapalıyken efekt çalar`);
+      ok(r.ms <= 25, `${name}: yoğun sahnede kare süresi ${r.ms.toFixed(2)} ms (<= 25)`);
+      await page.close();
+    }
+  }
   { // T61: index.html güvenli alan ve viewport-fit desteği
     const html = fs.readFileSync(path.join(__dirname, "..", "..", "index.html"), "utf8");
     ok(/viewport-fit=cover/.test(html) && /env\(safe-area-inset-top/.test(html) && /env\(safe-area-inset-bottom/.test(html), "index.html: viewport-fit=cover ve safe-area-inset dolgusu var");

@@ -109,7 +109,7 @@ const ovAnim = { t: 0, p: 0 };
 function ovAnimStep() {
   const now = performance.now(), dt = ovAnim.t ? Math.min(100, Math.max(0, now - ovAnim.t)) : 0, target = overlay.open ? 1 : 0;
   ovAnim.t = now;
-  if (reducedMotion()) ovAnim.p = target; else ovAnim.p = clamp(ovAnim.p + Math.sign(target - ovAnim.p) * dt / OV_ANIM_MS, 0, 1);
+  if (reducedMotion() || perfLite()) ovAnim.p = target; else ovAnim.p = clamp(ovAnim.p + Math.sign(target - ovAnim.p) * dt / OV_ANIM_MS, 0, 1);
   return ovAnim.p;
 }
 const ovAnimSnap = () => { ovAnim.p = overlay.open ? 1 : 0; ovAnim.t = 0; };

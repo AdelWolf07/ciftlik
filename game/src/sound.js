@@ -9,8 +9,6 @@ const SFX = {
   golden: { notes: [[1047, 0.07], [1319, 0.07], [1568, 0.16]], type: "sine", vol: 0.08, gap: 0 },
   season: { notes: [[392, 0.18], [523, 0.28]], type: "sine", vol: 0.06, gap: 0 },
   // T52: yeni efektler
-  cluck: { notes: [[820, 0.04, 1100], [900, 0.05, 700], [1000, 0.04, 1250]], type: "square", vol: 0.04, gap: 150 }, // T72: tavuk
-  moo: { notes: [[150, 0.22, 120], [110, 0.3, 90]], type: "sawtooth", vol: 0.05, gap: 400 }, // T72: inek
   click: { notes: [[1400, 0.025]], type: "square", vol: 0.025, gap: 40 },
   plant: { notes: [[300, 0.05, 220], [200, 0.05]], type: "triangle", vol: 0.05, gap: 60 },
   buy: { notes: [[523, 0.06], [659, 0.06], [880, 0.1]], type: "triangle", vol: 0.06, gap: 150 },
@@ -23,9 +21,18 @@ const SFX = {
   birth: { notes: [[392, 0.12], [523, 0.12], [659, 0.12], [784, 0.12], [1047, 0.3]], type: "sine", vol: 0.07, gap: 0 },
   quest: { notes: [[659, 0.07], [784, 0.07], [988, 0.12]], type: "triangle", vol: 0.07, gap: 200 },
   merchant: { notes: [[1760, 0.06], [2093, 0.06], [1760, 0.06], [2093, 0.14]], type: "sine", vol: 0.05, gap: 600 },
+  // T90: yeni olay sesleri
+  leave: { notes: [[2093, 0.06], [1760, 0.06], [1319, 0.06], [1047, 0.14]], type: "sine", vol: 0.04, gap: 600 }, // tüccar ayrıldı: inen dörtlü
+  saturate: { notes: [[330, 0.09], [262, 0.16]], type: "triangle", vol: 0.06, gap: 1500 }, // doygunluk uyarısı: alçak iki ses
+  defense: { notes: [[392, 0.06], [587, 0.06], [784, 0.12]], type: "triangle", vol: 0.06, gap: 150 }, // önlem satın alındı
+  weather: { notes: [[220, 0.2, 140]], type: "sawtooth", vol: 0.035, gap: 1500, noise: { dur: 0.35, freq: 900, vol: 0.05 } }, // hava olayı başladı
+  clear: { notes: [[523, 0.12], [659, 0.18]], type: "sine", vol: 0.04, gap: 1500 }, // hava olayı bitti
+  photo: { notes: [[1500, 0.03], [900, 0.05]], type: "square", vol: 0.04, gap: 400, noise: { dur: 0.06, freq: 3500, vol: 0.05 } }, // deklanşör
+  ask: { notes: [[440, 0.08], [660, 0.12]], type: "sine", vol: 0.05, gap: 300 }, // yeniden doğuş onay penceresi
 };
+const SFX_MAX_VOICES = 6; // aynı anda çalan efekt sınırı (çok çiftçi + festival + hava olayı yığılmasın)
 
-const audio = { ctx: null, last: {}, played: 0, bus: null, noise: null, wind: null, rain: null, nextBar: 0, bars: 0, timer: 0 };
+const audio = { ctx: null, last: {}, played: 0, voices: [], dropped: 0, bus: null, noise: null, wind: null, rain: null, nextBar: 0, bars: 0, timer: 0 };
 
 // İlk tıklama/tuşla çağrılır; AudioContext yoksa (eski tarayıcı, test) sessiz kalır
 function unlockAudio() {
@@ -43,7 +50,9 @@ function unlockAudio() {
 // ana kazanç -> {efekt, müzik} kolları; ana kazanç ayarlardaki ses seviyesini taşır
 function buildAudioGraph() {
   const c = audio.ctx, master = c.createGain(), sfxBus = c.createGain(), musicBus = c.createGain();
-  master.connect(c.destination); sfxBus.connect(master); musicBus.connect(master);
+  let outNode = c.destination;
+  if (c.createDynamicsCompressor) { const comp = c.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 6; comp.connect(c.destination); outNode = comp; } // üst üste binen sesler patlamasın
+  master.connect(outNode); sfxBus.connect(master); musicBus.connect(master);
   audio.bus = { master, sfx: sfxBus, music: musicBus };
   const n = c.sampleRate * 2, buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
@@ -74,7 +83,7 @@ function setAudioActive(on) {
 
 // Çalınacak sesi çıkış fonksiyonuna verir; test bu fonksiyonu değiştirebilir. Çalındıysa true
 // T61: dokunma titreşimi (yalnız dokunmatik cihazda ve Ayarlar > "Dokunma titreşimi" açıkken); ses kapalı olsa da çalışır. Desen ms cinsinden.
-const HAPTIC = { click: 6, plant: 8, harvest: 8, sell: 12, buy: 14, bite: [12, 30, 12], catch: 22, order: [15, 40, 15], quest: [20, 50, 20], golden: [10, 30, 10, 30, 10], achievement: [15, 40, 15, 40, 25], birth: [20, 40, 20, 40, 40] };
+const HAPTIC = { click: 6, plant: 8, harvest: 8, sell: 12, buy: 14, bite: [12, 30, 12], catch: 22, order: [15, 40, 15], quest: [20, 50, 20], golden: [10, 30, 10, 30, 10], defense: 14, photo: 10, weather: [20, 40, 20], achievement: [15, 40, 15, 40, 25], birth: [20, 40, 20, 40, 40] };
 const haptic = { touch: false, last: {}, count: 0, lastPattern: null };
 function buzz(name, now = Date.now()) {
   const p = HAPTIC[name];
@@ -89,6 +98,9 @@ function sfx(name, now = Date.now()) {
   const def = SFX[name];
   if (!def || !state.settings.sound || !audio.ctx) return false;
   if (def.gap && now - (audio.last[name] || 0) < def.gap) return false; // çok sık tekrarı sınırla (çok çiftçi)
+  audio.voices = audio.voices.filter((e) => e > now);
+  if (audio.voices.length >= SFX_MAX_VOICES) { audio.dropped++; return false; }
+  audio.voices.push(now + def.notes.reduce((a, n) => a + n[1], 0) * 1000);
   audio.last[name] = now;
   audio.played++;
   const c = audio.ctx, out = audio.bus ? audio.bus.sfx : c.destination;
@@ -165,7 +177,7 @@ function audioTick() {
 let soundPrev = null;
 function soundWatchReset() { soundPrev = null; }
 function soundWatch(s) {
-  const cur = { eggs: s.stats.eggs, milk: s.stats.milk, fish: s.stats.fish, hens: s.hens, cows: s.cows, rebirths: s.prestige.count, fishing: s.fishing ? s.fishing.phase : "", planted: s.plots.reduce((a, p) => a + (p ? 1 : 0), 0), owned: s.farmers + s.plots.length + Object.values(s.helpers).reduce((a, n) => a + n, 0) };
+  const cur = { eggs: s.stats.eggs, milk: s.stats.milk, fish: s.stats.fish, hens: s.hens, cows: s.cows, rebirths: s.prestige.count, fishing: s.fishing ? s.fishing.phase : "", planted: s.plots.reduce((a, p) => a + (p ? 1 : 0), 0), owned: s.farmers + s.plots.length + Object.values(s.helpers).reduce((a, n) => a + n, 0), weather: s.weather ? s.weather.type : "", glut: Object.keys(s.supply).filter((id) => satTier(id) >= 3).length };
   const p = soundPrev; soundPrev = cur;
   if (!p) return;
   if (cur.fishing === "wait" && p.fishing === "") sfx("cast");
@@ -177,6 +189,8 @@ function soundWatch(s) {
   if (cur.rebirths > p.rebirths) sfx("birth");
   if (cur.planted > p.planted) sfx("plant");
   if (cur.owned > p.owned) sfx("buy");
+  if (cur.weather && !p.weather) sfx("weather"); else if (!cur.weather && p.weather) sfx("clear"); // T90
+  if (cur.glut > p.glut) sfx("saturate"); // T90: bir ürün "çok doygun" kademesine girdi
 }
 
 // HUD simgesi ve N tuşu: hepsini sustur / geri aç; ayarlar penceresinde efekt ve müzik ayrı ayrı açılıp kapanır

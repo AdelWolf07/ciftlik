@@ -279,7 +279,7 @@ function update(dt) {
   if (fest) { notify(fest === "start" ? "Hasat Festivali başladı! 3 dk: satış x1,5, siparişler x2" : "Hasat Festivali bitti", 3000); sfx("season"); }
   const tr = tickTrader(state, dt);
   if (tr === "arrive") { notify(`Gezgin tüccar geldi! ${TRADER.stay / 60} dk kalır, ${state.trader.offers.length} teklif`, 4000); sfx("merchant"); }
-  else if (tr === "leave") notify("Gezgin tüccar ayrıldı", 2500);
+  else if (tr === "leave") { notify("Gezgin tüccar ayrıldı", 2500); sfx("leave"); }
   const wnew = tickWeather(state, dt);
   if (wnew) { notify(`${WEATHER.types[wnew].name} başladı`, 2500); defLogPush(state, wnew); }
   const sid = currentSeason(state).id;

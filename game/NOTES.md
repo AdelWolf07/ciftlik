@@ -369,3 +369,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - `perkRows()`: dal başlığı + dalın güçleri, ön koşula göre iç içe (`depth`, `parent`); kaydırma satır sırasıyla. Ön koşul çizgisi üst satırın altından iner; kilitli satırda kilit simgesi ve "Önce: X", alınmış (Maks) satır yeşilimsi.
 - Üst şerit sabit: "Kalan: N Altın Tohum", Dağıt ve Geri. Satırlar geniş düzende `OV.y+26`'dan (`PERK_TOP`), dikeyde `OV.y+46`'dan başlar.
 - Yeniden dağıtım artık tuval içi onay penceresi (`overlay.perkConfirm`, `ovPerkDlg`): bedel ve iade yazar, dışına dokunmak vazgeçirir; klavye odağında "onayla"/"vazgeç".
+
+## T90: ses ve animasyon cilası 2
+- Yeni efektler: leave, saturate, defense, weather, clear, photo, ask (tablo `README.md`). Hava olayı başı/sonu ve doygunluk uyarısı `soundWatch` durum farkından türer (çevrimdışı dönüşte sıfırlanır, ses çıkmaz).
+- `SFX_MAX_VOICES = 6`: çalan ses bitiş zamanları `audio.voices`'ta tutulur, doluysa yeni efekt atılır (`audio.dropped`). Ana kazanç `DynamicsCompressor` üzerinden çıkar.
+- `cluck`/`moo` tanımları çift yazılmıştı (sonrakisi geçerliydi); tek tanıma indirildi.
+- Pencere geçişi düşük güç modunda da anında (`perfLite()`); "hareketi azalt" zaten anında.
