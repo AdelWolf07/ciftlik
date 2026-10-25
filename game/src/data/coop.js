@@ -20,6 +20,11 @@ const BARN = {
   milkPerFeed: 4, // 1 mısır kaç süte yeter
 };
 
+// K66: arı kovanı (yem istemez; ilkbahar ve yaz bol bal verir, kışın durur) ve koyun ağılı (kelemle beslenir, kırkım mevsimine göre yün verir).
+// rate: mevsim çarpanı (0 = durur). Kümes dolunca kümese, ahır dolunca ahıra tıklayınca satın alınır (core.js).
+const HIVE = { cost: 6000, growth: 2.2, max: 3, interval: 200, rate: { spring: 1.5, summer: 1.5, autumn: 0.75, winter: 0 } };
+const PEN = { cost: 30000, growth: 2.4, max: 3, interval: 260, feed: "cabbage", feedReserve: 2, woolPerFeed: 3, rate: { spring: 1.5, summer: 0.5, autumn: 1, winter: 0 } };
+
 // Ürün olmayan satılabilir şeyler (itemInfo bunlara da bakar)
 const PRODUCE = {
   egg: { name: "Yumurta", sellPrice: 8, color: "#f3ead2" },
@@ -28,10 +33,13 @@ const PRODUCE = {
   trout: { name: "Alabalık", sellPrice: 45, color: "#d9728a" },
   goldfish: { name: "Altın balık", sellPrice: 200, color: "#ffc107" },
   milk: { name: "Süt", sellPrice: 90, color: "#f5f5f5" }, // inek (BARN); görseli items.png'de goldfish'ten sonra
+  honey: { name: "Bal", sellPrice: 8, color: "#f2b632" }, // K66 kovan; görseli yok: renkli kare, ITEM_ROWS'ta sonda (PRODUCE_NEW)
+  wool: { name: "Yün", sellPrice: 5, color: "#e8e0d0" }, // K66 koyun; görseli yok
 };
 
 // Yumurta ve balık fiyatı satış toplamıyla büyür: çarpan = max(1, sqrt(toplam satış) / divisor).
 // Böylece geç oyunda tavuk ve balık anlamsızlaşmaz (sim.js ile gelirin ~%5-15'i hedeflenir).
+const PRODUCE_NEW = ["honey", "wool"]; // items.png satır sırasını bozmamak için sprite sırasında sona alınır (overlay.js ITEM_ROWS)
 const PRODUCE_SCALE = { divisor: 140 };
 
 // Taze ürün primi (K57): ham ekinin satış fiyatı toplam satış from..full arasında (logaritmik) 1'den 1+bonus'a çıkar. Erken oyun etkilenmez;

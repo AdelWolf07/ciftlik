@@ -22,9 +22,14 @@ const EVOLVED = {
   // K56: balık tarifleri (satış toplamıyla ölçeklenir). Görselleri henüz yok: renkli kare; ITEM_ROWS'ta sonda.
   fish_soup: { name: "Balık Çorbası", sellPrice: 900, color: "#e0a458", scaled: true },
   smoked_fish: { name: "Füme Balık", sellPrice: 2100, color: "#a1633a", scaled: true },
+  // K66: bal ve yün zincirleri (satış toplamıyla ölçeklenir). Görselleri henüz yok: renkli kare; ITEM_ROWS'ta sonda.
+  honey_cake: { name: "Bal Keki", sellPrice: 105, color: "#e0a030", scaled: true },
+  mead: { name: "Hidromel", sellPrice: 170, color: "#c77d1a", scaled: true },
+  wool_basket: { name: "Yün Sepet", sellPrice: 72, color: "#c9b99a", scaled: true },
+  wool_cloak: { name: "Yün Pelerin", sellPrice: 125, color: "#8d6e63", scaled: true },
 };
 // Sıra assets/manifest.json içindeki items.rows ile aynı olmalı.
-const EVOLVED_ORDER = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin", "pickle", "hot_sauce", "meze", "melon_juice", "feast", "wine", "cheese", "fish_soup", "smoked_fish", "lavender_tea", "saffron_rice", "lavender_wine", "royal_banquet", "dragon_sorbet"];
+const EVOLVED_ORDER = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin", "pickle", "hot_sauce", "meze", "melon_juice", "feast", "wine", "cheese", "fish_soup", "smoked_fish", "lavender_tea", "saffron_rice", "lavender_wine", "royal_banquet", "dragon_sorbet", "honey_cake", "mead", "wool_basket", "wool_cloak"];
 
 // Ekilebilen evrimleşmişler: tohum = depodan 1 adet kendisi, ekin 2 adet verir (net +1), temel ürününden daha yavaş büyür.
 // Görsel olarak temel ürünün sprite'ı kullanılır. base: temel ürün, slow: büyüme süresi çarpanı.
@@ -51,6 +56,10 @@ const RECIPES = [
   { output: "cheese", inputs: { milk: 4 } },
   { output: "fish_soup", inputs: { sardine: 8, carp: 3, potato: 2 } },
   { output: "smoked_fish", inputs: { trout: 2, salmon: 1 } },
+  { output: "honey_cake", inputs: { honey: 3, egg: 2 } },
+  { output: "mead", inputs: { honey: 6, carrot: 5 } },
+  { output: "wool_basket", inputs: { wool: 3, carrot: 4 } },
+  { output: "wool_cloak", inputs: { wool: 5, honey: 2 } },
   { output: "lavender_tea", inputs: { lavender: 2, melon: 1 } },
   { output: "saffron_rice", inputs: { saffron: 1, corn: 2, pepper: 1 } },
   { output: "lavender_wine", inputs: { wine: 1, lavender: 2 } },

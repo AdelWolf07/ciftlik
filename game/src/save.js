@@ -37,6 +37,7 @@ const MIGRATIONS = {
   16: (s) => ({ ...s, version: 17, orders: [] }),
   28: (s) => ({ ...s, version: 29, supply: {} }), // K74: arz-talep doygunluk sayaçları
   32: (s) => ({ ...s, version: 33, perkFee: 0 }), // K63: Altın Tohum ağacı, yeniden dağıtım bedeli (eski güçler olduğu gibi kalır)
+  34: (s) => ({ ...s, version: 35, hives: 0, hiveClock: 0, sheep: 0, sheepClock: 0, sheepFeed: 0, stats: { ...(s.stats || {}), honey: 0, wool: 0 } }), // K66: kovan ve koyun
   31: (s) => ({ ...s, version: 32, defenses: { cover: 0, scarecrow: 0, well: 0 } }), // K62: hava karşı önlemleri
   33: (s) => ({ ...s, version: 34, records: { ...(s.records || {}), rateHist: [], srcSold: {}, tourHist: [] } }), // T87: istatistik grafik verisi
   30: (s) => ({ ...s, version: 31, records: { playTime: 0, tourTime: 0, bestTour: 0, bestRate: 0, bestSale: 0, winT: 0, winSold: s.soldTotal || 0, harvests: {} } }), // K61: istatistik ve rekorlar (sıfırdan başlar)
@@ -80,7 +81,7 @@ function newState() {
     perks: {}, // Altın Tohum yükseltmeleri: id -> seviye (PERKS)
     greenhouse: 0, // sera seviyesi (0-3)
     achievements: {}, // id -> true
-    stats: { eggs: 0, fish: 0, goldenFish: 0, golden: 0, orders: 0, milk: 0, fruit: 0, quests: 0, festivals: 0, trades: 0 }, // başarımlar için sayaçlar
+    stats: { eggs: 0, fish: 0, goldenFish: 0, golden: 0, orders: 0, milk: 0, fruit: 0, quests: 0, festivals: 0, trades: 0, honey: 0, wool: 0 }, // başarımlar için sayaçlar
     bait: 0, // olta yemi seviyesi (FISHING.bait); yeniden doğuşta kalır
     caught: {}, // tutulan balık türü -> adet (koleksiyon)
     orders: [], // pazar siparişleri (data/orders.js); boşsa canlı oyunda doldurulur
@@ -89,6 +90,8 @@ function newState() {
     tutorial: { step: 0, done: false, manual: false }, // T66: oklu öğretici (TUTORIAL_STEPS): adım, bitti mi, elle kip (tekrar)
     barn: false, // ahır alındı mı
     cows: 0, // ahırdaki inek sayısı
+    hives: 0, hiveClock: 0, // K66: kovan sayısı ve bal sayacı
+    sheep: 0, sheepClock: 0, sheepFeed: 0, // K66: koyun, yün sayacı, yenmiş kelemden kalan yün hakkı
     cowClock: 0,
     orchard: [null, null, null, null], // ağaç yuvaları: null ya da { age, clock } (ORCHARD.trees ile aynı sıra)
     cowFeed: 0, // yenmiş mısırdan kalan süt hakkı
@@ -135,7 +138,7 @@ function sanitize(s) {
   s.farmers = Math.floor(num(s.farmers, 0, 0, 1000));
   const st = s.stats && typeof s.stats === "object" ? s.stats : {};
   s.stats = {};
-  for (const k of ["eggs", "fish", "goldenFish", "golden", "orders", "milk", "fruit", "quests", "festivals", "trades"]) s.stats[k] = Math.floor(num(st[k], 0));
+  for (const k of ["eggs", "fish", "goldenFish", "golden", "orders", "milk", "fruit", "quests", "festivals", "trades", "honey", "wool"]) s.stats[k] = Math.floor(num(st[k], 0));
   const dfs = s.defenses && typeof s.defenses === "object" ? s.defenses : {};
   s.defenses = {};
   for (const id of DEFENSE_ORDER) s.defenses[id] = Math.floor(num(dfs[id], 0, 0, DEFENSES[id].costs.length));
@@ -195,6 +198,8 @@ function sanitize(s) {
   s.cows = s.barn ? Math.min(Math.floor(num(s.cows, 0)), BARN.maxCows) : 0;
   s.cowClock = num(s.cowClock, 0, 0, 1e6); s.cowFeed = Math.floor(num(s.cowFeed, 0, 0, BARN.milkPerFeed));
   s.hens = Math.min(Math.floor(num(s.hens, 0)), COOP.maxHens);
+  s.hives = Math.min(Math.floor(num(s.hives, 0)), HIVE.max); s.hiveClock = num(s.hiveClock, 0, 0, 1e6);
+  s.sheep = s.barn ? Math.min(Math.floor(num(s.sheep, 0)), PEN.max) : 0; s.sheepClock = num(s.sheepClock, 0, 0, 1e6); s.sheepFeed = Math.floor(num(s.sheepFeed, 0, 0, PEN.woolPerFeed));
   s.henClock = num(s.henClock, 0);
   s.orchard = ORCHARD.trees.map((t, i) => { const o = Array.isArray(s.orchard) ? s.orchard[i] : null; return o && typeof o === "object" ? { age: num(o.age, 0, 0, t.grow), clock: num(o.clock, 0, 0, 1e6) } : null; });
   const hs = s.helpers && typeof s.helpers === "object" ? s.helpers : {};
