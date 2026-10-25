@@ -66,6 +66,8 @@ jobs:
         run: grep -n "HATA" ui.log || true
       - name: play
         run: node game/tools/test/play.js
+      - name: sistemler (tüccar, önlem, ağaç, kovan/koyun; hafif)
+        run: node game/tools/test/play-sistemler.js --hafif
       - name: akış
         run: node game/tools/test/akis.js
       - name: Ekran görüntüleri (hata olursa)

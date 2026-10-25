@@ -28,9 +28,17 @@ function buildBackground(seasonCol, seasonId) {
   const tile = (name, sx, sy, sw, sh, dx, dy) => g.drawImage(images.world, WORLD_ICONS.indexOf(name) * ART + sx, sy, sw, sh, dx, dy, sw, sh);
   // parsel zeminleri (sıralı toprak); tarla karoları bunların üstüne çizilir
   for (const r of [parcelA, parcelB]) for (let y = r.y; y < r.y + r.h; y += ART) for (let x = r.x; x < r.x + r.w; x += ART) tile("furrow", 0, 0, Math.min(ART, r.x + r.w - x), Math.min(ART, r.y + r.h - y), x, y);
+  // T96: parsel kenarı: koyu iç çizgi ve alt/sol aydınlık kenar (toprak çimden net ayrılsın)
+  for (const r of [parcelA, parcelB]) { g.strokeStyle = "rgba(40,24,10,0.45)"; g.lineWidth = 1; g.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1); g.fillStyle = "rgba(255,230,170,0.16)"; g.fillRect(r.x + 1, r.y + 1, r.w - 2, 1); g.fillStyle = "rgba(0,0,0,0.14)"; g.fillRect(r.x + 1, r.y + r.h - 3, r.w - 2, 2); }
   // taş patikalar: yatay (y 106-118, ev şeridinin altı) ve iki parsel arasında dikey (x 116-128)
   for (let x = 0; x < PLAY.w; x += ART) tile("cobble", 0, 0, Math.min(ART, PLAY.w - x), 12, x, PATH_Y);
   for (let y = PATH_Y + 12; y < PLAY.y + PLAY.h; y += ART) tile("cobble", 0, 0, 12, Math.min(ART, PLAY.y + PLAY.h - y), 116, y);
+  { // T96: patika dokusu: koyu/açık taş benekleri ve kenar çimi (yol düz kalmasın)
+    let k = 11; const r = () => (k = (k * 1103515245 + 12345) >>> 0) / 4294967296;
+    for (let n = 0; n < 70; n++) { g.fillStyle = r() < 0.5 ? "rgba(30,20,10,0.22)" : "rgba(255,245,220,0.2)"; g.fillRect(Math.floor(r() * PLAY.w), PATH_Y + 1 + Math.floor(r() * 10), 2, 1); }
+    for (let n = 0; n < 24; n++) { g.fillStyle = r() < 0.5 ? "rgba(30,20,10,0.22)" : "rgba(255,245,220,0.2)"; g.fillRect(117 + Math.floor(r() * 10), PATH_Y + 12 + Math.floor(r() * (PLAY.y + PLAY.h - PATH_Y - 14)), 1, 2); }
+    g.fillStyle = "rgba(0,0,0,0.16)"; g.fillRect(0, PATH_Y + 12, PLAY.w, 1);
+  }
   if (LAYOUT.mode === "wide") { // meydan (Y3): sağ sütunda para kutusunun altı, envanter ızgarasının üstü; Y6'da sipariş panosu ve tezgâh buraya gelir
     for (let y = 56; y < 110; y += ART) for (let x = 258; x < 382; x += ART) tile("cobble", 0, 0, Math.min(ART, 382 - x), Math.min(ART, 110 - y), x, y);
     g.fillStyle = "rgba(20,12,6,0.35)"; g.fillRect(258, 109, 124, 1);
@@ -40,6 +48,8 @@ function buildBackground(seasonCol, seasonId) {
     worldSprite(g, "lamp", 296, 60); worldSprite(g, "lamp", 328, 60);
   }
   // gölgeler (bina altı)
+  g.fillStyle = "rgba(0,0,0,0.09)";
+  [HOUSE, SERA, DEPO, COOP_BOX, BARN_BOX].forEach((b) => { g.beginPath(); g.ellipse(b.x + b.w / 2 + 5, b.y + b.h - 1, b.w / 2 + 5, 6, 0, 0, Math.PI * 2); g.fill(); }); // T96: yumuşak dış gölge
   g.fillStyle = "rgba(0,0,0,0.18)";
   [HOUSE, SERA, DEPO, COOP_BOX, BARN_BOX].forEach((b) => { g.beginPath(); g.ellipse(b.x + b.w / 2 + 3, b.y + b.h - 2, b.w / 2, 4, 0, 0, Math.PI * 2); g.fill(); });
   const hn = stageName("house", houseStage(state));
@@ -83,6 +93,15 @@ function buildBackground(seasonCol, seasonId) {
     worldSprite(g, name, x + Math.floor(rnd() * 8) - 4, y + Math.floor(rnd() * 8) - 4);
     g.globalAlpha = 1;
   }
+  // T96: mevsim süsleri (çim üstüne küçük pikseller; arka plan önbellekte, kare başı maliyet yok)
+  { const cols = { spring: ["#f7b6d2", "#ffffff", "#fff2a8"], summer: ["#ffd84a", "#ff8a5c"], autumn: ["#d9822b", "#b5481f", "#e8b04a"], winter: ["#ffffff", "#dfeaf5"] }[seasonId];
+    let k = 29; const r = () => (k = (k * 1664525 + 1013904223) >>> 0) / 4294967296;
+    for (let n = 0; n < 90; n++) {
+      const x = Math.floor(r() * (PLAY.w + 128)), y = Math.floor(r() * 250), col = cols[Math.floor(r() * cols.length)];
+      if (!free(x - 4, y - 4)) continue;
+      g.fillStyle = col; if (seasonId === "winter") g.fillRect(x, y, 3, 1); else if (seasonId === "autumn") { g.fillRect(x, y, 2, 2); g.fillRect(x + 2, y + 1, 1, 1); } else g.fillRect(x, y, 1, 1);
+    } }
+  [[160, 130, "bush"], [4, 232, "bush"]].forEach(([x, y]) => { if (free(x, y)) { shade(x + 8, y + 14, 7, 2); worldSprite(g, "bush", x, y); } }); // T96: ek çalı
   return c;
 }
 
