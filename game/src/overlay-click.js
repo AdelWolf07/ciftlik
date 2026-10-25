@@ -11,7 +11,7 @@ function overlayClick(x, y) {
   }
   if (overlay.tab === 0) {
     const list = mergeList(), b = pickButton(list.map((rec, i) => (rec.lockedRow ? { ...ovRecipeRow(i), rec, vis: mergeVisible(i) } : { ...ovCraftBtn(i), rec, vis: mergeVisible(i) })).filter((r) => r.vis).concat([{ ...ovMergeFilter(), filter: true }]), x, y);
-    if (b && b.filter) { overlay.mergeOnly = !overlay.mergeOnly; overlay.mergeScroll = 0; } else if (b && b.rec.lockedRow) overlay.mergeLockedOpen = !overlay.mergeLockedOpen; else if (b) craft(state, b.rec);
+    if (b && b.filter) { overlay.mergeOnly = !overlay.mergeOnly; overlay.mergeScroll = 0; } else if (b && b.rec.lockedRow) overlay.mergeLockedOpen = !overlay.mergeLockedOpen; else if (b) { const first = !recipeFound(b.rec); if (craft(state, b.rec) && first) { notify(`Yeni tarif keşfedildi: ${EVOLVED[b.rec.output].name}!`, 3000); sfx("quest"); } }
   }
   else if (overlay.tab === 1) {
     if (pickButton([ovBaitBtn()], x, y)) { if (buyBait(state)) { sfx("achievement", performance.now()); notify(`Yem: ${FISHING.bait[state.bait].name}`, 1800); } else if (baitCost(state) !== null) notify(`Yem için ${formatNumber(baitCost(state))} para gerek`, 1500); }

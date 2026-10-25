@@ -185,7 +185,7 @@ function drawMergeTab() {
       ctx.fillStyle = "#33281a"; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.fillStyle = "#6b5a40"; ctx.fillRect(r.x, r.y, 2, r.h);
       drawIconSized("lock", r.x + 10, r.y + 9, 22);
       ctx.fillStyle = "#e8d9a8"; ctx.fillText(`Kilitli tarifler (${rec.count})`, r.x + 40, r.y + 17, r.w - 100);
-      ctx.fillStyle = "#a08a64"; ctx.fillText("Malzemeyi topla, ilk üretimde açılır", r.x + 40, r.y + 31, r.w - 100);
+      ctx.fillStyle = "#a08a64"; ctx.fillText(overlay.mergeLockedOpen ? "Malzemesi tamam olunca adı görünür" : "Malzemeyi topla, ilk üretimde açılır", r.x + 40, r.y + 31, r.w - 100);
       ctx.fillStyle = "#ffe082"; ctx.textAlign = "right"; ctx.fillText(overlay.mergeLockedOpen ? "Gizle" : "Göster", r.x + r.w - 8, r.y + 24); ctx.textAlign = "left";
       return;
     }
@@ -193,9 +193,12 @@ function drawMergeTab() {
     ctx.fillStyle = ok ? "#4a4a25" : "#4d3a25"; ctx.fillRect(r.x, r.y, r.w, r.h);
     if (ok) { ctx.fillStyle = "#9be37a"; ctx.fillRect(r.x, r.y, 2, r.h); }
     ctx.fillStyle = "#2a1f14"; ctx.fillRect(r.x + 4, r.y + 5, 30, 30); // sonuç çerçevesi: büyük simge ya da silüet
-    if (found) drawItemIcon(rec.output, r.x + 5, r.y + 6, 28); else drawSilhouette(rec.output, r.x + 5, r.y + 6, 28);
-    ctx.fillStyle = found ? "#fff" : "#bbb";
-    ctx.fillText(found ? `${EVOLVED[rec.output].name} · ${formatNumber(EVOLVED[rec.output].sellPrice)}` : "???", r.x + 40, r.y + 14, b.x - r.x - 44);
+    const known = found || ok; // T102: malzemesi tamam tarifin adı ve sonucu önizlenir (ilk üretimde "yeni!" ile kutlanır); eksik olan "???" kalır
+    if (known) drawItemIcon(rec.output, r.x + 5, r.y + 6, 28); else drawSilhouette(rec.output, r.x + 5, r.y + 6, 28);
+    ctx.fillStyle = known ? "#fff" : "#bbb";
+    const title = known ? `${EVOLVED[rec.output].name} · ${formatNumber(EVOLVED[rec.output].sellPrice)}` : "???", tw = Math.ceil(ctx.measureText(title).width);
+    ctx.fillText(title, r.x + 40, r.y + 14, b.x - r.x - 44 - (!found && ok ? 34 : 0));
+    if (!found && ok) { const nx = r.x + 40 + Math.min(tw, b.x - r.x - 44 - 34) + 4; ctx.fillStyle = "#ffd54f"; ctx.fillRect(nx, r.y + 5, 30, 11); ctx.fillStyle = "#3b2a1a"; ctx.fillText("yeni!", nx + 3, r.y + 14, 25); }
     let x = r.x + 40;
     for (const id in rec.inputs) { // malzeme: simge + elde/gereken, karşılanan yeşil, eksik kırmızı
       const have = state.inventory[id] || 0, need = recipeNeed(state, rec, id), good = have >= need, text = `${formatNumber(have)}/${need}`;
