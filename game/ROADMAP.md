@@ -138,3 +138,4 @@ Ayrıntı: `game/research/gorev-listesi.md` "BEŞİNCİ DENETİM".
 - K63: Altın Tohum ağacı: 3 dal (Ekin, Hayvan, Otomasyon) x 4 ön koşullu düğüm + 2 temel güç, "Dağıt" ile yeniden dağıtım (%20 bedel), kayıt v33; sim her dal ±%15 hedefte, dallar arası <%25.
 - T87 verisi (tasarımcı isteği): records.rateHist (60 dk), srcSold {crop,craft,animal,fruit,order,other}, tourHist (8 tur); kayıt v34.
 - K79 (#260): En kârlı / Mevsimlik ekici modları yoldaki arzı sayar (eşitlikte az ekili ürün); 1. tur eşiği x1,07 (denge).
+- K80/K73: tüccar teklifleri stoksuz oyuncuya ulaşılır (hızlı ekin, adet ≤ tarla payı, ödül hedef değerde); saklanan ürün teklifi engellemez; sim botu tüccar için ürün diker/saklar (pay ~%3); minSoldScale ince ayar.
