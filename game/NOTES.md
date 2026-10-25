@@ -445,3 +445,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Dikey düzende "Yakınlaş" düğmesi (`SK_ZOOM`, `overlay.skillZoom`): halka 1,45 kat büyür (düğüm ≈ 43 → 62 CSS px), seçili düğüm görünür alana yaklaşır (`skillPos`/`skillView`), alan dışındaki düğümler kırpılır ve tıklanmaz (`skillVisible`). İki parmak yakınlaştırma yok; düğme yeterli sayıldı.
 - Dikey panel üst sınırı 292 → 320 (üst satırlar için yer; yalnız `OV.hMax` kullanan uzun sekmeler biraz uzar). Yeni yerleşim: SK_CY dikeyde 152, geniş 114.
 - Test: ui.js T104.
+
+## T105 – Bahçe sekmesi (#328)
+- Her ağaç satırı 44 px (`TREE_PITCH` 48): ad + "Dikili n/1" çipi, olgunlaşma çubuğu (büyüyor: x/y dk, olgun, boş: olgunlaşma süresi), meyve/dk (olgunken mevsim hızıyla), mevsim çipi (örn. "kış x0,35 yavaş"), satış fiyat çarpanı + doygunluk çubuğu (`supplyInfo`, meyve satışı için).
+- Başlık: Dikili: n/4 · toplam meyve/dk (`orchardSummary`) · toplam meyve.
+- Yetmeyen para: düğmenin altında ilerleme çubuğu (para/bedel) ve "eksik X" yazısı (eski ipucu kutusu kalktı).
+- Panel yüksekliği satır sayısına göre (`ovWantH`); test: ui.js T105.
