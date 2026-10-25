@@ -311,16 +311,16 @@ function drawAwayReport() {
 
 // T66: oklu öğretici (görsel). Hedef öğe altın nabızla çerçevelenir, kart ve ok hedefin karşı yanında durur; tıklamalar karttaki düğmeler dışında olduğu gibi geçer.
 function tutorialShowing() { return tutorialActive(state) && !overlay.open && !setOpen && !achOpen && !ordOpen && !traderOpen && !awayReport && !welcomeShown(); }
-const tapWord = () => (LAYOUT.mode === "tall" ? "dokun" : "tıkla");
+const tapWord = () => t(LAYOUT.mode === "tall" ? "ogr.tapTall" : "ogr.tapWide");
 // Adımın hedef dikdörtgeni ve metni: veriler (fiyat, durum) oyun durumundan alınır
 function tutorialTarget(s) {
-  const st = s.tutorial.step, tap = tapWord();
-  if (st === 0) { const i = Math.max(0, s.plots.findIndex((p) => !p)); return { rect: plotRect(s, i), text: `Boş bir tarlaya ${tap}: tohum ekilir` }; }
-  if (st === 1) { let i = s.plots.findIndex((p) => p && plotProgress(p) >= 1); const ripe = i >= 0; if (!ripe) i = Math.max(0, s.plots.findIndex((p) => p)); return { rect: plotRect(s, i), text: ripe ? `Olgun ürüne ${tap}: toplanır` : "Ürün büyüyor, birazdan olgunlaşır" }; }
-  if (st === 2) return carryCount(s) > 0 ? { rect: DEPO, text: `Depoya ${tap}: ürünü bırak` } : { rect: SELL_BTN, text: `"Hepsini sat" düğmesine ${tap}` };
-  if (st === 3) return { rect: FARMER_BTN, text: s.money >= farmerCost(s) ? "Çiftçi al: kendi kendine ekip biçer" : `Çiftçi için ${formatNumber(farmerCost(s))} para biriktir` };
-  if (st === 4) { const lot = nextLot(); return { rect: EXPAND_BTN, text: lot ? `Tarla aç (${formatNumber(expansionCost(s))}): daha çok ürün` : "Yeni tarla aç: daha çok ürün" }; }
-  return { rect: ORDER_BTN, text: `Siparişe ${tap}: teslim et, bonus kazan` };
+  const st = s.tutorial.step, T = (k, v) => t(k, { tap: tapWord(), ...v });
+  if (st === 0) { const i = Math.max(0, s.plots.findIndex((p) => !p)); return { rect: plotRect(s, i), text: T("ogr.plant") }; }
+  if (st === 1) { let i = s.plots.findIndex((p) => p && plotProgress(p) >= 1); const ripe = i >= 0; if (!ripe) i = Math.max(0, s.plots.findIndex((p) => p)); return { rect: plotRect(s, i), text: ripe ? T("ogr.harvest") : T("ogr.growing") }; }
+  if (st === 2) return carryCount(s) > 0 ? { rect: DEPO, text: T("ogr.deposit") } : { rect: SELL_BTN, text: T("ogr.sellall") };
+  if (st === 3) return { rect: FARMER_BTN, text: s.money >= farmerCost(s) ? T("ogr.farmer") : T("ogr.farmerSave", { n: formatNumber(farmerCost(s)) }) };
+  if (st === 4) { const lot = nextLot(); return { rect: EXPAND_BTN, text: lot ? T("ogr.plotBuy", { n: formatNumber(expansionCost(s)) }) : T("ogr.plotNew") }; }
+  return { rect: ORDER_BTN, text: T("ogr.order") };
 }
 // Kart, ok ve düğmelerin yerleşimi (T69): kart yalnız kenar şeritlerinde durur (geniş: üst bant, mobil: bina şeridi ya da envanter şeridi) ve
 // hedefi, tarlaları ve göleti hiçbir adımda örtmez; metin en çok 2 satır, ok hedefe bakar, "Atla" kartta her zaman var.
@@ -604,23 +604,23 @@ const questHint = () => `Görevler: ${state.quests.map((q) => (q && q.type ? `${
 let setOpen = false;
 const gearBtn = () => (LAYOUT.mode === "tall" ? { x: 238, y: 69, w: 34, h: 33 } : { x: 244, y: 3, w: 14, h: 12 });
 const SET_ROWS = [
-  { key: "sound", name: "Efekt sesi", on: "Açık", off: "Kapalı" },
-  { key: "music", name: "Müzik, doğa sesi", on: "Açık", off: "Kapalı" },
-  { key: "volume", name: "Ses seviyesi", stepper: true },
-  { key: "daylight", name: "Gün ışığı efekti", on: "Açık", off: "Kapalı" },
-  { key: "bigText", name: "Yazı boyutu", on: "Büyük", off: "Normal" },
-  { key: "contrast", name: "Yüksek kontrast", on: "Açık", off: "Kapalı" },
-  { key: "colorblind", name: "Renk körü yardımı", on: "Açık", off: "Kapalı" },
-  { key: "reduceMotion", name: "Hareketi azalt", on: "Açık", off: "Kapalı" },
-  { key: "haptic", name: "Dokunma titreşimi", on: "Açık", off: "Kapalı" },
-  { key: "lowPower", name: "Düşük güç modu", on: "Açık", off: "Kapalı" },
-  { key: "tutorial", name: "Öğreticiyi tekrarla", action: true, on: "Başlat" },
-  { key: "fullscreen", name: "Tam ekran (V)", action: true, on: "Aç/Kapat" },
+  yerel({ key: "sound" }, "ayar.sound", { name: "", on: ".on", off: ".off" }),
+  yerel({ key: "music" }, "ayar.music", { name: "", on: ".on", off: ".off" }),
+  yerel({ key: "volume", stepper: true }, "ayar.volume", { name: "" }),
+  yerel({ key: "daylight" }, "ayar.daylight", { name: "", on: ".on", off: ".off" }),
+  yerel({ key: "bigText" }, "ayar.bigText", { name: "", on: ".on", off: ".off" }),
+  yerel({ key: "contrast" }, "ayar.contrast", { name: "", on: ".on", off: ".off" }),
+  yerel({ key: "colorblind" }, "ayar.colorblind", { name: "", on: ".on", off: ".off" }),
+  yerel({ key: "reduceMotion" }, "ayar.reduceMotion", { name: "", on: ".on", off: ".off" }),
+  yerel({ key: "haptic" }, "ayar.haptic", { name: "", on: ".on", off: ".off" }),
+  yerel({ key: "lowPower" }, "ayar.lowPower", { name: "", on: ".on", off: ".off" }),
+  Object.defineProperty(yerel({ key: "lang", action: true }, "ayar.lang", { name: "" }), "on", { get: () => LANG.toUpperCase(), enumerable: true }),
+  yerel({ key: "tutorial", action: true }, "ayar.tutorial", { name: "", on: ".on" }),
 ];
 // T76: tam ekran satırı yalnız geniş düzende (dokunmatik dikey ekranda yer yok, tam ekran gereksiz)
-function syncSetRows(tall) { const i = SET_ROWS.findIndex((r) => r.key === "fullscreen"); if (tall && i >= 0) SET_ROWS.splice(i, 1); else if (!tall && i < 0) SET_ROWS.push({ key: "fullscreen", name: "Tam ekran (V)", action: true, on: "Aç/Kapat" }); }
-// T61: dikeyde (mobil) satır aralığı 34 (>= 44 CSS px), geniş düzende 26; 10 satır 272 px yüksekliğe sığar
-const setPitch = () => (LAYOUT.mode === "tall" ? 34 : 18);
+function syncSetRows(tall) { const i = SET_ROWS.findIndex((r) => r.key === "fullscreen"); if (tall && i >= 0) SET_ROWS.splice(i, 1); else if (!tall && i < 0) SET_ROWS.push(yerel({ key: "fullscreen", action: true }, "ayar.fullscreen", { name: "", on: ".on" })); }
+// T61: dikeyde (mobil) satır aralığı 34 (>= 44 CSS px), geniş düzende 26; 13 satır 272 px yüksekliğe sığar
+const setPitch = () => (LAYOUT.mode === "tall" ? 34 : 17);
 const setBox = () => { const w = Math.min(250, canvas.width - 16), h = 34 + SET_ROWS.length * setPitch() + 8; return { x: Math.round((canvas.width - w) / 2), y: LAYOUT.mode === "tall" ? Math.min(60, canvas.height - 14 - h) : 8, w, h }; };
 const setRowRect = (i) => { const b = setBox(), p = setPitch(); return { x: b.x + 8, y: b.y + 32 + i * p, w: b.w - 16, h: p - 3 }; };
 const setStepRects = (i) => { const r = setRowRect(i), w = LAYOUT.mode === "tall" ? 31 : 22, span = LAYOUT.mode === "tall" ? 84 : 66, x = r.x + r.w - span - 3; return { minus: { x, y: r.y + 1, w, h: r.h - 2 }, plus: { x: x + span - w, y: r.y + 1, w, h: r.h - 2 } }; }; // ses seviyesi: [−] değer [+]
@@ -628,6 +628,7 @@ const SET_CLOSE = () => { const b = setBox(), t = LAYOUT.mode === "tall"; return
 function toggleSetting(key) {
   if (key === "tutorial") { tutorialRestart(state); setOpen = false; saveGame(state); return; } // T66: öğreticiyi baştan, elle kipte başlat
   if (key === "fullscreen") { toggleFullscreen(); return; } // T76
+  if (key === "lang") { state.settings.lang = LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length]; setLang(state.settings.lang); saveGame(state); return; } // K72
   if (key === "sound") { toggleEffects(); return; }
   if (key === "music") { toggleMusic(); return; }
   state.settings[key] = !state.settings[key];
@@ -646,7 +647,7 @@ function drawSettings() {
   ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
   const b = setBox(), c0 = SET_CLOSE(), c = { x: c0.x + (c0.w - 18) / 2, y: c0.y + (c0.h - 18) / 2, w: 18, h: 18 };
   ctx.fillStyle = "#3b2a1a"; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeStyle = "#c9955a"; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
-  ctx.font = "11px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText("Ayarlar", b.x + 10, b.y + 19);
+  ctx.font = "11px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText(t("ayar.title"), b.x + 10, b.y + 19);
   ctx.fillStyle = "#a33"; ctx.fillRect(c.x, c.y, c.w, c.h); ctx.fillStyle = "#fff"; ctx.font = "10px monospace"; ctx.textAlign = "center"; ctx.fillText("X", c.x + c.w / 2, c.y + 13); ctx.textAlign = "left";
   SET_ROWS.forEach((r, i) => {
     const rr = setRowRect(i), on = !!state.settings[r.key], vw = 66, tallSet = LAYOUT.mode === "tall", ty = rr.y + rr.h / 2 + 3; // ty: metin tabanı (satır ortası)

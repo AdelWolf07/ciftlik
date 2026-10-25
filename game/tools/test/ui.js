@@ -215,6 +215,19 @@ function t63Check() {
       }
       await page.evaluate(() => { setOpen = false; });
     }
+    // K72: dil seçimi (gerçek tıklama): EN'de ayar adları ve başarım adları sığar, TR'ye dönülür
+    {
+      await page.evaluate(() => { welcomeOpen = false; overlay.open = false; achOpen = false; ordOpen = false; setOpen = true; state.settings.lang = "tr"; });
+      const row = await page.evaluate(() => { const r = setRowRect(SET_ROWS.findIndex((x) => x.key === "lang")); const b = document.getElementById("game").getBoundingClientRect(); return { x: b.left + (r.x + r.w / 2) * b.width / canvas.width, y: b.top + (r.y + r.h / 2) * b.height / canvas.height }; });
+      await page.mouse.click(row.x, row.y); await page.waitForTimeout(150);
+      ok(await page.evaluate(() => state.settings.lang === "en" && LANG === "en" && ACHIEVEMENTS[0].name === "First harvest"), `${name}: dil düğmesi EN'e geçirir, oyun yeniden açılmadan metinler değişir`);
+      const taşan = await page.evaluate(() => { const bad = []; ctx.font = "9px monospace"; SET_ROWS.forEach((r, i) => { const rr = setRowRect(i), avail = rr.w - (LAYOUT.mode === "tall" && r.stepper ? 84 : 66) - 14; if (ctx.measureText(r.name).width > avail) bad.push(r.name); const vw = 62; for (const v of [r.on, r.off]) if (v && ctx.measureText(v).width > vw) bad.push(v); }); ACHIEVEMENTS.forEach((a) => { if (ctx.measureText(a.name).width > 90) bad.push(a.name); }); return bad; });
+      ok(taşan.length === 0, `${name}: EN metinler sığar (${taşan.join(", ")})`);
+      await page.evaluate(() => { draw(); achOpen = true; draw(); achOpen = false; overlay.open = true; overlay.tab = 7; draw(); overlay.open = false; setOpen = true; draw(); });
+      await page.mouse.click(row.x, row.y); await page.waitForTimeout(150);
+      ok(await page.evaluate(() => state.settings.lang === "tr" && LANG === "tr" && ACHIEVEMENTS[0].name === "İlk hasat"), `${name}: dil düğmesi TR'ye döndürür`);
+      await page.evaluate(() => { setOpen = false; });
+    }
 
     // T53: gün ışığı: palet içi renkler, okunurluk, ayar, kare süresi
     {

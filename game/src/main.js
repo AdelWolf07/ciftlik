@@ -4,6 +4,7 @@ function frame(now) {
   const dt = Math.max(0, Math.min((now - last) / 1000, 1)); // ilk karede now < last olabilir
   perfSample((now - last) / 1000 * 1000);
   last = now;
+  if (LANG !== state.settings.lang) setLang(state.settings.lang); // K72: dil ayarı kayıttan/içe aktarmadan da gelir
   update(dt);
   stepFx(dt);
   if (perfShouldDraw(now)) { draw(); drawFx(); }
