@@ -207,6 +207,7 @@ function drawFx() {
   else drawWelcome();
   drawTutorial();
   drawSettings();
+  drawRebirthAsk(); // T83
   drawCine();
 }
 
@@ -372,8 +373,33 @@ function tutorialClick(x, y) {
   return true;
 }
 
+// T83: yeniden doğuş onay penceresi (yanlışlıkla basmaya karşı; Enter ile onaylanmaz, yalnız düğme)
+let rebirthAsk = false;
+const RB_BOX = { x: 0, y: 0, w: 236, h: 124 }, RB_NO = { x: 0, y: 0, w: 100, h: 28 }, RB_YES = { x: 0, y: 0, w: 120, h: 28 };
+function layoutRebirthAsk() {
+  RB_BOX.x = Math.round((canvas.width - RB_BOX.w) / 2); RB_BOX.y = Math.round(canvas.height / 2 - RB_BOX.h / 2);
+  Object.assign(RB_NO, { x: RB_BOX.x + 8, y: RB_BOX.y + RB_BOX.h - 36 }); Object.assign(RB_YES, { x: RB_BOX.x + RB_BOX.w - RB_YES.w - 8, y: RB_BOX.y + RB_BOX.h - 36 });
+}
+function drawRebirthAsk() {
+  if (!rebirthAsk) return;
+  layoutRebirthAsk();
+  const gain = rebirthGain(state), seeds = state.prestige.seeds;
+  ctx.fillStyle = "rgba(0,0,0,0.65)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#3b2a1a"; ctx.fillRect(RB_BOX.x, RB_BOX.y, RB_BOX.w, RB_BOX.h); ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 1; ctx.strokeRect(RB_BOX.x + 0.5, RB_BOX.y + 0.5, RB_BOX.w - 1, RB_BOX.h - 1);
+  ctx.textAlign = "center"; ctx.font = "11px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText("Yeniden doğ?", RB_BOX.x + RB_BOX.w / 2, RB_BOX.y + 18);
+  ctx.font = "9px monospace"; ctx.fillStyle = "#e6c36a"; ctx.fillText(`+${gain} Altın Tohum, gelir x${seedMult(seeds).toFixed(2)} > x${seedMult(seeds + gain).toFixed(2)}`, RB_BOX.x + RB_BOX.w / 2, RB_BOX.y + 36, RB_BOX.w - 12);
+  ctx.fillStyle = "#cdbb9a"; ctx.fillText("Para, tarla, çiftçi, yardımcı, tavuk, sera", RB_BOX.x + RB_BOX.w / 2, RB_BOX.y + 52, RB_BOX.w - 12); ctx.fillText("ve yatırımlar sıfırlanır.", RB_BOX.x + RB_BOX.w / 2, RB_BOX.y + 63, RB_BOX.w - 12);
+  ctx.fillStyle = "#8bc34a"; ctx.fillText("Yetenek, başarım, koleksiyon kalır.", RB_BOX.x + RB_BOX.w / 2, RB_BOX.y + 76, RB_BOX.w - 12);
+  ctx.font = "10px monospace"; ovBtn(RB_NO, "Vazgeç", "plain"); ovBtn(RB_YES, `Doğ +${gain}`, "ok"); ctx.textAlign = "left";
+}
 // Özet kutusu yalnızca kendi X düğmesine tıklanınca kapanır; kutu açıkken oyun girdisi engellenmez. true: tıklama tüketildi
 function fxClick(x, y) {
+  if (rebirthAsk) { // T83: onay penceresi her şeyi tüketir
+    layoutRebirthAsk();
+    const b = pickButton([{ ...RB_NO, no: true }, { ...RB_YES, yes: true }], x, y);
+    if (b && b.yes) rebirthDo(); else if (b || !hit(RB_BOX, x, y)) rebirthAsk = false;
+    return true;
+  }
   if (setOpen) { // ayar penceresi açıkken tıklamaları o tüketir
     const list = [{ ...SET_CLOSE(), close: true }];
     SET_ROWS.forEach((r, i) => { if (r.stepper) { const st = setStepRects(i); list.push({ ...st.minus, step: -1 }, { ...st.plus, step: 1 }); } else list.push({ ...setRowRect(i), key: r.key }); });

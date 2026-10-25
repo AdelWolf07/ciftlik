@@ -1215,6 +1215,33 @@ function t63Check() {
     ok(r.cnt === 1 && r.tips.some((t) => /1 ürün doygun/.test(t)), `T85: tezgâh ipucu doygun ürün sayısını yazar (${r.tips[0] || ""})`);
     await page.close();
   }
+  { // T83: Yeniden Doğuş kartı: panelden açılır, ilerleme çubukları, hazır değilken pasif, onay penceresi olmadan doğuş yok
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+      await page.evaluate(() => { welcomeOpen = false; state.guide = 99; setOpen = false; state.money = 5000; while (state.plots.length < 12) state.plots.push(null); state.soldTotal = 900000; state.records.tourTime = 1800; overlay.open = true; overlay.tab = 5; overlay.farmView = 0; });
+      const cl = (fn) => page.evaluate((fn) => { const b = eval(fn)(), rc = canvas.getBoundingClientRect(), s = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * s, y: rc.top + (b.y + b.h / 2) * s }; }, fn);
+      let c = await cl("ovRebirthBtn"); await page.mouse.click(c.x, c.y); await page.waitForTimeout(150);
+      const r = await page.evaluate(() => { const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); drawFx(); ctx.fillText = ft; const g = ovRebirthGo(); return { v: overlay.farmView, texts, prog: rebirthProgress(state), fit: g.y + g.h <= OV.y + OV.h && g.x >= OV.x && g.x + g.w <= OV.x + OV.w }; });
+      ok(r.v === 2 && r.texts.includes("Yeniden Doğuş") && r.texts.includes("- Sıfırlanır") && r.texts.includes("+ Kalır"), `${name}: Doğuş durumu düğmesi doğuş kartını açar (iki sütun: sıfırlanır / kalır)`);
+      ok(r.prog.plots === 12 / 16 && Math.abs(r.prog.sold - 900000 / r.prog.need) < 1e-9 && r.prog.eta > 0 && r.fit, `${name}: ilerleme çubukları ve tahmini süre veriden gelir (tarla ${r.prog.plots}, süre ${Math.round(r.prog.eta)} sn), düğme pencereye sığar`);
+      c = await cl("ovRebirthGo"); await page.mouse.click(c.x, c.y); await page.waitForTimeout(100);
+      ok(await page.evaluate(() => !rebirthAsk && state.prestige.count === 0), `${name}: hazır değilken düğme onay penceresi açmaz`);
+      await page.evaluate(() => { while (state.plots.length < EXPANSION.maxPlots) state.plots.push(null); state.soldTotal = 4e6; });
+      c = await cl("ovRebirthGo"); await page.mouse.click(c.x, c.y); await page.waitForTimeout(100);
+      ok(await page.evaluate(() => rebirthAsk && state.prestige.count === 0), `${name}: hazırken düğme onay penceresini açar, doğuş henüz olmaz`);
+      await page.keyboard.press("Enter"); ok(await page.evaluate(() => rebirthAsk && state.prestige.count === 0), `${name}: Enter onaylamaz (yalnız düğme)`);
+      c = await cl("() => RB_NO"); await page.mouse.click(c.x, c.y); await page.waitForTimeout(80);
+      ok(await page.evaluate(() => !rebirthAsk && state.prestige.count === 0), `${name}: Vazgeç doğuşu iptal eder`);
+      await page.evaluate(() => { rebirthUI(); }); await page.waitForTimeout(80); await page.keyboard.press("Escape");
+      ok(await page.evaluate(() => !rebirthAsk && state.prestige.count === 0), `${name}: Esc doğuş onayını kapatır`);
+      await page.evaluate(() => { overlay.open = true; overlay.tab = 5; overlay.farmView = 2; rebirthUI(); }); await page.waitForTimeout(80);
+      c = await cl("() => RB_YES"); await page.mouse.click(c.x, c.y); await page.waitForTimeout(150);
+      ok(await page.evaluate(() => !rebirthAsk && state.prestige.count === 1 && !overlay.open), `${name}: Doğ düğmesi yeniden doğuşu yapar`);
+      await page.close();
+    }
+  }
   { // T61: index.html güvenli alan ve viewport-fit desteği
     const html = fs.readFileSync(path.join(__dirname, "..", "..", "index.html"), "utf8");
     ok(/viewport-fit=cover/.test(html) && /env\(safe-area-inset-top/.test(html) && /env\(safe-area-inset-bottom/.test(html), "index.html: viewport-fit=cover ve safe-area-inset dolgusu var");

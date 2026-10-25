@@ -27,8 +27,13 @@ function overlayClick(x, y) {
       if (b && b.back) overlay.farmView = 0; else if (b && buyPerk(state, b.perk)) { sfx("achievement", performance.now()); notify(`${PERKS[b.perk].name} alındı`, 1500); }
       return true;
     }
+    if (overlay.farmView === 2) { // T83: doğuş kartı
+      const b = pickButton([{ ...ovPerkBack(), back: true }, { ...ovRebirthGo(), go: true }], x, y);
+      if (b && b.back) overlay.farmView = 0; else if (b && b.go) rebirthUI();
+      return true;
+    }
     const b = pickButton(UPGRADE_ORDER.map((id, i) => ({ ...ovUpgradeBtn(i), up: id })).concat([{ ...ovFarmGHBtn(), gh: true }, { ...ovRebirthBtn(), rb: true }, { ...ovPerkOpenBtn(), perks: true }]), x, y);
-    if (b && b.up) buyUpgrade(state, b.up); else if (b && b.gh) buyGreenhouse(state); else if (b && b.rb) rebirthUI(); else if (b && b.perks) overlay.farmView = 1;
+    if (b && b.up) buyUpgrade(state, b.up); else if (b && b.gh) buyGreenhouse(state); else if (b && b.rb) overlay.farmView = 2; else if (b && b.perks) overlay.farmView = 1;
   }
   else if (overlay.tab === 9) {
     const b = pickButton(DEFENSE_ORDER.map((id, i) => ({ ...ovDefenseBtn(i), id })), x, y);
@@ -63,7 +68,8 @@ function overlayTargets() {
   else if (overlay.tab === 9) DEFENSE_ORDER.forEach((id, i) => add("önlem " + id, ovDefenseBtn(i)));
   else if (overlay.tab === 6) ORCHARD.trees.forEach((t, i) => add("ağaç " + t.id, ovTreeBtn(i)));
   else if (overlay.tab === 5) {
-    if (overlay.farmView === 1) { PERK_ORDER.forEach((id, i) => { if (perkVisible(i)) add("tohum " + id, ovPerkBtn(i), 26); }); add("geri", ovPerkBack(), 24); }
+    if (overlay.farmView === 2) { add("geri", ovPerkBack(), 24); add("yeniden doğ", ovRebirthGo(), 24); }
+    else if (overlay.farmView === 1) { PERK_ORDER.forEach((id, i) => { if (perkVisible(i)) add("tohum " + id, ovPerkBtn(i), 26); }); add("geri", ovPerkBack(), 24); }
     else { UPGRADE_ORDER.forEach((id, i) => add("yatırım " + id, ovUpgradeBtn(i))); add("sera", ovFarmGHBtn()); add("yeniden doğ", ovRebirthBtn()); add("tohum harca", ovPerkOpenBtn()); }
   }
   return out;

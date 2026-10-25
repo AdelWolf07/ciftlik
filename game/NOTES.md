@@ -320,3 +320,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Tezgâh ipucu: doygun (kademe >= 2) ve saklanmamış ürün sayısını yazar ("N ürün doygun, bekletirsen fiyatı toparlanır").
 - Koordinatör satırında Plan düğmesi varken "sn/iş" yazısı yok (yer yok).
 - ui.js: dolaşan inek bazen bir düğmenin dokunma alanına denk gelip testi kararsız yapıyordu; her inek denenir ve açılan pencere kapatılır. Tüccar tohum alımında başarım ödülü parayı artırabilir, test `>=` ile bakar.
+
+## T83: Yeniden Doğuş kartı
+- Çiftlik sekmesindeki doğuş paneli iki ince ilerleme çizgisi (tarla, satış) gösterir; düğme "Doğuş durumu >" (hazırken parlayan "DOĞUŞ HAZIR +N") ayrıntı kartını açar (`overlay.farmView = 2`).
+- Kart: tarla ve satış çubukları (veri `rebirthProgress`), tahmini süre (bu turdaki ortalama satış hızından; hız bilinmiyorsa "biraz oyna"), şimdi kazanılacak Altın Tohum ve gelir çarpanı geçişi, iki sütun "- Sıfırlanır / + Kalır" (simge + işaret, renk körü güvenli), büyük düğme.
+- Doğuş artık `window.confirm` kullanmaz: tuval içi onay penceresi (`rebirthAsk`, fx.js). Enter onaylamaz; yalnız "Doğ +N" düğmesi. Esc ve dışına basmak vazgeçer. Klavye hedefleri a11y'ye bağlı.
