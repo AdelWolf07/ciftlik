@@ -108,6 +108,17 @@ function drawClockIcon(x, y, size, hand) { // size px kare; hand: 0..1 ibre turu
 }
 // Görevler sekmesi (K52): 3 görev, ilerleme çubuğu ve kalan süre (geçici düz arayüz; tasarımcı yeniden çizebilir)
 const ovQuestRow = (i) => ({ x: OV.x + 8, y: OV.y + 34 + i * 48, w: OV.w - 16, h: 44 });
+// İstatistik sekmesi (K61): düz liste, iki sütun; tasarımcı yeniden çizebilir
+function drawStatsTab() {
+  const rows = statsSummary(state), colW = Math.floor((OV.w - 24) / 2), perCol = Math.ceil(Math.min(rows.length, 20) / 2);
+  ctx.fillStyle = "#cdbb9a"; ctx.fillText("İstatistik ve rekorlar (doğuşta kalır)", OV.x + 8, OV.y + 31, OV.w - 16);
+  rows.slice(0, 20).forEach((row, i) => {
+    const x = OV.x + 8 + Math.floor(i / perCol) * (colW + 8), y = OV.y + 46 + (i % perCol) * 15;
+    ctx.fillStyle = "#cdbb9a"; ctx.textAlign = "left"; ctx.fillText(row.label, x, y, colW * 0.6);
+    ctx.fillStyle = "#fff"; ctx.textAlign = "right"; ctx.fillText(row.value, x + colW, y, colW * 0.4);
+  });
+  ctx.textAlign = "left";
+}
 function drawQuestTab() {
   ctx.fillStyle = "#cdbb9a"; ctx.fillText(`Görevler yalnızca çevrimiçi ilerler. Tamamlanan: ${state.stats.quests}`, OV.x + 8, OV.y + 31, OV.w - 16);
   for (let i = 0; i < QUESTS.slots; i++) {

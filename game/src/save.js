@@ -36,6 +36,7 @@ const MIGRATIONS = {
   15: (s) => ({ ...s, version: 16, upgrades: { growth: 0, sell: 0, harvest: 0 } }),
   16: (s) => ({ ...s, version: 17, orders: [] }),
   28: (s) => ({ ...s, version: 29, supply: {} }), // K74: arz-talep doygunluk sayaçları
+  30: (s) => ({ ...s, version: 31, records: { playTime: 0, tourTime: 0, bestTour: 0, bestRate: 0, bestSale: 0, winT: 0, winSold: s.soldTotal || 0, harvests: {} } }), // K61: istatistik ve rekorlar (sıfırdan başlar)
   29: (s) => ({ ...s, version: 30, seedBag: {} }), // K77: tüccardan alınan tohumlar
   27: (s) => ({ ...s, version: 28, trader: null, traderClock: TRADER.minGap + 60, stats: { ...(s.stats || {}), trades: 0 } }), // K59: gezgin tüccar
   25: (s) => ({ ...s, version: 26, stats: { ...(s.stats || {}), festivals: 0 } }), // K58: festival sayacı
@@ -100,6 +101,7 @@ function newState() {
     golden: null, // geçici: Altın Başak { i, left }, kaydedilmez
     goldenClock: 60, // geçici: sonraki başağa kalan süre
     boostLeft: 0, // geçici: büyüme çarpanı kalan süre
+    records: { playTime: 0, tourTime: 0, bestTour: 0, bestRate: 0, bestSale: 0, winT: 0, winSold: 0, harvests: {} }, // K61: istatistik ve rekorlar (doğuşta kalır)
     seedBag: {}, // K77: ürün -> tüccardan alınan tohum adedi
     supply: {}, // K74: ürün -> doygunluk sayacı (satılan adet, zamanla boşalır); kaydedilir
     market: null, // geçici: ürün -> talep çarpanı (MARKET), kaydedilmez
@@ -129,6 +131,9 @@ function sanitize(s) {
   const st = s.stats && typeof s.stats === "object" ? s.stats : {};
   s.stats = {};
   for (const k of ["eggs", "fish", "goldenFish", "golden", "orders", "milk", "fruit", "quests", "festivals", "trades"]) s.stats[k] = Math.floor(num(st[k], 0));
+  const rc = s.records && typeof s.records === "object" ? s.records : {}, rh = rc.harvests && typeof rc.harvests === "object" ? rc.harvests : {};
+  s.records = { playTime: num(rc.playTime, 0, 0, 1e10), tourTime: num(rc.tourTime, 0, 0, 1e10), bestTour: Math.round(num(rc.bestTour, 0, 0, 1e10)), bestRate: Math.round(num(rc.bestRate, 0, 0, 1e12)), bestSale: Math.round(num(rc.bestSale, 0, 0, 1e13)), winT: num(rc.winT, 0, 0, 60), winSold: num(rc.winSold, 0, 0, LIMIT), harvests: {} };
+  for (const id in rh) if (CROPS[id]) { const n = Math.floor(num(rh[id], 0, 0, 1e9)); if (n > 0) s.records.harvests[id] = n; }
   const sb = s.seedBag && typeof s.seedBag === "object" && !Array.isArray(s.seedBag) ? s.seedBag : {};
   s.seedBag = {};
   for (const id in sb) if (CROPS[id] && CROPS[id].unlockRebirth) { const n = Math.floor(num(sb[id], 0, 0, 1e6)); if (n > 0) s.seedBag[id] = n; }

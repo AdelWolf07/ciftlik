@@ -134,8 +134,39 @@ function tickWeather(state, dt, rng = Math.random) {
   return pick;
 }
 
+// K61: istatistik ve rekorlar (state.records; doğuşta kalır). Süreler çevrimdışı ilerlemeyi de sayar; gelir/dk 60 sn'lik pencerelerle ölçülür
+const RECORD_WINDOW = 60;
+function tickRecords(state, dt) {
+  const r = state.records;
+  r.playTime += dt; r.tourTime += dt; r.winT += dt;
+  if (r.winT >= RECORD_WINDOW) {
+    r.bestRate = Math.max(r.bestRate, Math.round((state.soldTotal - r.winSold) / (r.winT / 60)));
+    r.winT = 0; r.winSold = state.soldTotal;
+  }
+}
+const noteSale = (state, total) => { if (total > state.records.bestSale) state.records.bestSale = Math.round(total); };
+// İstatistik sekmesi için düz liste: [{ label, value }]
+function statsSummary(state) {
+  const r = state.records, t = (s) => s >= 3600 ? `${Math.floor(s / 3600)} sa ${Math.floor(s % 3600 / 60)} dk` : `${Math.floor(s / 60)} dk ${Math.floor(s % 60)} sn`;
+  const rows = [
+    { label: "Toplam oyun süresi", value: t(r.playTime) },
+    { label: "Bu tur", value: t(r.tourTime) },
+    { label: "En hızlı doğuş turu", value: r.bestTour ? t(r.bestTour) : "-" },
+    { label: "En yüksek gelir/dk", value: r.bestRate ? formatNumber(r.bestRate) : "-" },
+    { label: "En büyük tek satış", value: r.bestSale ? formatNumber(r.bestSale) : "-" },
+    { label: "Toplam satış", value: formatNumber(state.soldTotal) },
+    { label: "Toplam hasat", value: formatNumber(state.harvests) },
+    { label: "Tamamlanan görev", value: formatNumber(state.stats.quests) },
+    { label: "Teslim edilen sipariş", value: formatNumber(state.stats.orders) },
+    { label: "Yeniden doğuş", value: formatNumber(state.prestige.count) },
+  ];
+  for (const id of CROP_ORDER) if (r.harvests[id]) rows.push({ label: `Hasat: ${CROPS[id].name}`, value: formatNumber(r.harvests[id]) });
+  return rows;
+}
+
 function advance(state, dt) {
   tickSupply(state, dt);
+  tickRecords(state, dt);
   state.seasonClock += dt;
   const season = currentSeason(state).id;
   let growthMult = skillBonus(state, "growth") + skillSum(state, season); // mevsim yetenekleri o mevsimde eklenir
@@ -838,12 +869,14 @@ function simulateOffline(state, now) {
   const capped = (now - state.savedAt) / 1000 > offlineCap(state);
   const before = { money: state.money, inv: { ...state.inventory } };
   const total = secs, rate = CONFIG.offlineRate;
+  const secs0 = secs * rate;
   secs *= rate; // verim: geçen sürenin yalnızca rate kadarı oynatılır
   const step = 2;
   const market = state.market; state.market = null; // çevrimdışıyken ortalama talep (1) alınır
   const worth0 = state.money + inventoryValue(state);
   state._offline = { left: secs, spent: 0 };
   try { while (secs > 0) { state._offline.left = secs; advance(state, Math.min(step, secs)); secs -= step; } } finally { var spent = state._offline.spent; delete state._offline; }
+  state.records.playTime += total - secs0; state.records.tourTime += total - secs0; // K61: oynatılmayan çevrimdışı süre de sayılır (advance yalnızca verimli payı saydı)
   const gained = {};
   for (const id in state.inventory) {
     const d = state.inventory[id] - (before.inv[id] || 0);
@@ -944,6 +977,7 @@ function harvestPlot(state, i, toCarry = false) {
   const bag = toCarry ? state.carry : state.inventory;
   bag[plot.crop] = (bag[plot.crop] || 0) + (cropInfo(plot.crop).yield || 1);
   state.harvests++;
+  state.records.harvests[plot.crop] = (state.records.harvests[plot.crop] || 0) + 1;
   const earned = harvestPoints(state.harvests);
   state.skillPoints += earned - state.harvestPointsGiven;
   state.harvestPointsGiven = earned;
@@ -1179,8 +1213,11 @@ function canRebirth(state) {
 // Yeniden doğuş: çiftlik sıfırlanır; yetenekler, başarımlar, koleksiyon, istatistikler ve Altın Tohum kalır. Kazanılan tohumu döndürür (yapılamazsa null)
 function rebirth(state) {
   if (!canRebirth(state)) return null;
-  const gain = rebirthGain(state);
+  const gain = rebirthGain(state), rec = state.records;
+  if (rec.tourTime > 0 && (!rec.bestTour || rec.tourTime < rec.bestTour)) rec.bestTour = Math.round(rec.tourTime); // K61: en hızlı tur
+  rec.tourTime = 0; rec.winT = 0; rec.winSold = state.soldTotal;
   const keep = {
+    records: rec,
     skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, crafted: state.crafted, hold: state.hold,
     harvests: state.harvests, soldTotal: state.soldTotal, harvestPointsGiven: state.harvestPointsGiven, sellPointsGiven: state.sellPointsGiven,
     stats: state.stats, caught: state.caught, bait: state.bait, settings: state.settings, tutorial: state.tutorial, perks: state.perks, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal },
@@ -1210,6 +1247,7 @@ function sellAll(state) {
   }
   state.money += total;
   state.soldTotal += total;
+  noteSale(state, total);
   const earned = Math.floor(state.soldTotal / CONFIG.sellPerPoint);
   state.skillPoints += earned - state.sellPointsGiven;
   state.sellPointsGiven = earned;
@@ -1227,6 +1265,7 @@ function sellItem(state, id) {
   if (state.inventory[id] <= 0) delete state.inventory[id];
   state.money += total;
   state.soldTotal += total;
+  noteSale(state, total);
   const earned = Math.floor(state.soldTotal / CONFIG.sellPerPoint);
   state.skillPoints += earned - state.sellPointsGiven;
   state.sellPointsGiven = earned;
