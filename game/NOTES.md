@@ -354,3 +354,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - `src/overlay-stats.js`: rekor listesi (geniş tek sütun, dikey iki sütun), gelir/dk çizgi grafiği (son 60 dk), gelir kaynağı yığılmış çubuğu ve yüzde dizelgesi, tur süreleri çubukları (sarı çizgi: `PRESTIGE.targets` hedefi, kırmızı: hedefi aşan), ürün başına hasat ızgarası (simge + sayı).
 - Veri `state.records` içinden: `rateHist` (60 dk), `srcSold` ({crop, craft, animal, fruit, order, other}), `tourHist` (saniye), `harvests`. Alan yoksa ya da boşsa "Henüz veri yok / doğuş yok / hasat yok" yazısı çizilir.
 - Kare maliyeti ölçülür (ui.js, <= 25 ms); "PNG indir" alt yazısı mobilde >= 11 CSS px.
+
+## T88: Önlem sekmesi görselleştirme
+- `src/overlay-defense.js`: önlem kartları (simge, seviye çubuğu, "korur: Don · Dolu", Al düğmesi), üstte tahmin/özet şeridi ("✓ Hazır" / "! Eksik n/m", "Sonraki hava olayı ~m:ss") ve "Son olaylar (bu oturum)" listesi ("x0,5 yerine x0,7 | önlem +20%").
+- Olay günlüğü `defLog` yalnızca oturumluk (kayda yazılmaz); `core.js` yeni hava olayında `defLogPush(state, tip)` çağırır.
+- Eski Önlem çizimi `overlay-farm.js`'ten kaldırıldı; betik `overlay-skills.js`'ten sonra yüklenir.
