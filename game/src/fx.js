@@ -613,7 +613,7 @@ const SET_ROWS = [
 function syncSetRows(tall) { const i = SET_ROWS.findIndex((r) => r.key === "fullscreen"); if (tall && i >= 0) SET_ROWS.splice(i, 1); else if (!tall && i < 0) SET_ROWS.push({ key: "fullscreen", name: "Tam ekran (V)", action: true, on: "Aç/Kapat" }); }
 // T61: dikeyde (mobil) satır aralığı 34 (>= 44 CSS px), geniş düzende 26; 10 satır 272 px yüksekliğe sığar
 const setPitch = () => (LAYOUT.mode === "tall" ? 34 : 18);
-const setBox = () => { const w = Math.min(250, canvas.width - 16), h = 34 + SET_ROWS.length * setPitch() + 8; return { x: Math.round((canvas.width - w) / 2), y: LAYOUT.mode === "tall" ? Math.min(60, 446 - h) : 8, w, h }; };
+const setBox = () => { const w = Math.min(250, canvas.width - 16), h = 34 + SET_ROWS.length * setPitch() + 8; return { x: Math.round((canvas.width - w) / 2), y: LAYOUT.mode === "tall" ? Math.min(60, canvas.height - 14 - h) : 8, w, h }; };
 const setRowRect = (i) => { const b = setBox(), p = setPitch(); return { x: b.x + 8, y: b.y + 32 + i * p, w: b.w - 16, h: p - 3 }; };
 const setStepRects = (i) => { const r = setRowRect(i), w = LAYOUT.mode === "tall" ? 31 : 22, span = LAYOUT.mode === "tall" ? 84 : 66, x = r.x + r.w - span - 3; return { minus: { x, y: r.y + 1, w, h: r.h - 2 }, plus: { x: x + span - w, y: r.y + 1, w, h: r.h - 2 } }; }; // ses seviyesi: [−] değer [+]
 const SET_CLOSE = () => { const b = setBox(), t = LAYOUT.mode === "tall"; return t ? { x: b.x + b.w - 40, y: b.y - 2, w: 40, h: 37 } : { x: b.x + b.w - 24, y: b.y + 5, w: 18, h: 18 }; };

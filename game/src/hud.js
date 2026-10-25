@@ -539,10 +539,10 @@ const hotbarHidden = () => Math.max(0, SELECTABLE_CROPS.length - hotbarEntries()
 
 // Envanter ızgarası (Y5, yalnız geniş düzen): depodaki ürünlerden 12 yuva; yuvaya basınca Sat / Sakla düğmeleri; fazlası "+N" yuvasıyla Depo penceresi
 const invIds = () => { const ids = depoIds(); return ids.length > INV.cols * INV.rows ? ids.slice(0, INV.cols * INV.rows - 1) : ids; };
-const invRects = () => Array.from({ length: INV.cols * INV.rows }, (_, i) => ({ x: INV.x + (i % INV.cols) * (INV.w + INV.gap), y: INV.y + Math.floor(i / INV.cols) * (INV.h + INV.gap), w: INV.w, h: INV.h }));
+const invRects = () => Array.from({ length: INV.cols * INV.rows }, (_, i) => ({ x: INV.x + (i % INV.cols) * (INV.w + INV.gap), y: INV.y + Math.floor(i / INV.cols) * (INV.h + (INV.vgap ?? INV.gap)), w: INV.w, h: INV.h }));
 const invActionRects = () => ({ sell: { x: UI.depo.x + 2, y: UI.depo.y + 13, w: 58, h: 16 }, hold: { x: UI.depo.x + 62, y: UI.depo.y + 13, w: 58, h: 16 } });
 function drawInventoryGrid() {
-  ctx.fillStyle = "rgba(20,12,6,0.55)"; ctx.fillRect(INV.x - 2, INV.y - 2, INV.cols * (INV.w + INV.gap) + 2, INV.rows * (INV.h + INV.gap) + 2);
+  ctx.fillStyle = "rgba(20,12,6,0.55)"; ctx.fillRect(INV.x - 2, INV.y - 2, INV.cols * (INV.w + INV.gap) + 2, INV.rows * (INV.h + (INV.vgap ?? INV.gap)) + 2);
   const rects = invRects(), ids = invIds(), all = depoIds(), best = bestToSell();
   if (invSel && !ids.includes(invSel)) invSel = null;
   rects.forEach((r, i) => {

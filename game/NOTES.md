@@ -338,3 +338,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Kart: İstatistik sekmesi > "Çiftliğim kartı" (iki düğme yan yana): küçük sahne + yeniden doğuş, toplam kazanç, en iyi tur, başarım sayısı. Kayıt kodu ve kişisel veri yok.
 - İndirme `canvas.toBlob` + geçici `<a download>`; file:// tuvali kirli olduğundan ui.js `toBlob` ve `click` casus eder.
 - Örnek çıktılar: `design/ekran/foto-ornek-*.png`, `kart-ornek-*.png`.
+
+## T82: mobil dikey düzende boş şeritler
+- Dikey tuval artık ekranı doldurur: ölçek genişliğe göre sabit (272 mantıksal px), yükseklik `TALL_BASE (460) + tallExtra()` (en çok +170). Artan yer alttaki envanter ızgarasına satır olarak eklenir (8 sütun, 2 + n satır), kalan pikseller satır aralığına (`INV.vgap`) dağılır; dünya görünümü ve hotbar'a dokunulmadı.
+- Ekran yüksekliği değişince (adres çubuğu, döndürme) `resize` tuvali yeniden boyutlandırır. Kutular ve overlay `canvas.height` kullanır; sabit 446 yerine `canvas.height - 14` kullanan Ayarlar kutusu dahil.
+- 390x844, 360x740, 412x915'te boş şerit < 1 px. Tarla hücresi büyütme (>= 56 px) bu işte yapılmadı: dünyayı yakınlaştırmak ayrı bir tasarım kararı.
