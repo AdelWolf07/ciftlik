@@ -82,12 +82,14 @@ function spriteRow(id) {
 
 function canAffordSeed(state, id) {
   const c = cropInfo(id);
-  return !!c && (c.evolved ? (state.inventory[id] || 0) >= 1 : state.money >= c.seedCost);
+  return !!c && (c.evolved ? (state.inventory[id] || 0) >= 1 : (state.seedBag[id] || 0) > 0 || state.money >= c.seedCost);
 }
 
 function payForSeed(state, id) {
   const c = cropInfo(id);
-  if (c.evolved) { state.inventory[id]--; if (state.inventory[id] <= 0) delete state.inventory[id]; }
+  if (!c.evolved && cropRebirthLocked(state, id) && (state.seedBag[id] || 0) > 0) { // K77: tüccardan alınan tohum önce harcanır
+    if (--state.seedBag[id] <= 0) delete state.seedBag[id];
+  } else if (c.evolved) { state.inventory[id]--; if (state.inventory[id] <= 0) delete state.inventory[id]; }
   else { state.money -= c.seedCost; if (state._offline) state._offline.spent += c.seedCost; }
 }
 
@@ -133,6 +135,7 @@ function tickWeather(state, dt, rng = Math.random) {
 }
 
 function advance(state, dt) {
+  tickSupply(state, dt);
   state.seasonClock += dt;
   const season = currentSeason(state).id;
   let growthMult = skillBonus(state, "growth") + skillSum(state, season); // mevsim yetenekleri o mevsimde eklenir
@@ -378,7 +381,7 @@ function bestCrop(state) {
   for (const id of CROP_ORDER) {
     const c = CROPS[id];
     if (!canPlant(state, id) || state.money < c.seedCost * BEST_CROP_RESERVE) continue;
-    const rate = (c.sellPrice - c.seedCost) / (c.growSeconds / Math.max(0.01, seasonMultFor(state, id, season)));
+    const rate = (c.sellPrice * satFactor(state, id) - c.seedCost) / (c.growSeconds / Math.max(0.01, seasonMultFor(state, id, season)));
     if (rate > bestRate) { bestRate = rate; best = id; }
   }
   return best;
@@ -421,11 +424,30 @@ function coordPlan(state) {
     add(craftN, id, missing); if (!order.includes(id)) order.push(id);
     for (const m in rec.inputs) walk(m, recipeNeed(state, rec, m) * missing, depth + 1);
   };
-  for (const o of state.orders) {
-    if (!o || o.wait !== undefined) continue;
-    for (const id in o.items) walk(id, o.items[id], 0);
+  const ranked = coordRank(state);
+  for (const r of ranked) for (const id in r.order.items) walk(id, r.order.items[id], 0);
+  return { reserve, grow, craft: craftN, order, ranked: ranked.map((r) => ({ slot: r.slot, eta: r.eta, feasible: r.feasible, left: r.order.left })) };
+}
+// K76: siparişleri sıraya koyar: süresinde yetişebilenler önce, bunların içinde teslim süresi en az kalan; yetişemeyenler sona
+// eta: eksik ürünün tahmini hazır olma süresi (sn); stoktaki, balık/süt/yumurta gibi ekilmeyen ürünler 0 sayılır
+function coordEta(state, id, qty, depth = 0) {
+  if ((state.inventory[id] || 0) + (state.carry[id] || 0) >= qty) return 0;
+  const c = CROPS[id];
+  if (c) {
+    if (!canPlant(state, id)) return Infinity;
+    return c.growSeconds / Math.max(0.01, seasonMultFor(state, id, currentSeason(state).id));
   }
-  return { reserve, grow, craft: craftN, order };
+  const rec = depth < 6 && RECIPES.find((r) => r.output === id);
+  return rec ? Math.max(0, ...Object.keys(rec.inputs).map((m) => coordEta(state, m, recipeNeed(state, rec, m) * qty, depth + 1))) : 0;
+}
+function coordRank(state) {
+  const list = [];
+  state.orders.forEach((o, slot) => {
+    if (!o || o.wait !== undefined) return;
+    const eta = Math.max(0, ...Object.keys(o.items).map((id) => coordEta(state, id, o.items[id])));
+    list.push({ slot, order: o, eta, feasible: eta <= o.left });
+  });
+  return list.sort((a, b) => (b.feasible - a.feasible) || (a.order.left - b.order.left));
 }
 function coordNeeds(state) { // toplam talep (ayrılan + eksik) ürün başına
   const p = coordPlan(state), t = { ...p.reserve };
@@ -459,12 +481,68 @@ function coordReserved(state, id) {
   return Math.max(p.reserve[id] || 0, Math.min(state.inventory[id] || 0, coordStockTarget(state, id)));
 }
 
+// K76: arz-talep takibi. Depodaki, çantadaki ve tarlada büyüyen ürün de satılacak sayılır: bunlarla birlikte fiyat çarpanı
+function coordIncoming(state, id) {
+  let n = (state.inventory[id] || 0) + (state.carry[id] || 0);
+  for (const pl of state.plots) if (pl && pl.crop === id) n += cropInfo(id).yield || 1;
+  return n;
+}
+function coordProjected(state, id) { return satCurve(satLoad(state, id) + coordIncoming(state, id) / supplyCap(state, id), satFloor(id)); }
+// Satıcı yalnızca doygun ürünü bekletir (stok makul sınırı aşarsa yine satar); elle satış etkilenmez
+function coordHolds(state, id) {
+  if (!coordActive(state) || !(CROPS[id] || EVOLVED[id] || PRODUCE[id] || FRUITS[id])) return false;
+  const n = state.inventory[id] || 0;
+  return n > 0 && satFactor(state, id) < COORD.holdBelow && n <= supplyCap(state, id) * COORD.holdCap;
+}
+// Piyasa için ekilecek ürün: kâr/sn x pazar x (stokla birlikte) arz-talep çarpanı; doygun olanlar elenir (hepsi doygunsa en iyisi)
+function coordMarketCrop(state) {
+  const season = currentSeason(state).id;
+  let best = null, bestRate = -1, bestAny = null, anyRate = -1;
+  for (const id of CROP_ORDER) {
+    const c = CROPS[id];
+    if (!canPlant(state, id) || !canAffordSeed(state, id) || state.money < c.seedCost * BEST_CROP_RESERVE) continue;
+    const sat = coordProjected(state, id);
+    const rate = (c.sellPrice * marketMult(state, id) * sat - c.seedCost) / (c.growSeconds / Math.max(0.01, seasonMultFor(state, id, season)));
+    if (rate > anyRate) { anyRate = rate; bestAny = id; }
+    if (sat >= COORD.satSkip && rate > bestRate) { bestRate = rate; best = id; }
+  }
+  return best || bestAny;
+}
+// Koordinatörün ekim kararı { crop, why }: yem > sipariş > piyasa; why = Plan özetindeki gerekçe
+function coordPick(state) {
+  const f = state.settings.coordFocus, o = coordCrop(state), crit = feedCrop(state, 1);
+  const feed = (m) => feedCrop(state, m);
+  const order = f === "animals" ? [[crit, "feed"], [feed(3), "feed"], [o, "order"]] : f === "balanced" ? [[crit, "feed"], [o, "order"], [feed(2), "feed"]] : [[crit, "feed"], [o, "order"], [feed(2), "feed"]];
+  for (const [c, why] of order) if (c) return { crop: c, why };
+  const m = coordMarketCrop(state);
+  return m ? { crop: m, why: coordProjected(state, m) < COORD.satSkip ? "saturated" : "market" } : null;
+}
+
+// K76: Yardımcı sekmesindeki "Plan" özeti: [{ kind: "order"|"plant"|"hold"|"avoid", id?, slot?, text, why }] (kayıt gerekmez, durumdan türetilir)
+function coordSummary(state) {
+  if (!coordActive(state)) return [];
+  const out = [], plan = coordPlan(state), name = (id) => (itemInfo(id) || { name: id }).name;
+  for (const r of plan.ranked) {
+    const o = state.orders[r.slot], items = Object.keys(o.items).map((id) => `${o.items[id]} ${name(id).toLowerCase()}`).join(" + "), ready = canDeliver(state, r.slot);
+    out.push({ kind: "order", slot: r.slot, left: Math.ceil(o.left), text: `Sipariş ${r.slot + 1}: ${items}`, why: ready ? "teslime hazır" : r.feasible ? `~${Math.ceil(r.eta / 60)} dk'da hazır olur, ${Math.ceil(o.left / 60)} dk kaldı` : "süresinde yetişmez, sona bırakıldı" });
+  }
+  const pick = coordPick(state);
+  if (pick) {
+    const mult = Math.round(coordProjected(state, pick.crop) * 100) / 100;
+    out.push({ kind: "plant", id: pick.crop, text: `Ekiyor: ${name(pick.crop)}`, why: pick.why === "feed" ? "hayvan yemi azaldı" : pick.why === "order" ? "siparişte eksik" : pick.why === "saturated" ? `tüm ürünler doygun, en iyisi (x${mult})` : `piyasada kârlı (arz-talep x${mult})` });
+  }
+  for (const id of CROP_ORDER) {
+    const c = CROPS[id], sat = coordProjected(state, id);
+    if (canPlant(state, id) && sat < COORD.satSkip && pick && pick.crop !== id) out.push({ kind: "avoid", id, text: `Ekmiyor: ${c.name}`, why: `doygun (x${Math.round(sat * 100) / 100})` });
+  }
+  for (const id of Object.keys(state.inventory)) if (coordHolds(state, id)) out.push({ kind: "hold", id, text: `Satıcı bekletiyor: ${name(id)}`, why: `fiyat düşük (x${Math.round(satFactor(state, id) * 100) / 100}), toparlanınca satılır` });
+  return out;
+}
+
 function helperCrop(state, wanted) {
   if (coordActive(state)) {
-    const f = state.settings.coordFocus, o = coordCrop(state), crit = feedCrop(state, 1); // yem kritikse her öncelikte ilk sırada
-    const picks = f === "animals" ? [crit, feedCrop(state, 3), o] : f === "balanced" ? [crit, o, feedCrop(state, 2)] : [crit, o, feedCrop(state, 2)];
-    const c = picks.find(Boolean);
-    if (c) return c;
+    const pick = coordPick(state);
+    if (pick) return pick.crop;
   }
   if (state.settings.feedFirst) { const c = feedCrop(state, 2); if (c) return c; }
   if (state.settings.plantMode === "best") { const c = feedCrop(state, 1); if (c) return c; } // "En kârlı" mod da yem eşiğini korur (K42)
@@ -512,9 +590,12 @@ const HELPER_WORK = {
     return true;
   },
   seller(state) {
-    let n = 0;
-    for (const id in state.inventory) n += sellableCount(state, id);
-    return n >= state.settings.sellMin && sellAll(state) > 0;
+    sellerHolding = true;
+    try {
+      let n = 0;
+      for (const id in state.inventory) n += sellableCount(state, id);
+      return n >= state.settings.sellMin && sellAll(state) > 0;
+    } finally { sellerHolding = false; }
   },
   planter(state) {
     const i = state.plots.findIndex((p) => !p);
@@ -758,10 +839,17 @@ function simulateOffline(state, now) {
 }
 
 // K60: doğuşa bağlı ürün açık mı (yalnızca prestige.count'a bakar; kayıtta bayrak yok)
+function cropRebirthLocked(state, id) {
+  const c = cropInfo(id);
+  return !!c && !!c.unlockRebirth && state.prestige.count < c.unlockRebirth;
+}
+// K77: doğuşla açılmamış ürün, tüccardan alınmış tohum varsa yine de ekilebilir
 function cropUnlocked(state, id) {
   const c = cropInfo(id);
-  return !!c && (!c.unlockRebirth || state.prestige.count >= c.unlockRebirth);
+  return !!c && (!cropRebirthLocked(state, id) || (state.seedBag[id] || 0) > 0);
 }
+// K77: doğuşla henüz açılmamış ürünün (tüccar tohumundan yetişen) satış primi; doğuşla açılınca prim biter
+function seedPremium(state, id) { return cropRebirthLocked(state, id) ? TRADER.seedPremium : 1; }
 function canPlant(state, id) {
   const c = cropInfo(id);
   if (!c || !cropUnlocked(state, id) || (c.plantSeasons && !c.plantSeasons.includes(currentSeason(state).id))) return false;
@@ -854,7 +942,7 @@ function cropPremium(state) {
 // Birim satış fiyatı (yumurta ve balıkta ilerlemeye göre ölçeklenir)
 function itemPrice(state, id) {
   const base = itemInfo(id).sellPrice * marketMult(state, id);
-  if (CROPS[id]) return base * cropPremium(state);
+  if (CROPS[id]) return base * cropPremium(state) * seedPremium(state, id);
   if (!PRODUCE[id] && !FRUITS[id] && !RARE_FISH[id] && !(EVOLVED[id] && EVOLVED[id].scaled)) return base;
   return base * Math.max(1, Math.sqrt(state.soldTotal) / PRODUCE_SCALE.divisor);
 }
@@ -873,6 +961,41 @@ function tickMarket(state, dt, rng = Math.random) {
     state.market[id] = Math.min(MARKET.maxMult, Math.max(MARKET.minMult, m + (rng() - 0.5) * MARKET.step + (1 - m) * MARKET.pull));
   }
 }
+// K74: arz-talep dengesi (data/weather.js SUPPLY): ürün başına doygunluk yükü state.supply[id] (kaydedilir; çevrimdışıyken de boşalır)
+function supplyCap(state, id) {
+  const plots = Math.max(SUPPLY.minPlots, state.plots.length), c = CROPS[id] || EVOLVED[id];
+  if (!c || !c.growSeconds) return plots * SUPPLY.otherPerPlot * (EVOLVED[id] ? SUPPLY.evolvedCap : 1);
+  return plots * (60 / c.growSeconds) * SUPPLY.minutes * (EVOLVED[id] ? SUPPLY.evolvedCap : 1);
+}
+// Ekinlerde taban, tohum maliyetinin 1,5 katını karşılayacak kadar yüksektir (ucuz ürünlerde ekim zarara dönmesin; havuç doygunlaşmaz)
+const satFloor = (id) => (CROPS[id] && CROPS[id].seedCost ? Math.min(1, Math.max(SUPPLY.floor, SUPPLY.seedCover * CROPS[id].seedCost / CROPS[id].sellPrice)) : SUPPLY.floor);
+const satCurve = (L, floor = SUPPLY.floor) => floor + (1 - floor) * Math.exp(-Math.pow(Math.max(0, L), 1.5));
+function satLoad(state, id) { return (state.supply && state.supply[id]) || 0; }
+function satFactor(state, id) { return satCurve(satLoad(state, id), satFloor(id)); }
+function tickSupply(state, dt) {
+  if (!state.supply) { state.supply = {}; return; }
+  const k = Math.exp(-dt / SUPPLY.tau);
+  for (const id in state.supply) { state.supply[id] *= k; if (state.supply[id] < 0.005) delete state.supply[id]; }
+}
+// n adet satışın fiyat çarpanı ortalaması (birim birim ilerler; büyük n için dilimlenir)
+function satAverage(state, id, n) {
+  const cap = supplyCap(state, id), steps = Math.min(n, 40), per = n / steps;
+  const floor = satFloor(id);
+  let L = satLoad(state, id), sum = 0;
+  for (let i = 0; i < steps; i++) { sum += satCurve(L + per / cap / 2, floor); L += per / cap; }
+  return sum / steps;
+}
+function saleValue(state, id, n) {
+  if (n <= 0) return 0;
+  return Math.round(n * itemPrice(state, id) * sellMult(state) * satAverage(state, id, n));
+}
+function recordSale(state, id, n) { if (!state.supply) state.supply = {}; state.supply[id] = satLoad(state, id) + n / supplyCap(state, id); }
+// Arayüz için: { sat: 0..1 doygunluk (0 taze, 1 en kötü), mult, label }
+function supplyInfo(state, id) {
+  const mult = satFactor(state, id), sat = Math.min(1, Math.max(0, (1 - mult) / Math.max(0.01, 1 - satFloor(id))));
+  return { sat, mult, load: satLoad(state, id), label: sat < 0.1 ? "Taze" : sat < 0.35 ? "Dengeli" : sat < 0.65 ? "Doygun" : "Çok doygun" };
+}
+
 // En belirgin talep: { id, mult } (yüksek ya da düşük), yoksa null; üstteki "Pazar: Domates yüksek" etiketi için
 function marketHighlight(state) {
   if (!state.market) return null;
@@ -891,8 +1014,9 @@ function itemInfo(id) {
 
 // "Hepsini sat" ile satılacak (saklanmayan) ürünlerin değeri
 // Satılabilir adet: elle saklananlar satılmaz, tavukların yemi (tavuk başına feedReserve) ayrılır
+let sellerHolding = false; // K76: yalnızca satıcı yardımcısı çalışırken doygun ürünler bekletilir
 function sellableCount(state, id) {
-  if (state.hold[id]) return 0;
+  if (state.hold[id] || (sellerHolding && coordHolds(state, id))) return 0;
   return Math.max(0, (state.inventory[id] || 0) - feedReserved(state, id) - coordReserved(state, id));
 }
 
@@ -961,6 +1085,11 @@ function newTraderOffers(state, rng = Math.random) {
       offers.push({ type, give, get: { [rec.output]: 1 }, done: false });
     }
   }
+  const rare = Object.keys(CROPS).filter((id) => cropRebirthLocked(state, id) && ORDERS.crops[id] && ORDERS.crops[id][1] * TRADER.seedGate <= state.soldTotal);
+  if (rare.length && offers.length) { // K77: oyuncuda henüz açılmamış bir ekinin tohumları
+    const id = pick(rare);
+    offers.push({ type: "seed", crop: id, unit: Math.ceil(CROPS[id].seedCost * TRADER.seedMarkup), stock: TRADER.seedStock[0] + Math.floor(rng() * (TRADER.seedStock[1] - TRADER.seedStock[0] + 1)), give: {}, get: {}, pay: 0, done: false });
+  }
   return offers;
 }
 // Çevrimiçi her karede: "arrive" / "leave" / null. Teklif çıkmazsa tüccar gelmez (sayaç yeniden kurulur)
@@ -982,7 +1111,22 @@ function tickTrader(state, dt, rng = Math.random) {
 const hasItems = (state, give) => Object.keys(give).every((id) => sellableCount(state, id) >= give[id]);
 function canAcceptOffer(state, i) {
   const o = state.trader && state.trader.offers[i];
-  return !!o && !o.done && hasItems(state, o.give);
+  return !!o && o.type !== "seed" && !o.done && hasItems(state, o.give);
+}
+// K77: tüccardan adetli tohum: en çok alınabilir adet (stok ve paraya göre)
+function maxSeedBuy(state, i) {
+  const o = state.trader && state.trader.offers[i];
+  return o && o.type === "seed" && !o.done ? Math.max(0, Math.min(o.stock, Math.floor(state.money / o.unit))) : 0;
+}
+function buySeeds(state, i, qty) {
+  qty = Math.floor(qty);
+  if (!(qty >= 1) || qty > maxSeedBuy(state, i)) return false;
+  const o = state.trader.offers[i];
+  state.money -= o.unit * qty; o.stock -= qty;
+  state.seedBag[o.crop] = (state.seedBag[o.crop] || 0) + qty;
+  if (o.stock <= 0) o.done = true;
+  state.stats.trades++;
+  return true;
 }
 // Teklifi kabul eder: verilenler depodan düşer, alınanlar depoya girer / para yatar; true döner
 function acceptOffer(state, i) {
@@ -1033,7 +1177,7 @@ function rebirth(state) {
 function inventoryValue(state) {
   let total = 0;
   for (const id in state.inventory) {
-    if (itemInfo(id)) total += Math.floor(sellableCount(state, id) * itemPrice(state, id) * sellMult(state));
+    if (itemInfo(id)) total += saleValue(state, id, sellableCount(state, id));
   }
   return total;
 }
@@ -1041,7 +1185,9 @@ function inventoryValue(state) {
 function sellAll(state) {
   const total = inventoryValue(state);
   for (const id of Object.keys(state.inventory)) {
-    state.inventory[id] -= sellableCount(state, id);
+    const n = sellableCount(state, id);
+    if (n > 0 && itemInfo(id)) recordSale(state, id, n);
+    state.inventory[id] -= n;
     if (state.inventory[id] <= 0) delete state.inventory[id];
   }
   state.money += total;
@@ -1057,7 +1203,8 @@ function sellAll(state) {
 function sellItem(state, id) {
   const n = (state.inventory[id] || 0) - Math.min(state.inventory[id] || 0, feedReserved(state, id));
   if (n <= 0) return 0;
-  const total = Math.floor(n * itemPrice(state, id) * sellMult(state));
+  const total = saleValue(state, id, n);
+  recordSale(state, id, n);
   state.inventory[id] -= n;
   if (state.inventory[id] <= 0) delete state.inventory[id];
   state.money += total;

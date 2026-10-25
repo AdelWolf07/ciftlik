@@ -46,4 +46,4 @@ const QUESTS = {
 // Gezgin tüccar (K59): yalnızca çevrimiçi, her minGap-maxGap saniyede bir gelir ve stay saniye kalır (çevrimdışıyken ne gelir ne gider). 2-3 teklif, her biri bir kez kabul edilir:
 // swap: eldeki ürünü nadir bir ürünle takas (değer x swapRate), buy: ürünü piyasanın buyPremium katına alır, recipe: henüz birleştirilmemiş bir tarifi yarı malzemeyle (recipeDiscount) bir kez yaptırır.
 // Teklifler oyuncunun ilerlemesine göre ölçeklenir (hedef değer = toplam satışın targetRate'i). minSold: bu satıştan önce gelmez.
-const TRADER = { minGap: 1200, maxGap: 2400, stay: 180, minSold: 50000, offers: [2, 3], swapRate: [1.0, 1.35], buyPremium: [1.8, 2.5], recipeDiscount: 0.5, targetRate: 0.004, targetMin: 300 };
+const TRADER = { minGap: 1200, maxGap: 2400, stay: 180, minSold: 50000, offers: [2, 3], swapRate: [1.0, 1.35], buyPremium: [1.8, 2.5], recipeDiscount: 0.5, seedMarkup: 1.5, seedPremium: 1.8, seedStock: [10, 30], seedGate: 0.2, seedQtys: [1, 5, 10], targetRate: 0.004, targetMin: 300 };

@@ -46,11 +46,11 @@ const PERK_ORDER = ["startMoney", "startFarmer", "plots", "gain", "discount", "o
 // Yeniden doğuş (K35): tur başına satış `sold` ise gereken en az minSold * tourGrowth^tur; kazanç = floor(sqrt(sold / divisor) * (1 + tourBonus * tur)).
 // Tur arttıkça hem eşik hem tohum kazancı yükselir; Altın Tohum geliri hızlandırdığı için tur süreleri kısalır.
 // K45: gelir çarpanı için etkin tohum = seed (knee'ye kadar), sonrası knee + (seed - knee)^softPow (azalan getiri; 8. turda çarpan ~x30'u geçmez).
-const PRESTIGE = { minSold: 1550000, divisor: 10000, bonusPerSeed: 0.04, tourGrowth: 1.75, tourBonus: 0.25, knee: 150, softPow: 0.9,
+const PRESTIGE = { minSold: 1750000, divisor: 20000, bonusPerSeed: 0.04, tourGrowth: 1.75, tourBonus: 0.25, knee: 150, softPow: 0.9,
   // K50: tur başına gereken satış = minSold * minSoldScale[tur]; tablo bittikten sonra son değer her tur tourGrowth katına çıkar
-  minSoldScale: [1, 2.0, 4.2, 8.4, 16, 29, 46, 62],
+  minSoldScale: [1, 2.6, 4.5, 9.5, 22, 42, 70, 100],
   // K50: tur süresi hedefleri (dakika, çok tohumlu medyan; sim.js --turlar bunlara karşı denetler: her biri ±%15, monoton azalan, 8. tur 20-30 dk, çarpan <= maxMult)
-  targets: [100, 60, 45, 38, 34, 31, 28, 26], tolerance: 0.15, maxMult: 30 };
+  targets: [140, 85, 63, 53, 48, 43, 39, 36], tolerance: 0.15, maxMult: 30 };
 
 // Tarla genişletme: başlangıçta startPlots tarla var, her satın alma bir tarla ekler.
 const EXPANSION = {
@@ -61,4 +61,4 @@ const EXPANSION = {
 };
 
 // Koordinatör (K40): "Hayvan"/"Dengeli" önceliğinde satılmadan tutulan stok hedefi (yumurta, süt, her balık türü) ve balık stoğu düşükken balıkçı hız çarpanı
-const COORD = { stock: { egg: 12, milk: 8, fish: 3 }, fisherBoost: 1.25 };
+const COORD = { stock: { egg: 12, milk: 8, fish: 3 }, fisherBoost: 1.25, satSkip: 0.7, holdBelow: 0.7, holdCap: 2 }; // K76: satSkip: bu çarpanın altına düşecek ürün ekilmez; holdBelow: satıcı bu çarpanın altındaki ürünü bekletir (stok holdCap x kapasiteyi aşarsa satar)
