@@ -21,6 +21,7 @@ const ovTabRect = (t) => { // yalnız etkin grubun sekmeleri görünür; yerleş
   const g = OV_GROUPS[ovGroupOf(t)], n = g.tabs.length, w = Math.floor((OV.w - 4 - OV_TAB.gap * (n - 1)) / n);
   return { x: OV.x + 2 + g.tabs.indexOf(t) * (w + OV_TAB.gap), y: ovStripY() + OV_TAB.h + OV_TAB.gap, w, h: OV_TAB.h };
 };
+function ovFixTab() { if (ovGroupOf(overlay.tab) < 0) ovSetTab(OV_TAB_ORDER[0]); } // K90: geçersiz sekme indeksi ilk sekmeye döner
 const ovVisibleTabs = () => OV_GROUPS[ovGroupOf(overlay.tab)].tabs;
 function ovSetTab(t) { overlay.tab = t; overlay.farmView = 0; overlay.helperView = 0; }
 function ovStepTab(d) { const i = OV_TAB_ORDER.indexOf(overlay.tab); ovSetTab(OV_TAB_ORDER[(i + d + OV_TAB_ORDER.length) % OV_TAB_ORDER.length]); }
@@ -129,6 +130,7 @@ function drawOverlayAnimated() {
 }
 
 function drawOverlay() {
+  ovFixTab();
   ctx.fillStyle = "rgba(0,0,0,0.55)";
   ctx.fillRect(0, -12, canvas.width, canvas.height + 24); // T71: kayarken üst/alt boşluk kalmasın
   ctx.fillStyle = "#3b2a1a";
