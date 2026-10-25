@@ -375,3 +375,7 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - `SFX_MAX_VOICES = 6`: çalan ses bitiş zamanları `audio.voices`'ta tutulur, doluysa yeni efekt atılır (`audio.dropped`). Ana kazanç `DynamicsCompressor` üzerinden çıkar.
 - `cluck`/`moo` tanımları çift yazılmıştı (sonrakisi geçerliydi); tek tanıma indirildi.
 - Pencere geçişi düşük güç modunda da anında (`perfLite()`); "hareketi azalt" zaten anında.
+
+## T93: gezgin tüccar sahnesi ve teklif penceresi
+- Sahne: arabanın altında kalış süresi çubuğu (kalan/`TRADER.stay`, 30 sn altında turuncu); geliş (ilk 3-8 sn) "Merhaba!", gidiş (son 1-6 sn) "Hoşça kal!" konuşma balonu (`traderSpeech`; yapılabilir teklif balonu varken çıkmaz; hareketi azaltta da yazı olarak görünür).
+- Pencere: başlık altında aynı süre çubuğu; her satırda renk + yazı rozeti (Karşılanabilir / Eksik / Tamam; tohumda Alınabilir / Para yetmiyor / Tükendi); doğuşla açılmamış ürünün tohumunda ürün simgesi üstünde kilit. Dikeyde Kabul düğmesi 34, adet düğmeleri 33 mantıksal px (>= 44 CSS px).
