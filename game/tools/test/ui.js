@@ -1242,6 +1242,35 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T84: Rehber sekmesi: Z/? ile açılır, bölümler veriden üretilir, kaydırılır, taşmaz, klavyeyle gezilir
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+      await page.evaluate(() => { welcomeOpen = false; state.guide = 99; setOpen = false; });
+      await page.keyboard.press("z"); await page.waitForTimeout(100);
+      const texts = () => page.evaluate(() => { const out = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { out.push(String(t)); return ft(t, ...a); }; draw(); drawFx(); ctx.fillText = ft; return out; });
+      ok(await page.evaluate(() => overlay.open && OV_TABS[overlay.tab] === "Rehber"), `${name}: Z Rehber sekmesini açar`);
+      let t = await texts();
+      ok(["Ürünler", "Tarifler", "Yardımcı", "Pazar", "Doğuş"].every((n) => t.includes(n)) && t.some((x) => /^Havuç: tohum/.test(x)), `${name}: bölüm sekmeleri ve ürün satırları görünür`);
+      const fit = await page.evaluate(() => { ctx.font = "9px monospace"; let worst = 0; for (let s = 0; s < GUIDE_SECTIONS.length; s++) for (const l of guideLines(s)) worst = Math.max(worst, ctx.measureText(l.t).width); return { worst, max: OV.w - 24, n: GUIDE_SECTIONS.map((_, s) => guideLines(s).length), rows: guideRows() }; });
+      ok(fit.worst <= fit.max && fit.n.every((n) => n > 4), `${name}: satırlar pencereye sığar, her bölüm dolu (${fit.n.join("/")}, en geniş ${fit.worst | 0}/${fit.max})`);
+      await page.keyboard.press("ArrowDown"); await page.keyboard.press("ArrowDown");
+      ok(await page.evaluate(() => overlay.guideScroll === 2), `${name}: aşağı oku listeyi kaydırır`);
+      await page.keyboard.press("ArrowRight");
+      ok(await page.evaluate(() => overlay.guideSec === 1 && overlay.guideScroll === 0), `${name}: sağ ok sonraki bölüme geçer ve başa sarar`);
+      t = await texts(); ok(t.some((x) => /^Ateş Domatesi/.test(x)) && t.some((x) => /Domates/.test(x)), `${name}: Tarifler bölümü tarif verisinden gelir`);
+      const c = await page.evaluate(() => { const b = guideTabRect(3), rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * k, y: rc.top + (b.y + b.h / 2) * k }; });
+      await page.mouse.click(c.x, c.y); await page.waitForTimeout(100);
+      t = await texts(); ok(t.includes("Doygunluk") && t.some((x) => /fiyat düşer/.test(x)), `${name}: Pazar sekmesine tıklayınca doygunluk açıklaması görünür`);
+      await page.mouse.wheel(0, 240); await page.waitForTimeout(100);
+      ok(await page.evaluate(() => overlay.guideScroll > 0 || guideMaxScroll() === 0), `${name}: fare tekerleği kaydırır`);
+      ok(await page.evaluate(() => kbTargets().some((x) => x.name === "rehber Doğuş")), `${name}: bölüm sekmeleri klavye odağına girer`);
+      await page.keyboard.press("?"); await page.waitForTimeout(50);
+      ok(await page.evaluate(() => !overlay.open), `${name}: ? ikinci basışta kapatır`);
+      await page.close();
+    }
+  }
   { // T61: index.html güvenli alan ve viewport-fit desteği
     const html = fs.readFileSync(path.join(__dirname, "..", "..", "index.html"), "utf8");
     ok(/viewport-fit=cover/.test(html) && /env\(safe-area-inset-top/.test(html) && /env\(safe-area-inset-bottom/.test(html), "index.html: viewport-fit=cover ve safe-area-inset dolgusu var");

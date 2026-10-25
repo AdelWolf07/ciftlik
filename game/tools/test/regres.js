@@ -41,7 +41,7 @@ function setup() {
 // Ekran listesi: [etiket, hazırlık işlevi, bağımsız değişken]. Tam liste masaüstü ve mobilde, dar mobilde (360x740) kritik alt küme.
 const DAYS = [["isik-sabah", 0.3], ["isik-ogle", 0.45], ["isik-aksam", 0.7], ["isik-gece", 0.9]]; // T53: gün ışığı evreleri (sabah uzun sol gölge, öğle yok, akşam turuncu, gece pencere ışığı)
 const SEASONS_SHOT = [["mevsim-ilkbahar", 0], ["mevsim-yaz", 1], ["mevsim-sonbahar", 2], ["mevsim-kis", 3]];
-const NARROW = new Set(["oyun", "sekme2", "sekme3", "sekme5", "sekme7", "siparis", "ayarlar", "erisilebilirlik", "cevrimdisi", "ipucu-hotbar", "odak-halkasi", "hayvan-karti", "hayvan-baloncuk", "tuccar-dunya", "tuccar-pencere", "tuccar-tohum", "tuccar-tohum-dunya", "koordinator-plan", "dogus-karti", "dogus-onay", "balik-koleksiyon", "yeni-urunler", "bos-depo", "bos-gorev", "ogretici", "isik-gece", "mevsim-kis", "bina-gelismis"]);
+const NARROW = new Set(["oyun", "sekme2", "sekme3", "sekme5", "sekme7", "siparis", "ayarlar", "erisilebilirlik", "cevrimdisi", "ipucu-hotbar", "odak-halkasi", "hayvan-karti", "hayvan-baloncuk", "tuccar-dunya", "tuccar-pencere", "tuccar-tohum", "tuccar-tohum-dunya", "koordinator-plan", "dogus-karti", "dogus-onay", "rehber-urunler", "rehber-pazar", "rehber-dogus", "balik-koleksiyon", "yeni-urunler", "bos-depo", "bos-gorev", "ogretici", "isik-gece", "mevsim-kis", "bina-gelismis"]);
 const BIG = new Set(["oyun", "ayarlar"]); // T76: büyük ekranlarda yalnız oyun ve ayarlar
 const VIEWPORTS = [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }], ["mobil-dar", { width: 360, height: 740 }], ["fhd", { width: 1920, height: 1080 }], ["qhd", { width: 2560, height: 1440 }], ["uhd4k", { width: 3840, height: 2160 }]];
 
@@ -108,6 +108,9 @@ async function pass(browser, mode) {
     await shot("koordinator-plan", () => { overlay.helperView = 1; overlay.open = true; overlay.tab = 4; state.helpers.coord = 1; state.settings.coordOn = true; state.money = 5000; state.orders[0] = { items: { carrot: 5 }, reward: 100, left: 120 }; }); // T82
     await shot("dogus-karti", () => { state.money = 5000; while (state.plots.length < 13) state.plots.push(null); state.soldTotal = 900000; state.records.tourTime = 1800; overlay.open = true; overlay.tab = 5; overlay.farmView = 2; }); // T83
     await shot("dogus-onay", () => { while (state.plots.length < EXPANSION.maxPlots) state.plots.push(null); state.soldTotal = 4e6; state.records.tourTime = 2400; overlay.open = true; overlay.tab = 5; overlay.farmView = 2; rebirthAsk = true; });
+    await shot("rehber-urunler", () => { rebirthAsk = false; overlay.open = true; overlay.tab = 9; guideSetSec(0); }); // T84
+    await shot("rehber-pazar", () => { rebirthAsk = false; overlay.open = true; overlay.tab = 9; guideSetSec(3); });
+    await shot("rehber-dogus", () => { rebirthAsk = false; overlay.open = true; overlay.tab = 9; guideSetSec(4); guideScrollBy(5); });
     await shot("balik-koleksiyon", () => { state.caught = { sardine: 12, carp: 5, perch: 2, salmon: 1, koi: 1 }; state.bait = 1; overlay.open = true; overlay.tab = 1; overlay.collScroll = 0; });
     await shot("yeni-urunler", () => { state.prestige.count = 2; state.plots[0] = { crop: "lavender", growth: 1 }; state.plots[1] = { crop: "saffron", growth: 1 }; state.plots[2] = { crop: "dragonfruit", growth: 1 }; state.plots[3] = { crop: "lavender", growth: 0.5 }; state.inventory = { lavender_tea: 2, saffron_rice: 1, lavender_wine: 1, royal_banquet: 1, dragon_sorbet: 1, fish_soup: 2, smoked_fish: 1, perch: 3, pike: 2, salmon: 1, eel: 1, koi: 1 }; });
     await shot("odak-halkasi", () => { kb.on = true; const i = kbTargets().findIndex((t) => /^tarla 2:/.test(t.name)); kbSet(i); }); // T78
