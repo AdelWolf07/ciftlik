@@ -81,6 +81,9 @@ const fmt = (s) => (s === null ? "yok" : s < 120 ? s + " sn" : (s / 60).toFixed(
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   page.on("dialog", (d) => d.accept());
   await page.addInitScript(() => { if (!sessionStorage.getItem("akis")) { localStorage.removeItem("ciftlik-save"); sessionStorage.setItem("akis", "1"); } });
+  // Rastgelelik sabitlenir: bot şansa (rastgele görev/altın ödülü) bağlı kalmasın, sonuç her makinede aynı çıksın (AKISSEED ile değişir)
+  const seed = Number(process.env.AKISSEED || 7);
+  await page.addInitScript((sd) => { let a = sd >>> 0; Math.random = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, seed);
   await page.clock.install({ time: Date.parse("2026-01-01T12:00:00Z") });
   await page.goto(page_url);
   await page.clock.runFor(1000);

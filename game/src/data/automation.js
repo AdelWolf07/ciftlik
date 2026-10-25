@@ -1,7 +1,7 @@
 // Yardımcılar: her biri interval saniyede bir iş yapar. Çiftçi olgun tarlayı toplayıp yeniden eker,
 // satıcı depoyu satar (saklananlar hariç), ekici boş tarlaya seçili ürünü eker.
 const HELPERS = {
-  farmer: { name: "Çiftçi", desc: "Toplar ve yeniden eker", baseCost: 120, costGrowth: 1.7, interval: 6 },
+  farmer: { name: "Çiftçi", desc: "Toplar ve yeniden eker", baseCost: 100, costGrowth: 1.7, interval: 6 },
   seller: { name: "Satıcı", desc: "Depoyu satar (saklananlar hariç)", baseCost: 400, costGrowth: 1.9, interval: 20 },
   fisher: { name: "Balıkçı", desc: "Gölde balık tutar", baseCost: 600, costGrowth: 1.9, interval: 25 },
   coord: { name: "Koordinatör", desc: "Sipariş, yem ve teslim yönetir", baseCost: 12000, costGrowth: 3, interval: 15 },
@@ -56,7 +56,7 @@ const PRESTIGE = { minSold: 1750000, divisor: 20000, bonusPerSeed: 0.04, tourGro
 const EXPANSION = {
   startPlots: 9,
   maxPlots: 16,
-  baseCost: 200,
+  baseCost: 150,
   costGrowth: 2.1,
 };
 
