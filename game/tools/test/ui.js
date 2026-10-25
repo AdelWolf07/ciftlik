@@ -1435,6 +1435,29 @@ function t63Check() {
     ok(r.planted === 1 && r.yAfter === r.base, "masaüstü Bahçe: tıklama kaydırılmış satıra düşer, OV.y geri yüklenir");
     await page.close();
   }
+  { // T105: Bahçe sekmesi: dikili sayısı, olgunlaşma çubuğu, meyve/dk, mevsim çipi, satış doygunluğu, eksik para çubuğu
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(500);
+      const r = await page.evaluate(() => {
+        welcomeOpen = false; state.guide = 99; setOpen = false; state.money = 50000; state.seasonClock = 5; state.orchard = [{ age: 900, clock: 10 }, { age: 400, clock: 0 }, null, null]; state.supply = { fruit_apple: 0.7 };
+        overlay.open = true; overlay.tab = 6;
+        const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); ctx.fillText = ft;
+        const ts = overlayTargets().filter((x) => x.name.startsWith("ağaç ")), inside = ts.every((x) => x.rect.y + x.rect.h <= OV.y + OV.h && x.rect.x + x.rect.w <= OV.x + OV.w);
+        const sum = orchardSummary(), want = 60 / 90 * ORCHARD.rate[currentSeason(state).id];
+        return { texts, inside, n: ts.length, sum, want, h: OV.h, si: supplyInfo(state, "fruit_apple").mult };
+      });
+      const has = (re) => r.texts.some((t) => re.test(t));
+      ok(has(/^Dikili: 2\/4 · /) && has(/^Dikili 1\/1$/) && has(/^Dikili 0\/1$/), `${name}: dikili sayısı başlıkta ve her ağaçta`);
+      ok(has(/meyve\/dk$/) && has(/^(ilkbahar|yaz|sonbahar|kış) x/) && has(/^satış x/), `${name}: meyve/dk, mevsim çipi ve satış çarpanı yazılır`);
+      ok(has(/^6\/20 dk$/) && has(/^olgun$/) && has(/^olgunlaşma 25 dk$/), `${name}: olgunlaşma durumu (büyüyor / olgun / boş)`);
+      ok(has(/^eksik /), `${name}: eksik para satırı`);
+      ok(Math.abs(r.sum.perMin - r.want) < 1e-9 && r.sum.n === 2 && r.si < 1, `${name}: toplam meyve/dk doğru (${r.sum.perMin.toFixed(2)})`);
+      ok(r.n === 4 && r.inside, `${name}: dört ağaç hedefi panelde (panel ${r.h})`);
+      await page.close();
+    }
+  }
   { // T81: tüccar tohum teklifleri: liste, 1/5/10 adet düğmeleri, prim rozeti, kart satırı, araba ipucu
     for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
       const page = await browser.newPage({ viewport: vp });

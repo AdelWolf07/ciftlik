@@ -437,3 +437,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Çiftlik sekmesinin güç/doğuş görünümlerinde (üstte Geri/Dağıt şeridi var) kaydırma yok.
 - Panel yüksekliği artık geniş düzende de içeriğe göre (`ovFit`, en az 120, en çok 236): Bahçe 4 satıra, Görevler/Önlem/Yetenek içeriğe kısalır; Bahçe sekmesi dikeyde de içeriğe göre boyutlanır. Uzun sekmeler (Koleksiyon, İstatistik, Rehber, Çiftlik) tam kalır.
 - Test: ui.js T103 (içerik üstte, hedefler panelde, tıklama doğru satıra düşer, OV.y geri yüklenir); T100 geniş düzen beklentisi güncellendi.
+
+## T105 – Bahçe sekmesi (#328)
+- Her ağaç satırı 44 px (`TREE_PITCH` 48): ad + "Dikili n/1" çipi, olgunlaşma çubuğu (büyüyor: x/y dk, olgun, boş: olgunlaşma süresi), meyve/dk (olgunken mevsim hızıyla), mevsim çipi (örn. "kış x0,35 yavaş"), satış fiyat çarpanı + doygunluk çubuğu (`supplyInfo`, meyve satışı için).
+- Başlık: Dikili: n/4 · toplam meyve/dk (`orchardSummary`) · toplam meyve.
+- Yetmeyen para: düğmenin altında ilerleme çubuğu (para/bedel) ve "eksik X" yazısı (eski ipucu kutusu kalktı).
+- Panel yüksekliği satır sayısına göre (`ovWantH`); test: ui.js T105.

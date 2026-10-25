@@ -88,31 +88,50 @@ function drawHelperTab() {
   });
 }
 
-// Bahçe sekmesi (K47): 4 ağaç yuvası; her satırda renkli kare (görsel T41), ad, durum ve satın alma düğmesi
-const ovTreeRow = (i) => ({ x: OV.x + 8, y: OV.y + 34 + i * 40, w: OV.w - 16, h: 36 });
-const ovTreeBtn = (i) => { const r = ovTreeRow(i); return { x: r.x + r.w - OV_WIDE.btn - 6, y: r.y + 6, w: OV_WIDE.btn, h: 24 }; };
+// Bahçe sekmesi (K47, T105): 4 ağaç yuvası; her satırda renkli kare (görsel T41), ad, "Dikili n/1" çipi, olgunlaşma çubuğu, meyve/dk + mevsim çipi, satış doygunluğu ve satın alma düğmesi
+const TREE_PITCH = 48;
+const ovTreeRow = (i) => ({ x: OV.x + 8, y: OV.y + 34 + i * TREE_PITCH, w: OV.w - 16, h: TREE_PITCH - 4 });
+const ovTreeBtn = (i) => { const r = ovTreeRow(i); return { x: r.x + r.w - OV_WIDE.btn - 6, y: r.y + 5, w: OV_WIDE.btn, h: 24 }; };
 const TREE_COLORS = { apple: "#d9453b", pear: "#b9c94a", cherry: "#a3142f", peach: "#f5a66b" };
-function treeStatus(i) {
-  const t = state.orchard[i], info = ORCHARD.trees[i];
-  if (!t) return `Olgunlaşma ${Math.round(info.grow / 60)} dk, sonra her ~${info.interval} sn bir meyve`;
-  if (!treeReady(state, i)) return `Büyüyor: ${Math.floor(t.age / 60)}/${Math.round(info.grow / 60)} dk`;
-  return `Meyve veriyor: ${(info.interval / ORCHARD.rate[currentSeason(state).id]).toFixed(0)} sn/meyve (${SEASON_NAME_TR[currentSeason(state).id]})`;
-}
+const SEASON_COLOR = { spring: "#8bc34a", summer: "#ffd54f", autumn: "#ff9800", winter: "#90caf9" };
 const SEASON_NAME_TR = { spring: "ilkbahar", summer: "yaz", autumn: "sonbahar", winter: "kış" };
+const num2tr = (v) => String(Math.round(v * 100) / 100).replace(".", ",");
+const treeRate = (i) => 60 / ORCHARD.trees[i].interval * ORCHARD.rate[currentSeason(state).id]; // olgun ağacın şimdiki meyve/dk hızı
+function orchardSummary() { let n = 0, perMin = 0; ORCHARD.trees.forEach((info, i) => { if (state.orchard[i]) { n++; if (treeReady(state, i)) perMin += treeRate(i); } }); return { n, perMin }; }
 function drawOrchardTab() {
-  ctx.fillStyle = "#cdbb9a"; ctx.fillText(`Meyve ağaçları: sonsuz meyve verir, kışın yavaşlar (meyve: ${formatNumber(state.stats.fruit)})`, OV.x + 8, OV.y + 31, OV.w - 16);
+  const sum = orchardSummary();
+  ctx.fillStyle = "#cdbb9a"; ctx.fillText(`Dikili: ${sum.n}/${ORCHARD.trees.length} · ${num2tr(sum.perMin)} meyve/dk · toplam meyve: ${formatNumber(state.stats.fruit)}`, OV.x + 8, OV.y + 31, OV.w - 16);
+  const sid = currentSeason(state).id, sr = ORCHARD.rate[sid];
   ORCHARD.trees.forEach((info, i) => {
-    const r = ovTreeRow(i), b = ovTreeBtn(i), t = state.orchard[i];
+    const r = ovTreeRow(i), b = ovTreeBtn(i), t = state.orchard[i], ok = !!t && treeReady(state, i), tw = b.x - r.x - 46, x0 = r.x + 40;
     ctx.fillStyle = "#4d3a25"; ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.fillStyle = "#33261a"; ctx.fillRect(r.x + 3, r.y + 2, 32, 32);
-    const frame = !t ? 3 : !treeReady(state, i) ? (t.age / info.grow < 0.35 ? 0 : 1) : t.clock >= info.interval * 0.5 ? 3 : 2; // boş yuva: soluk meyveli ağaç önizlemesi
-    if (ready(images.orchard)) { ctx.globalAlpha = t ? 1 : 0.4; ctx.drawImage(images.orchard, frame * ART, i * ART, ART, ART, r.x + 3, r.y + 2, 32, 32); ctx.globalAlpha = 1; }
-    else { ctx.fillStyle = TREE_COLORS[info.id]; ctx.fillRect(r.x + 7, r.y + 6, 24, 24); }
-    ctx.fillStyle = "#fff"; ctx.fillText(info.name, r.x + 40, r.y + 14, b.x - r.x - 46);
-    ctx.fillStyle = "#cdbb9a"; ctx.fillText(treeStatus(i), r.x + 40, r.y + 28, b.x - r.x - 46);
+    ctx.fillStyle = "#33261a"; ctx.fillRect(r.x + 3, r.y + 6, 32, 32);
+    const frame = !t ? 3 : !ok ? (t.age / info.grow < 0.35 ? 0 : 1) : t.clock >= info.interval * 0.5 ? 3 : 2; // boş yuva: soluk meyveli ağaç önizlemesi
+    if (ready(images.orchard)) { ctx.globalAlpha = t ? 1 : 0.4; ctx.drawImage(images.orchard, frame * ART, i * ART, ART, ART, r.x + 3, r.y + 6, 32, 32); ctx.globalAlpha = 1; }
+    else { ctx.fillStyle = TREE_COLORS[info.id]; ctx.fillRect(r.x + 7, r.y + 10, 24, 24); }
+    // satır 1: ad + "Dikili n/1" çipi
+    ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(info.name, x0, r.y + 11, tw - 56);
+    const nw = Math.min(tw - 56, Math.ceil(ctx.measureText(info.name).width)), cx = x0 + nw + 5, label = `Dikili ${t ? 1 : 0}/1`, cw = Math.ceil(ctx.measureText(label).width) + 6;
+    if (cx + cw <= b.x - 2) { ctx.fillStyle = t ? "#2f6b34" : "#5a4630"; ctx.fillRect(cx, r.y + 2, cw, 12); ctx.fillStyle = t ? "#fff" : "#cdbb9a"; ctx.fillText(label, cx + 3, r.y + 11); }
+    // satır 2: olgunlaşma çubuğu + süre
+    const bw = Math.min(70, tw - 60), frac = t ? Math.min(1, t.age / info.grow) : 0;
+    ctx.fillStyle = "#2a1f14"; ctx.fillRect(x0, r.y + 16, bw, 6); ctx.fillStyle = ok ? "#8bc34a" : "#e6c36a"; ctx.fillRect(x0, r.y + 16, Math.round(bw * frac), 6);
+    ctx.fillStyle = "#cdbb9a"; ctx.fillText(!t ? `olgunlaşma ${Math.round(info.grow / 60)} dk` : ok ? "olgun" : `${Math.floor(t.age / 60)}/${Math.round(info.grow / 60)} dk`, x0 + bw + 5, r.y + 22, tw - bw - 5);
+    // satır 3: meyve/dk ve mevsim çipi
+    ctx.fillStyle = "#fff"; ctx.fillText(`${num2tr(60 / info.interval * (ok ? sr : 1))} meyve/dk`, x0, r.y + 33, 70);
+    const sl = `${SEASON_NAME_TR[sid]} x${num2tr(sr)} ${sr < 1 ? "yavaş" : sr > 1 ? "hızlı" : ""}`.trim(), slw = Math.ceil(ctx.measureText(sl).width) + 6, sx = x0 + 74;
+    if (sx + slw <= b.x - 2) { ctx.fillStyle = SEASON_COLOR[sid]; ctx.globalAlpha = 0.28; ctx.fillRect(sx, r.y + 24, slw, 12); ctx.globalAlpha = 1; ctx.fillStyle = SEASON_COLOR[sid]; ctx.fillRect(sx, r.y + 24, 2, 12); ctx.fillStyle = "#fff"; ctx.fillText(sl, sx + 4, r.y + 33); }
+    // satır 4: satış fiyat çarpanı (doygunluk) göstergesi
+    const si = supplyInfo(state, info.fruit), gc = si.sat < 0.35 ? "#8bc34a" : si.sat < 0.65 ? "#e6c36a" : "#e57373";
+    ctx.fillStyle = "#2a1f14"; ctx.fillRect(x0, r.y + 38, 36, 4); ctx.fillStyle = gc; ctx.fillRect(x0, r.y + 38, Math.max(2, Math.round(36 * si.sat)), 4);
+    ctx.fillStyle = gc; ctx.fillText(`satış x${num2tr(si.mult)} · ${si.label}`, x0 + 41, r.y + 43, tw - 41);
     if (t) { ovBtn(b, "Dikili", "max"); return; }
     const afford = state.money >= info.cost;
-    ovBtn(b, `Dik ${formatNumber(info.cost)}`, afford ? "ok" : "no", afford ? "" : `eksik ${formatNumber(info.cost - state.money)}`);
+    ovBtn(b, `Dik ${formatNumber(info.cost)}`, afford ? "ok" : "no");
+    if (!afford) { // eksik para: çubuk + "eksik X"
+      ctx.fillStyle = "#2a1f14"; ctx.fillRect(b.x, r.y + 32, b.w, 4); ctx.fillStyle = "#e6c36a"; ctx.fillRect(b.x, r.y + 32, Math.round(b.w * Math.min(1, state.money / info.cost)), 4);
+      ctx.fillStyle = "#e57373"; ctx.textAlign = "center"; ctx.fillText(`eksik ${formatNumber(info.cost - state.money)}`, b.x + b.w / 2, r.y + 43, b.w); ctx.textAlign = "left";
+    }
   });
 }
 

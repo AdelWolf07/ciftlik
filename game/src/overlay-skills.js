@@ -38,7 +38,7 @@ function ovWantH(tab) {
   if (tab === 0) return 48 + rows(mergeList().length, Math.floor((full - 48) / MERGE_PITCH)) * MERGE_PITCH + 6;
   if (tab === 2) return 62 + rows(depoIds().length, Math.floor((full - 62) / DEPO_PITCH)) * DEPO_PITCH;
   if (tab === 7) return 34 + QUESTS.slots * 48 + 6;
-  if (tab === 6) return 34 + ORCHARD.trees.length * 40 + 4;
+  if (tab === 6) return 34 + ORCHARD.trees.length * TREE_PITCH + 4;
   if (tab === 9) return 50 + DEFENSE_ORDER.length * DEF_PITCH() + 4 + 8 + 16 * (Math.max(1, defLog.length) + 1) + 6;
   return tab === 5 ? full + ovUp() : full;
 }
