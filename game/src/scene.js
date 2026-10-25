@@ -88,8 +88,8 @@ function buildBackground(seasonCol, seasonId) {
 
 function drawBackground(seasonCol, season) {
   if (!ready(images.seasons) || !ready(images.world)) return false;
-  const st = houseStage(state) * 2 + (penOn() ? 1 : 0), e = bgCache[season.id]; // ev aşaması değişince arka plan yeniden kurulur
-  if (!e || e.stage !== st) bgCache[season.id] = { stage: st, c: buildBackground(seasonCol, season.id) };
+  const st = houseStage(state), pn = penOn(), e = bgCache[season.id]; // ev aşaması değişince arka plan yeniden kurulur
+  if (!e || e.stage !== st || e.pen !== pn) bgCache[season.id] = { stage: st, pen: pn, c: buildBackground(seasonCol, season.id) };
   ctx.drawImage(bgCache[season.id].c, 0, 0);
   return true;
 }
