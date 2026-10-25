@@ -58,6 +58,7 @@ function overlayClickBody(x, y) {
     const b = pickButton(UPGRADE_ORDER.map((id, i) => ({ ...ovUpgradeBtn(i), up: id })).concat([{ ...ovFarmGHBtn(), gh: true }, { ...ovRebirthBtn(), rb: true }, { ...ovPerkOpenBtn(), perks: true }]), x, y);
     if (b && b.up) buyUpgrade(state, b.up); else if (b && b.gh) buyGreenhouse(state); else if (b && b.rb) overlay.farmView = 2; else if (b && b.perks) { overlay.farmView = 1; overlay.perkConfirm = false; }
   }
+  else if (overlay.tab === DEFTER_TAB) defterClick(x, y);
   else if (overlay.tab === 9) {
     const b = pickButton(DEFENSE_ORDER.map((id, i) => ({ ...ovDefenseBtn(i), id })), x, y);
     if (b && buyDefense(state, b.id)) { sfx("defense", performance.now()); notify(`${DEFENSES[b.id].name} alındı`, 1500); }
@@ -92,6 +93,7 @@ function overlayTargets() {
   else if (overlay.tab === 4 && overlay.helperView === 1) add("plan geri", ovPlanBack(), 18);
   else if (overlay.tab === 4) { if (helperCount(state, "coord") > 0) add("koordinatör planı", ovPlanBtn(), 24); HELPER_ORDER.forEach((id, i) => add("yardımcı " + id, ovHelperBtn(i))); HELPER_SET_KEYS.forEach((key, i) => add("ayar " + key, ovHelperSetting(i))); }
   else if (overlay.tab === 8) { add("fotoğraf çek", ovStatsBtn(0), 24); add("çiftliğim kartı", ovStatsBtn(1), 24); }
+  else if (overlay.tab === DEFTER_TAB) defterTargets().forEach((t) => add(t.name, t.rect, t.min));
   else if (overlay.tab === 10) GUIDE_SECTIONS.forEach((n, i) => add("rehber " + n, guideTabRect(i), 24));
   else if (overlay.tab === 9) DEFENSE_ORDER.forEach((id, i) => add("önlem " + id, ovDefenseBtn(i)));
   else if (overlay.tab === 6) ORCHARD.trees.forEach((t, i) => add("ağaç " + t.id, ovTreeBtn(i)));

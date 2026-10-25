@@ -41,7 +41,7 @@ function setup() {
 // Ekran listesi: [etiket, hazırlık işlevi, bağımsız değişken]. Tam liste masaüstü ve mobilde, dar mobilde (360x740) kritik alt küme.
 const DAYS = [["isik-sabah", 0.3], ["isik-ogle", 0.45], ["isik-aksam", 0.7], ["isik-gece", 0.9]]; // T53: gün ışığı evreleri (sabah uzun sol gölge, öğle yok, akşam turuncu, gece pencere ışığı)
 const SEASONS_SHOT = [["mevsim-ilkbahar", 0], ["mevsim-yaz", 1], ["mevsim-sonbahar", 2], ["mevsim-kis", 3]];
-const NARROW = new Set(["tohum-harca", "tohum-onay", "oyun", "sekme2", "sekme3", "sekme5", "sekme7", "siparis", "ayarlar", "erisilebilirlik", "cevrimdisi", "ipucu-hotbar", "odak-halkasi", "hayvan-karti", "hayvan-baloncuk", "karsilama", "kovan-koyun", "hedef-seridi", "melez-sekmesi", "yetenek-dallar", "tuccar-dunya", "tuccar-pencere", "tuccar-tohum", "tuccar-tohum-dunya", "koordinator-plan", "dogus-karti", "dogus-onay", "rehber-urunler", "rehber-pazar", "rehber-dogus", "istatistik-grafik", "balik-koleksiyon", "yeni-urunler", "bos-depo", "bos-gorev", "ogretici", "isik-gece", "mevsim-kis", "bina-gelismis"]);
+const NARROW = new Set(["tohum-harca", "tohum-onay", "oyun", "sekme2", "sekme3", "sekme5", "sekme7", "siparis", "ayarlar", "erisilebilirlik", "cevrimdisi", "ipucu-hotbar", "odak-halkasi", "hayvan-karti", "hayvan-baloncuk", "karsilama", "kovan-koyun", "hedef-seridi", "melez-sekmesi", "yetenek-dallar", "defter", "tuccar-dunya", "tuccar-pencere", "tuccar-tohum", "tuccar-tohum-dunya", "koordinator-plan", "dogus-karti", "dogus-onay", "rehber-urunler", "rehber-pazar", "rehber-dogus", "istatistik-grafik", "balik-koleksiyon", "yeni-urunler", "bos-depo", "bos-gorev", "ogretici", "isik-gece", "mevsim-kis", "bina-gelismis"]);
 const BIG = new Set(["oyun", "ayarlar"]); // T76: büyük ekranlarda yalnız oyun ve ayarlar
 const VIEWPORTS = [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }], ["mobil-dar", { width: 360, height: 740 }], ["fhd", { width: 1920, height: 1080 }], ["qhd", { width: 2560, height: 1440 }], ["uhd4k", { width: 3840, height: 2160 }]];
 
@@ -147,6 +147,15 @@ async function pass(browser, mode) {
       state.guide = 99; notice = null; noticeQueue.length = 0; state.skills = {}; state.skillPoints = 3;
       SKILLS.filter((x) => x.branch === 4 || (x.branch === 1 && x.tier <= 2) || (x.branch === 5 && x.tier <= 4)).forEach((x) => { state.skills[x.id] = true; });
       overlay.open = true; overlay.tab = 3; overlay.skillScroll = 3; overlay.skillSel = SKILLS.find((x) => x.branch === 5 && x.tier === 5).id; state.settings.reduceMotion = true;
+    });
+    await shot("defter", () => { // T114: Çiftlik Defteri (günlük giriş + haftalık etkinlik); K98/K99 verisi gelene kadar örnek veriyle
+      state.guide = 99; notice = null; noticeQueue.length = 0;
+      if (typeof dailyInfo !== "function") {
+        const rw = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ day: i + 1, kind: "para", amount: 100 * (i + 1), label: `+${100 * (i + 1)}` }));
+        window.dailyInfo = () => ({ streak: 3, claimedToday: false, rewards: rw, nextDay: 4 }); window.dailyClaim = () => ({ ok: false });
+        window.weeklyInfo = () => ({ name: "Hasat haftası", endsAt: 0, remainingMs: 3 * 86400000 + 5 * 3600000, goal: 50, progress: 32, claimed: false, done: false, reward: { kind: "para", amount: 5000, label: "+5K para" } }); window.weeklyClaim = () => ({ ok: false });
+      }
+      overlay.open = true; ovSetTab(DEFTER_TAB); state.settings.reduceMotion = true;
     });
     await page.close();
   }

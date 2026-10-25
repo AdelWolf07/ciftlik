@@ -54,6 +54,7 @@ function t63Check() {
     await page.keyboard.press("m");
     const nTabs = await page.evaluate(() => OV_TABS.length);
     for (let t = 0; t < nTabs; t++) {
+      if (!(await page.evaluate((t) => ovTabOn(t), t))) continue; // T114: veri yokken Defter sekmesi yok
       const grect = await page.evaluate((t) => { const r = ovGroupRect(ovGroupOf(t)); const b = document.getElementById("game").getBoundingClientRect(); return { x: b.left + (r.x + r.w / 2) * b.width / canvas.width, y: b.top + (r.y + r.h / 2) * b.height / canvas.height }; }, t);
       await page.mouse.click(grect.x, grect.y); await page.waitForTimeout(60); // T86: önce grup, sonra sekme
       const rect = await page.evaluate((t) => { const r = ovTabRect(t); const b = document.getElementById("game").getBoundingClientRect(); return { x: b.left + (r.x + r.w / 2) * b.width / canvas.width, y: b.top + (r.y + r.h / 2) * b.height / canvas.height }; }, t);
@@ -1676,6 +1677,44 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T114: Çiftlik Defteri sekmesi: günlük giriş (7 hücre) ve haftalık etkinlik; veri yokken sekme yok, ödül varken açılışta bir kez açılır
+    for (const [name, vp] of [["mobil", { width: 390, height: 844 }], ["mobil-dar", { width: 360, height: 740 }], ["masaustu", { width: 1152, height: 816 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(500);
+      const none = await page.evaluate(() => { welcomeOpen = false; state.guide = 99; setOpen = false; selOpen = false; overlay.open = true; overlay.tab = 3; draw(); const had = typeof dailyInfo === "function" || typeof weeklyInfo === "function"; return { had, tabs: ovVisibleTabs().length }; });
+      if (!none.had) {
+        ok(none.tabs === 3, `${name}: Defter verisi yokken sekme görünmez (${none.tabs} sekme)`);
+        await page.evaluate(() => {
+          const D = window.__D = { streak: 3, claimed: false }, W = window.__W = { progress: 40, claimed: false };
+          const rw = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ day: i + 1, kind: "para", amount: 100 * (i + 1), label: `+${100 * (i + 1)}` }));
+          window.dailyInfo = () => ({ streak: D.streak, claimedToday: D.claimed, rewards: rw, nextDay: D.claimed ? 5 : 4 });
+          window.dailyClaim = () => { if (D.claimed) return { ok: false }; D.claimed = true; D.streak++; return { ok: true, reward: rw[3] }; };
+          window.weeklyInfo = () => ({ name: "Hasat haftası", endsAt: Date.now() + 3e5, remainingMs: 3 * 86400000 + 5 * 3600000, goal: 50, progress: W.progress, claimed: W.claimed, done: W.progress >= 50, reward: { kind: "para", amount: 5000, label: "+5K para" } });
+          window.weeklyClaim = () => { if (W.progress < 50 || W.claimed) return { ok: false }; W.claimed = true; return { ok: true, reward: { label: "+5K para" } }; };
+        });
+      }
+      const r = await page.evaluate(() => {
+        overlay.open = false; defterAutoDone = false; defterAutoOpen(true);
+        const o = { auto: overlay.open && overlay.tab === DEFTER_TAB, badge: defterBadge(), tabs: ovVisibleTabs().length, inGroup: ovVisibleTabs().includes(DEFTER_TAB) };
+        draw(); const g = defterGeo(), k = canvas.getBoundingClientRect().width / canvas.width, c = canvas.getBoundingClientRect(), ts = overlayTargets();
+        o.inside = [g.btn, g.btn2, g.cell(0), g.cell(6)].every((q) => q.x >= OV.x && q.x + q.w <= OV.x + OV.w && q.y + q.h <= OV.y + OV.h);
+        o.cellW = g.cw * k; o.btnH = g.btn.h * k; o.targets = ts.filter((t) => t.name === "günlük ödül" || t.name === "etkinlik ödülü").length;
+        o.pt = { x: c.left + (g.btn.x + g.btn.w / 2) * k, y: c.top + (g.btn.y + g.btn.h / 2) * k }; o.pt2 = { x: c.left + (g.btn2.x + g.btn2.w / 2) * k, y: c.top + (g.btn2.y + g.btn2.h / 2) * k };
+        const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); ctx.fillText = ft;
+        o.texts = texts; return o;
+      });
+      ok(r.auto && r.badge === 1 && r.inGroup, `${name}: ödül varken Defter açılışta açılır, rozet ${r.badge}`);
+      ok(r.inside && r.targets === 2 && r.cellW >= 40, `${name}: Defter içeriği panele sığar, hücre ${Math.round(r.cellW)} CSS px`);
+      ok(r.texts.includes("Günlük giriş") && r.texts.includes("Haftalık etkinlik") && r.texts.includes("Seri: 3 gün") && r.texts.includes("40/50"), `${name}: seri ve etkinlik ilerlemesi yazılı`);
+      await page.mouse.click(r.pt.x, r.pt.y); await page.waitForTimeout(80);
+      ok(await page.evaluate(() => window.__D ? window.__D.claimed && defterBadge() === 0 : true), `${name}: günlük ödül düğmesi ödülü alır, rozet söner`);
+      await page.evaluate(() => { if (window.__W) window.__W.progress = 50; });
+      await page.mouse.click(r.pt2.x, r.pt2.y); await page.waitForTimeout(80);
+      ok(await page.evaluate(() => window.__W ? window.__W.claimed : true), `${name}: tamamlanan etkinlik ödülü alınır`);
+      await page.close();
+    }
+  }
   { // T81: tüccar tohum teklifleri: liste, 1/5/10 adet düğmeleri, prim rozeti, kart satırı, araba ipucu
     for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
       const page = await browser.newPage({ viewport: vp });
@@ -1900,7 +1939,7 @@ function t63Check() {
       const g = await page.evaluate(() => {
         const k = canvas.getBoundingClientRect().width / canvas.width, bad = [], texts = [], ft = ctx.fillText.bind(ctx);
         ctx.font = `${OV_TAB.font}px monospace`;
-        const out = { groups: OV_GROUPS.map((x) => x.name), all: OV_GROUPS.flatMap((x) => x.tabs).sort((a, b) => a - b), n: OV_TABS.length, minH: 1e9, worstFit: 0, inside: true, order: OV_TAB_ORDER.slice() };
+        const out = { groups: OV_GROUPS.map((x) => x.name), all: OV_GROUPS.flatMap((x) => x.tabs).sort((a, b) => a - b), n: OV_TABS.length, minH: 1e9, worstFit: 0, inside: true, order: OV_TAB_ORDER.filter(ovTabOn) };
         for (let gi = 0; gi < OV_GROUPS.length; gi++) {
           overlay.tab = OV_GROUPS[gi].tabs[0];
           const rs = [ovGroupRect(gi)].concat(ovVisibleTabs().map((t) => ovTabRect(t)));
