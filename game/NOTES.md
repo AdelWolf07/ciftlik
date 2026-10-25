@@ -394,3 +394,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Geniş düzende (masaüstü) çiftliğin üstündeki boş şeritte çitli bir ağıl çizilir (`ANIMAL_PEN`, scene.js): saman zemin, dört kenar çit. Tavuk ve inekler (`ROAMERS`, animals.js) patika yerine ağılın içinde dolaşır.
 - Dar/mobil düzende ağıl yok, hayvanlar eskisi gibi patikada kalır. Tıklama, kalp ve mini kart aynı kalır.
 - Test: ui.js T95 (ağıl yalnız geniş düzende, hayvanlar içeride / patikada).
+
+## T96 – Referansa yakınlık turu 3
+- Hepsi önbellekli arka planda (`buildBackground`), kare başına ek maliyet yok, düşük güç modu etkilenmez.
+- Parsel kenarı: koyu iç çizgi, üstte aydınlık, altta gölge. Patika: taş benekleri ve alt kenar gölgesi. Binalar: ikinci, daha geniş yumuşak gölge. İki ek çalı.
+- Mevsim süsleri: ilkbahar çiçek/taç yaprağı, yaz sarı-turuncu çiçek, sonbahar yaprak, kış kar lekesi (çim üstünde, rezerve alanların dışında).
+- Önce/sonra karşılaştırması: `design/ekran/karsilastirma-t96.png` (sol: önce, sağ: sonra). Sefer'in referans görüntüsü repoda yok, bu yüzden karşılaştırma kendi öncesi/sonrası.
