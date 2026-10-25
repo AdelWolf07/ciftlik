@@ -110,7 +110,9 @@ function step(quiet) {
   if (!process.env.NOTRADER) api.tickTrader(s, 1, wrng); // K59/K69: tüccar gelir (20-40 dk aralık, 3 dk kalış); NOTRADER=1 kapatır
   if (!process.env.NOFESTIVAL) api.tickFestival(s, 1, wrng); // NOFESTIVAL=1: Hasat Festivali kapalı karşılaştırma
   if (!process.env.NOWEATHER) api.tickWeather(s, 1, wrng); // NOWEATHER=1: hava olayları kapalı karşılaştırma
+  const tradeOpen = s.trader ? s.trader.offers.filter((o) => !o.done) : []; // K101: Koordinatör'ün kabul ettiği teklifler de tüccar gelirine yazılır
   advance(s, 1);
+  for (const o of tradeOpen) if (o.done) { if (o.type === "buy") income.trader += o.pay; traderGain += o.type === "buy" ? o.pay : 0; trades[o.type]++; }
   for (const e of api.fxEvents) if (e.order) { income.order += e.amount; if (s.festival) festBonus += e.amount / 2; } // Koordinatör ya da oyuncu teslimi: sipariş geliri
   api.fxEvents.length = 0;
   const idle = !!process.env.IDLE && t > 300; // IDLE=1: ilk 5 dk elle, sonra oyuncu yalnızca satar ve alışveriş yapar (hasat/ekim/balık/birleştirme yardımcılara kalır); PLANT=best ile ekici modu
