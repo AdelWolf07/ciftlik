@@ -59,9 +59,9 @@ const PERK_ORDER = ["plots", "golden", "cropSell", "weather", "animalSpeed", "an
 // Yeniden doğuş (K35): tur başına satış `sold` ise gereken en az minSold * tourGrowth^tur; kazanç = floor(sqrt(sold / divisor) * (1 + tourBonus * tur)).
 // Tur arttıkça hem eşik hem tohum kazancı yükselir; Altın Tohum geliri hızlandırdığı için tur süreleri kısalır.
 // K45: gelir çarpanı için etkin tohum = seed (knee'ye kadar), sonrası knee + (seed - knee)^softPow (azalan getiri; 8. turda çarpan ~x30'u geçmez).
-const PRESTIGE = { minSold: 1750000, divisor: 20000, bonusPerSeed: 0.04, tourGrowth: 1.75, tourBonus: 0.25, knee: 150, softPow: 0.9,
+const PRESTIGE = { minSold: 1750000, divisor: 20000, bonusPerSeed: 0.043, tourGrowth: 1.75, tourBonus: 0.25, knee: 150, softPow: 0.9,
   // K50: tur başına gereken satış = minSold * minSoldScale[tur]; tablo bittikten sonra son değer her tur tourGrowth katına çıkar
-  minSoldScale: [1.07, 2.6, 4.5, 9, 22, 39, 65, 100],
+  minSoldScale: [1.07, 2.3, 4.2, 8.4, 19, 33, 55, 82],
   // K50: tur süresi hedefleri (dakika, çok tohumlu medyan; sim.js --turlar bunlara karşı denetler: her biri ±%15, monoton azalan, 8. tur 20-30 dk, çarpan <= maxMult)
   targets: [140, 85, 63, 53, 48, 43, 39, 36, 36, 36, 36, 35, 35, 34, 33], tolerance: 0.15, maxMult: 30 };
 

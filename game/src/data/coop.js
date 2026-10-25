@@ -32,7 +32,7 @@ const PRODUCE = {
   carp: { name: "Sazan", sellPrice: 18, color: "#c98a3a" },
   trout: { name: "Alabalık", sellPrice: 45, color: "#d9728a" },
   goldfish: { name: "Altın balık", sellPrice: 200, color: "#ffc107" },
-  milk: { name: "Süt", sellPrice: 90, color: "#f5f5f5" }, // inek (BARN); görseli items.png'de goldfish'ten sonra
+  milk: { name: "Süt", sellPrice: 64, color: "#f5f5f5" }, // inek (BARN); görseli items.png'de goldfish'ten sonra
   honey: { name: "Bal", sellPrice: 8, color: "#f2b632" }, // K66 kovan; görseli yok: renkli kare, ITEM_ROWS'ta sonda (PRODUCE_NEW)
   wool: { name: "Yün", sellPrice: 5, color: "#e8e0d0" }, // K66 koyun; görseli yok
 };
