@@ -1015,6 +1015,14 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
   const bad = g.newState(); bad.settings.plantMode = "zz"; bad.settings.harvestOrder = 5; store[g.CONFIG.saveKey] = JSON.stringify(bad); const l = g.loadGame(); ok(l.settings.plantMode === "best" && l.settings.harvestOrder === "first", "bozuk ayar değerleri varsayılana döner");
   const d = g.newState(); d.settings.plantMode = "season"; d.settings.harvestOrder = "value"; store[g.CONFIG.saveKey] = JSON.stringify(d); const l2 = g.loadGame(); ok(l2.settings.plantMode === "season" && l2.settings.harvestOrder === "value", "yeni ayar değerleri kayda yazılır");
 }
+// K97: Koordinatör tüccarın kârlı teklifini kabul eder, zararlıyı ve sipariş için ayrılan stoğu bırakır
+{
+  const x = g.newState(); x.helpers.coord = 1; x.money = 1e6; x.soldTotal = 1e6; x.orders = [{ items: { carrot: 8 }, mult: 2, points: 0, left: 900 }];
+  x.inventory = { tomato: 10, carrot: 5 };
+  x.trader = { left: 300, offers: [{ type: "buy", give: { tomato: 2 }, pay: 1, done: false }, { type: "buy", give: { carrot: 3 }, pay: 1e9, done: false }, { type: "buy", give: { tomato: 4 }, pay: 1e9, done: false }] };
+  g.advance(x, g.HELPERS.coord.interval + 0.1);
+  ok(x.trader.offers[2].done && !x.trader.offers[0].done && !x.trader.offers[1].done, "Koordinatör kârlı teklifi alır, zararlıyı ve siparişlik stoğu bırakır");
+}
 // K76: Koordinatör planı: sipariş sırası, arz-talep takibi, bekletme, Plan özeti
 {
   const mk = () => { const x = g.newState(); x.helpers.coord = 1; x.helpers.seller = 1; x.money = 1e6; x.soldTotal = 1e6; x.plots = new Array(9).fill(null); x.orders = [{ wait: 5 }, { wait: 5 }, { wait: 5 }]; return x; };
