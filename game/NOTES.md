@@ -458,3 +458,7 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Test: ui.js T106 (390x844 ve 360x740'ta altı pencerenin X'i gerçek dokunuşla kapatır, Ayarlar açılmaz). T105 testi ağaç aralığını veriden okur.
 - Dikey kullanım: `manifest.webmanifest` (orientation portrait, yüklenince dikey), yatay ve alçak dokunmatik ekranda tek seferlik "telefonu dikey tut" önerisi (`#rotate-hint`, sessionStorage "ciftlik-dikey"), ilk dokunuşta `screen.orientation.lock("portrait")` denemesi (tam ekran yoksa sessizce geçilir). Mobil denetim: dikey 390x844 ve 360x740'ta tüm pencerelerin hedefleri taşmıyor, çakışmıyor (yalnız ana ekranda Ayarlar/Ses ile Ahır dünya hedefi 10 px kesişir, düğme önceliklidir).
 - Test: ui.js T106 ikinci blok.
+
+## T106b – Tüm pencerelerde kapatma dokunuşu (#344)
+- Görev rozeti (`questChipRect`) de artık açık pencerelerin (sipariş, başarım, çevrimdışı rapor, karşılama) üstünden dokunuş çalmaz (ayar/ses düğmeleriyle aynı koruma).
+- ui.js T106 genişledi: yedi pencere (sipariş, başarım, tüccar, ayarlar, ana pencere, Yeniden Doğuş onayı, çevrimdışı rapor) x merkez ve dört köşe noktası, 390x844 ve 360x740: gerçek dokunuş pencereyi kapatır, Ayarlar açılmaz.
