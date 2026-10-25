@@ -433,14 +433,15 @@ function plantableCrop(state, wanted) {
 }
 
 // "En kârlı" mod: şu an ekilebilen, mevsim çarpanıyla en yüksek kâr/sn veren ürün (parası BEST_CROP_RESERVE tohumluğa yetmiyorsa atlanır)
+const plantedCount = (state, id) => state.plots.reduce((n, pl) => n + (pl && pl.crop === id ? 1 : 0), 0);
 function bestCrop(state) {
   const season = currentSeason(state).id;
   let best = null, bestRate = -1;
   for (const id of CROP_ORDER) {
     const c = CROPS[id];
     if (!canPlant(state, id) || state.money < c.seedCost * BEST_CROP_RESERVE) continue;
-    const rate = (c.sellPrice * satFactor(state, id) - c.seedCost) / (c.growSeconds / Math.max(0.01, seasonMultFor(state, id, season)));
-    if (rate > bestRate) { bestRate = rate; best = id; }
+    const rate = (c.sellPrice * coordProjected(state, id) - c.seedCost) / (c.growSeconds / Math.max(0.01, seasonMultFor(state, id, season))); // K79: yoldaki arz (tarlada büyüyen, depoda) fiyata katılır
+    if (rate > bestRate || (rate === bestRate && plantedCount(state, id) < plantedCount(state, best))) { bestRate = rate; best = id; }
   }
   return best;
 }
@@ -452,8 +453,8 @@ function seasonCrop(state) {
   for (const id of CROP_ORDER) {
     const c = CROPS[id];
     if (!canPlant(state, id) || state.money < c.seedCost * BEST_CROP_RESERVE) continue;
-    const m = seasonMultFor(state, id, season);
-    if (m > bm || (m === bm && c.sellPrice > CROPS[best].sellPrice)) { bm = m; best = id; }
+    const m = seasonMultFor(state, id, season) * coordProjected(state, id); // K79: yoldaki arz doygunluğu düşürürse sıra değişir
+    if (m > bm + 1e-9 || (Math.abs(m - bm) <= 1e-9 && plantedCount(state, id) < plantedCount(state, best)) || (Math.abs(m - bm) <= 1e-9 && plantedCount(state, id) === plantedCount(state, best) && c.sellPrice > CROPS[best].sellPrice)) { bm = m; best = id; }
   }
   return best;
 }
