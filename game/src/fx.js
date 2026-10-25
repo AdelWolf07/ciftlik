@@ -440,7 +440,7 @@ function fxClick(x, y) {
     return true;
   }
   if (tutorialClick(x, y)) return true;
-  { const qc = !traderOpen && questChipRect(); if (qc && pickButton([qc], x, y)) { overlay.open = true; overlay.tab = 7; return true; } }
+  { const qc = !traderOpen && !ordOpen && !achOpen && !awayReport && !welcomeShown() && questChipRect(); if (qc && pickButton([qc], x, y)) { overlay.open = true; overlay.tab = 7; return true; } }
   if (!overlay.open && !ordOpen && !achOpen && !traderOpen && !awayReport && !welcomeShown()) { const bt = pickButton([{ ...gearBtn(), g: true }, { ...soundBtn(), g: false }], x, y); if (bt) { if (bt.g) setOpen = true; else toggleSound(); return true; } }
   if (!achOpen && !ordOpen) { const gr = goalRect(); if (gr && gr.chain && pickButton([gr], x, y)) { overlay.open = true; overlay.tab = 7; return true; } if (gr && gr.guide && hit(gr, x, y)) { skipGuide(state); notify("Rehber adımı atlandı", 1200); return true; } } // T107: zincir şeridi Görevler sekmesini açar // pill'e tıklamak adımı atlar
   if (!awayReport && welcomeShown()) { // T99: Başla kapatır; Nasıl oynanır Rehber sekmesini açar

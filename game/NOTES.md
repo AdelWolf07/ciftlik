@@ -465,3 +465,6 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Kutlama: tamamlanan adım şeritte 2,4 sn "tamam" (ses "quest", yüzen yazı); birden çok adım birden biterse tek kutlama; yeni hedef sağdan kayar. Hareketi azalt / düşük güçte kayma ve yüzen yazı yok. Yükleme sırasında önceki adımlar kutlanmaz.
 - Görevler sekmesi: alt bölümde zincir ("Hedef zinciri: x/N", geçerli adım, sonraki iki adım); panel yüksekliği `CHAIN_H` kadar artar.
 - Test: ui.js T107; regres "hedef-seridi" (listenin sonunda, rastgelelik dizisini kaydırmaz).
+## T106b – Tüm pencerelerde kapatma dokunuşu (#344)
+- Görev rozeti (`questChipRect`) de artık açık pencerelerin (sipariş, başarım, çevrimdışı rapor, karşılama) üstünden dokunuş çalmaz (ayar/ses düğmeleriyle aynı koruma).
+- ui.js T106 genişledi: yedi pencere (sipariş, başarım, tüccar, ayarlar, ana pencere, Yeniden Doğuş onayı, çevrimdışı rapor) x merkez ve dört köşe noktası, 390x844 ve 360x740: gerçek dokunuş pencereyi kapatır, Ayarlar açılmaz.

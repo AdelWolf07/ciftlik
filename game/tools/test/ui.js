@@ -1497,18 +1497,20 @@ function t63Check() {
         tuccar: { open: () => { state.trader = { left: 120, offers: newTraderOffers(state) }; traderOpen = true; }, closed: () => !traderOpen, rect: () => { layoutTrader(); return TRD_CLOSE; } },
         ayarlar: { open: () => { setOpen = true; }, closed: () => !setOpen, rect: () => SET_CLOSE() },
         pencere: { open: () => { overlay.open = true; overlay.tab = 0; }, closed: () => !overlay.open, rect: () => OV_CLOSE },
+        dogus: { open: () => { rebirthAsk = true; }, closed: () => !rebirthAsk, rect: () => { layoutRebirthAsk(); return RB_NO; } },
         cevrimdisi: { open: () => { awayReport = { seconds: 5400, rate: 0.5, cap: 3600, fill: 1, capped: true, gained: { carrot: 40 }, moneyDelta: -250, spent: 900, seedSpent: 900, stockGain: 2400, netValue: 2150 }; }, closed: () => !awayReport, rect: () => AWAY_CLOSE },
       };
-      for (const id of Object.keys(modals)) {
-        const pos = await page.evaluate(([id, fns]) => {
-          const m = eval(fns); welcomeOpen = false; state.guide = 99; overlay.open = false; achOpen = false; ordOpen = false; setOpen = false; traderOpen = false; awayReport = null;
+      const src = "(" + "{" + Object.entries(modals).map(([k, v]) => `${k}: { open: ${v.open}, closed: ${v.closed}, rect: ${v.rect} }`).join(", ") + "})";
+      for (const id of Object.keys(modals)) for (let pt = 0; pt < 5; pt++) { // merkez ve dört köşe (içeriden 3 px): hiçbir noktada HUD düğmesi çalmamalı
+        const pos = await page.evaluate(([id, fns, pt]) => {
+          const m = eval(fns); welcomeOpen = false; state.guide = 99; overlay.open = false; achOpen = false; ordOpen = false; setOpen = false; traderOpen = false; awayReport = null; rebirthAsk = false;
           m[id].open(); draw(); const r = m[id].rect(), rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width;
-          return { x: rc.left + (r.x + r.w / 2) * k, y: rc.top + (r.y + r.h / 2) * k };
-        }, [id, "(" + "{" + Object.entries(modals).map(([k, v]) => `${k}: { open: ${v.open}, closed: ${v.closed}, rect: ${v.rect} }`).join(", ") + "})"]);
-        await page.mouse.click(pos.x, pos.y); await page.waitForTimeout(80);
-        const closed = await page.evaluate(([id, fns]) => eval(fns)[id].closed(), [id, "(" + "{" + Object.entries(modals).map(([k, v]) => `${k}: { open: ${v.open}, closed: ${v.closed}, rect: ${v.rect} }`).join(", ") + "})"]);
-        ok(closed, `${name}: ${id} penceresi X ile kapanır, ayarlar açılmaz`);
-        ok(await page.evaluate(([id]) => id === "ayarlar" || !setOpen, [id]), `${name}: ${id} kapatılırken ayar penceresi açılmadı`);
+          const dx = [0.5, 0, 1, 0, 1][pt], dy = [0.5, 0, 0, 1, 1][pt], ix = pt ? (dx ? -3 : 3) : 0, iy = pt ? (dy ? -3 : 3) : 0;
+          return { x: rc.left + (r.x + r.w * dx + ix) * k, y: rc.top + (r.y + r.h * dy + iy) * k };
+        }, [id, src, pt]);
+        await page.mouse.click(pos.x, pos.y); await page.waitForTimeout(60);
+        const st = await page.evaluate(([id, fns]) => ({ closed: eval(fns)[id].closed(), set: id !== "ayarlar" && setOpen }), [id, src]);
+        ok(st.closed && !st.set, `${name}: ${id} X noktası ${pt} kapatır, Ayarlar açılmaz`);
       }
       await page.close();
     }
