@@ -217,6 +217,13 @@ function goalRect() {
   ctx.font = "9px monospace";
   const g = guideText(state);
   if (g) return { x: HUD.goal.x, y: HUD.goal.y, w: Math.min(HUD.goal.w, Math.ceil(ctx.measureText("> " + g).width) + 8), h: LAYOUT.mode === "tall" ? 11 : 14, text: "> " + g, guide: true };
+  const ch = chainCurrent(state), fl = chainFx.flash;
+  if (ch || fl) { // T107: hedef zinciri şeridi: ad, ilerleme çubuğu, ödül; tamamlanınca kısa kutlama, yeni hedef sağdan kayar
+    const h = LAYOUT.mode === "tall" ? 13 : 14, slide = chainAnimated() && !fl ? Math.round(chainFx.slide * 120) : 0;
+    const text = fl ? `✓ ${fl.name} tamam!${fl.reward ? " " + fl.reward : ""}` : `Hedef: ${ch.step.name}${ch.step.reward ? " · " + ch.step.reward : ""}`;
+    if (LAYOUT.mode === "wide") return { x: 3, y: 19, w: 84, h: 20, text: fl ? `✓ ${fl.name}` : ch.step.name, guide: false, chain: true, box: true, flash: !!fl, progress: fl ? 1 : ch.step.progress, ready: !!fl, pct: fl ? "tamam" : `${Math.floor(ch.step.progress * 100)}%` }; // geniş düzende ağılın solunda iki satırlık kutu (ağıldaki hayvanların üstüne binmez)
+    return { x: HUD.goal.x + slide, y: HUD.goal.y, w: HUD.goal.w, h, text, guide: false, chain: true, flash: !!fl, progress: fl ? 1 : ch.step.progress, ready: !!fl, pct: fl ? "" : `${Math.floor(ch.step.progress * 100)}%` };
+  }
   const n = nextGoal(state);
   if (!n) return null;
   const text = n.ready ? `${n.name} ${formatNumber(n.cost)} · AL!` : `${n.name} ${formatNumber(n.cost)} ${Math.floor(n.progress * 100)}%`;
@@ -225,13 +232,20 @@ function goalRect() {
 function drawGoal() {
   const r = goalRect();
   if (!r) return;
+  if (r.box) { // T107: geniş düzen kutusu: ad + ilerleme çubuğu + yüzde
+    ctx.font = "8px monospace"; ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = r.ready ? "#8bc34a" : "#f3e3c0"; ctx.fillText(r.text, r.x + 3, r.y + 8, r.w - 6);
+    ctx.fillStyle = "rgba(255,255,255,0.15)"; ctx.fillRect(r.x + 3, r.y + 12, r.w - 30, 4); ctx.fillStyle = r.ready ? "#8bc34a" : "#ffb74d"; ctx.fillRect(r.x + 3, r.y + 12, Math.round((r.w - 30) * r.progress), 4);
+    ctx.textAlign = "right"; ctx.fillStyle = r.ready ? "#8bc34a" : "#ffb74d"; ctx.fillText(r.pct, r.x + r.w - 3, r.y + 17); ctx.textAlign = "left"; return;
+  }
   ctx.font = "9px monospace";
   ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(r.x, r.y, r.w, r.h);
   if (!r.guide) { // ilerleme çubuğu: pill'in alt kenarında 2 px
     ctx.fillStyle = "rgba(255,255,255,0.15)"; ctx.fillRect(r.x, r.y + r.h - 2, r.w, 2);
     ctx.fillStyle = r.ready ? "#8bc34a" : "#ffb74d"; ctx.fillRect(r.x, r.y + r.h - 2, Math.round(r.w * r.progress), 2);
   }
-  ctx.fillStyle = r.guide ? "#ffd54f" : r.ready ? "#8bc34a" : "#f3e3c0"; ctx.fillText(r.text, r.x + 4, r.y + (r.h === 11 ? 8 : 10), HUD.goal.w - 6);
+  ctx.fillStyle = r.guide ? "#ffd54f" : r.ready ? "#8bc34a" : "#f3e3c0"; ctx.fillText(r.text, r.x + 4, r.y + (r.h === 11 ? 8 : r.h === 13 ? 9 : 10), HUD.goal.w - 6 - (r.pct ? 28 : 0));
+  if (r.pct) { ctx.textAlign = "right"; ctx.fillStyle = "#ffb74d"; ctx.fillText(r.pct, r.x + r.w - 4, r.y + (r.h === 13 ? 9 : 10)); ctx.textAlign = "left"; }
 }
 
 // Karşılama kartı (T31): yeni oyunda ilk açılışta bir kez; ilk ekimle ya da "Başla" ile kapanır. Çıkış raporuyla birlikte çıkmaz.
@@ -428,7 +442,7 @@ function fxClick(x, y) {
   if (tutorialClick(x, y)) return true;
   { const qc = !traderOpen && questChipRect(); if (qc && pickButton([qc], x, y)) { overlay.open = true; overlay.tab = 7; return true; } }
   if (!overlay.open && !ordOpen && !achOpen && !traderOpen && !awayReport && !welcomeShown()) { const bt = pickButton([{ ...gearBtn(), g: true }, { ...soundBtn(), g: false }], x, y); if (bt) { if (bt.g) setOpen = true; else toggleSound(); return true; } }
-  if (!achOpen && !ordOpen) { const gr = goalRect(); if (gr && gr.guide && hit(gr, x, y)) { skipGuide(state); notify("Rehber adımı atlandı", 1200); return true; } } // pill'e tıklamak adımı atlar
+  if (!achOpen && !ordOpen) { const gr = goalRect(); if (gr && gr.chain && pickButton([gr], x, y)) { overlay.open = true; overlay.tab = 7; return true; } if (gr && gr.guide && hit(gr, x, y)) { skipGuide(state); notify("Rehber adımı atlandı", 1200); return true; } } // T107: zincir şeridi Görevler sekmesini açar // pill'e tıklamak adımı atlar
   if (!awayReport && welcomeShown()) { // T99: Başla kapatır; Nasıl oynanır Rehber sekmesini açar
     const wb = welcomeBox(), pb = pickButton([{ ...wb.btn, how: false }, { ...wb.how, how: true }], x, y);
     if (pb) { welcomeOpen = false; if (pb.how) { overlay.open = true; overlay.tab = 10; } return true; }

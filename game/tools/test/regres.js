@@ -34,14 +34,14 @@ function setup() {
   state.orders = [{ items: { carrot: 5 }, mult: 2, points: 1, left: 200 }, { items: { tomato: 4, carrot: 2 }, mult: 2.5, points: 1, left: 120 }, { wait: 12 }];
   state.achievements = { harvest1: true, harvest100: true, egg1: true }; state.player.x = 120; state.player.y = 200; state.player.facing = 1;
   state.weather = null; state.weatherClock = 1e6; state.boostLeft = 0; state.golden = null; state.goldenClock = 1e6; state.market = null; state.marketClock = 1e6; state.festival = null; state.festivalClock = 1e6; state.fishing = null;
-  state.selectedCrop = "tomato"; state.guide = 99; walkTarget = null; overlay.open = false; achOpen = false; ordOpen = false;
+  state.selectedCrop = "tomato"; state.guide = 99; chainFx.seen = null; chainFx.flash = null; chainFx.slide = 0; walkTarget = null; overlay.open = false; achOpen = false; ordOpen = false;
   setOpen = false; awayReport = null; animalCard = null; for (const k in animalFx) delete animalFx[k]; state.trader = null; traderOpen = false; selOpen = false; kb.on = false; state.settings.bigText = false; state.settings.contrast = false; state.settings.colorblind = false; hintTouch.until = 0; mouse.x = -1; mouse.y = -1; // T62: yeni ekranlar için de temiz durum
 }
 
 // Ekran listesi: [etiket, hazırlık işlevi, bağımsız değişken]. Tam liste masaüstü ve mobilde, dar mobilde (360x740) kritik alt küme.
 const DAYS = [["isik-sabah", 0.3], ["isik-ogle", 0.45], ["isik-aksam", 0.7], ["isik-gece", 0.9]]; // T53: gün ışığı evreleri (sabah uzun sol gölge, öğle yok, akşam turuncu, gece pencere ışığı)
 const SEASONS_SHOT = [["mevsim-ilkbahar", 0], ["mevsim-yaz", 1], ["mevsim-sonbahar", 2], ["mevsim-kis", 3]];
-const NARROW = new Set(["tohum-harca", "tohum-onay", "oyun", "sekme2", "sekme3", "sekme5", "sekme7", "siparis", "ayarlar", "erisilebilirlik", "cevrimdisi", "ipucu-hotbar", "odak-halkasi", "hayvan-karti", "hayvan-baloncuk", "karsilama", "kovan-koyun", "tuccar-dunya", "tuccar-pencere", "tuccar-tohum", "tuccar-tohum-dunya", "koordinator-plan", "dogus-karti", "dogus-onay", "rehber-urunler", "rehber-pazar", "rehber-dogus", "istatistik-grafik", "balik-koleksiyon", "yeni-urunler", "bos-depo", "bos-gorev", "ogretici", "isik-gece", "mevsim-kis", "bina-gelismis"]);
+const NARROW = new Set(["tohum-harca", "tohum-onay", "oyun", "sekme2", "sekme3", "sekme5", "sekme7", "siparis", "ayarlar", "erisilebilirlik", "cevrimdisi", "ipucu-hotbar", "odak-halkasi", "hayvan-karti", "hayvan-baloncuk", "karsilama", "kovan-koyun", "hedef-seridi", "tuccar-dunya", "tuccar-pencere", "tuccar-tohum", "tuccar-tohum-dunya", "koordinator-plan", "dogus-karti", "dogus-onay", "rehber-urunler", "rehber-pazar", "rehber-dogus", "istatistik-grafik", "balik-koleksiyon", "yeni-urunler", "bos-depo", "bos-gorev", "ogretici", "isik-gece", "mevsim-kis", "bina-gelismis"]);
 const BIG = new Set(["oyun", "ayarlar"]); // T76: büyük ekranlarda yalnız oyun ve ayarlar
 const VIEWPORTS = [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }], ["mobil-dar", { width: 360, height: 740 }], ["fhd", { width: 1920, height: 1080 }], ["qhd", { width: 2560, height: 1440 }], ["uhd4k", { width: 3840, height: 2160 }]];
 
@@ -138,6 +138,7 @@ async function pass(browser, mode) {
     await shot("bina-gelismis", () => { state.plots = new Array(16).fill(null); state.hens = 6; state.cows = 4; state.greenhouse = 3; state.inventory = { carrot: 300, tomato: 40 }; }); // T59: en gelişmiş ev, sera, kümes, ahır ve dolu depo
     await shot("bina-kis", () => { state.plots = new Array(16).fill(null); state.hens = 6; state.cows = 4; state.greenhouse = 3; state.inventory = { carrot: 300 }; state.seasonClock = 3 * CONFIG.seasonSeconds + 30; }); // T59: kış çatı karı ve baca dumanı
     await shot("tarla-olgun", () => { state.plots = state.plots.map((p) => (p ? { crop: p.crop, growth: 1 } : p)); state.settings.colorblind = false; }); // T57/T60: olgun tarlalar (sıra sıra mini bitkiler, nabız)
+    await shot("hedef-seridi", () => { state.harvests = 4; state.soldTotal = 120; state.plots = state.plots.map((p, i) => (i < 3 ? p : null)); state.farmers = 0; state.hens = 0; state.guide = 99; chainFx.seen = null; ACHIEVEMENTS.forEach((a) => { state.achievements[a.id] = true; }); notice = null; noticeQueue.length = 0; }); // T107: zincir şeridi (geçerli hedef: 10 hasat)
     await page.close();
   }
   return { screens, made, bad, rows, hashes, errors };

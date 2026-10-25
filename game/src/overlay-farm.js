@@ -172,6 +172,24 @@ function drawQuestTab() {
     drawIconSized("coin", r.x + r.w - rw, r.y + 12, 14);
     ctx.fillStyle = "#ffe082"; ctx.fillText("+" + formatNumber(questReward(state)), r.x + r.w - rw + 16, r.y + 26, rw - 22);
   }
+  drawChainSection();
+}
+// T107: Görevler sekmesinin altında hedef zinciri: geçerli adım (ad, açıklama, ilerleme, ödül) ve sonraki iki adım
+const CHAIN_H = 74;
+const chainRowsY = () => OV.y + 34 + QUESTS.slots * 48 + 2;
+function drawChainSection() {
+  const list = chainSteps(state), cur = chainCurrent(state), y0 = chainRowsY(), X = OV.x + 8, W = OV.w - 16, doneN = list.filter((x) => x.done).length;
+  ctx.fillStyle = "#cdbb9a"; ctx.fillText(`Hedef zinciri: ${doneN}/${list.length}`, X, y0 + 9);
+  if (!cur) { ctx.fillStyle = "#8bc34a"; ctx.fillText("Tüm hedefler tamam!", X, y0 + 24); return; }
+  const st = cur.step, r = { x: X, y: y0 + 13, w: W, h: 32 };
+  ctx.fillStyle = "#4d3a25"; ctx.fillRect(r.x, r.y, r.w, r.h);
+  ctx.fillStyle = "#e6c36a"; ctx.fillRect(r.x, r.y, 3, r.h);
+  ctx.fillStyle = "#fff"; ctx.fillText(st.name, r.x + 8, r.y + 12, r.w - 80); ctx.fillStyle = "#cdbb9a"; ctx.fillText(st.desc || "", r.x + 8, r.y + 24, r.w - 80);
+  ctx.textAlign = "right"; ctx.fillStyle = "#ffb74d"; ctx.fillText(`${Math.floor(st.progress * 100)}%`, r.x + r.w - 6, r.y + 12);
+  if (st.reward) { ctx.fillStyle = "#ffe082"; ctx.fillText(st.reward, r.x + r.w - 6, r.y + 24, 70); }
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#2a1f14"; ctx.fillRect(r.x + 3, r.y + r.h - 4, r.w - 3, 4); ctx.fillStyle = "#e6c36a"; ctx.fillRect(r.x + 3, r.y + r.h - 4, Math.round((r.w - 3) * st.progress), 4);
+  list.slice(cur.index + 1, cur.index + 3).forEach((n, i) => { ctx.fillStyle = "#8a7d68"; ctx.fillText(`Sonra: ${n.name}${n.desc ? " · " + n.desc : ""}`, X + 2, r.y + r.h + 11 + i * 12, W - 4); });
 }
 
 // Çiftlik sekmesi: sera, kalıcı yatırımlar ve Yeniden Doğuş paneli
