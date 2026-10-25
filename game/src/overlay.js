@@ -46,7 +46,7 @@ function scrollOverlay(d) {
   else if (overlay.tab === 0) overlay.mergeScroll = clamp(overlay.mergeScroll + d, 0, Math.max(0, mergeList().length - MERGE_ROWS));
   else if (overlay.tab === 1) overlay.collScroll = clamp(overlay.collScroll + d, 0, Math.max(0, COLLECTION.length - COLL_ROWS));
   else if (overlay.tab === 10) guideScrollBy(d);
-  else if (overlay.tab === 5) overlay.perkScroll = clamp(overlay.perkScroll + d, 0, Math.max(0, PERK_ORDER.length - PERK_ROWS));
+  else if (overlay.tab === 5) overlay.perkScroll = clamp(overlay.perkScroll + d, 0, Math.max(0, perkRows().length - PERK_ROWS));
 }
 const overlayScrolls = () => overlay.tab <= 2 || overlay.tab === 10 || (overlay.tab === 5 && overlay.farmView === 1);
 const overlayScrollStep = () => (overlay.tab === 0 ? MERGE_PITCH : overlay.tab === 1 ? COLL_PITCH : overlay.tab === 5 ? PERK_PITCH : overlay.tab === 10 ? guideLinePitch() : DEPO_PITCH);

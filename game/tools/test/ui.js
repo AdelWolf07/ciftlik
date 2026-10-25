@@ -1134,16 +1134,42 @@ function t63Check() {
         welcomeOpen = false; state.guide = 99; state.weather = null; state.prestige = { seeds: 40, count: 3, soldAtLast: 0, base: 40 }; state.perks = {}; state.perkFee = 0; overlay.open = true; overlay.tab = 5; overlay.farmView = 1; overlay.perkScroll = 0; overlay.perkConfirm = false;
         const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); ctx.fillText = ft;
         const rs = ovPerkRespec(), bk = ovPerkBack(), click = (b) => { const rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * k, y: rc.top + (b.y + b.h / 2) * k }; };
-        return { locked: texts.includes("Önce: Geniş arazi"), kilit: texts.includes("Kilitli"), apart: rs.x + rs.w <= bk.x, inside: rs.x >= OV.x && rs.y >= OV.y, rs: click(rs), plots: click(ovPerkBtn(0)) };
+        return { locked: texts.includes("Önce: Geniş arazi"), kilit: texts.includes("Kilitli"), apart: rs.x + rs.w <= bk.x, inside: rs.x >= OV.x && rs.y >= OV.y, rs: click(rs), plots: click(ovPerkBtn(perkRowOf("plots"))), yes: null };
       });
       ok(r.locked && r.kilit, `${name}: ön koşulu olmayan güç kilitli ve "Önce: ..." yazar`);
       ok(r.apart && r.inside, `${name}: Dağıt düğmesi Geri ile çakışmaz ve pencere içinde`);
       await page.mouse.click(r.plots.x, r.plots.y);
       ok(await page.evaluate(() => state.perks.plots === 1 && perkAvailable(state) === 38), `${name}: ön koşulsuz güç satın alınır`);
       await page.mouse.click(r.rs.x, r.rs.y);
-      ok(await page.evaluate(() => overlay.perkConfirm === true && state.perks.plots === 1), `${name}: ilk dokunuş yalnız onay ister`);
-      await page.mouse.click(r.rs.x, r.rs.y);
-      ok(await page.evaluate(() => !overlay.perkConfirm && !state.perks.plots && state.perkFee === 1 && perkAvailable(state) === 39), `${name}: ikinci dokunuş dağıtır (bedel 1, iade 1)`);
+      ok(await page.evaluate(() => overlay.perkConfirm === true && state.perks.plots === 1), `${name}: Dağıt dokununca yalnız onay penceresi açılır`);
+      const yes = await page.evaluate(() => { const b = ovPerkDlgBtn(true), rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * k, y: rc.top + (b.y + b.h / 2) * k }; });
+      await page.mouse.click(yes.x, yes.y);
+      ok(await page.evaluate(() => !overlay.perkConfirm && !state.perks.plots && state.perkFee === 1 && perkAvailable(state) === 39), `${name}: onay penceresinde Dağıt dağıtır (bedel 1, iade 1)`);
+      await page.close();
+    }
+  }
+  { // T91: Altın Tohum ağacı: dal başlıkları, kalan tohum, ön koşul çizgisi, kaydırma, onay penceresinden vazgeçme
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+      const r = await page.evaluate(() => {
+        welcomeOpen = false; state.guide = 99; state.weather = null; state.prestige = { seeds: 60, count: 4, soldAtLast: 0, base: 60 }; state.perks = { plots: 1, golden: 1, animalSpeed: 2 }; state.perkFee = 0; overlay.open = true; overlay.tab = 5; overlay.farmView = 1; overlay.perkScroll = 0; overlay.perkConfirm = false;
+        const shot = () => { const texts = [], rects = [], ft = ctx.fillText.bind(ctx), fr = ctx.fillRect.bind(ctx), k = canvas.getBoundingClientRect().width / canvas.width, fonts = []; ctx.fillText = (t, ...a) => { texts.push(String(t)); if (!/^(eksik|bedel)/.test(t)) fonts.push(parseFloat(ctx.font) * k); return ft(t, ...a); }; ctx.fillRect = (x, y, w, h) => { rects.push([x, y, w, h]); return fr(x, y, w, h); }; drawOverlay(); ctx.fillText = ft; ctx.fillRect = fr; const x1 = OV.x + OV.w, y1 = OV.y + OV.h; return { texts, minFont: Math.min(...fonts.filter((f) => f > 0)), out: rects.filter((q) => q[2] > 0 && q[3] > 0 && q[1] > OV.y && (q[0] < OV.x || q[0] + q[2] > x1 + 1 || q[1] + q[3] > y1 + 1)).length }; };
+        const out = { rows: perkRows().length, heads: perkRows().filter((q) => q.head !== undefined).length, nested: perkRows().filter((q) => q.parent >= 0).length };
+        let s = shot(); out.first = s; out.maxScroll = perkRows().length - PERK_ROWS;
+        overlay.perkScroll = Math.max(0, perkRows().length - PERK_ROWS); const last = shot(); out.lastTexts = last.texts; out.lastOut = last.out;
+        overlay.perkScroll = 0; overlay.perkConfirm = true; const dlg = shot(); out.dlg = dlg.texts; out.dlgOut = dlg.out;
+        const rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width; out.outside = { x: rc.left + (OV.x + 4) * k, y: rc.top + (OV.y + OV.h - 4) * k };
+        return out;
+      });
+      ok(r.rows === 14 + 4 && r.heads === 4 && r.nested === 9, `${name}: ağaç 4 dal başlığı + 14 güç, 9 güç ön koşula bağlı (${r.rows}/${r.heads}/${r.nested})`);
+      ok(["Ekin", "Hayvan", "Kalan: 45 Altın Tohum"].every((x) => r.first.texts.includes(x)) && r.first.out === 0, `${name}: dal başlığı ve sabit "Kalan" şeridi görünür, taşma yok`);
+      ok(r.lastTexts.includes("Başlangıç parası") && r.lastTexts.includes("Bereket") && r.lastOut === 0, `${name}: kaydırınca son dal (Temel) görünür`);
+      ok(r.dlg.includes("Güçler yeniden dağıtılsın mı?") && r.dlgOut === 0, `${name}: tuval içi onay penceresi bedel ve iadeyi yazar`);
+      ok(name === "masaustu" || r.first.minFont >= 12, `${name}: ağaç yazısı >= 12 CSS px (${r.first.minFont.toFixed(1)})`);
+      await page.mouse.click(r.outside.x, r.outside.y);
+      ok(await page.evaluate(() => !overlay.perkConfirm && state.perks.plots === 1 && !state.perkFee), `${name}: pencere dışına dokunmak vazgeçirir, güçler kalır`);
       await page.close();
     }
   }

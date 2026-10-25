@@ -365,6 +365,11 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Pazar: `satCurve` ile çizilen doygunluk eğrisi (yatay satış/kapasite, kesikli çizgi taban `SUPPLY.floor`). Başlıklarda ayırıcı çizgi, tarif başlıklarında ürün simgesi.
 - Masaüstünde Tarifler/Yardımcı/Doğuş iki sütun; bölüm sekmeleri `OV.y+4`'e çıktı (boş şerit yok); kaydırma çubuğu 5 px sarı. Çok satırlı öğeler (`n` birim) kaydırmada öğe başına oturur (`guideSnap`).
 
+## T91: Altın Tohum ağacı arayüzü
+- `perkRows()`: dal başlığı + dalın güçleri, ön koşula göre iç içe (`depth`, `parent`); kaydırma satır sırasıyla. Ön koşul çizgisi üst satırın altından iner; kilitli satırda kilit simgesi ve "Önce: X", alınmış (Maks) satır yeşilimsi.
+- Üst şerit sabit: "Kalan: N Altın Tohum", Dağıt ve Geri. Satırlar geniş düzende `OV.y+26`'dan (`PERK_TOP`), dikeyde `OV.y+46`'dan başlar.
+- Yeniden dağıtım artık tuval içi onay penceresi (`overlay.perkConfirm`, `ovPerkDlg`): bedel ve iade yazar, dışına dokunmak vazgeçirir; klavye odağında "onayla"/"vazgeç".
+
 ## T90: ses ve animasyon cilası 2
 - Yeni efektler: leave, saturate, defense, weather, clear, photo, ask (tablo `README.md`). Hava olayı başı/sonu ve doygunluk uyarısı `soundWatch` durum farkından türer (çevrimdışı dönüşte sıfırlanır, ses çıkmaz).
 - `SFX_MAX_VOICES = 6`: çalan ses bitiş zamanları `audio.voices`'ta tutulur, doluysa yeni efekt atılır (`audio.dropped`). Ana kazanç `DynamicsCompressor` üzerinden çıkar.
