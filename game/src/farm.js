@@ -387,6 +387,19 @@ function bestCrop(state) {
   return best;
 }
 
+// K64 "Mevsimlik" mod: şu an ekilebilen, mevsim çarpanı en yüksek ürün (eşitlikte pahalı olan; parası BEST_CROP_RESERVE tohumluğa yetmeyen atlanır)
+function seasonCrop(state) {
+  const season = currentSeason(state).id;
+  let best = null, bm = -1;
+  for (const id of CROP_ORDER) {
+    const c = CROPS[id];
+    if (!canPlant(state, id) || state.money < c.seedCost * BEST_CROP_RESERVE) continue;
+    const m = seasonMultFor(state, id, season);
+    if (m > bm || (m === bm && c.sellPrice > CROPS[best].sellPrice)) { bm = m; best = id; }
+  }
+  return best;
+}
+
 // Yardımcıların ekeceği ürünü ayarlara göre seçer: yem önceliği > en kârlı mod > istenen ürün
 // Hayvan yemi ürünü: stok, hayvan başına feedReserve x mult altındaysa ve ekilebiliyorsa o ürün (yoksa null)
 // Mevsimlik yem ürünü (mısır) mevsimi gelince bir yıllık stok için 4x hedeflenir
@@ -545,8 +558,9 @@ function helperCrop(state, wanted) {
     if (pick) return pick.crop;
   }
   if (state.settings.feedFirst) { const c = feedCrop(state, 2); if (c) return c; }
-  if (state.settings.plantMode === "best") { const c = feedCrop(state, 1); if (c) return c; } // "En kârlı" mod da yem eşiğini korur (K42)
+  if (state.settings.plantMode !== "selected") { const c = feedCrop(state, 1); if (c) return c; } // "En kârlı" ve "Mevsimlik" modlar da yem eşiğini korur (K42)
   if (state.settings.plantMode === "best") { const b = bestCrop(state); if (b) return plantableCrop(state, b); }
+  if (state.settings.plantMode === "season") { const b = seasonCrop(state); if (b) return plantableCrop(state, b); }
   return plantableCrop(state, wanted);
 }
 
@@ -563,6 +577,10 @@ const HELPER_WORK = {
   farmer(state) {
     const need = coordActive(state) ? coordNeeds(state) : null;
     let i = need ? state.plots.findIndex((p) => p && p.growth >= 1 && need[p.crop]) : -1; // koordinatör: ihtiyaç duyulan ürün önce
+    if (i < 0 && state.settings.harvestOrder === "value") { // K64: "Değerli önce": olgun tarlalar arasında birim satış fiyatı en yüksek ürün
+      let bp = -1;
+      state.plots.forEach((p, k) => { if (p && p.growth >= 1 && cropInfo(p.crop).sellPrice > bp) { bp = cropInfo(p.crop).sellPrice; i = k; } });
+    }
     if (i < 0) i = state.plots.findIndex((p) => p && p.growth >= 1);
     if (i < 0) return false;
     const prev = state.plots[i].crop;
