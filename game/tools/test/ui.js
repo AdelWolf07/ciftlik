@@ -1116,6 +1116,50 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T81: tüccar tohum teklifleri: liste, 1/5/10 adet düğmeleri, prim rozeti, kart satırı, araba ipucu
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+      await page.evaluate(() => { welcomeOpen = false; state.guide = 99; overlay.open = false; setOpen = false; state.soldTotal = 3e6; state.money = 500; state.seedBag = {}; state.trader = { left: 120, offers: [{ type: "swap", give: { tomato: 5 }, get: { perch: 3 }, done: false }, { type: "seed", crop: "lavender", unit: 60, stock: 12, give: {}, get: {}, pay: 0, done: false }, { type: "seed", crop: "saffron", unit: 400, stock: 4, give: {}, get: {}, pay: 0, done: false }] }; traderOpen = false; });
+      const hint = await page.evaluate(() => { state.trader.offers.splice(0, 1); const n0 = traderReadyCount(); let fills = 0; const fr = ctx.fillRect.bind(ctx); ctx.fillRect = (...a) => { if (a[4] === undefined && ctx.fillStyle === "#8bc34a") fills++; return fr(...a); }; draw(); ctx.fillRect = fr; return { n0, fills }; });
+      ok(hint.n0 === 0 && hint.fills > 0, `${name}: tohum teklifi varken arabada filiz ipucu çizilir ve hazır rozeti saymaz`);
+      const r1 = await page.evaluate(() => {
+        traderOpen = true; const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); drawFx(); ctx.fillText = ft;
+        const tg = mainTargets().filter((t) => /tüccar/.test(t.name)), k = canvas.getBoundingClientRect().width / canvas.width;
+        return { texts, n: tg.length, inside: state.trader.offers.every((o, i) => trdRow(i).y + trdRow(i).h <= TRD_BOX.y + TRD_BOX.h) && TRD_BOX.y >= 0 && TRD_BOX.y + TRD_BOX.h <= canvas.height, minPx: Math.min(...tg.map((t) => Math.min(t.rect.w, t.rect.h) * k)) };
+      });
+      ok(r1.texts.some((t) => /^Nadir x1,8 satış$/.test(t)) && r1.texts.includes("Lavanta") && r1.texts.some((t) => t === "60/adet"), `${name}: tohum satırı ürün adı, birim fiyat ve Nadir x1,8 rozeti gösterir`);
+      ok(r1.n === 7 && r1.inside, `${name}: 2 tohum satırı için 3x2 adet düğmesi + kapat, pencere tuvale sığar (${r1.n})`);
+      const qb = (i, k, money) => page.evaluate(([i, k, money]) => { state.money = money; const b = trdQtyBtn(i, k), rc = canvas.getBoundingClientRect(), s = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * s, y: rc.top + (b.y + b.h / 2) * s }; }, [i, k, money]);
+      let c = await qb(0, 1, 500); await page.mouse.click(c.x, c.y);
+      const r2 = await page.evaluate(() => ({ money: state.money, bag: state.seedBag.lavender, stock: state.trader.offers[0].stock, open: traderOpen, unlocked: cropUnlocked(state, "lavender") }));
+      ok(r2.money >= 200 && r2.money < 260 && r2.bag === 5 && r2.stock === 7 && r2.open && r2.unlocked, `${name}: 5 adet düğmesi tohum alır (para -300, çuval 5, stok 7) ve ürün kilidi açılır (${JSON.stringify(r2)})`);
+      c = await qb(0, 2, 100); await page.mouse.click(c.x, c.y);
+      ok(await page.evaluate(() => state.money >= 100 && state.money < 160 && state.seedBag.lavender === 5), `${name}: parası yetmeyen 10 adet alınmaz`);
+      c = await qb(1, 0, 100); await page.mouse.click(c.x, c.y);
+      ok(await page.evaluate(() => state.money >= 100 && state.money < 160 && !state.seedBag.saffron), `${name}: tek tohum fiyatı paradan çoksa alınmaz`);
+      const card = await page.evaluate(() => { const c = itemCard(state, "lavender"); return c.lines.join("|"); });
+      ok(/Nadir ürün: satış x1,8/.test(card) && /Tüccar tohumu: 5/.test(card), `${name}: ürün kartı Nadir satırı ve eldeki tohumu yazar (${card.slice(0, 80)})`);
+      await page.close();
+    }
+  }
+  { // T82: Yardımcı sekmesinde Koordinatör planı görünümü
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+      await page.evaluate(() => { welcomeOpen = false; state.guide = 99; setOpen = false; state.helpers.coord = 1; state.settings.coordOn = true; state.money = 5000; overlay.open = true; overlay.tab = 4; overlay.helperView = 0; });
+      const cl = (fn) => page.evaluate((fn) => { const b = eval(fn)(), rc = canvas.getBoundingClientRect(), s = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * s, y: rc.top + (b.y + b.h / 2) * s }; }, fn);
+      let c = await cl("ovPlanBtn"); await page.mouse.click(c.x, c.y); await page.waitForTimeout(150);
+      const r = await page.evaluate(() => { const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); drawFx(); ctx.fillText = ft; return { v: overlay.helperView, texts, n: coordSummary(state).length, t: overlayTargets ? overlayTargets().map((t) => t.name) : [] }; });
+      ok(r.v === 1 && r.texts.includes("Koordinatör planı") && r.texts.includes("Geri"), `${name}: Plan düğmesi Koordinatör planı görünümünü açar`);
+      ok(r.t.includes("plan geri"), `${name}: plan görünümünde klavye hedefi Geri (${r.t.join(",")})`);
+      c = await cl("ovPlanBack"); await page.mouse.click(c.x, c.y); await page.waitForTimeout(100);
+      ok(await page.evaluate(() => overlay.helperView === 0), `${name}: Geri listeye döner`);
+      await page.close();
+    }
+  }
   { // T79: performans ve pil: sekme gizliyken rAF yok, düşük güç modu, yavaş cihazda otomatik efekt azaltma, 4x CPU kısıtı
     const page = await browser.newPage({ viewport: { width: 1152, height: 816 } });
     page.on("pageerror", (e) => errors.push(`T79: ${e.message}`));

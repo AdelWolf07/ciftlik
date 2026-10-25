@@ -304,6 +304,11 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Kısayol değişikliği: ürün seçici Tab'dan I tuşuna taşındı (Tab artık odak gezintisi). 1-9, O, M, H, E/Boşluk, F, G, X, Q aynen.
 - Sınama: ui.js T78 bloğu (yalnız klavye ile tarla hedefleme/ekme, pencere, tuzak yok, canlı bölge). regres.js odak-halkasi.
 
+## T81: tüccar tohum teklifleri (arayüz)
+- Tüccar penceresi satır yükseklikleri türe göre (`trdRow`): tohum satırı 52, diğerleri 48; pencere yüksekliği satırlardan hesaplanır ve dikey ortalanır.
+- Tohum satırı: ürün simgesi ve adı, birim fiyat, stok, "Nadir xN satış" rozeti (yıldız simgesi + metin, renge bağlı değil) ve 1/5/10 adet düğmeleri (altında toplam fiyat; parası ya da stoğu yetmeyen pasif). Alım `buySeeds`, adetler `TRADER.seedQtys`.
+- Arabada tohum teklifi varken (hazır takas yoksa) filiz simgeli baloncuk çıkar. Ürün kartında "Nadir ürün: satış xN" ve elde tüccar tohumu satırı.
+- Klavye hedefleri: her tohum adet düğmesi ayrı hedef. Düzeltme: pencere açıkken görev çipi tıklamayı yutuyordu (fx.js).
 ## T79: performans ve pil
 - `src/perf.js`: kare aralığı kayan ortalaması (120 kare). 22 ms üstü olursa `PERF.auto` kalıcı açılır ve bir kez "Yavaş cihaz: efektler azaltıldı" bildirilir. `perfLite()` açıkken parçacık bütçesi 1/3, hava parçacıkları 1/3, ortam ışıkları (drawAmbient) kapalı.
 - Ayarlar > "Düşük güç modu" (`settings.lowPower`, kayıtlı): çizim 30 kare/sn, güncelleme her karede sürer (oyun hızı değişmez). Ayar kutusu 12 satır: geniş satır aralığı 18, dikeyde kutu `446 - h` ile yukarı kayar.

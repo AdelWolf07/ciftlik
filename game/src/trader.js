@@ -9,11 +9,21 @@ let traderOpen = false;
 const traderPresent = () => !!state.trader && state.trader.left > 0;
 const traderReadyCount = () => (state.trader ? state.trader.offers.filter((o, i) => canAcceptOffer(state, i)).length : 0);
 const traderFmt = (t) => `${Math.floor(Math.max(0, t) / 60)}:${String(Math.floor(Math.max(0, t) % 60)).padStart(2, "0")}`;
-const trdRow = (i) => ({ x: TRD_BOX.x + 6, y: TRD_BOX.y + 24 + i * 52, w: TRD_BOX.w - 12, h: 48 });
+// T81: satır yükseklikleri teklif türüne göre (tohum satırı 52, diğerleri 48); pencere yüksekliği satırlardan hesaplanır
+const trdIsSeed = (o) => !!o && o.type === "seed";
+const trdPrem = (id) => String(seedPremium(state, id).toFixed(1)).replace(".", ",");
+function trdRow(i) {
+  let y = TRD_BOX.y + 24;
+  const offers = state.trader ? state.trader.offers : [];
+  for (let k = 0; k < i; k++) y += trdIsSeed(offers[k]) ? 54 : 50;
+  return { x: TRD_BOX.x + 6, y, w: TRD_BOX.w - 12, h: trdIsSeed(offers[i]) ? 52 : 48 };
+}
 const trdBtn = (i) => { const r = trdRow(i); return { x: r.x + r.w - 72, y: r.y + 6, w: 64, h: 26 }; };
+const trdQtyBtn = (i, k) => { const r = trdRow(i); return { x: r.x + r.w - 3 * 32 - 2 + k * 32, y: r.y + 12, w: 30, h: 30 }; }; // 1 / 5 / 10 adet düğmeleri
 function layoutTrader() {
   const tall = LAYOUT.mode === "tall";
-  Object.assign(TRD_BOX, { x: tall ? 2 : 48, w: tall ? 268 : 288, y: tall ? 62 : 28 });
+  const offers = state.trader ? state.trader.offers : [], h = 28 + offers.reduce((a, o) => a + (trdIsSeed(o) ? 54 : 50), 0);
+  Object.assign(TRD_BOX, { x: tall ? 2 : 48, w: tall ? 268 : 288, h: Math.max(60, h), y: tall ? 62 : Math.max(2, Math.round((canvas.height - h) / 2)) });
   Object.assign(TRD_CLOSE, tall ? { x: TRD_BOX.x + TRD_BOX.w - 32, y: TRD_BOX.y + 1, w: 30, h: 22 } : { x: TRD_BOX.x + TRD_BOX.w - 20, y: TRD_BOX.y + 3, w: 16, h: 16 });
 }
 function toggleTrader() { if (traderPresent()) { traderOpen = !traderOpen; if (traderOpen) sfx("merchant"); } else traderOpen = false; }
@@ -34,7 +44,12 @@ function drawTraderCamp() {
   const row = CHAR_ROWS.indexOf("trader"), frame = moving ? ["side0", "side1", "side2", "side3"][Math.floor(now * 6) % 4] : (Math.floor(now * 0.8) % 4 === 0 ? "give0" : "down1");
   ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(Math.round(x) + 3, cy + 14, 10, 2);
   drawChar(row, frame, -1, Math.round(x), cy);
-  const n = traderReadyCount();
+  const n = traderReadyCount(), seedHint = !n && state.trader.offers.some((o) => trdIsSeed(o) && !o.done);
+  if (seedHint && !moving) { // T81: tohum teklifi var: araba üstünde filiz simgeli baloncuk
+    const bx = Math.round(x) + 1, by = cy - 14 - (reducedMotion() ? 0 : Math.round(Math.sin(now * 4)));
+    ctx.fillStyle = "#fffde7"; ctx.fillRect(bx, by, 14, 12); ctx.fillStyle = "#c9955a"; ctx.fillRect(bx, by, 14, 1); ctx.fillRect(bx, by + 11, 14, 1); ctx.fillRect(bx, by, 1, 12); ctx.fillRect(bx + 13, by, 1, 12);
+    ctx.fillStyle = "#2e7d32"; ctx.fillRect(bx + 6, by + 5, 2, 5); ctx.fillRect(bx + 3, by + 3, 3, 2); ctx.fillRect(bx + 8, by + 2, 3, 2); ctx.fillStyle = "#8bc34a"; ctx.fillRect(bx + 3, by + 3, 2, 1); ctx.fillRect(bx + 9, by + 2, 2, 1); ctx.fillStyle = "#8a5a2b"; ctx.fillRect(bx + 4, by + 9, 6, 1);
+  }
   if (n && !moving) { // yapılabilir teklif: baloncuk
     const bx = Math.round(x) + 1, by = cy - 14 - (reducedMotion() ? 0 : Math.round(Math.sin(now * 4)));
     ctx.fillStyle = "#fffde7"; ctx.fillRect(bx, by, 14, 12); ctx.fillStyle = "#c9955a"; ctx.fillRect(bx, by, 14, 1); ctx.fillRect(bx, by + 11, 14, 1); ctx.fillRect(bx, by, 1, 12); ctx.fillRect(bx + 13, by, 1, 12); ctx.fillStyle = "#fffde7"; ctx.fillRect(bx + 5, by + 12, 3, 2);
@@ -59,6 +74,24 @@ function drawOfferItems(map, x, y, haveCheck) {
   }
   return x;
 }
+// T81: tohum satırı: ürün simgesi ve adı, "Nadir xN" prim rozeti, birim fiyat, stok, 1/5/10 adet düğmeleri (parası ya da stoğu yetmeyen pasif, eksik miktar altında)
+function drawSeedOffer(o, i, r) {
+  const info = cropInfo(o.crop) || { name: o.crop }, have = state.seedBag[o.crop] || 0, max = maxSeedBuy(state, i);
+  ctx.fillStyle = o.done ? "#2b2a24" : "#2f3b22"; ctx.fillRect(r.x, r.y, r.w, r.h);
+  ctx.fillStyle = o.done ? "#6b6552" : "#8bc34a"; ctx.fillRect(r.x, r.y, 3, r.h);
+  ctx.globalAlpha = o.done ? 0.45 : 1;
+  ctx.font = "8px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText("Tohum", r.x + 8, r.y + 9);
+  ctx.fillStyle = "#6b3a12"; ctx.fillRect(r.x + 42, r.y + 1, 84, 10); ctx.fillStyle = "#ffcc80"; ctx.fillRect(r.x + 42, r.y + 1, 84, 1);
+  ctx.fillStyle = "#ffe0b2"; ctx.fillText(`Nadir x${trdPrem(o.crop)} satış`, r.x + 52, r.y + 9, 72);
+  ctx.fillStyle = "#ffd54f"; ctx.fillRect(r.x + 46, r.y + 5, 5, 1); ctx.fillRect(r.x + 48, r.y + 3, 1, 5); ctx.fillRect(r.x + 47, r.y + 4, 3, 3); // yıldız (renkten bağımsız işaret)
+  drawItemIcon(o.crop, r.x + 8, r.y + 15, 20);
+  ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(info.name, r.x + 32, r.y + 24, r.w - 130);
+  ctx.font = "8px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText(`${formatNumber(o.unit)}/adet`, r.x + 32, r.y + 34);
+  ctx.fillStyle = "#cdbb9a"; ctx.fillText(`Stok ${formatNumber(o.stock)}`, r.x + 32 + 52, r.y + 34, 50);
+  ctx.fillStyle = "#8a7d68"; ctx.fillText(o.done ? "Tükendi" : have > 0 ? `Elde ${formatNumber(have)} tohum; ekilince ürün daha pahalı satılır` : "Ekilince ürün normalden pahalı satılır", r.x + 8, r.y + 48, r.w - 12);
+  ctx.globalAlpha = 1; ctx.font = "9px monospace";
+  TRADER.seedQtys.forEach((q, k) => { const b = trdQtyBtn(i, k), ok = !o.done && q <= max; ovBtn(b, String(q), ok ? "ok" : "no", o.done ? "" : formatNumber(o.unit * q)); });
+}
 function drawTrader() {
   if (!traderOpen) return;
   if (!traderPresent()) { traderOpen = false; return; } // tüccar gitti
@@ -73,6 +106,7 @@ function drawTrader() {
   ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("X", TRD_CLOSE.x + TRD_CLOSE.w / 2, TRD_CLOSE.y + TRD_CLOSE.h / 2 + 3); ctx.textAlign = "left";
   t.offers.forEach((o, i) => {
     const r = trdRow(i), can = canAcceptOffer(state, i), bt = trdBtn(i);
+    if (trdIsSeed(o)) { drawSeedOffer(o, i, r); return; }
     ctx.fillStyle = o.done ? "#2b2a24" : can ? "#3f4a25" : "#33261a"; ctx.fillRect(r.x, r.y, r.w, r.h);
     if (can) { ctx.fillStyle = "#8bc34a"; ctx.fillRect(r.x, r.y, 3, r.h); }
     ctx.font = "8px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText(TRD_TYPES[o.type] || "Teklif", r.x + 8, r.y + 9);
@@ -92,9 +126,11 @@ function drawTrader() {
 }
 function traderClick(x, y) {
   layoutTrader();
-  const list = [{ ...TRD_CLOSE, close: true }]; (state.trader ? state.trader.offers : []).forEach((o, i) => list.push({ ...trdBtn(i), i }));
+  const list = [{ ...TRD_CLOSE, close: true }];
+  (state.trader ? state.trader.offers : []).forEach((o, i) => { if (trdIsSeed(o)) TRADER.seedQtys.forEach((q, k) => list.push({ ...trdQtyBtn(i, k), i, qty: q })); else list.push({ ...trdBtn(i), i }); });
   const bt = pickButton(list, x, y);
   if (bt && bt.close) traderOpen = false;
+  else if (bt && bt.qty) { if (buySeeds(state, bt.i, bt.qty)) { sfx("order"); notify(`${bt.qty} ${(cropInfo(state.trader.offers[bt.i].crop) || {}).name || "tohum"} tohumu alındı`, 1500); saveGame(state); } else notify(state.trader.offers[bt.i].done ? "Stok bitti" : maxSeedBuy(state, bt.i) < 1 ? "Para yetmiyor" : `En çok ${maxSeedBuy(state, bt.i)} adet alınır`, 1400); }
   else if (bt && acceptOffer(state, bt.i)) { sfx("order"); notify("Takas tamam", 1500); }
   else if (bt) notify("Eksik ürün var", 1200);
   else if (!hit(TRD_BOX, x, y)) traderOpen = false; // dışına basınca kapanır
