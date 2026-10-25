@@ -1277,11 +1277,11 @@ function t63Check() {
       const texts = () => page.evaluate(() => { const out = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { out.push(String(t)); return ft(t, ...a); }; draw(); drawFx(); ctx.fillText = ft; return out; });
       ok(await page.evaluate(() => overlay.open && OV_TABS[overlay.tab] === "Rehber"), `${name}: Z Rehber sekmesini açar`);
       let t = await texts();
-      ok(["Ürünler", "Tarifler", "Yardımcı", "Pazar", "Doğuş"].every((n) => t.includes(n)) && t.some((x) => /^Havuç: tohum/.test(x)), `${name}: bölüm sekmeleri ve ürün satırları görünür`);
+      ok(["Ürünler", "Tarifler", "Yardımcı", "Pazar", "Doğuş"].every((n) => t.includes(n)) && t.includes("Havuç") && t.includes("Kabak"), `${name}: bölüm sekmeleri ve ürün satırları görünür`);
       const fit = await page.evaluate(() => { ctx.font = "9px monospace"; let worst = 0; for (let s = 0; s < GUIDE_SECTIONS.length; s++) for (const l of guideLines(s)) worst = Math.max(worst, ctx.measureText(l.t).width); return { worst, max: OV.w - 24, n: GUIDE_SECTIONS.map((_, s) => guideLines(s).length), rows: guideRows() }; });
       ok(fit.worst <= fit.max && fit.n.every((n) => n > 4), `${name}: satırlar pencereye sığar, her bölüm dolu (${fit.n.join("/")}, en geniş ${fit.worst | 0}/${fit.max})`);
       await page.keyboard.press("ArrowDown"); await page.keyboard.press("ArrowDown");
-      ok(await page.evaluate(() => overlay.guideScroll === 2), `${name}: aşağı oku listeyi kaydırır`);
+      ok(await page.evaluate(() => overlay.guideScroll > 0), `${name}: aşağı oku listeyi kaydırır`);
       await page.keyboard.press("]");
       ok(await page.evaluate(() => overlay.guideSec === 1 && overlay.guideScroll === 0), `${name}: ] sonraki bölüme geçer ve başa sarar`);
       t = await texts(); ok(t.some((x) => /^Ateş Domatesi/.test(x)) && t.some((x) => /Domates/.test(x)), `${name}: Tarifler bölümü tarif verisinden gelir`);
@@ -1291,6 +1291,27 @@ function t63Check() {
       await page.mouse.wheel(0, 240); await page.waitForTimeout(100);
       ok(await page.evaluate(() => overlay.guideScroll > 0 || guideMaxScroll() === 0), `${name}: fare tekerleği kaydırır`);
       ok(await page.evaluate(() => kbTargets().some((x) => x.name === "rehber Doğuş")), `${name}: bölüm sekmeleri klavye odağına girer`);
+      { // T89: simgeli ürün satırı, mevsim çipleri, doygunluk eğrisi, iki sütun, taşma ve yazı boyu
+        const scan = (sec) => page.evaluate((sec) => {
+          guideSetSec(sec);
+          const texts = [], rects = [], fonts = [], k = canvas.getBoundingClientRect().width / canvas.width, ft = ctx.fillText.bind(ctx), fr = ctx.fillRect.bind(ctx), di = ctx.drawImage.bind(ctx); let imgs = 0;
+          ctx.fillText = (t, ...a) => { texts.push(String(t)); fonts.push(parseFloat(ctx.font) * k); return ft(t, ...a); };
+          ctx.fillRect = (x, y, w, h) => { rects.push([x, y, w, h]); return fr(x, y, w, h); };
+          ctx.drawImage = (...a) => { imgs++; return di(...a); };
+          overlay.open = true; overlay.tab = 10; drawOverlay(); ctx.fillText = ft; ctx.fillRect = fr; ctx.drawImage = di;
+          const x1 = OV.x + OV.w, y1 = OV.y + OV.h, out = rects.filter((r) => r[2] > 0 && r[3] > 0 && r[1] > OV.y && (r[0] < OV.x || r[0] + r[2] > x1 + 1 || r[1] + r[3] > y1 + 1)).length;
+          return { texts, imgs, out, minFont: Math.min(...fonts.filter((f) => f > 0)), cols: guideCols(sec), top: guideTop(), tabBottom: guideTabRect(0).y + guideTabRect(0).h };
+        }, sec);
+        const all = [];
+        for (let sec = 0; sec < 5; sec++) all.push(await scan(sec));
+        ok(all.every((r) => r.texts.length > 5 && r.out === 0), `${name}: her Rehber alt sekmesi açılır ve pencere dışına taşmaz (${all.map((r) => r.texts.length + "/" + r.out).join(" ")})`);
+        ok(all[0].imgs >= 12 && all[0].texts.includes("Havuç") && all[0].texts.includes("1,5"), `${name}: ürün satırında simge ve mevsim çipleri çizilir (${all[0].imgs} resim)`);
+        ok(all[3].texts.includes("satış / pazar kapasitesi") && all[3].texts.includes("x0,4"), `${name}: Pazar bölümünde doygunluk eğrisi ve taban etiketi var`);
+        ok(all[0].top - all[0].tabBottom <= 6, `${name}: alt sekmeler ile içerik arasında boş şerit yok (${all[0].top - all[0].tabBottom} px)`);
+        ok(name === "masaustu" ? all[1].cols === 2 && all[3].cols === 1 : all[1].cols === 1, `${name}: sütun düzeni (${all.map((r) => r.cols).join("")})`);
+        ok(name === "masaustu" || all.every((r) => r.minFont >= 11), `${name}: yazılar >= 11 CSS px (${all.map((r) => r.minFont.toFixed(1)).join(" ")})`);
+        await page.evaluate(() => guideSetSec(0));
+      }
       await page.keyboard.press("?"); await page.waitForTimeout(50);
       ok(await page.evaluate(() => !overlay.open), `${name}: ? ikinci basışta kapatır`);
       await page.close();

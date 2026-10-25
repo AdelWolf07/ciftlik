@@ -359,3 +359,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - `src/overlay-defense.js`: önlem kartları (simge, seviye çubuğu, "korur: Don · Dolu", Al düğmesi), üstte tahmin/özet şeridi ("✓ Hazır" / "! Eksik n/m", "Sonraki hava olayı ~m:ss") ve "Son olaylar (bu oturum)" listesi ("x0,5 yerine x0,7 | önlem +20%").
 - Olay günlüğü `defLog` yalnızca oturumluk (kayda yazılmaz); `core.js` yeni hava olayında `defLogPush(state, tip)` çağırır.
 - Eski Önlem çizimi `overlay-farm.js`'ten kaldırıldı; betik `overlay-skills.js`'ten sonra yüklenir.
+
+## T89: Rehber okunurluğu
+- Ürünler: tablo satırı (simge, ad, tohum→satış, süre, dört mevsim çipi); en iyi mevsim sarı çerçeveli, mevsimlik ürünün ekilebildiği mevsimde yeşil nokta. Dikey düzende iki satır (ad+fiyat, altında çipler). Veri `CROPS`'tan; yeni ürün otomatik gelir.
+- Pazar: `satCurve` ile çizilen doygunluk eğrisi (yatay satış/kapasite, kesikli çizgi taban `SUPPLY.floor`). Başlıklarda ayırıcı çizgi, tarif başlıklarında ürün simgesi.
+- Masaüstünde Tarifler/Yardımcı/Doğuş iki sütun; bölüm sekmeleri `OV.y+4`'e çıktı (boş şerit yok); kaydırma çubuğu 5 px sarı. Çok satırlı öğeler (`n` birim) kaydırmada öğe başına oturur (`guideSnap`).
