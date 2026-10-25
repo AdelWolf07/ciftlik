@@ -3,7 +3,7 @@
 function overlayClick(x, y) {
   // dokunmatik için tıklama alanı en az 44 CSS px; komşular arasında en yakını seçilir (pickButton, main.js)
   const top = pickButton(OV_TABS.map((_, t) => ({ ...ovTabRect(t), t })).concat([{ ...OV_CLOSE, close: true }]), x, y);
-  if (top) { if (top.close) overlay.open = false; else { overlay.tab = top.t; overlay.farmView = 0; } return true; }
+  if (top) { if (top.close) overlay.open = false; else { overlay.tab = top.t; overlay.farmView = 0; overlay.helperView = 0; } return true; }
   if (overlay.tab === 0) {
     const list = mergeList(), b = pickButton(list.map((rec, i) => ({ ...ovCraftBtn(i), rec, vis: mergeVisible(i) })).filter((r) => r.vis).concat([{ ...ovMergeFilter(), filter: true }]), x, y);
     if (b && b.filter) { overlay.mergeOnly = !overlay.mergeOnly; overlay.mergeScroll = 0; } else if (b) craft(state, b.rec);
@@ -11,7 +11,13 @@ function overlayClick(x, y) {
   else if (overlay.tab === 1) {
     if (pickButton([ovBaitBtn()], x, y)) { if (buyBait(state)) { sfx("achievement", performance.now()); notify(`Yem: ${FISHING.bait[state.bait].name}`, 1800); } else if (baitCost(state) !== null) notify(`Yem için ${formatNumber(baitCost(state))} para gerek`, 1500); }
   }
+  else if (overlay.tab === 4 && overlay.helperView === 1) {
+    if (pickButton([ovPlanBack()], x, y)) overlay.helperView = 0;
+    return true;
+  }
   else if (overlay.tab === 4) {
+    const plan = helperCount(state, "coord") > 0 && pickButton([ovPlanBtn()], x, y);
+    if (plan) { overlay.helperView = 1; return true; }
     const b = pickButton(HELPER_ORDER.map((id, i) => ({ ...ovHelperBtn(i), id })).concat(HELPER_SET_KEYS.map((key, i) => ({ ...ovHelperSetting(i), key }))), x, y);
     if (b && b.key) cycleHelperSetting(state, b.key); else if (b) buyHelper(state, b.id);
   }
@@ -48,7 +54,8 @@ function overlayTargets() {
   else if (overlay.tab === 1) add("yem al", ovBaitBtn(), 16);
   else if (overlay.tab === 2) depoIds().forEach((id, i) => { if (depoVisible(i)) { add("sakla " + id, ovDepoHold(i)); add("sat " + id, ovDepoSell(i)); } });
   else if (overlay.tab === 3) { SKILLS.forEach((sk) => add("yetenek " + sk.id, skillRect(sk), 32)); add("yetenek al", SK_BUY); }
-  else if (overlay.tab === 4) { HELPER_ORDER.forEach((id, i) => add("yardımcı " + id, ovHelperBtn(i))); HELPER_SET_KEYS.forEach((key, i) => add("ayar " + key, ovHelperSetting(i))); }
+  else if (overlay.tab === 4 && overlay.helperView === 1) add("plan geri", ovPlanBack(), 18);
+  else if (overlay.tab === 4) { if (helperCount(state, "coord") > 0) add("koordinatör planı", ovPlanBtn(), 24); HELPER_ORDER.forEach((id, i) => add("yardımcı " + id, ovHelperBtn(i))); HELPER_SET_KEYS.forEach((key, i) => add("ayar " + key, ovHelperSetting(i))); }
   else if (overlay.tab === 6) ORCHARD.trees.forEach((t, i) => add("ağaç " + t.id, ovTreeBtn(i)));
   else if (overlay.tab === 5) {
     if (overlay.farmView === 1) { PERK_ORDER.forEach((id, i) => { if (perkVisible(i)) add("tohum " + id, ovPerkBtn(i), 26); }); add("geri", ovPerkBack(), 24); }

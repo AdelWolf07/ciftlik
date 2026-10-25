@@ -1144,6 +1144,22 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T82: Yardımcı sekmesinde Koordinatör planı görünümü
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+      await page.evaluate(() => { welcomeOpen = false; state.guide = 99; setOpen = false; state.helpers.coord = 1; state.settings.coordOn = true; state.money = 5000; overlay.open = true; overlay.tab = 4; overlay.helperView = 0; });
+      const cl = (fn) => page.evaluate((fn) => { const b = eval(fn)(), rc = canvas.getBoundingClientRect(), s = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * s, y: rc.top + (b.y + b.h / 2) * s }; }, fn);
+      let c = await cl("ovPlanBtn"); await page.mouse.click(c.x, c.y); await page.waitForTimeout(150);
+      const r = await page.evaluate(() => { const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); drawFx(); ctx.fillText = ft; return { v: overlay.helperView, texts, n: coordSummary(state).length, t: overlayTargets ? overlayTargets().map((t) => t.name) : [] }; });
+      ok(r.v === 1 && r.texts.includes("Koordinatör planı") && r.texts.includes("Geri"), `${name}: Plan düğmesi Koordinatör planı görünümünü açar`);
+      ok(r.t.includes("plan geri"), `${name}: plan görünümünde klavye hedefi Geri (${r.t.join(",")})`);
+      c = await cl("ovPlanBack"); await page.mouse.click(c.x, c.y); await page.waitForTimeout(100);
+      ok(await page.evaluate(() => overlay.helperView === 0), `${name}: Geri listeye döner`);
+      await page.close();
+    }
+  }
   { // T61: index.html güvenli alan ve viewport-fit desteği
     const html = fs.readFileSync(path.join(__dirname, "..", "..", "index.html"), "utf8");
     ok(/viewport-fit=cover/.test(html) && /env\(safe-area-inset-top/.test(html) && /env\(safe-area-inset-bottom/.test(html), "index.html: viewport-fit=cover ve safe-area-inset dolgusu var");

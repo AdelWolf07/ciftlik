@@ -11,7 +11,30 @@ const ovHelperSetting = (i) => { const w = Math.floor((OV.w - 16 - 16) / 5); ret
 const HELPER_COLORS = { farmer: "#e0b84a", seller: "#d4572e", planter: "#4caf50", fisher: "#4f9ad6", coord: "#8e63c9" };
 const HELPER_ICON = {}; // özel simgesi olmayan yardımcı için ortak simge eşlemesi (şu an hepsinin kendi simgesi var)
 
+// T82: Koordinatör planı: coordSummary satırları (sipariş, ekim, kaçınılan, bekletilen). Tür etiketi renk + harf + metin (renk körü güvenli)
+const ovPlanBtn = () => { const b = ovHelperBtn(HELPER_ORDER.indexOf("coord")); return { x: b.x - 44, y: b.y, w: 40, h: b.h }; };
+const ovPlanBack = () => ({ x: OV.x + OV.w - 62, y: OV.y + 27, w: 54, h: 18 });
+const PLAN_KIND = { order: ["S", "Sipariş", "#4f9ad6"], plant: ["E", "Ekim", "#4caf50"], avoid: ["K", "Kaçınır", "#d4572e"], hold: ["B", "Bekletir", "#e0b84a"] };
+const PLAN_ROW = 26, PLAN_MAX = 7;
+function drawPlanView() {
+  const rows = coordSummary(state), back = ovPlanBack();
+  ctx.font = "10px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText("Koordinatör planı", OV.x + 10, OV.y + 40);
+  ovBtn(back, "Geri", "plain");
+  if (!rows.length) { ctx.font = "9px monospace"; ctx.fillStyle = "#cdbb9a"; ctx.fillText(helperCount(state, "coord") ? "Koordinatör kapalı. Alttaki ayardan aç." : "Koordinatör yok. Önce satın al.", OV.x + 12, OV.y + 70, OV.w - 24); return; }
+  rows.slice(0, PLAN_MAX).forEach((r, i) => {
+    const y = OV.y + 50 + i * PLAN_ROW, k = PLAN_KIND[r.kind] || ["?", r.kind, "#888"];
+    ctx.fillStyle = "#4d3a25"; ctx.fillRect(OV.x + 8, y, OV.w - 16, PLAN_ROW - 2);
+    ctx.fillStyle = k[2]; ctx.fillRect(OV.x + 8, y, 16, PLAN_ROW - 2);
+    ctx.font = "10px monospace"; ctx.fillStyle = "#1c1208"; ctx.textAlign = "center"; ctx.fillText(k[0], OV.x + 16, y + 15); ctx.textAlign = "left";
+    if (r.id) drawItemIcon(r.id, OV.x + 28, y + 3, 16);
+    const tx = OV.x + (r.id ? 48 : 30);
+    ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(r.text, tx, y + 10, OV.w - 16 - (tx - OV.x) - 4);
+    ctx.font = "8px monospace"; ctx.fillStyle = "#cdbb9a"; ctx.fillText(r.why, tx, y + 21, OV.w - 16 - (tx - OV.x) - 4);
+  });
+  if (rows.length > PLAN_MAX) { ctx.font = "8px monospace"; ctx.fillStyle = "#8a7d68"; ctx.fillText(`+${rows.length - PLAN_MAX} satır daha`, OV.x + 12, OV.y + OV.h - 4); }
+}
 function drawHelperTab() {
+  if (overlay.helperView === 1) { drawPlanView(); return; }
   HELPER_ORDER.forEach((id, i) => {
     const r = ovHelperRow(i), b = ovHelperBtn(i), h = HELPERS[id], cost = helperCost(state, id);
     ctx.fillStyle = "#4d3a25";
@@ -23,11 +46,13 @@ function drawHelperTab() {
     ctx.fillStyle = "#fff";
     ctx.fillText(`${h.name} x${n}`, r.x + 38, r.y + 13);
     ctx.fillStyle = "#e6c36a";
+    const pb = id === "coord" && n > 0 ? ovPlanBtn() : null; // T82: Plan düğmesi Koordinatör satırında
     ctx.textAlign = "right";
-    ctx.fillText(`${per < 10 ? per.toFixed(1) : Math.round(per)} sn/iş`, b.x - 6, r.y + 13);
+    ctx.fillText(`${per < 10 ? per.toFixed(1) : Math.round(per)} sn/iş`, (pb ? pb.x : b.x) - 6, r.y + 13);
     ctx.textAlign = "left";
     ctx.fillStyle = "#cdbb9a";
-    ctx.fillText(h.desc, r.x + 38, r.y + 26, b.x - r.x - 42);
+    ctx.fillText(h.desc, r.x + 38, r.y + 26, (pb ? pb.x : b.x) - r.x - 42);
+    if (pb) ovBtn(pb, "Plan", "blue");
     const afford = state.money >= cost;
     ovBtn(b, `Al ${formatNumber(cost)}`, afford ? "ok" : "no", afford ? "" : `eksik ${formatNumber(cost - state.money)}`); // T71
   });
