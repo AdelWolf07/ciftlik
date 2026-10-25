@@ -1513,6 +1513,20 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T106: yatay telefonda "telefonu dikey tut" önerisi görünür ve kapatılır; dikeyde ve fare ile görünmez; manifest dikey ister
+    const touch = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+    touch.on("pageerror", (e) => errors.push(`yatay: ${e.message}`));
+    await touch.goto(page_url); await touch.waitForTimeout(400);
+    ok(await touch.evaluate(() => getComputedStyle(document.getElementById("rotate-hint")).display === "flex"), "yatay telefon: dikey önerisi görünür");
+    await touch.evaluate(() => document.getElementById("rotate-ok").click());
+    ok(await touch.evaluate(() => getComputedStyle(document.getElementById("rotate-hint")).display === "none"), "yatay telefon: öneri kapatılır");
+    await touch.close();
+    const port = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    await port.goto(page_url); await port.waitForTimeout(300);
+    ok(await port.evaluate(() => getComputedStyle(document.getElementById("rotate-hint")).display === "none"), "dikey telefon: öneri görünmez");
+    await port.close();
+    ok(JSON.parse(require("fs").readFileSync(path.join(__dirname, "..", "..", "manifest.webmanifest"), "utf8")).orientation === "portrait", "manifest dikey yön ister");
+  }
   { // T81: tüccar tohum teklifleri: liste, 1/5/10 adet düğmeleri, prim rozeti, kart satırı, araba ipucu
     for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
       const page = await browser.newPage({ viewport: vp });

@@ -1,0 +1,9 @@
+{
+  "name": "Çiftlik",
+  "short_name": "Çiftlik",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2f4a22",
+  "theme_color": "#2f4a22"
+}
