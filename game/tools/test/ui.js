@@ -1211,6 +1211,42 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T93: tüccar: teklif durum rozetleri, kalış süresi çubuğu, geliş/gidiş konuşma balonu, kilitli ürün tohumunda kilit
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+      const r = await page.evaluate(() => {
+        welcomeOpen = false; state.guide = 99; overlay.open = false; state.soldTotal = 3e6; state.inventory = { carrot: 5 }; state.hold = {}; state.seedBag = {}; state.prestige.count = 0; state.money = 5000;
+        const lockCrop = CROP_ORDER.find((id) => cropRebirthLocked(state, id));
+        state.trader = { left: TRADER.stay - 5, offers: [
+          { type: "buy", give: { carrot: 20 }, pay: 5000, done: false },
+          { type: "swap", give: { tomato: 10 }, get: { perch: 3 }, done: false },
+          { type: "seed", crop: lockCrop, unit: 400, stock: 4, done: false }] };
+        const cap = () => { const texts = [], rects = [], icons = [], ft = ctx.fillText.bind(ctx), fr = ctx.fillRect.bind(ctx), di = ctx.drawImage.bind(ctx);
+          ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; ctx.fillRect = (x, y, w, h) => { rects.push([x, y, w, h]); return fr(x, y, w, h); }; ctx.drawImage = (img, sx, sy, sw, sh, ...a) => { if (a.length >= 4) icons.push(sx); return di(img, sx, sy, sw, sh, ...a); };
+          draw(); drawFx(); ctx.fillText = ft; ctx.fillRect = fr; ctx.drawImage = di; return { texts, rects, icons }; };
+        const out = { lockCrop }; traderOpen = false;
+        out.arrive = cap().texts.includes("Merhaba!");
+        state.trader.left = 4; out.leave = cap().texts.includes("Hoşça kal!");
+        state.trader.left = 100; out.mid = !cap().texts.some((t) => t === "Merhaba!" || t === "Hoşça kal!");
+        state.inventory.carrot = 40; traderOpen = true; layoutTrader(); const c = cap();
+        out.chips = ["Karşılanabilir", "Eksik", "Alınabilir"].every((t) => c.texts.includes(t));
+        out.lock = c.icons.includes(UI_ICONS.indexOf("lock") * ART);
+        const full = state.trader.left / TRADER.stay; out.bar = c.rects.some((q) => q[1] === TRD_BOX.y + 19 && q[3] === 3 && Math.abs(q[2] - Math.round((TRD_BOX.w - 12) * full)) <= 1);
+        const k = canvas.getBoundingClientRect().width / canvas.width; out.small = Math.min(...state.trader.offers.flatMap((o, i) => (o.type === "seed" ? TRADER.seedQtys.map((_, j) => trdQtyBtn(i, j)) : [trdBtn(i)])).map((b) => Math.min(b.w, b.h) * k));
+        out.inside = TRD_BOX.y + TRD_BOX.h <= canvas.height && TRD_BOX.x >= 0 && TRD_BOX.x + TRD_BOX.w <= canvas.width;
+        traderOpen = false; state.inventory.carrot = 5; state.settings.reduceMotion = true; state.trader.left = TRADER.stay - 5; out.rm = cap().texts.includes("Merhaba!"); state.settings.reduceMotion = false;
+        return out;
+      });
+      ok(r.lockCrop && r.arrive && r.leave && r.mid, `${name}: gelişte "Merhaba!", gidişte "Hoşça kal!" balonu, arada yok`);
+      ok(r.chips && r.lock, `${name}: teklif rozetleri (Karşılanabilir/Eksik/Alınabilir) ve kilitli tohumda kilit simgesi`);
+      ok(r.bar && r.inside, `${name}: kalış süresi çubuğu kalan süreyle orantılı, pencere tuvale sığar`);
+      ok(r.small >= (name === "masaustu" ? 20 : 31), `${name}: teklif düğmeleri yeterince büyük (${r.small.toFixed(0)} CSS px)`);
+      ok(r.rm, `${name}: hareketi azaltta da konuşma balonu yazı olarak görünür`);
+      await page.close();
+    }
+  }
   { // T81: tüccar tohum teklifleri: liste, 1/5/10 adet düğmeleri, prim rozeti, kart satırı, araba ipucu
     for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
       const page = await browser.newPage({ viewport: vp });
