@@ -68,6 +68,8 @@ jobs:
         run: node game/tools/test/play.js
       - name: sistemler (tüccar, önlem, ağaç, kovan/koyun; hafif)
         run: node game/tools/test/play-sistemler.js --hafif
+      - name: uzun süre açık oyun (bellek, kayıt boyutu)
+        run: node game/tools/test/uzun-bellek.js --hafif
       - name: akış
         run: node game/tools/test/akis.js
       - name: Ekran görüntüleri (hata olursa)
