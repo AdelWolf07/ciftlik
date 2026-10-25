@@ -72,8 +72,9 @@ function overlayClickBody(x, y) {
     if (b && b.sell) sellItem(state, b.id); else if (b) state.hold[b.id] = !state.hold[b.id];
   }
   else if (overlay.tab === 3) {
-    const n = pickButton(SKILLS.filter(skillVisible).map((sk) => ({ ...skillRect(sk), sk })).concat([{ ...SK_BUY, buy: true }]), x, y);
-    if (n && n.buy) buySkill(state, skillById(overlay.skillSel)); else if (n) overlay.skillSel = n.sk.id;
+    const chips = Array.from({ length: SK_ROWCOUNT() }, (_, i) => ({ ...skillChipRect(i), chip: i }));
+    const n = pickButton(SKILLS.filter(skillVisible).map((sk) => ({ ...skillRect(sk), sk })).concat([{ ...SK_BUY, buy: true }], chips), x, y);
+    if (n && n.buy) buySkill(state, skillById(overlay.skillSel)); else if (n && n.chip !== undefined) skillChipPick(n.chip); else if (n) overlay.skillSel = n.sk.id;
   }
   return true;
 }
@@ -87,7 +88,7 @@ function overlayTargets() {
   if (overlay.tab === 0) mergeList().forEach((rec, i) => { if (mergeVisible(i)) { if (rec.lockedRow) add("kilitli tarifler", ovRecipeRow(i)); else add("birleştir " + rec.output, ovCraftBtn(i)); } });
   else if (overlay.tab === 1) add("yem al", ovBaitBtn(), 16);
   else if (overlay.tab === 2) depoIds().forEach((id, i) => { if (depoVisible(i)) { add("sakla " + id, ovDepoHold(i)); add("sat " + id, ovDepoSell(i)); } });
-  else if (overlay.tab === 3) { SKILLS.filter(skillVisible).forEach((sk) => add("yetenek " + sk.id, skillRect(sk), 32)); add("yetenek al", SK_BUY); }
+  else if (overlay.tab === 3) { SKILLS.filter(skillVisible).forEach((sk) => add("yetenek " + sk.id, skillRect(sk), 32)); add("yetenek al", SK_BUY); for (let i = 0; i < SK_ROWCOUNT(); i++) add("dal " + i, skillChipRect(i), 24); }
   else if (overlay.tab === 4 && overlay.helperView === 1) add("plan geri", ovPlanBack(), 18);
   else if (overlay.tab === 4) { if (helperCount(state, "coord") > 0) add("koordinatör planı", ovPlanBtn(), 24); HELPER_ORDER.forEach((id, i) => add("yardımcı " + id, ovHelperBtn(i))); HELPER_SET_KEYS.forEach((key, i) => add("ayar " + key, ovHelperSetting(i))); }
   else if (overlay.tab === 8) { add("fotoğraf çek", ovStatsBtn(0), 24); add("çiftliğim kartı", ovStatsBtn(1), 24); }
