@@ -130,7 +130,7 @@ function drawOverlayAnimated() {
 }
 
 function drawOverlay() {
-  ovFixTab();
+  ovFixTab(); ovFit(); // T100: dikeyde panel içeriğe göre boyutlanır
   ctx.fillStyle = "rgba(0,0,0,0.55)";
   ctx.fillRect(0, -12, canvas.width, canvas.height + 24); // T71: kayarken üst/alt boşluk kalmasın
   ctx.fillStyle = "#3b2a1a";
