@@ -207,6 +207,8 @@ function advance(state, dt) {
   runHelpers(state, dt);
   runCoop(state, dt);
   runBarn(state, dt);
+  runHives(state, dt);
+  runPen(state, dt);
   runOrchard(state, dt);
 }
 
@@ -245,6 +247,51 @@ function runCoop(state, dt) {
     state.stats.eggs++; fxPush({ kind: "collect", id: "egg" });
     state.henClock -= COOP.layInterval;
   }
+}
+
+// K66: kovan: mevsim çarpanıyla bal (kış durur), yem istemez
+function runHives(state, dt) {
+  if (state.hives <= 0) return;
+  const r = HIVE.rate[currentSeason(state).id] || 0;
+  if (r <= 0) return;
+  state.hiveClock += dt * state.hives * r * (1 + perkValue(state, "animalSpeed"));
+  while (state.hiveClock >= HIVE.interval) {
+    state.inventory.honey = (state.inventory.honey || 0) + 1;
+    state.stats.honey++; fxPush({ kind: "collect", id: "honey" });
+    state.hiveClock -= HIVE.interval;
+  }
+}
+// K66: koyun ağılı: kelemle beslenir (1 kelem = woolPerFeed yün), mevsimlik kırkım çarpanı (kış durur). Yem yoksa bekler
+function runPen(state, dt) {
+  if (state.sheep <= 0) return;
+  const r = PEN.rate[currentSeason(state).id] || 0;
+  if (r <= 0) return;
+  state.sheepClock += dt * state.sheep * r * (1 + perkValue(state, "animalSpeed"));
+  while (state.sheepClock >= PEN.interval) {
+    if (state.sheepFeed <= 0) {
+      if (!(state.inventory[PEN.feed] > 0)) { state.sheepClock = PEN.interval; return; }
+      state.inventory[PEN.feed]--;
+      if (state.inventory[PEN.feed] <= 0) delete state.inventory[PEN.feed];
+      state.sheepFeed = PEN.woolPerFeed;
+    }
+    state.sheepFeed--;
+    state.inventory.wool = (state.inventory.wool || 0) + 1;
+    state.stats.wool++; fxPush({ kind: "collect", id: "wool" });
+    state.sheepClock -= PEN.interval;
+  }
+}
+const hiveCost = (state) => (state.hives >= HIVE.max ? Infinity : Math.ceil(HIVE.cost * Math.pow(HIVE.growth, state.hives)));
+const penCost = (state) => (state.sheep >= PEN.max ? Infinity : Math.ceil(PEN.cost * Math.pow(PEN.growth, state.sheep)));
+// Kümes dolunca kovan, ahır dolunca koyun açılır (ilerleme kapısı)
+function buyHive(state) {
+  const c = hiveCost(state);
+  if (state.hens < COOP.maxHens || !(state.money >= c) || c === Infinity) return false;
+  state.money -= c; state.hives++; return true;
+}
+function buyPen(state) {
+  const c = penCost(state);
+  if (!state.barn || state.cows < BARN.maxCows || !(state.money >= c) || c === Infinity) return false;
+  state.money -= c; state.sheep++; return true;
 }
 
 // Olta: null (boşta) -> { phase: "wait", t } -> { phase: "bite", t }. Zamanı main.js'teki update ilerletir (çevrimdışı oynamaz).
@@ -378,7 +425,7 @@ function buyCow(state) {
 }
 // Hayvan yemi için ayrılan (satılmayan) adet: tavuklar havuç, inekler mısır tutar
 function feedReserved(state, id) {
-  return (id === COOP.feed ? state.hens * COOP.feedReserve : 0) + (id === BARN.feed ? state.cows * BARN.feedReserve : 0);
+  return (id === COOP.feed ? state.hens * COOP.feedReserve : 0) + (id === BARN.feed ? state.cows * BARN.feedReserve : 0) + (id === PEN.feed ? state.sheep * PEN.feedReserve : 0);
 }
 function henCost(state) {
   if (state.hens >= COOP.maxHens) return Infinity;
@@ -463,13 +510,13 @@ function seasonCrop(state) {
 // Hayvan yemi ürünü: stok, hayvan başına feedReserve x mult altındaysa ve ekilebiliyorsa o ürün (yoksa null)
 // Mevsimlik yem ürünü (mısır) mevsimi gelince bir yıllık stok için 4x hedeflenir
 function feedCrop(state, mult) {
-  for (const [n, f, a] of [[state.hens, COOP.feed, COOP.feedReserve], [state.cows, BARN.feed, BARN.feedReserve]])
+  for (const [n, f, a] of [[state.hens, COOP.feed, COOP.feedReserve], [state.cows, BARN.feed, BARN.feedReserve], [state.sheep, PEN.feed, PEN.feedReserve]])
     if (n > 0 && (state.inventory[f] || 0) < n * a * mult * (CROPS[f].plantSeasons ? 4 : 1) && canPlant(state, f) && canAffordSeed(state, f)) return f;
   return null;
 }
 // Hayvan yemi uyarısı (K42): stok hayvan başına rezervin altındaysa metin, yoksa null; mevsimi geçmiş yemde mevsim bilgisi verilir
 function feedWarning(state) {
-  for (const [n, f, a, label] of [[state.hens, COOP.feed, COOP.feedReserve, "Tavuk"], [state.cows, BARN.feed, BARN.feedReserve, "İnek"]]) {
+  for (const [n, f, a, label] of [[state.hens, COOP.feed, COOP.feedReserve, "Tavuk"], [state.cows, BARN.feed, BARN.feedReserve, "İnek"], [state.sheep, PEN.feed, PEN.feedReserve, "Koyun"]]) {
     const stock = state.inventory[f] || 0, need = n * a;
     if (n <= 0 || stock >= need) continue;
     const c = CROPS[f], head = stock > 0 ? `${label} yemi (${c.name}) azalıyor: ${stock}/${need}` : `${label} yemi (${c.name}) bitti`;
@@ -818,7 +865,7 @@ function newOrder(state, rng = Math.random, others = []) {
   const taken = new Set(); others.forEach((o) => orderItemsOf(o).forEach((id) => taken.add(id)));
   const pick = (list) => list[Math.floor(rng() * list.length)];
   let crops = Object.keys(ORDERS.crops).filter((id) => ORDERS.crops[id][1] <= sold && cropUnlocked(state, id));
-  const recipeOpen = (id) => { const rec = RECIPES.find((r) => r.output === id); return !rec || Object.keys(rec.inputs).every((m) => !CROPS[m] || cropUnlocked(state, m)); }; // malzeme ürünü doğuşla açılmamışsa tarif siparişi çıkmaz
+  const recipeOpen = (id) => { const rec = RECIPES.find((r) => r.output === id); return !rec || Object.keys(rec.inputs).every((m) => (!CROPS[m] || cropUnlocked(state, m)) && !(m === "honey" && !state.hives) && !(m === "wool" && !state.sheep)); }; // malzeme ürünü doğuşla açılmamışsa tarif siparişi çıkmaz
   let evo = Object.keys(ORDERS.evolved).filter((id) => ORDERS.evolved[id][1] <= sold && recipeOpen(id));
   const evo0 = evo.length; // açılan tarif sayısı
   // diğer yuvalarda kullanılmayan ürünleri tercih et (hepsi doluysa serbest)

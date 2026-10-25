@@ -246,13 +246,19 @@ function actOn(t) {
   } else if (t.kind === "pond") {
     playerDo("fish"); notify(fishingAction(state), 1500);
   } else if (t.kind === "coop") {
-    if (henCost(state) === Infinity) notify("Kümes dolu");
-    else if (!buyHen(state)) notify(`Tavuk için ${formatNumber(henCost(state))} para gerek`);
+    if (henCost(state) === Infinity) { // K66: kümes dolunca kovan satın alınır
+      if (hiveCost(state) === Infinity) notify("Kümes ve kovanlar dolu");
+      else if (!buyHive(state)) notify(`Kovan için ${formatNumber(hiveCost(state))} para gerek`);
+      else notify("Kovan alındı! İlkbahar ve yazın bal verir", 2500);
+    } else if (!buyHen(state)) notify(`Tavuk için ${formatNumber(henCost(state))} para gerek`);
     else { playerDo("give"); notify("Tavuk alındı! Depodaki havuçla beslenir", 2000); }
   } else if (t.kind === "barn") {
     if (!state.barn) { if (buyBarn(state)) notify("Ahır alındı! İnekler mısırla beslenir", 2500); else notify(`Ahır için ${formatNumber(BARN.barnCost)} para gerek`); }
-    else if (cowCost(state) === Infinity) notify("Ahır dolu");
-    else if (!buyCow(state)) notify(`İnek için ${formatNumber(cowCost(state))} para gerek`);
+    else if (cowCost(state) === Infinity) { // K66: ahır dolunca koyun satın alınır
+      if (penCost(state) === Infinity) notify("Ahır ve ağıl dolu");
+      else if (!buyPen(state)) notify(`Koyun için ${formatNumber(penCost(state))} para gerek`);
+      else notify("Koyun alındı! Kelemle beslenir, kırkım mevsiminde yün verir", 2500);
+    } else if (!buyCow(state)) notify(`İnek için ${formatNumber(cowCost(state))} para gerek`);
     else notify("İnek alındı! Depodaki mısırla beslenir", 2000);
   } else if (t.kind === "depo") {
     const n = depositCarry(state);

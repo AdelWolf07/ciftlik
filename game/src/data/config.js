@@ -1,7 +1,7 @@
 // Denge ve sistem ayarları. Kod değiştirmeden buradan ayarlanır.
 const CONFIG = {
   saveKey: "ciftlik-save",
-  saveVersion: 34,
+  saveVersion: 35,
   autosaveSeconds: 10,
   startMoney: 10,
   maxOfflineSeconds: 30 * 60, // çevrimdışı kazanç deposu (bar) tabanı: 30 dk; yetenek ve Uzun uyku ile uzar

@@ -139,3 +139,4 @@ Ayrıntı: `game/research/gorev-listesi.md` "BEŞİNCİ DENETİM".
 - T87 verisi (tasarımcı isteği): records.rateHist (60 dk), srcSold {crop,craft,animal,fruit,order,other}, tourHist (8 tur); kayıt v34.
 - K79 (#260): En kârlı / Mevsimlik ekici modları yoldaki arzı sayar (eşitlikte az ekili ürün); 1. tur eşiği x1,07 (denge).
 - K80/K73: tüccar teklifleri stoksuz oyuncuya ulaşılır (hızlı ekin, adet ≤ tarla payı, ödül hedef değerde); saklanan ürün teklifi engellemez; sim botu tüccar için ürün diker/saklar (pay ~%3); minSoldScale ince ayar.
+- K66 (#177): arı kovanı (bal; ilkbahar/yaz x1,5, kış durur) ve koyun ağılı (yün; kelemle beslenir; ilkbahar x1,5, yaz x0,5, kış durur), 4 tarif (Bal Keki, Hidromel, Yün Sepet, Yün Pelerin), siparişler; kümes dolunca kümese, ahır dolunca ahıra tıklayınca satın alınır; kayıt v35. Tasarımcı notu (T55): kovan/koyun sahne nesneleri, bal/yün ve 4 yeni tarif ürününün sprite'ları yok (renkli kare), yem göstergesi koyun için eklenmeli.

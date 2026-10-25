@@ -1055,7 +1055,7 @@ function t63Check() {
         const rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width;
         return { camp: { x: rc.left + (TRADER_CAMP.x + 20) * k, y: rc.top + (TRADER_CAMP.y + 12) * k }, k, rows: ITEM_ROWS.length, art: images.items.naturalHeight / ART, crops: images.crops.naturalHeight / ART, cropRows: CROP_ORDER.length, cart: WORLD_ICONS.indexOf("trader_cart") * ART < images.world.naturalWidth, merch: UI_ICONS.indexOf("merchant") * ART < images.ui.naturalWidth, trow: CHAR_ROWS.indexOf("trader") * ART < images.chars.naturalHeight };
       });
-      ok(r0.art === r0.rows && r0.crops === r0.cropRows, `${name}: items.png ${r0.art}/${r0.rows} satır, crops.png ${r0.crops}/${r0.cropRows} satır (yeni görseller tam)`);
+      ok(r0.art <= r0.rows && r0.rows - r0.art <= 6 && r0.crops === r0.cropRows, `${name}: items.png ${r0.art}/${r0.rows} satır, crops.png ${r0.crops}/${r0.cropRows} satır (K66 ürünleri hariç görseller tam; sondaki en çok 6 satır renkli kare olabilir)`);
       ok(r0.cart && r0.merch && r0.trow, `${name}: tüccar arabası, simgesi ve karakter satırı sayfada`);
       await page.mouse.click(r0.camp.x, r0.camp.y); await page.waitForTimeout(80);
       const r1 = await page.evaluate(() => {
