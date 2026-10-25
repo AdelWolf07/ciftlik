@@ -489,3 +489,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Hücreye dokununca o dalın satırı en üste kaydırılır ve ilk alınabilir düğüm seçilir (`skillChipPick`).
 - Dikeyde iki sıra (6+5), hücre >= 44 CSS px; seçili adı bilgi çubuğu gösterdiği için üstteki ad satırı dikeyde kaldırıldı. Geniş düzende tek sıra.
 - Testler: ui.js T113 (390x844, 360x740, 1152x816), regres sekme3 ve yetenek-dallar.
+## T112 – Melez sekmesi ve hedef şeridi mobil denetimi (#360)
+- Dikeyde ürün seçici açıkken dişli ve ses düğmesi gizlenir, dokunma almaz (Melez sekmesinin ucu sesi kapatıyordu).
+- Dikeyde hedef şeridi ses düğmesinin dokunma alanına girmez (`goalMaxW`).
+- `motionOff()` = hareketi azalt ya da düşük güç: melez ışıltısı, yetenek nabzı ve altın kutlama sabit kalır (şerit kayması zaten `chainAnimated` ile kapalıydı).
+- Test: ui.js T112 (üç çözünürlük: 390x844, 360x740, 1152x816).

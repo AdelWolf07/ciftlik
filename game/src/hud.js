@@ -336,8 +336,7 @@ function hintAreas() {
       iids.forEach((id, i) => { const n = state.inventory[id] || 0; out.push({ ...ir[i], card: id, text: `${itemInfo(id).name}: ${formatNumber(n)} adet, birim ${formatNumber(itemPrice(state, id))}${state.hold[id] ? " (saklanıyor)" : ""}` }); });
     }
     out.push({ ...hbMoreRect(), text: `Tüm ürünler (I). Gezmek için [ ] ya da Shift+ok; kaydır: tekerlek ya da yana sürükle` });
-    out.push({ ...gearBtn(), text: "Ayarlar: ses, yazı boyutu, kontrast, renk körü yardımı" });
-    out.push({ ...soundBtn(), text: `Ses ${soundOn() ? "açık" : "kapalı"} (N)` });
+    if (!hudBtnsHidden()) { out.push({ ...gearBtn(), text: "Ayarlar: ses, yazı boyutu, kontrast, renk körü yardımı" }); out.push({ ...soundBtn(), text: `Ses ${soundOn() ? "açık" : "kapalı"} (N)` }); }
     const oc = offlineChipRect(); if (oc) out.push({ ...oc, text: offlineHint() });
     const ml = marketLabelRect(); if (ml) out.push({ ...ml, text: `Pazar: ${itemInfo(ml.id).name} ${ml.up ? "talebi yüksek, satış fiyatı" : "talebi düşük, satış fiyatı"} ${ml.text.split(" ").pop()}` });
     if (w) { const bx = tall ? 94 : 130, by = tall ? 4 : 3; out.push({ x: bx, y: by, w: tall ? 54 : 76, h: 14, text: `${WEATHER_NAMES[w.type]}: ürünler x${WEATHER.types[w.type].mult} hızda büyür, ${Math.ceil(w.left)} sn` }); }
@@ -386,6 +385,7 @@ function drawItemCard(a, card) {
 // Kullanıcı sistemde "hareketi azalt" seçtiyse hiçbiri çizilmez. Hepsi birkaç fillRect/strokeRect: kare başına <1 ms.
 const REDUCE_MOTION = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const reducedMotion = () => REDUCE_MOTION || !!state.settings.reduceMotion; // T64: sistem ya da oyun ayarı; T65/T68 de bunu sorar
+const motionOff = () => reducedMotion() || perfLite(); // T112: ışıltı ve nabız animasyonları düşük güç modunda da kapalı
 function drawAmbient(season) {
   if (reducedMotion() || perfLite()) return;
   const t = Date.now() / 1000, W = LAYOUT.mode === "wide" ? PANEL_X : canvas.width;

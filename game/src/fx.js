@@ -212,17 +212,18 @@ function drawFx() {
 }
 
 // Hedef çubuğu: rehber adımı varsa tek satır (tıklayınca / H ile atlanır); rehber yoksa K33 sonraki hedefi (en ucuz alım) ilerleme çubuğuyla gösterir
+const goalMaxW = () => (LAYOUT.mode === "tall" ? Math.min(HUD.goal.w, soundBtn().x - HUD.goal.x - 1) : HUD.goal.w); // T112: dikeyde şerit ses düğmesinin dokunma alanına girmez
 function goalRect() {
   if (overlay.open || (LAYOUT.mode === "tall" && selOpen) || (LAYOUT.mode === "wide" && noticeActive()) || tutorialShowing()) return null; // dikeyde ürün seçici şeridin üstüne biner // öğretici kartı varken rehber hapı çıkmaz // bildirim rehber çubuğunun yerini alır
   ctx.font = "9px monospace";
   const g = guideText(state);
-  if (g) return { x: HUD.goal.x, y: HUD.goal.y, w: Math.min(HUD.goal.w, Math.ceil(ctx.measureText("> " + g).width) + 8), h: LAYOUT.mode === "tall" ? 11 : 14, text: "> " + g, guide: true };
+  if (g) return { x: HUD.goal.x, y: HUD.goal.y, w: Math.min(goalMaxW(), Math.ceil(ctx.measureText("> " + g).width) + 8), h: LAYOUT.mode === "tall" ? 11 : 14, text: "> " + g, guide: true };
   const ch = chainCurrent(state), fl = chainFx.flash;
   if (ch || fl) { // T107: hedef zinciri şeridi: ad, ilerleme çubuğu, ödül; tamamlanınca kısa kutlama, yeni hedef sağdan kayar
     const h = LAYOUT.mode === "tall" ? 13 : 14, slide = chainAnimated() && !fl ? Math.round(chainFx.slide * 120) : 0;
     const text = fl ? `✓ ${fl.name} tamam!${fl.reward ? " " + fl.reward : ""}` : `Hedef: ${ch.step.name}${ch.step.reward ? " · " + ch.step.reward : ""}`;
     if (LAYOUT.mode === "wide") return { x: 3, y: 19, w: 84, h: 20, text: fl ? `✓ ${fl.name}` : ch.step.name, guide: false, chain: true, box: true, flash: !!fl, progress: fl ? 1 : ch.step.progress, ready: !!fl, pct: fl ? "tamam" : `${Math.floor(ch.step.progress * 100)}%` }; // geniş düzende ağılın solunda iki satırlık kutu (ağıldaki hayvanların üstüne binmez)
-    return { x: HUD.goal.x + slide, y: HUD.goal.y, w: HUD.goal.w, h, text, guide: false, chain: true, flash: !!fl, progress: fl ? 1 : ch.step.progress, ready: !!fl, pct: fl ? "" : `${Math.floor(ch.step.progress * 100)}%` };
+    return { x: HUD.goal.x + slide, y: HUD.goal.y, w: goalMaxW(), h, text, guide: false, chain: true, flash: !!fl, progress: fl ? 1 : ch.step.progress, ready: !!fl, pct: fl ? "" : `${Math.floor(ch.step.progress * 100)}%` };
   }
   const n = nextGoal(state);
   if (!n) return null;
@@ -441,7 +442,7 @@ function fxClick(x, y) {
   }
   if (tutorialClick(x, y)) return true;
   { const qc = !traderOpen && !ordOpen && !achOpen && !awayReport && !welcomeShown() && questChipRect(); if (qc && pickButton([qc], x, y)) { overlay.open = true; overlay.tab = 7; return true; } }
-  if (!overlay.open && !ordOpen && !achOpen && !traderOpen && !awayReport && !welcomeShown()) { const bt = pickButton([{ ...gearBtn(), g: true }, { ...soundBtn(), g: false }], x, y); if (bt) { if (bt.g) setOpen = true; else toggleSound(); return true; } }
+  if (!overlay.open && !hudBtnsHidden() && !ordOpen && !achOpen && !traderOpen && !awayReport && !welcomeShown()) { const bt = pickButton([{ ...gearBtn(), g: true }, { ...soundBtn(), g: false }], x, y); if (bt) { if (bt.g) setOpen = true; else toggleSound(); return true; } }
   if (!achOpen && !ordOpen) { const gr = goalRect(); if (gr && gr.chain && pickButton([gr], x, y)) { overlay.open = true; overlay.tab = 7; return true; } if (gr && gr.guide && hit(gr, x, y)) { skipGuide(state); notify("Rehber adımı atlandı", 1200); return true; } } // T107: zincir şeridi Görevler sekmesini açar // pill'e tıklamak adımı atlar
   if (!awayReport && welcomeShown()) { // T99: Başla kapatır; Nasıl oynanır Rehber sekmesini açar
     const wb = welcomeBox(), pb = pickButton([{ ...wb.btn, how: false }, { ...wb.how, how: true }], x, y);
@@ -663,8 +664,9 @@ function toggleSetting(key) {
 }
 // T61: dikeyde dokunma alanı büyük (30x33), görünen düğme 22x22 ortada kalır
 const visBtn = (b) => (LAYOUT.mode === "tall" ? { x: b.x + (b.w - 22) / 2 - 2, y: b.y + (b.h - 22) / 2, w: 22, h: 22 } : b);
+const hudBtnsHidden = () => LAYOUT.mode === "tall" && selOpen; // T112: dikeyde ürün seçici açıkken dişli ve ses düğmesi onun üstüne biniyordu (Melez sekmesinin ucuna dokunmak sesi kapatıyordu)
 function drawGear() {
-  if (overlay.open) return;
+  if (overlay.open || hudBtnsHidden()) return;
   const b = visBtn(gearBtn());
   ctx.fillStyle = "rgba(20,12,6,0.6)"; ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2);
   drawIconSized("gear", b.x + (b.w - 16) / 2 - 1, b.y + (b.h - 16) / 2 - 2, 16);
@@ -694,7 +696,7 @@ function drawSettings() {
 // Ses simgesi (N tuşu): hoparlör + dalga ya da çarpı; yerleşime göre HUD'un boş köşesinde
 const soundBtn = () => (LAYOUT.mode === "tall" ? { x: 238, y: 34, w: 34, h: 33 } : { x: 244, y: 17, w: 14, h: 12 });
 function drawSoundIcon() {
-  if (overlay.open) return;
+  if (overlay.open || hudBtnsHidden()) return;
   const b = visBtn(soundBtn()), on = soundOn();
   ctx.fillStyle = "rgba(20,12,6,0.6)"; ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2);
   drawIconSized(on ? "sound_on" : "sound_off", b.x + (b.w - 16) / 2 - 1, b.y + (b.h - 16) / 2 - 2, 16);

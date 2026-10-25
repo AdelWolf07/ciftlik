@@ -112,7 +112,7 @@ function drawSkillTab() {
   ctx.textAlign = "right";
   ctx.fillStyle = "#ccc";
   const done = skillTreeDone(state), owned0 = SKILLS.filter((x) => state.skills[x.id]).length;
-  if (done) { ctx.fillStyle = "#ffd54f"; ctx.globalAlpha = reducedMotion() ? 1 : 0.75 + 0.25 * Math.sin(Date.now() / 300); } // T110: ağaç tamamlandı: altın, hafif nabız
+  if (done) { ctx.fillStyle = "#ffd54f"; ctx.globalAlpha = motionOff() ? 1 : 0.75 + 0.25 * Math.sin(Date.now() / 300); } // T110: ağaç tamamlandı: altın, hafif nabız
   ctx.fillText(done ? "★ Tüm yetenekler alındı" : OV.w < 300 ? `${owned0}/${SKILLS.length} · ${nextPointHarvests(state)} hasat` : `${owned0}/${SKILLS.length} açık · sonraki puan: ${nextPointHarvests(state)} hasat`, OV.x + OV.w - 8, hy); ctx.globalAlpha = 1;
   // seçili düğümün adı ağacın üstünde sabit (kademe ve durumla)
   ctx.textAlign = "left"; ctx.fillStyle = skillColor(sel0);
@@ -157,7 +157,7 @@ function drawSkillTab() {
     const isz = 16 * (r.w / SK_NODE); drawSkillIcon(sk, r.x + (r.w - isz) / 2, r.y + (r.h - isz) / 2, isz);
     ctx.globalAlpha = 1;
     if (!owned && !avail) { ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(r.x, r.y, r.w, r.h); } // kilitli = gölge
-    if (can) { ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 1; ctx.globalAlpha = reducedMotion() ? 0.9 : 0.55 + 0.45 * Math.sin(Date.now() / 260); ctx.strokeRect(r.x - 2.5, r.y - 2.5, r.w + 5, r.h + 5); ctx.globalAlpha = 1; } // alınabilir = parlayan çerçeve
+    if (can) { ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 1; ctx.globalAlpha = motionOff() ? 0.9 : 0.55 + 0.45 * Math.sin(Date.now() / 260); ctx.strokeRect(r.x - 2.5, r.y - 2.5, r.w + 5, r.h + 5); ctx.globalAlpha = 1; } // alınabilir = parlayan çerçeve
     if (owned) { // alınmış = tik rozeti
       const bx = r.x + r.w - 8, by = r.y + r.h - 8;
       ctx.fillStyle = "#2e7d32"; ctx.fillRect(bx, by, 9, 9); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;

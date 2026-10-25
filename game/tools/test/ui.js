@@ -1444,12 +1444,12 @@ function t63Check() {
         welcomeOpen = false; state.guide = 99; setOpen = false; state.skills = {}; state.skillPoints = 3; overlay.open = true; overlay.tab = 3; overlay.skillSel = "core"; overlay.skillZoom = false;
         const texts = [], ft = ctx.fillText.bind(ctx), grab = () => { texts.length = 0; ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); ctx.fillText = ft; return texts.slice(); };
         const t0 = grab(), k = canvas.getBoundingClientRect().width / canvas.width, ts = overlayTargets(), nodes = ts.filter((x) => x.name.startsWith("yetenek ") && x.name !== "yetenek al");
-        const out = { empty: t0.includes("Henüz bonus yok: parlayan bir geni seç"), name: t0.some((t) => t.startsWith("Çekirdek · ") || t.startsWith("Çekirdek - ")), minNode: Math.min(...nodes.map((x) => x.rect.w)) * k, hasZoomTarget: ts.some((x) => x.name === "yakınlaştır"), nodes: nodes.length, tall: LAYOUT.mode === "tall" };
+        const out = { empty: t0.includes("Henüz bonus yok: parlayan bir geni seç"), name: t0.some((t) => t.startsWith("Çekirdek · ")), minNode: Math.min(...nodes.map((x) => x.rect.w)) * k, hasZoomTarget: ts.some((x) => x.name === "yakınlaştır"), nodes: nodes.length, tall: LAYOUT.mode === "tall" };
         // K94: satır düzeni: kaydırınca son dalın düğümü görünür ve tıklanınca seçilir; yakınlaştırma düğmesi yok
         overlay.skillScroll = 99; draw(); draw(); const last = SKILLS[SKILLS.length - 1], lr = ovShifted(() => skillRect(last)), n3 = overlayTargets().filter((x) => x.name === "yetenek " + last.id);
         out.scrolled = n3.length === 1 && overlay.skillScroll > 0 && ovShifted(() => lr.y >= OV.y && lr.y + lr.h <= SK_BAR.y);
         if (n3.length) { overlayClick(lr.x + lr.w / 2, lr.y + lr.h / 2); out.sel = overlay.skillSel === last.id; } overlay.skillScroll = 0; overlay.skillSel = "core";
-        state.skills = { core: true }; overlay.skillSel = "core"; out.owned = grab().some((t) => t === "Çekirdek · açık" || t === "Çekirdek - açık"); // dikeyde ad satırı yok, bilgi çubuğu gösterir (T113)
+        state.skills = { core: true }; overlay.skillSel = "core"; out.owned = grab().some((t) => t === "Çekirdek · açık");
         return out;
       });
       ok(r.empty && r.name, `${name}: boş özet metni ve seçili ad üstte`);
@@ -1615,6 +1615,40 @@ function t63Check() {
       ok(r.partial && r.noCelebrate, `${name}: tamamlanan dalın x/x sayısı görünür, ağaç bitmeden kutlama yok`);
       ok(r.celebrate, `${name}: tüm yetenekler alınınca "Tüm yetenekler alındı" yazısı`);
       ok(r.icons.join(",") === "hen,egg,apple,goldstar,orders,moon" && r.cols && r.within, `${name}: yeni dalların ikonları eşlendi (${r.icons.join(",")}) ve skills.png sütun sayısı uyuşuyor`);
+      await page.close();
+    }
+  }
+  { // T112: T107/T108 mobil denetimi: şerit HUD düğmeleriyle çakışmaz, seçici açıkken dişli/ses dokunuşu almaz, Melez yuvaları >= 44 CSS px, düşük güç modunda ışıltı ve kayma yok
+    for (const [name, vp] of [["mobil", { width: 390, height: 844 }], ["mobil-dar", { width: 360, height: 740 }], ["masaustu", { width: 1152, height: 816 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(500);
+      const r = await page.evaluate(() => {
+        welcomeOpen = false; state.guide = 99; setOpen = false; overlay.open = false; selOpen = false; state.settings.reduceMotion = false; state.settings.lowPower = false; state.harvests = 0; state.soldTotal = 0; chainFx.seen = null; chainFx.flash = null; chainFx.slide = 0; notice = null; noticeQueue.length = 0; chainTick(0); draw();
+        const hit = (a, b) => a && b && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h, g = goalRect(), o = { tall: LAYOUT.mode === "tall", hasGoal: !!g };
+        o.free = !g || ![gearBtn(), soundBtn(), questChipRect()].some((b) => hit(g, b));
+        const k = canvas.getBoundingClientRect().width / canvas.width; o.k = k;
+        selOpen = true; selGroup = 0; draw();
+        const tabs = selectorTabs(); o.tabs = tabs.length;
+        selGroup = 2; draw(); const R = hybridRects(); o.slot = Math.min(R.a.w, R.a.h, R.b.w, R.b.h, R.res.w, R.res.h) * k;
+        o.targets = mainTargets().map((t) => t.name);
+        const last = tabs[tabs.length - 1], c = canvas.getBoundingClientRect(); o.tabPt = { x: c.left + (last.x + last.w - 2) * k, y: c.top + (last.y + last.h / 2) * k }; o.sound = soundOn();
+        return o;
+      });
+      ok(r.free, `${name}: hedef şeridi dişli, ses ve görev rozetiyle çakışmaz`);
+      ok(r.tabs === 3 && r.slot >= 44, `${name}: Melez sekmesi var, yuvalar en az 44 CSS px (${Math.round(r.slot)})`);
+      if (r.tall) {
+        ok(!r.targets.includes("ayarlar"), `${name}: seçici açıkken dişli dokunma hedefi değil`);
+        await page.mouse.click(r.tabPt.x, r.tabPt.y); await page.waitForTimeout(80);
+        ok(await page.evaluate((s) => selOpen && selGroup === 2 && soundOn() === s, r.sound), `${name}: Melez sekmesinin ucuna dokunmak sesi kapatmaz`);
+      }
+      const lp = await page.evaluate(() => {
+        selOpen = false; state.settings.reduceMotion = false; state.settings.lowPower = true; chainFx.flash = null; chainFx.slide = 0.4; notice = null; noticeQueue.length = 0;
+        const g = goalRect(), slid = !!g && !g.box && g.x !== HUD.goal.x;
+        const anim = chainAnimated(), off = motionOff();
+        state.settings.lowPower = false; return { slid, anim, off };
+      });
+      ok(!lp.slid && !lp.anim && lp.off, `${name}: düşük güç modunda şerit kaymaz, ışıltı ve nabız kapalı`);
       await page.close();
     }
   }
