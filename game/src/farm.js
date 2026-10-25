@@ -114,8 +114,20 @@ function buyGreenhouse(state) {
 // Hava olayının büyüme çarpanı (sera olumsuzu hafifletir); olay yoksa 1
 function weatherMult(state) {
   if (!state.weather) return 1;
-  const m = WEATHER.types[state.weather.type].mult;
-  return m >= 1 ? m : 1 - (1 - m) * (1 - Math.min(1, state.greenhouse * WEATHER.mitigation + perkValue(state, "weather")));
+  const t = WEATHER.types[state.weather.type], m = t.mult;
+  if (m >= 1) return m;
+  const lv = t.defense ? state.defenses[t.defense] || 0 : 0;
+  if (t.defense && lv >= DEFENSES[t.defense].costs.length) return DEFENSE.readyBonus; // K62: hazırlıklı çiftlik olaydan fayda sağlar
+  return 1 - (1 - m) * (1 - Math.min(1, state.greenhouse * WEATHER.mitigation + perkValue(state, "weather") + lv * DEFENSE.perLevel));
+}
+
+// K62: karşı önlem maliyeti (maksimumda Infinity) ve satın alma
+function defenseCost(state, id) { const d = DEFENSES[id]; return d && (state.defenses[id] || 0) < d.costs.length ? d.costs[state.defenses[id] || 0] : Infinity; }
+function buyDefense(state, id) {
+  const cost = defenseCost(state, id);
+  if (!(state.money >= cost) || cost === Infinity) return false;
+  state.money -= cost; state.defenses[id] = (state.defenses[id] || 0) + 1;
+  return true;
 }
 
 // Çevrimiçi oynarken main.js update çağırır: olay başlatır. rng test için dışarıdan verilebilir
