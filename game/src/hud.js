@@ -313,7 +313,7 @@ function hintAreas() {
   if (selOpen && !overlay.open) { const es = selectorEntries(), { rects } = selectorRects(es); es.forEach((e, i) => { if (rects[i]) out.push({ ...rects[i], card: e.id, text: cropInfo(e.id).name }); }); } // T67: seçicideki ürünler de kart açar
   if (overlay.open && !tall) OV_TABS.forEach((n, t) => out.push({ ...ovTabRect(t), text: n })); // T40: simgeyle gösterilen sekmelerin adı
   if (!overlay.open) {
-    if (!tall) out.push({ ...BOARD_BOX, text: "Sipariş panosu (O): teslim edilecek siparişler" }, { ...STALL_BOX, text: `Tezgâh (X): satılabilir her şeyi sat${plazaChip() ? `; ${itemInfo(state.selectedCrop).name} fiyatı ${plazaChip().dir > 0 ? "yüksek" : plazaChip().dir < 0 ? "düşük" : "normal"} (${plazaChip().text})` : ""}` });
+    if (!tall) out.push({ ...BOARD_BOX, text: "Sipariş panosu (O): teslim edilecek siparişler" }, { ...STALL_BOX, text: `Tezgâh (X): satılabilir her şeyi sat${satSellCount() ? `; ${satSellCount()} ürün doygun, bekletirsen fiyatı toparlanır` : ""}${plazaChip() ? `; ${itemInfo(state.selectedCrop).name} fiyatı ${plazaChip().dir > 0 ? "yüksek" : plazaChip().dir < 0 ? "düşük" : "normal"} (${plazaChip().text})` : ""}` });
     { const t1 = feedGaugeText(COOP_BOX, state.hens, COOP.feed, COOP.feedReserve, "Tavuk"), t2 = state.barn ? feedGaugeText(BARN_BOX, state.cows, BARN.feed, BARN.feedReserve, "İnek") : null; if (t1) out.push(t1); if (t2) out.push(t2); }
     if (state.festival) out.push({ x: tall ? 94 : 130, y: tall ? 4 : 3, w: tall ? 54 : 76, h: 14, text: `Hasat Festivali: satış x${FESTIVAL.sellMult}, sipariş x${FESTIVAL.orderMult}, Altın Başak x${FESTIVAL.goldenRate}` });
     { const qc = questChipRect(); if (qc) out.push({ ...qc, text: questHint() }); }

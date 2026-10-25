@@ -72,7 +72,22 @@ function bestToSell() {
   for (const id of invIds()) { const m = priceMult(id); if ((state.inventory[id] || 0) > 0 && !state.hold[id] && m >= 1.05 && (!best || m > best.m)) best = { id, m }; }
   return best && best.id;
 }
+// T85: doygunluk kademesi: 0 taze/dengeli, 1 hafif (sarı), 2 doygun (turuncu), 3 çok doygun (kırmızı); renk + dolu kutu sayısı (renk körü güvenli)
+const SAT_PIP_COLORS = ["", "#e0c04a", "#f08a2e", "#e04a3a"];
+function satTier(id) {
+  if (!CROPS[id] && !itemInfo(id)) return 0;
+  const s = supplyInfo(state, id).sat;
+  return s < 0.1 ? 0 : s < 0.35 ? 1 : s < 0.65 ? 2 : 3;
+}
+const satSellCount = () => depoIds().filter((id) => !state.hold[id] && (state.inventory[id] || 0) > 0 && satTier(id) >= 2).length;
+function drawSatPips(r, tier) {
+  if (!tier) return;
+  const x = r.x + r.w - 9, y = r.y + 2;
+  ctx.fillStyle = "rgba(20,12,6,0.7)"; ctx.fillRect(x - 1, y - 1, 9, 4);
+  for (let k = 0; k < 3; k++) { ctx.fillStyle = k < tier ? SAT_PIP_COLORS[tier] : "#6b5a40"; ctx.fillRect(x + k * 3, y, 2, 2); }
+}
 function drawSlotPrice(r, id, best) {
+  drawSatPips(r, satTier(id));
   const m = priceMult(id);
   if (id === best) { const pulse = reducedMotion() ? 1 : 0.5 + 0.5 * Math.sin(Date.now() / 250); ctx.strokeStyle = pulse > 0.5 ? "#ffd54f" : "#fff6c9"; ctx.lineWidth = 1; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1); }
   if (m >= MARKET.showHigh) drawArrow(r.x + 2, r.y + 2, 1, "#8bc34a"); else if (m <= MARKET.showLow) drawArrow(r.x + 2, r.y + 2, -1, "#ff8a65");
