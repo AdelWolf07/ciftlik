@@ -27,7 +27,7 @@ function kbTargets() {
   if (typeof welcomeShown === "function" && welcomeShown()) return [{ name: "başla", rect: welcomeBox().btn }];
   if (awayReport) return [{ name: "kapat", rect: AWAY_CLOSE }];
   if (achOpen) { const g = achGeo(); return g.tabs.map((t) => ({ name: "başarım sekmesi " + ACH_CATS[t.i][1], rect: t })).concat([{ name: "kapat", rect: g.close }]); }
-  if (traderOpen || setOpen) return mainTargets();
+  if (traderOpen || setOpen || rebirthAsk) return mainTargets();
   if (ordOpen) { layoutOrders(); const out = [{ name: "siparişleri kapat", rect: ORD_CLOSE }]; for (let i = 0; i < ORDERS.slots; i++) out.push({ name: "sipariş teslim " + (i + 1), rect: ordBtn(i) }); return out; }
   if (overlay.open) return overlayTargets();
   const out = mainTargets().filter((t) => !/^hotbar |^envanter /.test(t.name) || /^hotbar /.test(t.name));

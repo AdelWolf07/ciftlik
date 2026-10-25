@@ -166,6 +166,7 @@ function drawBuyBtn(b, label, afford, maxed, missing) { ovBtn(b, label, maxed ? 
 
 function drawFarmTab() {
   if (overlay.farmView === 1) { drawPerkView(); return; }
+  if (overlay.farmView === 2) { drawRebirthCard(); return; }
   const g = ovFarmGH(), gb = ovFarmGHBtn(), gc = greenhouseCost(state);
   ctx.fillStyle = "#4d3a25"; ctx.fillRect(g.x, g.y, g.w, g.h);
   drawIconSized("greenhouse", g.x + 6, g.y + 5, 20);
@@ -198,12 +199,12 @@ function drawFarmTab() {
   ctx.fillStyle = "#e6c36a";
   const soldNow = tourSold(state), soldNeed = rebirthMinSold(state);
   ctx.fillText(can ? `Şimdi: +${gain} tohum, gelir x${seedMult(seeds + gain).toFixed(2)}` : `Gerek: ${state.plots.length}/${EXPANSION.maxPlots} tarla, satış ${formatNumber(Math.min(soldNow, soldNeed))}/${formatNumber(soldNeed)}`, p.x + 6, p.y + 27, p.w - 12);
-  ctx.fillStyle = "#cdbb9a";
-  ctx.fillText("Sıfırlanır: para, tarla, çiftçi, yardımcı, tavuk, sera, yatırım", p.x + 6, p.y + 40, p.w - 12);
-  ctx.fillText("Kalır: yetenek, başarım, koleksiyon, Altın Tohum", p.x + 6, p.y + 51, p.w - 12);
-  ctx.fillStyle = can ? "#b8860b" : "#444"; ctx.fillRect(rb.x, rb.y, rb.w, rb.h);
-  ctx.fillStyle = can ? "#fff" : "#999"; ctx.textAlign = "center";
-  ctx.fillText(can ? `YENİDEN DOĞ +${gain}` : "Henüz hazır değil", rb.x + rb.w / 2, rb.y + 13, rb.w - 4);
+  const f = rebirthProgress(state); // T83: iki ilerleme çizgisi (tarla, satış); ayrıntı kartı düğmeden açılır
+  for (const [k, v] of [[0, f.plots], [1, f.sold]]) { const y = p.y + 33 + k * 8; ctx.fillStyle = "#2a1f14"; ctx.fillRect(p.x + 6, y, p.w - 12, 5); ctx.fillStyle = v >= 1 ? "#8bc34a" : "#e6c36a"; ctx.fillRect(p.x + 6, y, Math.round((p.w - 12) * v), 5); }
+  const glow = can && !reducedMotion() ? 0.5 + 0.5 * Math.sin(Date.now() / 300) : can ? 1 : 0;
+  ctx.fillStyle = can ? (glow > 0.5 ? "#d9a21b" : "#b8860b") : "#6b5a40"; ctx.fillRect(rb.x, rb.y, rb.w, rb.h);
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+  ctx.fillText(can ? `DOĞUŞ HAZIR +${gain}` : "Doğuş durumu >", rb.x + rb.w / 2, rb.y + 13, rb.w - 4);
   const pb = ovPerkOpenBtn(), av = perkAvailable(state);
   ctx.fillStyle = av > 0 ? "#2e7d32" : "#4a4033"; ctx.fillRect(pb.x, pb.y, pb.w, pb.h);
   ctx.fillStyle = av > 0 ? "#fff" : "#bbb";
@@ -211,6 +212,43 @@ function drawFarmTab() {
   ctx.textAlign = "left";
 }
 
+// T83: doğuş ilerlemesi (0-1) ve tahmini kalan süre (saniye; hız bu turdaki ortalama satıştan, bilinmiyorsa null)
+function rebirthProgress(state) {
+  const need = rebirthMinSold(state), sold = tourSold(state), t = state.records.tourTime;
+  const rate = t > 30 ? sold / t : 0, left = Math.max(0, need - sold);
+  return { plots: Math.min(1, state.plots.length / EXPANSION.maxPlots), sold: Math.min(1, sold / need), need, soldNow: sold, eta: left <= 0 ? 0 : rate > 0 ? left / rate : null };
+}
+const ovRebirthGo = () => ({ x: OV.x + 8, y: OV.y + OV.h - 30, w: OV.w - 16, h: 24 });
+const REBIRTH_LOSE = [["coin", "Para"], [null, "Tarlalar"], ["farmer", "Çiftçi, yardımcılar"], [null, "Tavuk, inek"], ["greenhouse", "Sera, yatırımlar"]];
+const REBIRTH_KEEP = [["star", "Yetenekler"], ["trophy", "Başarımlar"], ["bag", "Koleksiyon"], ["seed", "Altın Tohum"], [null, "Ayarlar, kayıt"]];
+function drawRebirthCard() {
+  const bk = ovPerkBack(), f = rebirthProgress(state), can = canRebirth(state), gain = rebirthGain(state), seeds = state.prestige.seeds, X = OV.x + 8, W = OV.w - 16;
+  ctx.fillStyle = "#ffd54f"; ctx.fillText("Yeniden Doğuş", X, OV.y + 38);
+  ovBtn(bk, "< Geri", "plain");
+  const bar = (y, label, v, text) => {
+    ctx.fillStyle = "#fff"; ctx.fillText(label, X, y + 7); ctx.textAlign = "right"; ctx.fillStyle = v >= 1 ? "#8bc34a" : "#e6c36a"; ctx.fillText(text + (v >= 1 ? " tamam" : ""), X + W, y + 7); ctx.textAlign = "left";
+    ctx.fillStyle = "#2a1f14"; ctx.fillRect(X, y + 11, W, 7); ctx.fillStyle = v >= 1 ? "#8bc34a" : "#e6c36a"; ctx.fillRect(X, y + 11, Math.round(W * v), 7);
+  };
+  bar(OV.y + 46, "Tarla", f.plots, `${state.plots.length}/${EXPANSION.maxPlots}`);
+  bar(OV.y + 72, "Satış (bu tur)", f.sold, `${formatNumber(Math.min(f.soldNow, f.need))}/${formatNumber(f.need)}`);
+  ctx.fillStyle = "#cdbb9a";
+  const eta = f.plots < 1 ? "Önce tarlaları aç" : f.eta === 0 ? "Satış hedefi tamam" : f.eta === null ? "Süre tahmini için biraz oyna" : `Satış hedefine yaklaşık ${f.eta < 90 ? "1 dk" : Math.round(f.eta / 60) + " dk"}`;
+  ctx.fillText(eta, X, OV.y + 108, W);
+  ctx.fillStyle = "#e6c36a";
+  ctx.fillText(gain >= 1 ? `${can ? "Şimdi" : "Şu an"}: +${gain} Altın Tohum, gelir x${seedMult(seeds).toFixed(2)} > x${seedMult(seeds + gain).toFixed(2)}` : `Altın Tohum: ${seeds} (gelir x${seedMult(seeds).toFixed(2)})`, X, OV.y + 120, W);
+  const colW = Math.floor((W - 6) / 2), y0 = OV.y + 128;
+  for (const [i, [title, color, mark, list]] of [["Sıfırlanır", "#8a3a2a", "-", REBIRTH_LOSE], ["Kalır", "#2f6b34", "+", REBIRTH_KEEP]].entries()) {
+    const x = X + i * (colW + 6);
+    ctx.fillStyle = "#3b2a1a"; ctx.fillRect(x, y0, colW, OV.h - 128 - 36);
+    ctx.fillStyle = color; ctx.fillRect(x, y0, colW, 12);
+    ctx.fillStyle = "#fff"; ctx.fillText(`${mark} ${title}`, x + 4, y0 + 9);
+    list.forEach(([icon, name], k) => { const yy = y0 + 15 + k * 12; if (icon) drawIconSized(icon, x + 3, yy, 10); else { ctx.fillStyle = color; ctx.fillRect(x + 5, yy + 4, 6, 2); } ctx.fillStyle = "#e8e0c8"; ctx.fillText(name, x + 16, yy + 8, colW - 20); });
+  }
+  const go = ovRebirthGo(), glow = can && !reducedMotion() ? 0.5 + 0.5 * Math.sin(Date.now() / 300) : 1;
+  ctx.fillStyle = can ? (glow > 0.5 ? "#d9a21b" : "#b8860b") : "#444"; ctx.fillRect(go.x, go.y, go.w, go.h);
+  ctx.fillStyle = can ? "#fff" : "#999"; ctx.textAlign = "center"; ctx.font = "10px monospace";
+  ctx.fillText(can ? `YENİDEN DOĞ +${gain}` : "Henüz hazır değil", go.x + go.w / 2, go.y + 16, go.w - 6); ctx.textAlign = "left"; ctx.font = "9px monospace";
+}
 // Altın Tohum yükseltmeleri: kalıcı, yeniden doğuşta kalır
 function drawPerkView() {
   const av = perkAvailable(state), bk = ovPerkBack();

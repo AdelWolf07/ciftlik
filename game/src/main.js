@@ -11,12 +11,15 @@ function frame(now) {
 }
 
 // Yeniden doğuş: onay penceresinde kazanılacak tohum gösterilir
-function rebirthUI() {
+function rebirthUI() { // T83: onay tuval içi pencerede (rebirthAsk); window.confirm yok
   if (!canRebirth(state)) { notify(`Yeniden doğuş için ${EXPANSION.maxPlots} tarla ve ${formatNumber(rebirthMinSold(state))} satış gerek (bu tur ${formatNumber(tourSold(state))})`, 3500); return; }
+  rebirthAsk = true;
+}
+function rebirthDo() {
+  rebirthAsk = false;
+  if (!canRebirth(state)) return;
   const gain = rebirthGain(state);
-  const msg = `Yeniden doğ: para, tarla, çiftçi, yardımcı, tavuk ve sera sıfırlanır.\nYetenekler, başarımlar ve koleksiyon kalır.\n+${gain} Altın Tohum (toplam ${state.prestige.seeds + gain}, gelir x${seedMult(state.prestige.seeds + gain).toFixed(2)}). Devam?`;
-  if (!window.confirm(msg)) return;
-  rebirth(state); saveGame(state); overlay.open = false; notify(`Yeniden doğdun! +${gain} Altın Tohum`, 3500); cineStart(gain); // T68: sinematik yalnız görsel
+  rebirth(state); saveGame(state); overlay.open = false; overlay.farmView = 0; notify(`Yeniden doğdun! +${gain} Altın Tohum`, 3500); cineStart(gain); // T68: sinematik yalnız görsel
   for (const id of CROP_ORDER) if (CROPS[id].unlockRebirth === state.prestige.count) notify(`Yeni ürün açıldı: ${CROPS[id].name}`, 4000); // K60
 }
 
@@ -87,6 +90,7 @@ function pickButton(list, x, y) {
 // Ana ekranın tıklanabilir görünür dikdörtgenleri (dokunmatik denetimi için; hit alanı pickButton ile 44 CSS px'e genişler)
 function mainTargets() {
   const out = [], hb = hotbarRects();
+  if (rebirthAsk) { layoutRebirthAsk(); return [{ name: "doğuş vazgeç", rect: RB_NO }, { name: "doğuş onayla", rect: RB_YES }]; } // T83
   if (traderOpen && traderPresent()) { // T55: tüccar penceresi
     layoutTrader(); out.push({ name: "tüccar kapat", rect: TRD_CLOSE });
     state.trader.offers.forEach((o, i) => { if (trdIsSeed(o)) TRADER.seedQtys.forEach((q, k) => out.push({ name: `tüccar tohum ${q} adet`, rect: trdQtyBtn(i, k) })); else out.push({ name: "tüccar teklif " + i, rect: trdBtn(i) }); });
@@ -167,7 +171,7 @@ canvas.addEventListener("touchmove", (e) => {
 // K31: basılı sürükleme: üzerinden geçilen her tarlada tek eylem (olgunsa hasat çantaya, boşsa ekim). Menzil aranmaz; çanta dolunca durur.
 // Tek tıklama davranışı aynı kalır: sürükleme başlamadıysa click olayı yürüme/eylem yapar.
 const drag = { down: false, on: false, first: -1, visited: new Set(), stopped: false, warned: false, count: 0, suppress: false };
-const dragBlocked = () => overlay.open || achOpen || ordOpen || traderOpen || setOpen;
+const dragBlocked = () => overlay.open || achOpen || ordOpen || traderOpen || setOpen || rebirthAsk;
 function canvasXY(cx, cy) { const b = canvas.getBoundingClientRect(); return { x: (cx - b.left) * canvas.width / b.width, y: (cy - b.top) * canvas.height / b.height }; }
 function plotIndexAt(x, y) { if (!hit(PLAY, x, y)) return -1; const t = targetAt(state, x, y); return t && t.kind === "plot" ? t.i : -1; }
 function dragStart(x, y) {
@@ -284,7 +288,7 @@ window.addEventListener("keydown", (e) => {
   if (achOpen && (k === "arrowleft" || k === "arrowright")) { achSetTab(achTab + (k === "arrowright" ? 1 : -1)); return; } // T70: kategori sekmesi
   if (!overlay.open) keysDown.add(k);
   if (k === "m") overlay.open = !overlay.open;
-  else if (k === "escape") { overlay.open = false; selOpen = false; invSel = null; setOpen = false; traderOpen = false; }
+  else if (k === "escape") { overlay.open = false; selOpen = false; invSel = null; setOpen = false; traderOpen = false; rebirthAsk = false; }
   else if (k === "i") { if (!overlay.open) selOpen = !selOpen; } // T78: Tab artık odak gezintisi; ürün seçici I tuşunda
   else if (overlay.open) return;
   else if (k === "r") {
