@@ -410,3 +410,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Sahne: kovanlar (geniş: ağılın solunda, ağıl o zaman sola uzar; dar: ev önünde), çevrelerinde dönen arılar (hareketi azalt ve düşük güçte yok, kışın yok); koyunlar ağılda (dar düzende patikada) gezer, tıklanınca kart (kelem, sonraki yün); ağılın köşesinde yün yem hakkı kutuları; yün çıkınca ve yem bitince hayvan baloncuğu.
 - Sesler: baa (koyun), buzz (bal); README ses tablosu güncel.
 - Test: ui.js T98; regres "kovan-koyun" ekranı.
+
+## T99 – İlk 10 dakika deneyimi (#296)
+- Karşılama kartı: "Başla" yanında atlanabilir "Nasıl oynanır" düğmesi (Rehber sekmesini açar, klavye hedefi "nasıl oynanır").
+- Sistem ipuçları (`src/hints.js`): tüccar, hava olayı (Önlem), doygunluk, bahçe ağacı için tek seferlik kısa bildirim; yalnız metin rehberi bitince, öğretici/karşılama/pencere kapalıyken, kuyrukta başka bildirim yokken. Görülenler ayrı `ciftlik-ipuclari` anahtarında (kayıt sürümü değişmez). Otomasyon tarayıcısında çıkmaz (`navigator.webdriver`), test `HINTS.force` ile açar.
+- Boş durum metinleri yönlendirici: İstatistik "Henüz veri yok: biraz oynayınca dolar", Önlem "Hava olayı yok: önlemleri önceden al".
+- Test: ui.js T99, regres "karsilama" ekranı; akis.js yeşil (öğretici adımları değişmedi).

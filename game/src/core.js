@@ -276,6 +276,7 @@ function update(dt) {
   if (qdone.length) { questFlash = { t: Date.now(), text: `+${formatNumber(questReward(state))}` }; notify(`Görev tamam: ${qdone.join(", ")} (+${formatNumber(questReward(state))} para)`, 3000); sfx("quest"); }
   if (tutorialTick(state)) { sfx("quest"); saveGame(state); } // T66: öğretici adımı bitti
   tickMarket(state, dt);
+  hintsTick(); // T99: sistem ipuçları
   const fest = tickFestival(state, dt);
   if (fest) { notify(fest === "start" ? "Hasat Festivali başladı! 3 dk: satış x1,5, siparişler x2" : "Hasat Festivali bitti", 3000); sfx("season"); }
   const tr = tickTrader(state, dt);
