@@ -5,9 +5,11 @@ const ROAMERS = {
   hen: { row: 0, get x0() { return penOn() ? 132 : 134; }, get x1() { return penOn() ? 172 : 186; }, get y0() { return penOn() ? 14 : 102; }, get y1() { return penOn() ? 20 : 108; }, speed: 0.35, count: () => Math.min(state.hens, 4), id: "egg", name: "Tavuk", sound: "cluck" },
   cow: { row: 1, get x0() { return penOn() ? 182 : 196; }, get x1() { return penOn() ? 214 : 232; }, get y0() { return penOn() ? 13 : 102; }, get y1() { return penOn() ? 19 : 108; }, speed: 0.22, count: () => (state.barn ? Math.min(state.cows, 4) : 0), id: "milk", name: "İnek", sound: "moo" },
 };
+const sheepPen = () => penOn(); // T98: koyun geniş düzende ağılda, dar düzende patikada gezer
+ROAMERS.sheep = { row: 2, get x0() { return sheepPen() ? 140 : 50; }, get x1() { return sheepPen() ? 206 : 100; }, get y0() { return sheepPen() ? 21 : 102; }, get y1() { return sheepPen() ? 25 : 108; }, speed: 0.18, count: () => Math.min(state.sheep || 0, 3), id: "wool", name: "Koyun", sound: "baa" };
 const animalFx = {}; // "hen0" -> { t0 } (zıplama ve kalp)
 let animalCard = null; // { kind, k, until }
-const bubbleSeen = { eggs: null, milk: null, eggAt: 0, milkAt: 0 };
+const bubbleSeen = { eggs: null, milk: null, wool: null, eggAt: 0, milkAt: 0, woolAt: 0 };
 const ANIMAL_HIT = 16; // sprite boyu; dokunma alanı pickButton ile 44 CSS px'e genişler
 function roamerXY(kind, k, now = Date.now() / 1000) {
   const r = ROAMERS[kind], ph = k * 1.9;
@@ -25,6 +27,10 @@ function animalRects(now = Date.now() / 1000) {
 }
 function animalAt(x, y) { return pickButton(animalRects(), x, y); }
 function animalLines(kind) {
+  if (kind === "sheep") {
+    const feed = state.inventory[PEN.feed] || 0, left = Math.max(0, Math.ceil((PEN.interval - state.sheepClock) / Math.max(1, state.sheep)));
+    return [`Yem: ${feed} ${itemInfo(PEN.feed).name.toLowerCase()} (+${state.sheepFeed} yün)`, feed > 0 || state.sheepFeed > 0 || state.sheepClock < PEN.interval ? `Sonraki yün: ${left} sn` : "Yem yok: yün bekliyor", `Toplanan: ${formatNumber(state.stats.wool || 0)} yün`];
+  }
   if (kind === "hen") {
     const feed = state.inventory[COOP.feed] || 0, left = Math.max(0, Math.ceil((COOP.layInterval - state.henClock) / Math.max(1, state.hens)));
     return [`Yem: ${feed} ${itemInfo(COOP.feed).name.toLowerCase()}`, feed > 0 || state.henClock < COOP.layInterval ? `Sonraki yumurta: ${left} sn` : "Yem yok: yumurta bekliyor", `Toplanan: ${formatNumber(state.stats.eggs)} yumurta`];
@@ -55,20 +61,21 @@ function drawAnimalFx() {
   if (overlay.open || setOpen) return;
   const now = Date.now() / 1000, rm = reducedMotion();
   // yeni yumurta/süt: 1.2 sn baloncuk (stats artışından); ilk karede sayaç ilklenir
-  if (bubbleSeen.eggs === null) { bubbleSeen.eggs = state.stats.eggs; bubbleSeen.milk = state.stats.milk; }
-  if (state.stats.eggs > bubbleSeen.eggs) bubbleSeen.eggAt = now; if (state.stats.milk > bubbleSeen.milk) bubbleSeen.milkAt = now;
-  bubbleSeen.eggs = state.stats.eggs; bubbleSeen.milk = state.stats.milk;
+  const wl = state.stats.wool || 0;
+  if (bubbleSeen.eggs === null) { bubbleSeen.eggs = state.stats.eggs; bubbleSeen.milk = state.stats.milk; bubbleSeen.wool = wl; }
+  if (state.stats.eggs > bubbleSeen.eggs) bubbleSeen.eggAt = now; if (state.stats.milk > bubbleSeen.milk) bubbleSeen.milkAt = now; if (wl > bubbleSeen.wool) bubbleSeen.woolAt = now;
+  bubbleSeen.eggs = state.stats.eggs; bubbleSeen.milk = state.stats.milk; bubbleSeen.wool = wl;
   for (const kind in ROAMERS) {
     const r = ROAMERS[kind], n = r.count(); if (!n) continue;
-    const p = roamerXY(kind, 0, now), at = kind === "hen" ? bubbleSeen.eggAt : bubbleSeen.milkAt;
-    const starving = kind === "hen" ? !(state.inventory[COOP.feed] > 0) && state.henClock >= COOP.layInterval : state.cowFeed <= 0 && !(state.inventory[BARN.feed] > 0) && state.cowClock >= BARN.milkInterval;
+    const p = roamerXY(kind, 0, now), at = kind === "hen" ? bubbleSeen.eggAt : kind === "sheep" ? bubbleSeen.woolAt : bubbleSeen.milkAt;
+    const starving = kind === "hen" ? !(state.inventory[COOP.feed] > 0) && state.henClock >= COOP.layInterval : kind === "sheep" ? state.sheepFeed <= 0 && !(state.inventory[PEN.feed] > 0) && state.sheepClock >= PEN.interval : state.cowFeed <= 0 && !(state.inventory[BARN.feed] > 0) && state.cowClock >= BARN.milkInterval;
     const by = p.y - 15 - (rm ? 0 : Math.round(Math.sin(now * 4) * 1));
     if (now - at < 1.2) drawBubble(p.x + 1, by, r.id, false);
-    else if (starving) drawBubble(p.x + 1, by, kind === "hen" ? COOP.feed : BARN.feed, true);
+    else if (starving) drawBubble(p.x + 1, by, kind === "hen" ? COOP.feed : kind === "sheep" ? PEN.feed : BARN.feed, true);
   }
   for (const key in animalFx) { // kalp: 0.9 sn yukarı süzülür ve solar
     const f = animalFx[key], u = (now - f.t0) / 0.9; if (u < 0 || u >= 1) continue;
-    const kind = key.slice(0, 3), k = +key.slice(3); if (k >= ROAMERS[kind].count()) continue;
+    const m = /^([a-z]+)(\d+)$/.exec(key), kind = m[1], k = +m[2]; if (!ROAMERS[kind] || k >= ROAMERS[kind].count()) continue;
     const p = roamerXY(kind, k, now);
     ctx.globalAlpha = rm ? 1 : 1 - u * u; drawHeart(Math.round(p.x) + 6, Math.round(p.y) - 6 - (rm ? 4 : Math.round(u * 8)), "#ff6b81"); ctx.globalAlpha = 1;
   }

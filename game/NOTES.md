@@ -400,3 +400,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Parsel kenarı: koyu iç çizgi, üstte aydınlık, altta gölge. Patika: taş benekleri ve alt kenar gölgesi. Binalar: ikinci, daha geniş yumuşak gölge. İki ek çalı.
 - Mevsim süsleri: ilkbahar çiçek/taç yaprağı, yaz sarı-turuncu çiçek, sonbahar yaprak, kış kar lekesi (çim üstünde, rezerve alanların dışında).
 - Önce/sonra karşılaştırması: `design/ekran/karsilastirma-t96.png` (sol: önce, sağ: sonra). Sefer'in referans görüntüsü repoda yok, bu yüzden karşılaştırma kendi öncesi/sonrası.
+
+## T98 – Kovan ve ağıl görselleri (#295)
+- Yeni sprite (tools/art/gen_assets.py): items.png satır 33-38 bal keki, bal şarabı, yün sepet, yün pelerin, bal, yün (ITEM_ROWS sırası); animals.png satır 2 koyun (duruş, yürüme, otlama); world.png sonuna "hive".
+- Sahne: kovanlar (geniş: ağılın solunda, ağıl o zaman sola uzar; dar: ev önünde), çevrelerinde dönen arılar (hareketi azalt ve düşük güçte yok, kışın yok); koyunlar ağılda (dar düzende patikada) gezer, tıklanınca kart (kelem, sonraki yün); ağılın köşesinde yün yem hakkı kutuları; yün çıkınca ve yem bitince hayvan baloncuğu.
+- Sesler: baa (koyun), buzz (bal); README ses tablosu güncel.
+- Test: ui.js T98; regres "kovan-koyun" ekranı.

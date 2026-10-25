@@ -91,6 +91,9 @@ function draw() {
   drawWorld(seasonCol);
   drawHens();
   drawCows();
+  drawSheep();
+  drawHives();
+  drawSheepGauge();
   drawTraderCamp(); // T55: gezgin tüccar
   drawHelpers();
   drawAmbient(season);
