@@ -40,7 +40,8 @@ if (tiMulti > 0 && !process.env.SEED && !process.argv.includes("--tek")) {
       const lo = a.slice().sort((x, y) => x - y)[Math.floor(a.length / 10)], hi = a.slice().sort((x, y) => x - y)[a.length - 1 - Math.floor(a.length / 10)];
       console.log(`tur ${k + 1}: ${m} dk medyan (p10 ${lo}, p90 ${hi}; hedef ${goal} ±%${P.tolerance * 100}), +${med(gains[k])} tohum, toplam ${seeds}, gelir çarpanı x${mm.toFixed(1)} (n=${a.length})`);
       if (goal !== undefined && Math.abs(m - goal) > goal * P.tolerance) bad.push(`tur ${k + 1}: ${m} dk, hedef ${goal}`);
-      if (m > last) bad.push(`tur ${k + 1}: ${m} dk önceki turdan (${last}) uzun`);
+      if (m < 30) bad.push(`tur ${k + 1}: ${m} dk, 30 dk tabanının altında`); // K83: geç oyunda tur süresi tabanı
+      if (m > last + 1) bad.push(`tur ${k + 1}: ${m} dk önceki turdan (${last}) uzun`);
       if (mm > P.maxMult && k === 7) bad.push(`tur 8 çarpanı x${mm.toFixed(1)} > x${P.maxMult}`);
       last = m;
     });
@@ -258,7 +259,7 @@ if (ti > 0) {
     if (stagnation.length) bad.push(`tur ${r + 1}: durgunluk uyarısı`);
     console.log(`tur ${r + 1}: ${mins.toFixed(0)} dk (hedef <= ${goals[r] !== undefined ? goals[r] : "önceki tur"}), +${gain} tohum, toplam ${s.prestige.seeds}, durgunluk uyarısı ${stagnation.length}${stagnation.length ? " @" + stagnation.map((x) => Math.round(x / 60)).join(",") + " dk" : ""}`);
     if (gain === null) break;
-    buyPerks(); startTick = tick; spent = 0; vHistory.length = 0; stagnation.length = 0;
+    if (!process.env.NOPERKS) buyPerks(); startTick = tick; spent = 0; vHistory.length = 0; stagnation.length = 0;
   }
   { const sh = shareOf(); console.log("TURGELIR " + JSON.stringify(sh)); }
   console.log("TURDOYGUN " + (satGot / (satFull || 1)).toFixed(3));

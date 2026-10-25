@@ -43,8 +43,8 @@ const PERKS = {
   golden: { name: "Altın göz", branch: 0, requires: "plots", costs: [4, 8], values: [0.25, 0.5], desc: (v) => `Altın Başak +%${Math.round(v * 100)} sık çıkar` },
   cropSell: { name: "Ekin pazarı", branch: 0, requires: "plots", costs: [4, 8, 12], values: [0.1, 0.2, 0.3], desc: (v) => `Ekin satış fiyatı +%${Math.round(v * 100)}` },
   weather: { name: "Hava kalkanı", branch: 0, requires: "golden", costs: [4], values: [0.25], desc: () => "Hava cezası -%25 (seraya ek)" },
-  animalSpeed: { name: "Besi ustası", branch: 1, requires: null, costs: [3, 6, 10], values: [0.1, 0.2, 0.3], desc: (v) => `Tavuk ve inekler +%${Math.round(v * 100)} hızlı üretir` },
-  animalSell: { name: "Çiftlik markası", branch: 1, requires: "animalSpeed", costs: [4, 8, 12], values: [0.05, 0.1, 0.15], desc: (v) => `Yumurta, süt ve balık fiyatı +%${Math.round(v * 100)}` },
+  animalSpeed: { name: "Besi ustası", branch: 1, requires: null, costs: [3, 6, 10], values: [0.04, 0.08, 0.12], desc: (v) => `Tavuk ve inekler +%${Math.round(v * 100)} hızlı üretir` },
+  animalSell: { name: "Çiftlik markası", branch: 1, requires: "animalSpeed", costs: [4, 8, 12], values: [0.02, 0.04, 0.06], desc: (v) => `Yumurta, süt ve balık fiyatı +%${Math.round(v * 100)}` },
   orders: { name: "Sipariş ustası", branch: 1, requires: "animalSpeed", costs: [4, 8], values: [0.4, 0.7], desc: (v) => `Sipariş -%${Math.round(v * 100)} sürede yenilenir, ödül +%${Math.round(v * 25)}` },
   fishLuck: { name: "Olta şansı", branch: 1, requires: "animalSell", costs: [4, 8], values: [0.25, 0.5], desc: (v) => `Nadir balık şansı +%${Math.round(v * 100)}` },
   startFarmer: { name: "Hazır çiftçi", branch: 2, requires: null, costs: [3, 9], values: [1, 3], desc: (v) => `Yeni turda ${v} çiftçiyle başla` },
@@ -63,7 +63,7 @@ const PRESTIGE = { minSold: 1750000, divisor: 20000, bonusPerSeed: 0.04, tourGro
   // K50: tur başına gereken satış = minSold * minSoldScale[tur]; tablo bittikten sonra son değer her tur tourGrowth katına çıkar
   minSoldScale: [1.07, 2.6, 4.5, 9, 22, 39, 65, 100],
   // K50: tur süresi hedefleri (dakika, çok tohumlu medyan; sim.js --turlar bunlara karşı denetler: her biri ±%15, monoton azalan, 8. tur 20-30 dk, çarpan <= maxMult)
-  targets: [140, 85, 63, 53, 48, 43, 39, 36], tolerance: 0.15, maxMult: 30 };
+  targets: [140, 85, 63, 53, 48, 43, 39, 36, 36, 36, 36, 35, 35, 34, 33], tolerance: 0.15, maxMult: 30 };
 
 // Efsane Çiftlik (K71): 10. doğuştan sonra tüm Altın Tohum Efsane Mührüne dönüşür. Mühür gelir çarpanına kalıcı bonus verir (seal başına +%bonusPerSeal).
 // Sıfırlanan: çiftlik, Altın Tohum, doğuş sayısı ve harcanan güçler. Kalan: mühür, yetenek, başarım, koleksiyon, istatistik, kayıtlar.

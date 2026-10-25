@@ -35,7 +35,13 @@ const OV_TAB_ICONS = ["merge", "trophy", "bag", "star", "farmer", "greenhouse", 
 const OV_WIDE = { cell: 62, btn: 76 }; // düğme genişlikleri; dikey düzende daralır
 const MERGE_PITCH = 44, COLL_PITCH = 40;
 let MERGE_ROWS = 4, COLL_ROWS = 4; // pencereye sığan satır; fazlası kaydırılır
-const mergeList = () => (overlay.mergeOnly ? RECIPES.filter((rec) => canCraft(state, rec)) : RECIPES);
+// T94: keşfedilmemiş ve şu an yapılamayan tarifler tek "Kilitli tarifler (N)" satırında toplanır (dokununca açılır); yapılabilir keşfedilmemiş tarif normal satırda kalır
+const recipeFound = (rec) => state.crafted[rec.output] > 0;
+function mergeList() {
+  if (overlay.mergeOnly) return RECIPES.filter((rec) => canCraft(state, rec));
+  const open = RECIPES.filter((rec) => recipeFound(rec) || canCraft(state, rec)), locked = RECIPES.filter((rec) => !recipeFound(rec) && !canCraft(state, rec));
+  return locked.length ? open.concat([{ lockedRow: true, count: locked.length }], overlay.mergeLockedOpen ? locked : []) : open;
+}
 const ovRecipeRow = (i) => ({ x: OV.x + 8, y: OV.y + 44 + (i - overlay.mergeScroll) * MERGE_PITCH, w: OV.w - 16, h: 41 });
 const ovMergeFilter = () => ({ x: OV.x + OV.w - 110, y: OV.y + 27, w: 102, h: 14 });
 const mergeVisible = (i) => i >= overlay.mergeScroll && i < overlay.mergeScroll + MERGE_ROWS;
@@ -58,7 +64,7 @@ const ovDepoHold = (i) => { const r = ovDepoRow(i); return { x: r.x + r.w - 76, 
 const ovDepoSell = (i) => { const r = ovDepoRow(i); return { x: r.x + r.w - 33, y: r.y + DEPO_BTN.dy, w: 31, h: DEPO_BTN.h }; };
 const depoVisible = (i) => i >= overlay.depoScroll && i < overlay.depoScroll + DEPO_ROWS;
 function scrollDepo(d) { overlay.depoScroll = clamp(overlay.depoScroll + d, 0, Math.max(0, depoIds().length - DEPO_ROWS)); }
-const overlay = { open: false, tab: 0, lastTab: {}, depoScroll: 0, mergeScroll: 0, collScroll: 0, perkScroll: 0, perkConfirm: false, mergeOnly: false, farmView: 0, helperView: 0 }; // farmView: 0 çiftlik, 1 Altın Tohum yükseltmeleri
+const overlay = { open: false, tab: 0, lastTab: {}, depoScroll: 0, mergeScroll: 0, collScroll: 0, perkScroll: 0, perkConfirm: false, mergeOnly: false, mergeLockedOpen: false, farmView: 0, helperView: 0 }; // farmView: 0 çiftlik, 1 Altın Tohum yükseltmeleri
 
 const ITEM_ROWS = EVOLVED_ORDER.slice(0, 4).concat(Object.keys(PRODUCE).filter((id) => !PRODUCE_NEW.includes(id)), EVOLVED_ORDER.slice(4, 11), Object.keys(FRUITS), EVOLVED_ORDER.slice(11, 13), Object.keys(RARE_FISH), EVOLVED_ORDER.slice(13), PRODUCE_NEW); // items.png satır sırası: ilk 4 evrimleşmiş, yumurta/balıklar, sonra K26 tarif ürünleri (T26 görselleri sona ekler)
 const hasArt = (img, row) => row >= 0 && ready(img) && (row + 1) * ART <= img.naturalHeight;
@@ -167,14 +173,23 @@ function drawMergeTab() {
   const list = mergeList(), f = ovMergeFilter();
   overlay.mergeScroll = clamp(overlay.mergeScroll, 0, Math.max(0, list.length - MERGE_ROWS));
   ctx.fillStyle = "#e8d9a8";
-  ctx.fillText(`Tarifler: ${list.length}/${RECIPES.length}`, OV.x + 10, OV.y + 38);
+  ctx.fillText(`Tarifler: ${RECIPES.filter(recipeFound).length}/${RECIPES.length} keşfedildi`, OV.x + 10, OV.y + 38, f.x - OV.x - 14);
   ctx.fillStyle = overlay.mergeOnly ? "#2e7d32" : "#6b5a40"; ctx.fillRect(f.x, f.y, f.w, f.h);
   ctx.fillStyle = "#fff"; ctx.fillRect(f.x + 3, f.y + 3, 8, 8); ctx.fillStyle = overlay.mergeOnly ? "#2e7d32" : "#3b2a1a"; ctx.fillRect(f.x + 4, f.y + 4, 6, 6);
   ctx.fillStyle = "#fff"; ctx.fillText("Yapılabilir", f.x + 15, f.y + 10, f.w - 18);
   if (!list.length) { ctx.fillStyle = "#ccc"; ctx.fillText("Şu an birleştirilebilir bir şey yok.", OV.x + 10, OV.y + 62); }
   list.forEach((rec, i) => {
     if (!mergeVisible(i)) return;
-    const r = ovRecipeRow(i), found = state.crafted[rec.output] > 0, ok = canCraft(state, rec), b = ovCraftBtn(i);
+    if (rec.lockedRow) { // T94: tek satırda toplanan kilitli tarifler
+      const r = ovRecipeRow(i);
+      ctx.fillStyle = "#33281a"; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.fillStyle = "#6b5a40"; ctx.fillRect(r.x, r.y, 2, r.h);
+      drawIconSized("lock", r.x + 10, r.y + 9, 22);
+      ctx.fillStyle = "#e8d9a8"; ctx.fillText(`Kilitli tarifler (${rec.count})`, r.x + 40, r.y + 17, r.w - 100);
+      ctx.fillStyle = "#a08a64"; ctx.fillText("Malzemeyi topla, ilk üretimde açılır", r.x + 40, r.y + 31, r.w - 100);
+      ctx.fillStyle = "#ffe082"; ctx.textAlign = "right"; ctx.fillText(overlay.mergeLockedOpen ? "Gizle" : "Göster", r.x + r.w - 8, r.y + 24); ctx.textAlign = "left";
+      return;
+    }
+    const r = ovRecipeRow(i), found = recipeFound(rec), ok = canCraft(state, rec), b = ovCraftBtn(i);
     ctx.fillStyle = ok ? "#4a4a25" : "#4d3a25"; ctx.fillRect(r.x, r.y, r.w, r.h);
     if (ok) { ctx.fillStyle = "#9be37a"; ctx.fillRect(r.x, r.y, 2, r.h); }
     ctx.fillStyle = "#2a1f14"; ctx.fillRect(r.x + 4, r.y + 5, 30, 30); // sonuç çerçevesi: büyük simge ya da silüet
@@ -199,9 +214,14 @@ function drawMergeTab() {
 // Pencere içi kaydırma çubuğu (satır sayısı fazlaysa sağ kenarda)
 function drawScrollbar(total, rows, scroll, y, h) {
   if (total <= rows) return;
-  const bh = Math.max(10, h * rows / total);
-  ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(OV.x + OV.w - 6, y, 4, h);
-  ctx.fillStyle = "#ffd54f"; ctx.fillRect(OV.x + OV.w - 6, y + (h - bh) * scroll / (total - rows), 4, bh);
+  const bh = Math.max(14, h * rows / total), bx = OV.x + OV.w - 8; // T94: 6 px, belirgin
+  ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(bx, y, 6, h);
+  ctx.fillStyle = "#ffd54f"; ctx.fillRect(bx, y + (h - bh) * scroll / (total - rows), 6, bh);
+  ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(bx, y + (h - bh) * scroll / (total - rows), 1, bh);
+  for (let k = 0; k < 6; k++) { // "daha fazlası var" gölgesi
+    if (scroll < total - rows) { ctx.fillStyle = `rgba(20,12,6,${0.08 * (k + 1)})`; ctx.fillRect(OV.x + 8, y + h - 6 + k, OV.w - 18, 1); }
+    if (scroll > 0) { ctx.fillStyle = `rgba(20,12,6,${0.08 * (6 - k)})`; ctx.fillRect(OV.x + 8, y + k, OV.w - 18, 1); }
+  }
 }
 
 // Koleksiyon: tarif ürünleri + nadir balıklar (K56). Balık "keşfedilmiş" = en az bir kez tutulmuş
