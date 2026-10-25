@@ -32,7 +32,7 @@ const PRODUCE = {
   carp: { name: "Sazan", sellPrice: 18, color: "#c98a3a" },
   trout: { name: "Alabalık", sellPrice: 45, color: "#d9728a" },
   goldfish: { name: "Altın balık", sellPrice: 200, color: "#ffc107" },
-  milk: { name: "Süt", sellPrice: 64, color: "#f5f5f5" }, // inek (BARN); görseli items.png'de goldfish'ten sonra
+  milk: { name: "Süt", sellPrice: 52, color: "#f5f5f5" }, // inek (BARN); görseli items.png'de goldfish'ten sonra
   honey: { name: "Bal", sellPrice: 8, color: "#f2b632" }, // K66 kovan; görseli yok: renkli kare, ITEM_ROWS'ta sonda (PRODUCE_NEW)
   wool: { name: "Yün", sellPrice: 5, color: "#e8e0d0" }, // K66 koyun; görseli yok
 };
@@ -51,17 +51,17 @@ const CROP_PREMIUM = { from: 1.5e6, full: 1e8, bonus: 2.8 };
 const ORCHARD = {
   rate: { spring: 1, summer: 1.25, autumn: 1.5, winter: 0.35 },
   trees: [
-    { id: "apple", name: "Elma ağacı", cost: 20000, grow: 900, interval: 90, fruit: "fruit_apple" },
-    { id: "pear", name: "Armut ağacı", cost: 40000, grow: 1200, interval: 100, fruit: "fruit_pear" },
-    { id: "cherry", name: "Kiraz ağacı", cost: 80000, grow: 1500, interval: 110, fruit: "fruit_cherry" },
-    { id: "peach", name: "Şeftali ağacı", cost: 150000, grow: 1800, interval: 120, fruit: "fruit_peach" },
+    { id: "apple", name: "Elma ağacı", cost: 20000, grow: 900, interval: 108, fruit: "fruit_apple" },
+    { id: "pear", name: "Armut ağacı", cost: 40000, grow: 1200, interval: 120, fruit: "fruit_pear" },
+    { id: "cherry", name: "Kiraz ağacı", cost: 80000, grow: 1500, interval: 132, fruit: "fruit_cherry" },
+    { id: "peach", name: "Şeftali ağacı", cost: 150000, grow: 1800, interval: 144, fruit: "fruit_peach" },
   ],
 };
 const FRUITS = {
-  fruit_apple: { name: "Bahçe elması", sellPrice: 90, color: "#d9453b" },
-  fruit_pear: { name: "Bahçe armudu", sellPrice: 120, color: "#b9c94a" },
-  fruit_cherry: { name: "Kiraz", sellPrice: 175, color: "#a3142f" },
-  fruit_peach: { name: "Şeftali", sellPrice: 240, color: "#f5a66b" },
+  fruit_apple: { name: "Bahçe elması", sellPrice: 68, color: "#d9453b" },
+  fruit_pear: { name: "Bahçe armudu", sellPrice: 90, color: "#b9c94a" },
+  fruit_cherry: { name: "Kiraz", sellPrice: 130, color: "#a3142f" },
+  fruit_peach: { name: "Şeftali", sellPrice: 180, color: "#f5a66b" },
 };
 
 // Altın Başak: rastgele bir ekili tarlada parlar; tıklayınca boostSeconds boyunca tüm büyüme x2.
