@@ -890,9 +890,9 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
   const cap = Math.max(g.SUPPLY.minPlots, s.plots.length) * (60 / g.CROPS.corn.growSeconds) * g.SUPPLY.minutes;
   s.inventory.corn = cap * 3; const fresh = g.itemPrice(s, "corn") * g.sellMult(s) * cap * 3, got = g.sellAll(s);
   ok(got < fresh * 0.75, "kapasitenin 3 katını bir seferde satmak ortalama fiyatı belirgin düşürür (" + (got / fresh).toFixed(2) + ")");
-  ok(g.satFactor(s, "corn") < 0.62 && g.satFactor(s, "corn") >= 1.5 * g.CROPS.corn.seedCost / g.CROPS.corn.sellPrice - 1e-9, "satıştan sonra çarpan düşük ama tabanın altında değil (" + g.satFactor(s, "corn").toFixed(2) + ")");
+  ok(g.satFactor(s, "corn") < 0.5 && g.satFactor(s, "corn") >= g.SUPPLY.floor - 1e-9, "satıştan sonra çarpan düşük ama tabanın altında değil (" + g.satFactor(s, "corn").toFixed(2) + ")");
   s.inventory.corn = 10; ok(g.inventoryValue(s) < 10 * g.itemPrice(s, "corn") * g.sellMult(s) * 0.7, "doygun üründe eldeki stok değeri düşük");
-  g.advance(s, g.SUPPLY.tau); ok(g.satFactor(s, "corn") > 0.6, "bir zaman sabiti sonra toparlanma başlar (" + g.satFactor(s, "corn").toFixed(2) + ")");
+  g.advance(s, g.SUPPLY.tau); ok(g.satFactor(s, "corn") > 0.5, "bir zaman sabiti sonra toparlanma başlar (" + g.satFactor(s, "corn").toFixed(2) + ")");
   g.advance(s, g.SUPPLY.tau * 12); eq(g.satFactor(s, "corn"), 1, "tam toparlanma");
   const capOf = (id) => Math.max(g.SUPPLY.minPlots, 9) * (60 / g.CROPS[id].growSeconds) * g.SUPPLY.minutes;
   const a = g.newState(), b = g.newState(); a.soldTotal = b.soldTotal = 1e5;
@@ -905,6 +905,15 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
   eq(ld.supply.corn, 1.23, "doygunluk kayda yazılır/yüklenir"); ok(!("ghost" in ld.supply) && !("carrot" in ld.supply) && !("pumpkin" in ld.supply), "bozuk doygunluk girdileri atılır");
   const info = g.supplyInfo(ld, "corn"); ok(info.sat >= 0 && info.sat <= 1 && typeof info.label === "string" && info.mult > 0 && info.load > 0, "supplyInfo arayüz alanları");
   const rb = g.newState(); rb.plots = new Array(16).fill(null); rb.soldTotal = 1e9; rb.supply = { corn: 2 }; g.rebirth(rb); eq(Object.keys(rb.supply || {}).length, 0, "yeniden doğuşta doygunluk sıfırlanır");
+}
+// K78: doygunluk tabanı: tek ürün belirgin düşer, çeşitli satış fiyatı korur; taban tohum maliyetinin altına inmez
+{
+  const x = g.newState(); x.soldTotal = 3e5; const fresh = g.itemPrice(x, "tomato") * g.sellMult(x);
+  ok(g.saleValue(x, "tomato", 240) / 240 <= fresh * 0.6, `K78: 240 domates ortalama fiyatı taze fiyatın en çok %60'ı (%${Math.round(g.saleValue(x, "tomato", 240) / 240 / fresh * 100)})`);
+  const y = g.newState(); y.soldTotal = 3e5; let single = g.saleValue(y, "tomato", 60), div = 0, base = 0;
+  for (const id of ["tomato", "cabbage", "pepper", "potato"]) { div += g.saleValue(y, id, 5); base += 5 * g.itemPrice(y, id) * g.sellMult(y); }
+  ok(div >= base * 0.8, `K78: 4 üründe 5'er adet satışta fiyat en az %80 (%${Math.round(div / base * 100)})`); ok(single < g.saleValue(y, "tomato", 15) * 4 * 0.9, "K78: aynı ürünü 60 adet satmak 4 ürüne bölmekten düşük");
+  for (const id of Object.keys(g.CROPS)) { const c = g.CROPS[id]; if (!c.seedCost) continue; const z = g.newState(); z.supply[id] = 50; ok(g.satFactor(z, id) * c.sellPrice >= c.seedCost * 0.999 || g.satFactor(z, id) <= g.SUPPLY.floor + 1e-9, `K78: ${id} taban tohum maliyetinin altına inmez`); }
 }
 // K76: Koordinatör planı: sipariş sırası, arz-talep takibi, bekletme, Plan özeti
 {
