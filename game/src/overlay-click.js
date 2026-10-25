@@ -51,7 +51,7 @@ function overlayClick(x, y) {
   }
   else if (overlay.tab === 9) {
     const b = pickButton(DEFENSE_ORDER.map((id, i) => ({ ...ovDefenseBtn(i), id })), x, y);
-    if (b && buyDefense(state, b.id)) { sfx("achievement", performance.now()); notify(`${DEFENSES[b.id].name} alındı`, 1500); }
+    if (b && buyDefense(state, b.id)) { sfx("defense", performance.now()); notify(`${DEFENSES[b.id].name} alındı`, 1500); }
   }
   else if (overlay.tab === 6) {
     const b = pickButton(ORCHARD.trees.map((t, i) => ({ ...ovTreeBtn(i), i })), x, y);
