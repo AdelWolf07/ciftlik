@@ -427,13 +427,13 @@ function fxClick(x, y) {
   }
   if (tutorialClick(x, y)) return true;
   { const qc = !traderOpen && questChipRect(); if (qc && pickButton([qc], x, y)) { overlay.open = true; overlay.tab = 7; return true; } }
-  if (!overlay.open) { const bt = pickButton([{ ...gearBtn(), g: true }, { ...soundBtn(), g: false }], x, y); if (bt) { if (bt.g) setOpen = true; else toggleSound(); return true; } }
+  if (!overlay.open && !ordOpen && !achOpen && !traderOpen && !awayReport && !welcomeShown()) { const bt = pickButton([{ ...gearBtn(), g: true }, { ...soundBtn(), g: false }], x, y); if (bt) { if (bt.g) setOpen = true; else toggleSound(); return true; } }
   if (!achOpen && !ordOpen) { const gr = goalRect(); if (gr && gr.guide && hit(gr, x, y)) { skipGuide(state); notify("Rehber adımı atlandı", 1200); return true; } } // pill'e tıklamak adımı atlar
   if (!awayReport && welcomeShown()) { // T99: Başla kapatır; Nasıl oynanır Rehber sekmesini açar
     const wb = welcomeBox(), pb = pickButton([{ ...wb.btn, how: false }, { ...wb.how, how: true }], x, y);
     if (pb) { welcomeOpen = false; if (pb.how) { overlay.open = true; overlay.tab = 10; } return true; }
   }
-  if (awayReport && hit(AWAY_CLOSE, x, y)) { awayReport = null; return true; }
+  if (awayReport && pickButton([AWAY_CLOSE], x, y)) { awayReport = null; return true; } // T106: dokunmatik vuruş alanı
   if (achOpen) return achClick(x, y);
   if (traderOpen) return traderClick(x, y); // T55
   if (ordOpen) {

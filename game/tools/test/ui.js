@@ -1473,7 +1473,7 @@ function t63Check() {
         overlay.open = true; overlay.tab = 6;
         const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); ctx.fillText = ft;
         const ts = overlayTargets().filter((x) => x.name.startsWith("ağaç ")), inside = ts.every((x) => x.rect.y + x.rect.h <= OV.y + OV.h && x.rect.x + x.rect.w <= OV.x + OV.w);
-        const sum = orchardSummary(), want = 60 / 90 * ORCHARD.rate[currentSeason(state).id];
+        const sum = orchardSummary(), want = 60 / ORCHARD.trees[0].interval * ORCHARD.rate[currentSeason(state).id];
         return { texts, inside, n: ts.length, sum, want, h: OV.h, si: supplyInfo(state, "fruit_apple").mult };
       });
       const has = (re) => r.texts.some((t) => re.test(t));
@@ -1485,6 +1485,47 @@ function t63Check() {
       ok(r.n === 4 && r.inside, `${name}: dört ağaç hedefi panelde (panel ${r.h})`);
       await page.close();
     }
+  }
+  { // T106: dikey düzende her pencerenin X düğmesi gerçek dokunuşla kapatır (ayar/ses düğmesi vuruş alanı altında kalmaz)
+    for (const [name, vp] of [["mobil", { width: 390, height: 844 }], ["mobil-dar", { width: 360, height: 740 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(500);
+      const modals = {
+        siparis: { open: () => { ordOpen = true; }, closed: () => !ordOpen, rect: () => { layoutOrders(); return ORD_CLOSE; } },
+        basarim: { open: () => { achOpen = true; }, closed: () => !achOpen, rect: () => achGeo().close },
+        tuccar: { open: () => { state.trader = { left: 120, offers: newTraderOffers(state) }; traderOpen = true; }, closed: () => !traderOpen, rect: () => { layoutTrader(); return TRD_CLOSE; } },
+        ayarlar: { open: () => { setOpen = true; }, closed: () => !setOpen, rect: () => SET_CLOSE() },
+        pencere: { open: () => { overlay.open = true; overlay.tab = 0; }, closed: () => !overlay.open, rect: () => OV_CLOSE },
+        cevrimdisi: { open: () => { awayReport = { seconds: 5400, rate: 0.5, cap: 3600, fill: 1, capped: true, gained: { carrot: 40 }, moneyDelta: -250, spent: 900, seedSpent: 900, stockGain: 2400, netValue: 2150 }; }, closed: () => !awayReport, rect: () => AWAY_CLOSE },
+      };
+      for (const id of Object.keys(modals)) {
+        const pos = await page.evaluate(([id, fns]) => {
+          const m = eval(fns); welcomeOpen = false; state.guide = 99; overlay.open = false; achOpen = false; ordOpen = false; setOpen = false; traderOpen = false; awayReport = null;
+          m[id].open(); draw(); const r = m[id].rect(), rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width;
+          return { x: rc.left + (r.x + r.w / 2) * k, y: rc.top + (r.y + r.h / 2) * k };
+        }, [id, "(" + "{" + Object.entries(modals).map(([k, v]) => `${k}: { open: ${v.open}, closed: ${v.closed}, rect: ${v.rect} }`).join(", ") + "})"]);
+        await page.mouse.click(pos.x, pos.y); await page.waitForTimeout(80);
+        const closed = await page.evaluate(([id, fns]) => eval(fns)[id].closed(), [id, "(" + "{" + Object.entries(modals).map(([k, v]) => `${k}: { open: ${v.open}, closed: ${v.closed}, rect: ${v.rect} }`).join(", ") + "})"]);
+        ok(closed, `${name}: ${id} penceresi X ile kapanır, ayarlar açılmaz`);
+        ok(await page.evaluate(([id]) => id === "ayarlar" || !setOpen, [id]), `${name}: ${id} kapatılırken ayar penceresi açılmadı`);
+      }
+      await page.close();
+    }
+  }
+  { // T106: yatay telefonda "telefonu dikey tut" önerisi görünür ve kapatılır; dikeyde ve fare ile görünmez; manifest dikey ister
+    const touch = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+    touch.on("pageerror", (e) => errors.push(`yatay: ${e.message}`));
+    await touch.goto(page_url); await touch.waitForTimeout(400);
+    ok(await touch.evaluate(() => getComputedStyle(document.getElementById("rotate-hint")).display === "flex"), "yatay telefon: dikey önerisi görünür");
+    await touch.evaluate(() => document.getElementById("rotate-ok").click());
+    ok(await touch.evaluate(() => getComputedStyle(document.getElementById("rotate-hint")).display === "none"), "yatay telefon: öneri kapatılır");
+    await touch.close();
+    const port = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    await port.goto(page_url); await port.waitForTimeout(300);
+    ok(await port.evaluate(() => getComputedStyle(document.getElementById("rotate-hint")).display === "none"), "dikey telefon: öneri görünmez");
+    await port.close();
+    ok(JSON.parse(require("fs").readFileSync(path.join(__dirname, "..", "..", "manifest.webmanifest"), "utf8")).orientation === "portrait", "manifest dikey yön ister");
   }
   { // T81: tüccar tohum teklifleri: liste, 1/5/10 adet düğmeleri, prim rozeti, kart satırı, araba ipucu
     for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {

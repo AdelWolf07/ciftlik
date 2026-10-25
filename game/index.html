@@ -4,16 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Çiftlik</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f4a22">
 <style>
   html, body { margin: 0; height: 100%; background: #2f4a22 repeating-conic-gradient(#35552a 0 25%, #2f4a22 0 50%) 0 0 / 16px 16px; } /* T76: geniş ekranda yan boşluklar çim dokusu */
   body { display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); } /* T61: çentik ve alt çubuk payı */
   #live { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; } /* T78: yalnız ekran okuyucu */
   canvas:focus { outline: none; } /* odak halkası tuval içinde çizilir (drawFocusRing) */
   canvas { background: #6aa84f; box-shadow: 0 0 0 4px #5a3d1e, 0 0 0 6px #c9955a, 0 8px 24px rgba(0,0,0,.45); image-rendering: pixelated; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  #rotate-hint { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 5; display: none; align-items: center; gap: 8px; padding: 8px 10px; background: #3b2a1a; color: #fff; border: 2px solid #c9955a; font: 14px monospace; } /* T106: yatay telefonda dikey öneri */
+  #rotate-hint button { margin-left: auto; min-width: 44px; min-height: 44px; background: #a33; color: #fff; border: 0; font: 14px monospace; }
+  @media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) { #rotate-hint.on { display: flex; } }
 </style>
 </head>
 <body>
 <canvas id="game" width="384" height="272" tabindex="0" role="application" aria-label="Çiftlik oyunu. Tab ile düğmelere ve tarlalara gez, Enter ile etkinleştir, Esc ile kapat. Bildirimler ekran okuyucuya okunur."></canvas>
+<div id="rotate-hint" role="note"><span id="rotate-text"></span><button id="rotate-ok" aria-label="Kapat">X</button></div>
 <div id="live" role="status" aria-live="polite" aria-atomic="true"></div>
 <script src="src/data/config.js"></script>
 <script src="src/data/crops.js"></script>

@@ -342,3 +342,14 @@ document.addEventListener("visibilitychange", () => {
 });
 
 requestAnimationFrame(frame);
+
+// T106: telefonlarda dikey kullanım: manifest "orientation: portrait"; yatay ve alçak ekranda tek seferlik öneri; tam ekrandayken yöne kilitlemeyi dener
+(function () {
+  const hint = document.getElementById("rotate-hint"), ok = document.getElementById("rotate-ok"), txt = document.getElementById("rotate-text");
+  if (!hint || !ok) return;
+  let seen = false; try { seen = sessionStorage.getItem("ciftlik-dikey") === "1"; } catch (e) { /* özel pencere */ }
+  txt.textContent = /^tr/i.test(navigator.language || "tr") ? "Daha rahat oynamak için telefonu dikey tut." : "Hold your phone upright for a better fit.";
+  if (!seen) hint.classList.add("on");
+  ok.addEventListener("click", () => { hint.classList.remove("on"); try { sessionStorage.setItem("ciftlik-dikey", "1"); } catch (e) { /* yoksay */ } });
+  window.addEventListener("pointerdown", () => { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("portrait").catch(() => {}); } catch (e) { /* desteklenmiyor */ } }, { once: true });
+})();

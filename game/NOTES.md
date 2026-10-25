@@ -451,3 +451,10 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Başlık: Dikili: n/4 · toplam meyve/dk (`orchardSummary`) · toplam meyve.
 - Yetmeyen para: düğmenin altında ilerleme çubuğu (para/bedel) ve "eksik X" yazısı (eski ipucu kutusu kalktı).
 - Panel yüksekliği satır sayısına göre (`ovWantH`); test: ui.js T105.
+
+## T106 – Mobilde pencere kapatma düğmeleri (sefer isteği)
+- Hata: dikey düzende Siparişler (ve Başarımlar, Tüccar, Çevrimdışı raporu, Karşılama) açıkken Ayarlar düğmesinin 44 px vuruş alanı (`gearBtn`, 238,69 34x33) kapatma düğmesinin üstüne biniyordu; `fx.js` tıklama sırasında ayar/ses düğmeleri pencerelerden önce işleniyordu, X'e dokununca Ayarlar açılıyordu.
+- Düzeltme: ayar/ses düğmeleri yalnız hiçbir pencere açık değilken (`overlay`, sipariş, başarım, tüccar, çevrimdışı rapor, karşılama) işlenir; çevrimdışı raporun X'i `pickButton` ile dokunmatik vuruş alanı alır.
+- Test: ui.js T106 (390x844 ve 360x740'ta altı pencerenin X'i gerçek dokunuşla kapatır, Ayarlar açılmaz). T105 testi ağaç aralığını veriden okur.
+- Dikey kullanım: `manifest.webmanifest` (orientation portrait, yüklenince dikey), yatay ve alçak dokunmatik ekranda tek seferlik "telefonu dikey tut" önerisi (`#rotate-hint`, sessionStorage "ciftlik-dikey"), ilk dokunuşta `screen.orientation.lock("portrait")` denemesi (tam ekran yoksa sessizce geçilir). Mobil denetim: dikey 390x844 ve 360x740'ta tüm pencerelerin hedefleri taşmıyor, çakışmıyor (yalnız ana ekranda Ayarlar/Ses ile Ahır dünya hedefi 10 px kesişir, düğme önceliklidir).
+- Test: ui.js T106 ikinci blok.
