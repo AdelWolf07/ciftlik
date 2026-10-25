@@ -594,7 +594,8 @@ def icon_planter():
 
 SKILL_COLORS = {"w": "flower", "s": "snowShade", "g": "leafLight", "G": "leaf", "D": "leafDark", "k": "wood", "K": "woodDark", "y": "corn",
                 "Y": "cornDark", "p": "pink", "P": "pinkDark", "c": "carrot", "C": "carrotDark", "i": "ice", "m": "magic", "M": "magicLight",
-                "v": "silver", "V": "silverDark", "d": "soil", "e": "tomato", "b": "waterLight", "B": "water"}
+                "v": "silver", "V": "silverDark", "d": "soil", "e": "tomato", "b": "waterLight", "B": "water",
+                "E": "egg", "o": "eggDark", "r": "red", "a": "gold", "A": "goldDark"}
 SKILL_ART = {  # 6x6 renkli siluetler (SKILL_COLORS harfleri); 8x8'e kontur eklenerek çizilir
     "core": ["..yy..", ".yyyy.", "yywwyy", "yywwyy", ".yyYY.", "..YY.."],
     "growth": ["g....g", "gG..Gg", ".GggG.", "..GG..", "..GG..", "dddddd"],
@@ -608,6 +609,13 @@ SKILL_ART = {  # 6x6 renkli siluetler (SKILL_COLORS harfleri); 8x8'e kontur ekle
     "double": ["mm..mm", "mM..Mm", "..mm..", "..mm..", "mM..Mm", "mm..mm"],
     "boot": ["kk....", "kk....", "kk....", "kkkkk.", "kkkkkk", "KKKKKK"],
     "bag": [".k..k.", "..kk..", ".kkkk.", "kkyykk", "kkyykk", ".kkkk."],
+    # T107: yeni yetenek dalları (hayvan, bahçe, şans, dinlenme) ve etkiler için
+    "hen": ["..rr..", ".EEE..", "EEEEEy", "EEEEE.", ".EEEo.", "..yy.."],
+    "egg": ["..EE..", ".EEEE.", "EEEEEE", "EEEEEo", ".EEEo.", "..oo.."],
+    "apple": ["...G..", ".eeGe.", "eeeeee", "eeeeee", ".eeee.", "..ee.."],
+    "orders": ["kkkkk.", "kEEEk.", "kEyEk.", "kEEEk.", "kEEEk.", "kkkkk."],
+    "goldstar": ["..aa..", "aaaaaa", ".aaaa.", ".aaaa.", "aa..aa", "a....a"],
+    "moon": [".MMM..", "MM....", "MM....", "MM....", ".MMM..", "...MMM"],
 }
 SKILL_ICON_NAMES = list(SKILL_ART)
 

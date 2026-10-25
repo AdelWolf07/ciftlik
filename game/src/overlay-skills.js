@@ -16,7 +16,7 @@ function applyOverlayLayout(tall, canvasH) {
     const th = 14, strip = 2 * (th + OV_TAB.gap) + 2;
     Object.assign(OV, { x: 24, y: strip, w: 336, h: 236 });
     Object.assign(OV_TAB, { font: 8, h: th, tall: false, strip }); OV_WIDE.cell = 62; OV_WIDE.btn = 76;
-    SK_PITCH = 22; SK_LW = 58; SK_HEAD = 40; SK_NAMEY = 40; SK_NODE = 18; DEPO_PITCH = 22; DEPO_BTN = { h: 14, dy: 3 }; UP_PITCH = 30; UP_Y = 62; PERK_PITCH = 25; PERK_TOP = 26;
+    SK_PITCH = 22; SK_LW = 58; SK_HEAD = 30; SK_NAMEY = 42; SK_NODE = 18; // T110: Puan ve seçili ad ayrı satırlarda (üst üste biniyordu) DEPO_PITCH = 22; DEPO_BTN = { h: 14, dy: 3 }; UP_PITCH = 30; UP_Y = 62; PERK_PITCH = 25; PERK_TOP = 26;
   }
   Object.assign(OV_CLOSE, tall ? { x: OV.x + OV.w - 32, y: OV.y - OV_TAB.strip + 2, w: 30, h: OV_TAB.h } : { x: OV.x + OV.w - 20, y: OV.y - OV_TAB.strip + 2, w: 18, h: OV_TAB.h });
   OV.hMax = OV.h; OV.fitTall = tall;
@@ -60,8 +60,8 @@ function skillRect(sk) {
   return { x: Math.round(OV.x + 8 + SK_LW + col * cw + (cw - SK_NODE) / 2), y: Math.round(skillTop() + row * SK_PITCH + (SK_PITCH - SK_NODE) / 2), w: SK_NODE, h: SK_NODE };
 }
 const skillById = (id) => SKILLS.find((x) => x.id === id);
-const SKILL_ICONS = ["core", "growth", "harvest", "sell", "plot", "flower", "leaf", "snow", "cauldron", "double", "boot", "bag"]; // skills.png sütun sırası
-const SKILL_ICON_BY_EFFECT = { animalSpeed: "harvest", animalSell: "sell", fruit: "leaf", fruitSell: "sell", golden: "flower", orderPay: "sell", offline: "snow", growth: "growth", harvest: "harvest", sell: "sell", plotCost: "plot", spring: "flower", summer: "flower", autumn: "leaf", winter: "snow", mergeCost: "cauldron", mergeDouble: "double", speed: "boot", carry: "bag", luck: "bag" };
+const SKILL_ICONS = ["core", "growth", "harvest", "sell", "plot", "flower", "leaf", "snow", "cauldron", "double", "boot", "bag", "hen", "egg", "apple", "orders", "goldstar", "moon"]; // skills.png sütun sırası (T110: son altısı yeni dallar için)
+const SKILL_ICON_BY_EFFECT = { animalSpeed: "hen", animalSell: "egg", fruit: "apple", fruitSell: "apple", golden: "goldstar", orderPay: "orders", offline: "moon", growth: "growth", harvest: "harvest", sell: "sell", plotCost: "plot", spring: "flower", summer: "flower", autumn: "leaf", winter: "snow", mergeCost: "cauldron", mergeDouble: "double", speed: "boot", carry: "bag", luck: "bag" };
 const skillIcon = (sk) => (sk.branch < 0 ? "core" : SKILL_ICON_BY_EFFECT[Object.keys(sk.effect)[0]] || "core");
 function drawSkillIcon(sk, x, y, size) {
   if (ready(images.skills)) ctx.drawImage(images.skills, SKILL_ICONS.indexOf(skillIcon(sk)) * 8, 0, 8, 8, x, y, size, size);
@@ -90,7 +90,8 @@ function drawSkillTab() {
   ctx.textAlign = "right";
   ctx.fillStyle = "#ccc";
   const done = skillTreeDone(state), owned0 = SKILLS.filter((x) => state.skills[x.id]).length;
-  ctx.fillText(done ? "Tüm yetenekler açık" : OV.w < 300 ? `${owned0}/${SKILLS.length} · ${nextPointHarvests(state)} hasat` : `${owned0}/${SKILLS.length} açık · sonraki puan: ${nextPointHarvests(state)} hasat`, OV.x + OV.w - 8, hy);
+  if (done) { ctx.fillStyle = "#ffd54f"; ctx.globalAlpha = reducedMotion() ? 1 : 0.75 + 0.25 * Math.sin(Date.now() / 300); } // T110: ağaç tamamlandı: altın, hafif nabız
+  ctx.fillText(done ? "★ Tüm yetenekler alındı" : OV.w < 300 ? `${owned0}/${SKILLS.length} · ${nextPointHarvests(state)} hasat` : `${owned0}/${SKILLS.length} açık · sonraki puan: ${nextPointHarvests(state)} hasat`, OV.x + OV.w - 8, hy); ctx.globalAlpha = 1;
   // seçili düğümün adı ağacın üstünde sabit (kademe ve durumla)
   ctx.textAlign = "left"; ctx.fillStyle = skillColor(sel0);
   const st = state.skills[sel0.id] ? "açık" : skillAvailable(state, sel0) ? (state.skillPoints >= sel0.cost ? "alınabilir" : `${sel0.cost} puan`) : "kilitli";
@@ -102,9 +103,15 @@ function drawSkillTab() {
     const br = row === 0 ? null : SKILL_BRANCHES[row - 1], ry = top + (row - scroll) * SK_PITCH;
     const list = br ? SKILLS.filter((x) => x.branch === row - 1) : [SKILLS[0]];
     ctx.fillStyle = row % 2 ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.12)"; ctx.fillRect(OV.x + 4, ry, OV.w - 16, SK_PITCH - 1);
-    ctx.font = "8px monospace"; ctx.fillStyle = br ? br.color : "#cfd8dc"; ctx.textAlign = "left";
-    ctx.fillText(br ? br.name : "Çekirdek", OV.x + 8, ry + SK_PITCH / 2 - 1, SK_LW - 4);
-    ctx.fillStyle = "#8a7d68"; ctx.fillText(`${list.filter((x) => state.skills[x.id]).length}/${list.length}`, OV.x + 8, ry + SK_PITCH / 2 + 8, SK_LW - 4);
+    const have = list.filter((x) => state.skills[x.id]).length, full = have === list.length, bc = br ? br.color : "#cfd8dc", tallRow = SK_PITCH > 30, bw = SK_LW - 8;
+    if (full) { ctx.globalAlpha = 0.14; ctx.fillStyle = bc; ctx.fillRect(OV.x + 4, ry, OV.w - 16, SK_PITCH - 1); ctx.globalAlpha = 1; } // T110: tamamlanan dal: satır dal renginde ışır
+    ctx.font = tallRow ? "9px monospace" : "8px monospace"; ctx.fillStyle = full ? "#ffd54f" : bc; ctx.textAlign = "left";
+    ctx.fillText(br ? br.name : "Çekirdek", OV.x + 8, ry + (tallRow ? 11 : 8), SK_LW - 4);
+    const by = ry + (tallRow ? 15 : 11), bh = tallRow ? 4 : 3; // dal ilerleme çubuğu
+    ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(OV.x + 8, by, bw, bh);
+    ctx.fillStyle = full ? "#ffd54f" : bc; ctx.fillRect(OV.x + 8, by, Math.round(bw * have / list.length), bh);
+    ctx.font = tallRow ? "8px monospace" : "7px monospace"; ctx.fillStyle = full ? "#ffd54f" : "#8a7d68"; ctx.fillText(`${have}/${list.length}`, OV.x + 8, ry + (tallRow ? 31 : 20), SK_LW - 4);
+    if (full) { const gx = OV.x + 8 + bw - 9; ctx.fillStyle = "#2e7d32"; ctx.fillRect(gx, ry + (tallRow ? 20 : 12) , 9, 9); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(gx + 2, ry + (tallRow ? 24.5 : 16.5)); ctx.lineTo(gx + 4, ry + (tallRow ? 26.5 : 18.5)); ctx.lineTo(gx + 7.5, ry + (tallRow ? 22 : 14)); ctx.stroke(); } // tamamlanan dal rozeti
     ctx.lineWidth = 2;
     for (let k = 1; k < list.length; k++) {
       const a = skillRect(list[k - 1]), b = skillRect(list[k]);
