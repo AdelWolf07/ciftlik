@@ -238,7 +238,7 @@ function drawGoal() {
 const WELCOME_LINES = ["Boş tarlaya dokun: tohum ekilir", "Olgun ürünü topla, depoya bırak", "Parayla çiftçi, tavuk, tarla al", "M menü · O sipariş · H ipucunu atla"];
 function welcomeBox() {
   const w = 232, h = 118;
-  return { x: Math.round((canvas.width - w) / 2), y: LAYOUT.mode === "tall" ? 96 : 70, w, h, btn: { x: Math.round(canvas.width / 2 - 36), y: (LAYOUT.mode === "tall" ? 96 : 70) + h - 26, w: 72, h: 18 } };
+  return { x: Math.round((canvas.width - w) / 2), y: LAYOUT.mode === "tall" ? 96 : 70, w, h, btn: { x: Math.round(canvas.width / 2 - 78), y: (LAYOUT.mode === "tall" ? 96 : 70) + h - 26, w: 72, h: 18 }, how: { x: Math.round(canvas.width / 2 + 6), y: (LAYOUT.mode === "tall" ? 96 : 70) + h - 26, w: 72, h: 18 } };
 }
 function welcomeShown() {
   if (welcomeOpen === null) welcomeOpen = state.harvests === 0 && state.soldTotal === 0 && state.guide === 0 && !state.plots.some((p) => p);
@@ -254,7 +254,9 @@ function drawWelcome() {
   ctx.font = "9px monospace"; ctx.fillStyle = "#e6d9bd";
   WELCOME_LINES.forEach((t, i) => { ctx.fillStyle = i === 3 ? "#a89878" : "#e6d9bd"; ctx.fillText(i < 3 ? `${i + 1}. ${t}` : t, b.x + 10, b.y + 36 + i * 14, b.w - 20); });
   ctx.fillStyle = "#2e7d32"; ctx.fillRect(b.btn.x, b.btn.y, b.btn.w, b.btn.h);
-  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("Başla", b.btn.x + b.btn.w / 2, b.btn.y + 13); ctx.textAlign = "left";
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("Başla", b.btn.x + b.btn.w / 2, b.btn.y + 13);
+  ctx.fillStyle = "#37474f"; ctx.fillRect(b.how.x, b.how.y, b.how.w, b.how.h); ctx.strokeStyle = "#90a4ae"; ctx.strokeRect(b.how.x + 0.5, b.how.y + 0.5, b.how.w - 1, b.how.h - 1); // T99: atlanabilir "Nasıl oynanır" bağlantısı (Rehber sekmesi)
+  ctx.fillStyle = "#fff"; ctx.fillText("Nasıl oynanır", b.how.x + b.how.w / 2, b.how.y + 13, b.how.w - 4); ctx.textAlign = "left";
 }
 
 // Çevrimdışı depo çubuğu (T37): kapasite (dk) ve 90 dk tavana oranı; 30 dk mavi, uzadıkça mor, tavanda altın. Kapalıyken oynanacak verimli süre ipucunda.
@@ -427,7 +429,10 @@ function fxClick(x, y) {
   { const qc = !traderOpen && questChipRect(); if (qc && pickButton([qc], x, y)) { overlay.open = true; overlay.tab = 7; return true; } }
   if (!overlay.open) { const bt = pickButton([{ ...gearBtn(), g: true }, { ...soundBtn(), g: false }], x, y); if (bt) { if (bt.g) setOpen = true; else toggleSound(); return true; } }
   if (!achOpen && !ordOpen) { const gr = goalRect(); if (gr && gr.guide && hit(gr, x, y)) { skipGuide(state); notify("Rehber adımı atlandı", 1200); return true; } } // pill'e tıklamak adımı atlar
-  if (!awayReport && welcomeShown() && pickButton([welcomeBox().btn], x, y)) { welcomeOpen = false; return true; }
+  if (!awayReport && welcomeShown()) { // T99: Başla kapatır; Nasıl oynanır Rehber sekmesini açar
+    const wb = welcomeBox(), pb = pickButton([{ ...wb.btn, how: false }, { ...wb.how, how: true }], x, y);
+    if (pb) { welcomeOpen = false; if (pb.how) { overlay.open = true; overlay.tab = 10; } return true; }
+  }
   if (awayReport && hit(AWAY_CLOSE, x, y)) { awayReport = null; return true; }
   if (achOpen) return achClick(x, y);
   if (traderOpen) return traderClick(x, y); // T55

@@ -31,7 +31,7 @@ function drawRateChart(g, rate) {
   statsPanel(g, "Gelir/dk (60 dk)", peak ? "en çok " + formatNumber(peak) : "");
   const cx = g.x + 2, cy = g.y + 12, cw = g.w - 4, ch = g.h - 16;
   ctx.fillStyle = "#2a1f14"; ctx.fillRect(cx, cy, cw, ch);
-  if (rate.length < 2) { statsEmpty({ x: cx, y: cy, w: cw, h: ch }, "Henüz veri yok"); return; }
+  if (rate.length < 2) { statsEmpty({ x: cx, y: cy, w: cw, h: ch }, "Henüz veri yok: biraz oynayınca dolar"); return; }
   const n = rate.length, step = cw / Math.max(1, 59), x0 = cx + cw - (n - 1) * step; // en yeni değer sağda
   ctx.fillStyle = "rgba(255,255,255,0.08)"; for (let k = 1; k < 4; k++) ctx.fillRect(cx, cy + Math.round(ch * k / 4), cw, 1);
   const py = (v) => cy + ch - 1 - Math.round((ch - 3) * (peak ? v / peak : 0));
@@ -44,7 +44,7 @@ function drawSrcBar(g, d) {
   statsPanel(g, "Gelir kaynağı", d.srcTotal ? formatNumber(d.srcTotal) : "");
   const bx = g.x + 2, by = g.y + 12, bw = g.w - 4, bh = 9;
   ctx.fillStyle = "#2a1f14"; ctx.fillRect(bx, by, bw, bh);
-  if (!d.srcTotal) { statsEmpty({ x: bx, y: by + 6, w: bw, h: g.h - 18 }, "Henüz veri yok"); return; }
+  if (!d.srcTotal) { statsEmpty({ x: bx, y: by + 6, w: bw, h: g.h - 18 }, "Henüz veri yok: biraz oynayınca dolar"); return; }
   let x = bx;
   d.src.forEach((s, i) => { if (!s.value) return; const w = i === d.src.length - 1 || s === d.src.filter((q) => q.value).slice(-1)[0] ? bx + bw - x : Math.round(bw * s.pct); ctx.fillStyle = s.color; ctx.fillRect(x, by, Math.max(1, w), bh); x += w; });
   const items = d.src.filter((s) => s.value), cols = g.w > 200 ? 3 : 2, cw = (g.w - 4) / Math.max(1, Math.min(cols, items.length));

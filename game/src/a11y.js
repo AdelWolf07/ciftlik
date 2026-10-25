@@ -24,7 +24,7 @@ function plotName(i) {
 }
 // bağlama göre odaklanabilir hedefler: { name, rect }
 function kbTargets() {
-  if (typeof welcomeShown === "function" && welcomeShown()) return [{ name: "başla", rect: welcomeBox().btn }];
+  if (typeof welcomeShown === "function" && welcomeShown()) return [{ name: "başla", rect: welcomeBox().btn }, { name: "nasıl oynanır", rect: welcomeBox().how }];
   if (awayReport) return [{ name: "kapat", rect: AWAY_CLOSE }];
   if (achOpen) { const g = achGeo(); return g.tabs.map((t) => ({ name: "başarım sekmesi " + ACH_CATS[t.i][1], rect: t })).concat([{ name: "kapat", rect: g.close }]); }
   if (traderOpen || setOpen || rebirthAsk) return mainTargets();

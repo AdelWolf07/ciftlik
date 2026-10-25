@@ -1303,6 +1303,27 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T99: ilk 10 dk: karşılama kartında "Nasıl oynanır" (Rehber), tek seferlik sistem ipuçları, yönlendirici boş durum metinleri
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => { localStorage.removeItem("ciftlik-save"); localStorage.removeItem("ciftlik-ipuclari"); }); await page.goto(page_url); await page.waitForTimeout(500);
+      const a = await page.evaluate(() => { welcomeOpen = null; overlay.open = false; setOpen = false; const shown = welcomeShown(), b = welcomeBox(); return { shown, how: b.how, btn: b.btn, t: kbTargets().map((x) => x.name), inside: b.how.x + b.how.w <= b.x + b.w && b.how.x >= b.btn.x + b.btn.w, small: Math.min(b.how.w, b.how.h) }; });
+      ok(a.shown && a.t.join() === "başla,nasıl oynanır" && a.inside, `${name}: karşılama kartında Başla ve Nasıl oynanır (${a.t.join()})`);
+      const c = await page.evaluate(() => { const b = welcomeBox(), rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width; return { x: rc.left + (b.how.x + b.how.w / 2) * k, y: rc.top + (b.how.y + b.how.h / 2) * k }; });
+      await page.mouse.click(c.x, c.y); await page.waitForTimeout(80);
+      ok(await page.evaluate(() => !welcomeOpen && overlay.open && overlay.tab === 10), `${name}: Nasıl oynanır Rehber sekmesini açar ve kartı kapatır`);
+      const h = await page.evaluate(() => {
+        overlay.open = false; welcomeOpen = false; state.guide = 99; state.tutorial = { step: 0, done: true }; notice = null; noticeQueue.length = 0; HINTS.force = true; HINTS.seen = null; localStorage.removeItem("ciftlik-ipuclari");
+        const out = {}; state.trader = { left: 100, stay: 180 }; out.first = hintsTick(); notice = null; out.again = hintsTick();
+        state.trader = null; notice = null; state.weather = { type: "rain", left: 30 }; out.second = hintsTick(); state.weather = null; notice = null;
+        HINTS.seen = null; out.persist = JSON.parse(localStorage.getItem("ciftlik-ipuclari") || "[]").join(); return out;
+      });
+      ok(h.first === "tuccar" && h.again === null && h.second === "hava", `${name}: ipuçları tek seferlik ve sırayla (${h.first},${h.again},${h.second})`);
+      ok(h.persist === "tuccar,hava", `${name}: görülen ipuçları kalıcı (${h.persist})`);
+      await page.close();
+    }
+  }
   { // T81: tüccar tohum teklifleri: liste, 1/5/10 adet düğmeleri, prim rozeti, kart satırı, araba ipucu
     for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
       const page = await browser.newPage({ viewport: vp });
@@ -1582,7 +1603,7 @@ function t63Check() {
       });
       await page.evaluate(() => { welcomeOpen = false; state.guide = 99; overlay.open = true; overlay.tab = 8; });
       let r = await snap();
-      ok(["Gelir/dk (60 dk)", "Gelir kaynağı", "Tur süreleri", "Henüz veri yok", "Henüz doğuş yok", "Henüz hasat yok"].every((x) => r.texts.includes(x)), `${name}: boş veride grafikler "Henüz ..." durumuyla çizilir`);
+      ok(["Gelir/dk (60 dk)", "Gelir kaynağı", "Tur süreleri", "Henüz veri yok: biraz oynayınca dolar", "Henüz doğuş yok", "Henüz hasat yok"].every((x) => r.texts.includes(x)), `${name}: boş veride grafikler "Henüz ..." durumuyla çizilir`);
       ok(r.out === 0, `${name}: grafikler pencere dışına taşmaz (${r.out})`);
       await page.evaluate(() => { const rc = state.records; rc.rateHist = Array.from({ length: 60 }, (_, i) => 1000 + i * 50); rc.srcSold = { crop: 500, craft: 300, order: 200 }; rc.tourHist = [7000, 5000, 3500]; state.prestige.count = 3; rc.harvests = { carrot: 40, tomato: 7 }; });
       r = await snap();

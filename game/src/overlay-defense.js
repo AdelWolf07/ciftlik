@@ -55,7 +55,7 @@ function drawDefenseTab() {
   // son 3 olay
   const ly = OV.y + 50 + DEFENSE_ORDER.length * DEF_PITCH() + 4, lp = tall ? 16 : 13;
   ctx.fillStyle = "#cdbb9a"; ctx.fillText("Son olaylar (bu oturum)", x, ly + 8, w);
-  if (!defLog.length) { ctx.fillStyle = "#8a7d68"; ctx.fillText("Henüz hava olayı yaşanmadı", x + 4, ly + 8 + lp, w - 8); return; }
+  if (!defLog.length) { ctx.fillStyle = "#8a7d68"; ctx.fillText("Hava olayı yok: önlemleri önceden al", x + 4, ly + 8 + lp, w - 8); return; }
   defLog.forEach((e, i) => {
     const y = ly + 8 + (i + 1) * lp, t = WEATHER.types[e.type], good = e.eff >= 1, gain = e.defended ? e.eff - e.raw : 0;
     ctx.fillStyle = good ? "#a5d6a7" : "#ef9a9a"; ctx.fillRect(x + 2, y - 6, 4, 6);
