@@ -314,3 +314,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Ayarlar > "Düşük güç modu" (`settings.lowPower`, kayıtlı): çizim 30 kare/sn, güncelleme her karede sürer (oyun hızı değişmez). Ayar kutusu 12 satır: geniş satır aralığı 18, dikeyde kutu `446 - h` ile yukarı kayar.
 - Sekme gizliyken `frame()` yeniden `requestAnimationFrame` istemez; `visibilitychange` dönüşte `last` sıfırlanır, `catchUp()` geçen süreyi oynatır, döngü yeniden başlar (K65 saat güvenliği aynen).
 - Testler (ui.js T79): gizli sekmede rAF yok, otomatik azaltma eşiği, 30 kare/sn, 4x CPU kısıtında çizim maliyeti (normal <= 33 ms, düşük güç <= 20 ms), düşük güçte sahne okunur.
+
+## T85: doygunluk göstergesi
+- Envanter yuvasının sağ üstünde 3 küçük kutu: dolu kutu sayısı ve renk kademeyi verir (1 sarı hafif, 2 turuncu doygun, 3 kırmızı çok doygun; taze/dengeli gösterilmez). Veri `supplyInfo(state, id).sat`; kademe eşikleri 0,1 / 0,35 / 0,65.
+- Tezgâh ipucu: doygun (kademe >= 2) ve saklanmamış ürün sayısını yazar ("N ürün doygun, bekletirsen fiyatı toparlanır").
+- Koordinatör satırında Plan düğmesi varken "sn/iş" yazısı yok (yer yok).
+- ui.js: dolaşan inek bazen bir düğmenin dokunma alanına denk gelip testi kararsız yapıyordu; her inek denenir ve açılan pencere kapatılır. Tüccar tohum alımında başarım ödülü parayı artırabilir, test `>=` ile bakar.
