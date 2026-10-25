@@ -431,3 +431,11 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Dikey düzende pencere içeriğe göre boyutlanır (`ovFit`, `ovWantH`, overlay-skills.js; en az 150, en çok `OV.hMax`): Birleştir, Depo, Görevler ve Önlem kısa içerikte küçülür, kalan alanda sahne (tarla, hotbar) görünür. Koleksiyon, Yetenek, Yardımcı, Çiftlik, Bahçe, İstatistik, Rehber tam yükseklikte kalır (içerik zaten dolduruyor). Geniş düzen sabit (236).
 - Satır sayıları ve yetenek çubuğu gibi yüksekliğe bağlı türevler `ovDerive` ile yeniden hesaplanır; `drawOverlay`, `overlayClick` ve `overlayTargets` başında `ovFit()` çağrılır.
 - Test: ui.js T100 (mobilde küçülme, uzun sekmeler tam, geniş düzende sabit, hedefler panel içinde).
+
+## T104 – Yetenek ağacı mobil okunurluğu (#327)
+- Seçili düğümün adı ve durumu (açık / alınabilir / N puan / kilitli) ağacın üstünde sabit satırda (`drawSkillTab`); dikeyde Puan satırının altında, geniş düzende Puan ile "Sonraki puan" arasında.
+- Düğüm durumları: alınabilir = altın parlayan çerçeve (hareketi azalt: sabit), alınmış = yeşil tik rozeti, kilitli = koyu gölge.
+- Özet satırı tek satır; boşken "Henüz bonus yok: parlayan bir geni seç".
+- Dikey düzende "Yakınlaş" düğmesi (`SK_ZOOM`, `overlay.skillZoom`): halka 1,45 kat büyür (düğüm ≈ 43 → 62 CSS px), seçili düğüm görünür alana yaklaşır (`skillPos`/`skillView`), alan dışındaki düğümler kırpılır ve tıklanmaz (`skillVisible`). İki parmak yakınlaştırma yok; düğme yeterli sayıldı.
+- Dikey panel üst sınırı 292 → 320 (üst satırlar için yer; yalnız `OV.hMax` kullanan uzun sekmeler biraz uzar). Yeni yerleşim: SK_CY dikeyde 152, geniş 114.
+- Test: ui.js T104.
