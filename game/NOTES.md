@@ -400,3 +400,7 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Parsel kenarı: koyu iç çizgi, üstte aydınlık, altta gölge. Patika: taş benekleri ve alt kenar gölgesi. Binalar: ikinci, daha geniş yumuşak gölge. İki ek çalı.
 - Mevsim süsleri: ilkbahar çiçek/taç yaprağı, yaz sarı-turuncu çiçek, sonbahar yaprak, kış kar lekesi (çim üstünde, rezerve alanların dışında).
 - Önce/sonra karşılaştırması: `design/ekran/karsilastirma-t96.png` (sol: önce, sağ: sonra). Sefer'in referans görüntüsü repoda yok, bu yüzden karşılaştırma kendi öncesi/sonrası.
+
+## T97 – Erişilebilirlik 3
+- Denetim: yazı boyutu (Ayarlar "büyük yazı"), yüksek kontrast, renk körü rozeti, doygunluk kutu sayısı ve tüccar/kilit yazı rozetleri zaten renkten bağımsız; yeni kod gerekmedi.
+- ui.js T97: 11 sekmenin her birinde klavye hedefleri (sekme şeridi + içerik), benzersiz adlar, tuval içinde, en az 12 px, Tab ile gezinme ve Esc ile kapanma doğrulanır (masaüstü ve mobil).
