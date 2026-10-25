@@ -9,7 +9,8 @@ const HELPERS = {
 };
 // Yardımcı davranış ayarları (state.settings içinde, kayıtlı); her ayarın ilk değeri varsayılandır.
 const HELPER_SETTINGS = {
-  plantMode: { values: ["best", "selected"], names: ["En kârlı", "Seçili ürün"], label: "Ekici modu" }, // varsayılan (ilk değer) "En kârlı": seçili ürün havuçta kalınca ekici ve çiftçi kaybettiriyordu
+  plantMode: { values: ["best", "selected", "season"], names: ["En kârlı", "Seçili ürün", "Mevsimlik"], label: "Ekici modu" }, // varsayılan (ilk değer) "En kârlı": seçili ürün havuçta kalınca ekici ve çiftçi kaybettiriyordu
+  harvestOrder: { values: ["first", "value"], names: ["Sırayla", "Değerli önce"], label: "Çiftçi sırası" }, // K64: olgun tarlalar arasında hangisi önce toplanır
   sellMin: { values: [1, 10, 50], names: ["1+", "10+", "50+"], label: "Satıcı eşiği (depoda en az)" },
   feedFirst: { values: [false, true], names: ["Kapalı", "Açık"], label: "Kümes yem önceliği" },
   coordOn: { values: [true, false], names: ["Açık", "Kapalı"], label: "Koordinatör" }, // K38: kapalıyken koordinatör hiçbir şeye karışmaz
