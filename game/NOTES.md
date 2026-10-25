@@ -416,3 +416,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Sistem ipuçları (`src/hints.js`): tüccar, hava olayı (Önlem), doygunluk, bahçe ağacı için tek seferlik kısa bildirim; yalnız metin rehberi bitince, öğretici/karşılama/pencere kapalıyken, kuyrukta başka bildirim yokken. Görülenler ayrı `ciftlik-ipuclari` anahtarında (kayıt sürümü değişmez). Otomasyon tarayıcısında çıkmaz (`navigator.webdriver`), test `HINTS.force` ile açar.
 - Boş durum metinleri yönlendirici: İstatistik "Henüz veri yok: biraz oynayınca dolar", Önlem "Hava olayı yok: önlemleri önceden al".
 - Test: ui.js T99, regres "karsilama" ekranı; akis.js yeşil (öğretici adımları değişmedi).
+
+## T102 – Birleştir tarif adı (#317)
+- Malzemesi tamam (yapılabilir) tarifin adı, fiyatı ve simgesi keşfedilmeden de görünür; satırda "yeni!" rozeti. Eksik malzemeli keşfedilmemiş tarif "???" ve silüet kalır. İlk üretimde "Yeni tarif keşfedildi: …" bildirimi ve ses.
+- Kilitli tarifler açılınca satırda "Malzemesi tamam olunca adı görünür" ipucu. Sayaç x/22 (RECIPES.length) değişmez.
+- Test: ui.js T102.
