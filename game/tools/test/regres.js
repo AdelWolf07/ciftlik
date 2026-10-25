@@ -148,13 +148,9 @@ async function pass(browser, mode) {
       SKILLS.filter((x) => x.branch === 4 || (x.branch === 1 && x.tier <= 2) || (x.branch === 5 && x.tier <= 4)).forEach((x) => { state.skills[x.id] = true; });
       overlay.open = true; overlay.tab = 3; overlay.skillScroll = 3; overlay.skillSel = SKILLS.find((x) => x.branch === 5 && x.tier === 5).id; state.settings.reduceMotion = true;
     });
-    await shot("defter", () => { // T114: Çiftlik Defteri (günlük giriş + haftalık etkinlik); K98/K99 verisi gelene kadar örnek veriyle
+    await shot("defter", () => { // T114: Çiftlik Defteri (günlük giriş + haftalık etkinlik); gerçek K102 verisiyle
       state.guide = 99; notice = null; noticeQueue.length = 0;
-      if (typeof dailyInfo !== "function") {
-        const rw = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ day: i + 1, kind: "para", amount: 100 * (i + 1), label: `+${100 * (i + 1)}` }));
-        window.dailyInfo = () => ({ streak: 3, claimedToday: false, rewards: rw, nextDay: 4 }); window.dailyClaim = () => ({ ok: false });
-        window.weeklyInfo = () => ({ name: "Hasat haftası", endsAt: 0, remainingMs: 3 * 86400000 + 5 * 3600000, goal: 50, progress: 32, claimed: false, done: false, reward: { kind: "para", amount: 5000, label: "+5K para" } }); window.weeklyClaim = () => ({ ok: false });
-      }
+      state.daily.last = 0; state.daily.streak = 2; tickWeekly(state); { const w = weeklyInfo(state), ev = WEEKLY.events.find((e) => e.id === w.id); state.stats[ev.stat] = (state.weekly.base || 0) + w.tiers[0].target + Math.floor(w.tiers[1].target / 2); tickWeekly(state); }
       overlay.open = true; ovSetTab(DEFTER_TAB); state.settings.reduceMotion = true;
     });
     await page.close();
