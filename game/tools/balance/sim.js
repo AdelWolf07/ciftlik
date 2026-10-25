@@ -169,7 +169,8 @@ function step(quiet) {
     }
     if (!process.env.NOCOWS) { if (!s.barn && BARN.barnCost <= s.money * 0.5 && buyBarn(s)) note("ahır", t); if (s.barn && s.cows < BARN.maxCows && cowCost(s) <= s.money * 0.2 && buyCow(s)) note("inek" + s.cows, t); }
     // alışverişler: ucuz yetenek > çiftçi > tarla (maliyeti paranın dörtte birini aşmıyorsa)
-    for (const sk of SKILLS.filter((x) => skillAvailable(s, x)).sort((a, b) => a.cost - b.cost)) {
+    const pref = process.env.SKPREF || "", inPref = (x) => !!pref && x.branch >= 0 && x.id.replace(/\d+$/, "") === pref; // dal stratejisi karşılaştırması: bu dalın yetenekleri önce alınır
+    for (const sk of SKILLS.filter((x) => skillAvailable(s, x)).sort((a, b) => inPref(b) - inPref(a) || a.cost - b.cost)) {
       if (buySkill(s, sk)) note("yetenek:" + sk.id, t);
     }
     if (farmerCost(s) <= s.money * 0.25 && s.farmers < 8 && buyFarmer(s)) note("çiftçi" + s.farmers, t);
