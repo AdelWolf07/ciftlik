@@ -61,6 +61,27 @@ const METIN_SATIRLARI = [
   ["basarim.rebirth1", "İlk doğuş", "First rebirth"], ["basarim.rebirth5", "5 doğuş", "5 rebirths"], ["basarim.rebirth10", "10 doğuş", "10 rebirths"],
   ["basarim.greenhouse3", "Cam saray", "Glass palace"], ["basarim.recipes10", "10 tarif", "10 recipes"], ["basarim.miser", "Cimri", "Miser"],
   ["basarim.allfish", "Balık ustası", "Fish master"], ["basarim.seeds500", "Tohum bolluğu", "Seed abundance"],
+  ["sekme.0", "Birleştir", "Craft"], ["sekme.1", "Koleksiyon", "Collection"], ["sekme.2", "Depo", "Storage"], ["sekme.3", "Yetenek", "Skills"], ["sekme.4", "Yardımcı", "Helpers"], ["sekme.5", "Çiftlik", "Farm"],
+  ["sekme.6", "Bahçe", "Orchard"], ["sekme.7", "Görevler", "Quests"], ["sekme.8", "İstatistik", "Stats"], ["sekme.9", "Önlem", "Defense"], ["sekme.10", "Rehber", "Guide"],
+  ["grup.0", "Çiftlik", "Farm"], ["grup.1", "Üretim", "Production"], ["grup.2", "İlerleme", "Progress"], ["grup.3", "Bilgi", "Info"],
+  ["tuccar.title", "Gezgin tüccar", "Traveling merchant"], ["tuccar.leaves", "Gider: {t}", "Leaves in: {t}"], ["tuccar.seed", "Tohum", "Seed"], ["tuccar.rare", "Nadir x{n} satış", "Rare x{n} sale"],
+  ["tuccar.soldOut", "Tükendi", "Sold out"], ["tuccar.canBuy", "Alınabilir", "Available"], ["tuccar.noMoney", "Para yetmiyor", "Not enough coins"],
+  ["tuccar.perUnit", "{n}/adet", "{n}/unit"], ["tuccar.stock", "Stok {n}", "Stock {n}"],
+  ["tuccar.seedHave", "Elde {n} tohum; ekilince ürün daha pahalı satılır", "You have {n} seeds; planted crops sell for more"], ["tuccar.seedNote", "Ekilince ürün normalden pahalı satılır", "Planted crops sell above the normal price"],
+  ["tuccar.swap", "Takas", "Swap"], ["tuccar.buy", "Alım", "Purchase"], ["tuccar.recipe", "Tarif", "Recipe"], ["tuccar.offer", "Teklif", "Offer"],
+  ["tuccar.noteRecipe", "Tarif yarı malzemeyle, ürün koleksiyona yazılır", "Recipe costs half the ingredients and is added to your collection"], ["tuccar.noteBuy", "Piyasanın ~{x}x fiyatına", "At ~{x}x the market price"], ["tuccar.noteSwap", "Nadir ürünle takas", "Swap for a rare item"],
+  ["tuccar.done", "Tamam", "Done"], ["tuccar.ok", "Karşılanabilir", "Affordable"], ["tuccar.missing", "Eksik", "Missing"], ["tuccar.accept", "Kabul", "Accept"], ["tuccar.none", "Bugün teklifi yok.", "No offers today."],
+  ["tuccar.boughtSeed", "{n} {name} tohumu alındı", "Bought {n} {name} seeds"], ["tuccar.seedFallback", "tohum", "seed"], ["tuccar.outOfStock", "Stok bitti", "Out of stock"], ["tuccar.maxQty", "En çok {n} adet alınır", "You can buy at most {n}"],
+  ["tuccar.swapDone", "Takas tamam", "Trade complete"], ["tuccar.missingItems", "Eksik ürün var", "Missing items"],
+  ["hud.skillPts", "Yetenek puanı: {n}", "Skill points: {n}"], ["hud.pts", "Puan: {n}", "Pts: {n}"], ["hud.depot", "Depo: {n} ürün", "Stock: {n} items"], ["hud.value", "Değer: {n}", "Value: {n}"], ["hud.bag", "Çanta: {a}/{b}", "Bag: {a}/{b}"],
+  ["hud.sellAll", "Hepsini sat", "Sell all"], ["hud.farmer", "Çiftçi {n} x{c}", "Farmer {n} x{c}"], ["hud.order", "Sipariş", "Orders"], ["hud.sell", "Sat", "Sell"], ["hud.have", "elde {n}", "have {n}"], ["hud.weatherStart", "{name} başladı", "{name} started"],
+  ["menu.0", "Birleştir", "Craft"], ["menu.3", "Yetenek", "Skills"], ["menu.4", "Yardımcı", "Helpers"], ["menu.2", "Depo", "Storage"],
+  ["mevsim.spring", "İlkbahar", "Spring"], ["mevsim.summer", "Yaz", "Summer"], ["mevsim.autumn", "Sonbahar", "Autumn"], ["mevsim.winter", "Kış", "Winter"],
+  ["mevsimTo.spring", "İlkbahar'a", "to Spring"], ["mevsimTo.summer", "Yaz'a", "to Summer"], ["mevsimTo.autumn", "Sonbahar'a", "to Autumn"], ["mevsimTo.winter", "Kış'a", "to Winter"],
+  ["hava.rain", "Yağmur", "Rain"], ["hava.drought", "Kuraklık", "Drought"], ["hava.frost", "Don", "Frost"], ["hava.storm", "Fırtına", "Storm"], ["hava.hail", "Dolu", "Hail"],
+  ["onlem.cover", "Örtü", "Cover"], ["onlem.cover.desc", "Don ve dolu cezasını azaltır", "Reduces frost and hail penalties"],
+  ["onlem.scarecrow", "Korkuluk", "Scarecrow"], ["onlem.scarecrow.desc", "Fırtına cezasını azaltır", "Reduces the storm penalty"],
+  ["onlem.well", "Sulama kuyusu", "Irrigation well"], ["onlem.well.desc", "Kuraklık cezasını azaltır", "Reduces the drought penalty"],
 ];
 const METIN = { tr: {}, en: {} };
 for (const [k, tr, en] of METIN_SATIRLARI) { METIN.tr[k] = tr; METIN.en[k] = en; }
@@ -84,3 +105,27 @@ for (const id in QUESTS.types) {
   yerel(q, "gorev." + id, { name: "" });
   q.label = (n) => t("gorev." + id + ".label", { n: id === "sell" ? formatNumber(n) : n });
 }
+
+// Ürün, balık, meyve, ağaç ve yem adları: TR veri dosyasındaki addan okunur, EN burada; nesnelerin name alanı getter olur
+const AD_EN = {
+  carrot: "Carrot", tomato: "Tomato", potato: "Potato", strawberry: "Strawberry", corn: "Corn", pumpkin: "Pumpkin", apple: "Apple", cabbage: "Cabbage", pepper: "Pepper", melon: "Watermelon", grape: "Grape", lavender: "Lavender", saffron: "Saffron", dragonfruit: "Dragon Fruit",
+  egg: "Egg", sardine: "Sardine", carp: "Carp", trout: "Trout", goldfish: "Goldfish", milk: "Milk", honey: "Honey", wool: "Wool",
+  fruit_apple: "Orchard apple", fruit_pear: "Orchard pear", fruit_cherry: "Cherry", fruit_peach: "Peach",
+  perch: "Perch", pike: "Pike", salmon: "Salmon", eel: "Eel", koi: "Koi",
+  fire_tomato: "Fire Tomato", golden_potato: "Golden Potato", sweet_apple: "Candy Apple", royal_pumpkin: "Royal Pumpkin", pickle: "Cabbage Pickles", hot_sauce: "Hot Sauce", meze: "Meze Platter", melon_juice: "Watermelon Juice", feast: "Grand Feast", wine: "Wine", cheese: "Cheese",
+  fish_soup: "Fish Soup", smoked_fish: "Smoked Fish", lavender_tea: "Lavender Tea", saffron_rice: "Saffron Rice", lavender_wine: "Lavender Wine", royal_banquet: "Royal Banquet", dragon_sorbet: "Dragon Sorbet", honey_cake: "Honey Cake", mead: "Mead", wool_basket: "Wool Basket", wool_cloak: "Wool Cloak",
+};
+const AGAC_EN = { apple: "Apple tree", pear: "Pear tree", cherry: "Cherry tree", peach: "Peach tree" };
+const YEM_EN = ["Worm", "Dough bait", "Live bait", "Golden bait"];
+function adlandir(tablo) {
+  for (const id in tablo) if (AD_EN[id] && tablo[id].name) { METIN.tr["ad." + id] = tablo[id].name; METIN.en["ad." + id] = AD_EN[id]; yerel(tablo[id], "ad." + id, { name: "" }); }
+}
+[CROPS, PRODUCE, FRUITS, RARE_FISH, EVOLVED].forEach(adlandir);
+for (const id in EVOLVED_CROPS) yerel(EVOLVED_CROPS[id], "ad." + id, { name: "" });
+ORCHARD.trees.forEach((a) => { METIN.tr["agac." + a.id] = a.name; METIN.en["agac." + a.id] = AGAC_EN[a.id]; yerel(a, "agac." + a.id, { name: "" }); });
+FISHING.bait.forEach((b, i) => { METIN.tr["yem." + i] = b.name; METIN.en["yem." + i] = YEM_EN[i]; yerel(b, "yem." + i, { name: "" }); });
+// dizi öğelerini (sekme adları) getter yapar: yerelDizi(OV_TABS, "sekme.")
+function yerelDizi(dizi, onek) { dizi.forEach((_, i) => Object.defineProperty(dizi, i, { get: () => t(onek + i), enumerable: true, configurable: true })); return dizi; }
+SEASONS.forEach((q) => yerel(q, "mevsim." + q.id, { name: "" }));
+for (const id in WEATHER.types) yerel(WEATHER.types[id], "hava." + id, { name: "" });
+for (const id in DEFENSES) yerel(DEFENSES[id], "onlem." + id, { name: "", desc: ".desc" });

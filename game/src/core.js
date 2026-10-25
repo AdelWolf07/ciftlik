@@ -122,6 +122,7 @@ const MENU_BTNS = [
   { name: "Yardımcı", tab: 4, icon: "farmer", x: 0, y: 0, w: 58, h: 15 },
   { name: "Depo", tab: 2, icon: "bag", x: 0, y: 0, w: 58, h: 15 },
 ];
+MENU_BTNS.forEach((mb) => yerel(mb, "menu." + mb.tab, { name: "" }));
 const BOARD_BOX = { x: 264, y: 60, w: 32, h: 40 }, STALL_BOX = { x: 344, y: 60, w: 32, h: 40 }; // meydandaki sipariş panosu ve satış tezgâhı (yalnız geniş düzende; dokununca düğme gibi çalışır)
 const SELL_BTN = { x: 0, y: 0, w: 82, h: 20 };
 const ACH_BTN = { x: 0, y: 0, w: 34, h: 20 };
@@ -130,7 +131,7 @@ let selOpen = false; // ürün seçici penceresi ("daha fazla" yuvası ya da Tab
 let hbScroll = 0; // hotbar'ın ilk görünen ekini (11 ekin, 8 yuva)
 let invSel = null; // envanter ızgarasında seçili ürün (Sat / Sakla düğmeleri)
 const INV = { x: 260, y: 112, w: 28, h: 24, gap: 2, cols: 4, rows: 3 }; // yalnız geniş düzende
-const SEASON_TO = { spring: "İlkbahar'a", summer: "Yaz'a", autumn: "Sonbahar'a", winter: "Kış'a" };
+const SEASON_TO = new Proxy({}, { get: (_, k) => t("mevsimTo." + String(k)) });
 const SEASON_NAME = { spring: "ilkbahar", summer: "yaz", autumn: "sonbahar", winter: "kış" };
 const HUD = { goal: { x: 98, y: 4, w: 158 }, boost: { x: 98, y: 20, w: 100 }, season: { x: 262, y: 1, w: 118, h: 33 } };
 const UI = { list: { x: 262, y: 36, w: 118 }, rowsVisible: 7, depo: { x: 262, y: 157, w: 118, h: 31 }, panelBack: null, hint: "", rowFont: "9px monospace", menuFont: "8px monospace" };
