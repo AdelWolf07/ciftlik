@@ -1618,6 +1618,40 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T112: T107/T108 mobil denetimi: şerit HUD düğmeleriyle çakışmaz, seçici açıkken dişli/ses dokunuşu almaz, Melez yuvaları >= 44 CSS px, düşük güç modunda ışıltı ve kayma yok
+    for (const [name, vp] of [["mobil", { width: 390, height: 844 }], ["mobil-dar", { width: 360, height: 740 }], ["masaustu", { width: 1152, height: 816 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(500);
+      const r = await page.evaluate(() => {
+        welcomeOpen = false; state.guide = 99; setOpen = false; overlay.open = false; selOpen = false; state.settings.reduceMotion = false; state.settings.lowPower = false; state.harvests = 0; state.soldTotal = 0; chainFx.seen = null; chainFx.flash = null; chainFx.slide = 0; notice = null; noticeQueue.length = 0; chainTick(0); draw();
+        const hit = (a, b) => a && b && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h, g = goalRect(), o = { tall: LAYOUT.mode === "tall", hasGoal: !!g };
+        o.free = !g || ![gearBtn(), soundBtn(), questChipRect()].some((b) => hit(g, b));
+        const k = canvas.getBoundingClientRect().width / canvas.width; o.k = k;
+        selOpen = true; selGroup = 0; draw();
+        const tabs = selectorTabs(); o.tabs = tabs.length;
+        selGroup = 2; draw(); const R = hybridRects(); o.slot = Math.min(R.a.w, R.a.h, R.b.w, R.b.h, R.res.w, R.res.h) * k;
+        o.targets = mainTargets().map((t) => t.name);
+        const last = tabs[tabs.length - 1], c = canvas.getBoundingClientRect(); o.tabPt = { x: c.left + (last.x + last.w - 2) * k, y: c.top + (last.y + last.h / 2) * k }; o.sound = soundOn();
+        return o;
+      });
+      ok(r.free, `${name}: hedef şeridi dişli, ses ve görev rozetiyle çakışmaz`);
+      ok(r.tabs === 3 && r.slot >= 44, `${name}: Melez sekmesi var, yuvalar en az 44 CSS px (${Math.round(r.slot)})`);
+      if (r.tall) {
+        ok(!r.targets.includes("ayarlar"), `${name}: seçici açıkken dişli dokunma hedefi değil`);
+        await page.mouse.click(r.tabPt.x, r.tabPt.y); await page.waitForTimeout(80);
+        ok(await page.evaluate((s) => selOpen && selGroup === 2 && soundOn() === s, r.sound), `${name}: Melez sekmesinin ucuna dokunmak sesi kapatmaz`);
+      }
+      const lp = await page.evaluate(() => {
+        selOpen = false; state.settings.reduceMotion = false; state.settings.lowPower = true; chainFx.flash = null; chainFx.slide = 0.4; notice = null; noticeQueue.length = 0;
+        const g = goalRect(), slid = !!g && !g.box && g.x !== HUD.goal.x;
+        const anim = chainAnimated(), off = motionOff();
+        state.settings.lowPower = false; return { slid, anim, off };
+      });
+      ok(!lp.slid && !lp.anim && lp.off, `${name}: düşük güç modunda şerit kaymaz, ışıltı ve nabız kapalı`);
+      await page.close();
+    }
+  }
   { // T81: tüccar tohum teklifleri: liste, 1/5/10 adet düğmeleri, prim rozeti, kart satırı, araba ipucu
     for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
       const page = await browser.newPage({ viewport: vp });

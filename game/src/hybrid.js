@@ -52,7 +52,7 @@ function drawHybridBadge(x, y, s) { // melez ürün rozeti: mor köşe ve parıl
   ctx.fillStyle = "#7e3fb5"; ctx.fillRect(x, y, s, s); ctx.fillStyle = "#e8c8ff"; ctx.font = `${Math.max(6, s - 1)}px monospace`; ctx.textAlign = "center"; ctx.fillText("M", x + s / 2, y + s - 1); ctx.textAlign = "left";
 }
 function drawHybridGlow(r) { // sahnede melez ekinin çevresi: yumuşak mor ışıltı, kısa parlama
-  const t = reducedMotion() ? 0.5 : 0.5 + 0.5 * Math.sin(performance.now() / 420);
+  const t = motionOff() ? 0.5 : 0.5 + 0.5 * Math.sin(performance.now() / 420);
   ctx.save(); ctx.globalAlpha = 0.18 + 0.14 * t; ctx.fillStyle = "#c58bff"; ctx.beginPath(); ctx.arc(r.x + r.w / 2, r.y + r.h / 2, r.w * 0.42, 0, Math.PI * 2); ctx.fill(); ctx.restore();
 }
 function hybridCropIcon(id, x, y, s) {
