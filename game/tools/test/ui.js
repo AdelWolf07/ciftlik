@@ -1547,7 +1547,7 @@ function t63Check() {
       });
       ok(r.chain0 && /İlk hasat/.test(r.name0), `${name}: zincir şeridi geçerli hedefi gösterir (${r.name0})`);
       ok(r.flash && /İlk satış/.test(r.after) && r.slide && r.slideEnd, `${name}: tamamlanınca kutlama, yeni hedef kayarak gelir (${r.after})`);
-      await page.evaluate(() => { notice = null; noticeQueue.length = 0; });
+      await page.evaluate(() => { ACHIEVEMENTS.forEach((a) => { state.achievements[a.id] = true; }); notice = null; noticeQueue.length = 0; }); // başarım bildirimi şeridi gizlemesin
       await page.mouse.click(r.rect.x, r.rect.y); await page.waitForTimeout(80);
       ok(await page.evaluate(() => overlay.open && overlay.tab === 7), `${name}: şeride dokununca Görevler sekmesi açılır`);
       const t = await page.evaluate(() => { const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (s, ...a) => { texts.push(String(s)); return ft(s, ...a); }; draw(); ctx.fillText = ft; const ts = overlayTargets(); return { texts, h: OV.h, max: OV.hMax, inside: ts.every((x) => x.rect.y + x.rect.h <= OV.y + OV.h) }; });
@@ -1555,6 +1555,44 @@ function t63Check() {
       ok(t.h <= t.max && t.inside, `${name}: zincir bölümü panele sığar (${t.h}/${t.max})`);
       await page.evaluate(() => { overlay.open = false; state.settings.reduceMotion = true; chainFx.flash = null; chainFx.slide = 0.4; });
       ok(await page.evaluate(() => { const g = goalRect(); return !g || g.box || g.x === HUD.goal.x; }), `${name}: hareketi azalt açıkken kayma yok`);
+      await page.close();
+    }
+  }
+  { // T108: ürün seçicide "Melez" sekmesi (K96 verisi hazırsa görünür): iki tohum yuvası, sonuç önizlemesi, maliyet/süre, Melezle düğmesi
+    for (const [name, vp] of [["mobil", { width: 390, height: 844 }], ["masaustu", { width: 1152, height: 816 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(500);
+      const pt = (p) => page.evaluate((p) => { const k = canvas.getBoundingClientRect(); return { x: k.left + (p.x + p.w / 2) * k.width / canvas.width, y: k.top + (p.y + p.h / 2) * k.height / canvas.height }; }, p);
+      const none = await page.evaluate(() => { welcomeOpen = false; state.guide = 99; setOpen = false; overlay.open = false; selOpen = true; return selectorTabs().length; });
+      if (await page.evaluate(() => typeof HYBRIDS === "undefined")) {
+        ok(none === 2, `${name}: melez verisi yokken Melez sekmesi görünmez`);
+        await page.evaluate(() => { CROPS.melezdeneme = { name: "Melez Deneme", seedCost: 5, growSeconds: 90, sellPrice: 50, color: "#b05ad8", seasonMult: { spring: 1, summer: 1, autumn: 1, winter: 1 } }; window.HYBRIDS = [{ id: "h1", a: "carrot", b: "tomato", crop: "melezdeneme", name: "Melez Deneme" }]; window.canHybridize = (st, a, b) => st.money >= 12; window.hybridize = (st, a, b) => { st.money -= 12; st.hybrids = Object.assign(st.hybrids || {}, { h1: true }); return true; }; });
+      }
+      await page.evaluate(() => { state.money = 500; state.hybrids = {}; selOpen = true; selGroup = 0; });
+      const tabs = await page.evaluate(() => selectorTabs());
+      ok(tabs.length === 3 && tabs[2].name === "Melez", `${name}: seçicide üçüncü sekme Melez`);
+      await page.mouse.click(...Object.values(await pt(tabs[2]))); await page.waitForTimeout(80);
+      ok(await page.evaluate(() => selGroup === 2), `${name}: Melez sekmesine dokununca açılır`);
+      const R = await page.evaluate(() => { draw(); const R = hybridRects(); const L = UI.list, H = selectorRects([]).height; return { a: R.a, b: R.b, res: R.res, btn: R.btn, seeds: R.seeds.filter(Boolean), inside: [R.a, R.b, R.res, R.btn].concat(R.seeds.filter(Boolean)).every((r) => r.x >= L.x && r.x + r.w <= L.x + L.w && r.y + r.h <= L.y + H), big: Math.min(R.a.w, R.a.h) }; });
+      ok(R.inside, `${name}: Melez penceresi seçici çerçevesine sığar`);
+      ok(R.big * (await page.evaluate(() => canvas.getBoundingClientRect().width / canvas.width)) >= 30, `${name}: yuvalar dokunmaya yetecek büyüklükte (${R.big})`);
+      const car = R.seeds.find((r) => r.id === "carrot"), tom = R.seeds.find((r) => r.id === "tomato");
+      await page.mouse.click(...Object.values(await pt(car))); await page.waitForTimeout(60);
+      await page.mouse.click(...Object.values(await pt(tom))); await page.waitForTimeout(60);
+      ok(await page.evaluate(() => meSel[0] === "carrot" && meSel[1] === "tomato"), `${name}: tohumlar sırayla yuvalara dolar`);
+      const i1 = await page.evaluate(() => hybridInfo());
+      ok(i1.kind === "unknown" && i1.l1 === "???" && /Maliyet 12 · \?\?\?/.test(i1.l2), `${name}: bilinmeyen sonuç ??? gösterir, maliyet var (${i1.l1} | ${i1.l2})`);
+      await page.mouse.click(...Object.values(await pt(R.btn))); await page.waitForTimeout(80);
+      const r2 = await page.evaluate(() => ({ money: state.money, known: !!state.hybrids.h1, sel: meSel.slice(), badge: isHybridCrop("melezdeneme") }));
+      ok(r2.money === 488 && r2.known && !r2.sel[0] && !r2.sel[1] && r2.badge, `${name}: Melezle düğmesi tohumları harcar, tarifi keşfeder (${JSON.stringify(r2)})`);
+      await page.evaluate(() => { meSel[0] = "tomato"; meSel[1] = "carrot"; });
+      const i2 = await page.evaluate(() => hybridInfo());
+      ok(i2.kind === "known" && i2.l1 === "Melez Deneme" && /dk|sn/.test(i2.l2), `${name}: keşfedilmiş sonuç adı ve süresi görünür (${i2.l1} | ${i2.l2})`);
+      await page.mouse.click(...Object.values(await pt(R.a))); await page.waitForTimeout(60);
+      ok(await page.evaluate(() => meSel[0] === null && meSel[1] === "carrot"), `${name}: dolu yuvaya dokunmak boşaltır`);
+      await page.evaluate(() => { meSel[0] = "carrot"; meSel[1] = "carrot"; });
+      ok(await page.evaluate(() => hybridInfo().kind === "none"), `${name}: tarifi olmayan çift "Tarif yok" der`);
       await page.close();
     }
   }

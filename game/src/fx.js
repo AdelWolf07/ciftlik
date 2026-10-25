@@ -213,7 +213,7 @@ function drawFx() {
 
 // Hedef çubuğu: rehber adımı varsa tek satır (tıklayınca / H ile atlanır); rehber yoksa K33 sonraki hedefi (en ucuz alım) ilerleme çubuğuyla gösterir
 function goalRect() {
-  if (overlay.open || (LAYOUT.mode === "wide" && noticeActive()) || tutorialShowing()) return null; // öğretici kartı varken rehber hapı çıkmaz // bildirim rehber çubuğunun yerini alır
+  if (overlay.open || (LAYOUT.mode === "tall" && selOpen) || (LAYOUT.mode === "wide" && noticeActive()) || tutorialShowing()) return null; // dikeyde ürün seçici şeridin üstüne biner // öğretici kartı varken rehber hapı çıkmaz // bildirim rehber çubuğunun yerini alır
   ctx.font = "9px monospace";
   const g = guideText(state);
   if (g) return { x: HUD.goal.x, y: HUD.goal.y, w: Math.min(HUD.goal.w, Math.ceil(ctx.measureText("> " + g).width) + 8), h: LAYOUT.mode === "tall" ? 11 : 14, text: "> " + g, guide: true };

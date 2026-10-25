@@ -41,7 +41,7 @@ function setup() {
 // Ekran listesi: [etiket, hazırlık işlevi, bağımsız değişken]. Tam liste masaüstü ve mobilde, dar mobilde (360x740) kritik alt küme.
 const DAYS = [["isik-sabah", 0.3], ["isik-ogle", 0.45], ["isik-aksam", 0.7], ["isik-gece", 0.9]]; // T53: gün ışığı evreleri (sabah uzun sol gölge, öğle yok, akşam turuncu, gece pencere ışığı)
 const SEASONS_SHOT = [["mevsim-ilkbahar", 0], ["mevsim-yaz", 1], ["mevsim-sonbahar", 2], ["mevsim-kis", 3]];
-const NARROW = new Set(["tohum-harca", "tohum-onay", "oyun", "sekme2", "sekme3", "sekme5", "sekme7", "siparis", "ayarlar", "erisilebilirlik", "cevrimdisi", "ipucu-hotbar", "odak-halkasi", "hayvan-karti", "hayvan-baloncuk", "karsilama", "kovan-koyun", "hedef-seridi", "tuccar-dunya", "tuccar-pencere", "tuccar-tohum", "tuccar-tohum-dunya", "koordinator-plan", "dogus-karti", "dogus-onay", "rehber-urunler", "rehber-pazar", "rehber-dogus", "istatistik-grafik", "balik-koleksiyon", "yeni-urunler", "bos-depo", "bos-gorev", "ogretici", "isik-gece", "mevsim-kis", "bina-gelismis"]);
+const NARROW = new Set(["tohum-harca", "tohum-onay", "oyun", "sekme2", "sekme3", "sekme5", "sekme7", "siparis", "ayarlar", "erisilebilirlik", "cevrimdisi", "ipucu-hotbar", "odak-halkasi", "hayvan-karti", "hayvan-baloncuk", "karsilama", "kovan-koyun", "hedef-seridi", "melez-sekmesi", "tuccar-dunya", "tuccar-pencere", "tuccar-tohum", "tuccar-tohum-dunya", "koordinator-plan", "dogus-karti", "dogus-onay", "rehber-urunler", "rehber-pazar", "rehber-dogus", "istatistik-grafik", "balik-koleksiyon", "yeni-urunler", "bos-depo", "bos-gorev", "ogretici", "isik-gece", "mevsim-kis", "bina-gelismis"]);
 const BIG = new Set(["oyun", "ayarlar"]); // T76: büyük ekranlarda yalnız oyun ve ayarlar
 const VIEWPORTS = [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }], ["mobil-dar", { width: 360, height: 740 }], ["fhd", { width: 1920, height: 1080 }], ["qhd", { width: 2560, height: 1440 }], ["uhd4k", { width: 3840, height: 2160 }]];
 
@@ -139,6 +139,10 @@ async function pass(browser, mode) {
     await shot("bina-kis", () => { state.plots = new Array(16).fill(null); state.hens = 6; state.cows = 4; state.greenhouse = 3; state.inventory = { carrot: 300 }; state.seasonClock = 3 * CONFIG.seasonSeconds + 30; }); // T59: kış çatı karı ve baca dumanı
     await shot("tarla-olgun", () => { state.plots = state.plots.map((p) => (p ? { crop: p.crop, growth: 1 } : p)); state.settings.colorblind = false; }); // T57/T60: olgun tarlalar (sıra sıra mini bitkiler, nabız)
     await shot("hedef-seridi", () => { state.harvests = 4; state.soldTotal = 120; state.plots = state.plots.map((p, i) => (i < 3 ? p : null)); state.farmers = 0; state.hens = 0; state.guide = 99; chainFx.seen = null; ACHIEVEMENTS.forEach((a) => { state.achievements[a.id] = true; }); notice = null; noticeQueue.length = 0; }); // T107: zincir şeridi (geçerli hedef: 10 hasat)
+    await shot("melez-sekmesi", () => { // T108: ürün seçicide Melez sekmesi (K96 verisi gelene kadar örnek tarifle)
+      if (typeof HYBRIDS === "undefined") { CROPS.melezdeneme = { name: "Melez Deneme", seedCost: 5, growSeconds: 90, sellPrice: 50, color: "#b05ad8", seasonMult: { spring: 1, summer: 1, autumn: 1, winter: 1 } }; window.HYBRIDS = [{ id: "h1", a: "carrot", b: "tomato", crop: "melezdeneme", name: "Melez Deneme" }]; window.canHybridize = () => true; window.hybridize = () => true; }
+      state.hybrids = {}; state.guide = 99; notice = null; noticeQueue.length = 0; selOpen = true; selGroup = 2; meSel[0] = "carrot"; meSel[1] = "tomato";
+    });
     await page.close();
   }
   return { screens, made, bad, rows, hashes, errors };

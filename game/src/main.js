@@ -120,6 +120,7 @@ function mainTargets() {
     const e = selectorEntries(), { rects } = selectorRects(e);
     selectorTabs().forEach((t) => out.push({ name: "seçici " + t.name, rect: t }));
     e.forEach((x, i) => { if (rects[i]) out.push({ name: "ürün " + x.id, rect: rects[i] }); });
+    if (selGroup === 2 && hybridsOn()) hybridButtons().forEach((hb) => out.push({ name: hb.name, rect: hb }));
   }
   if (LAYOUT.mode === "wide") out.push({ name: "sipariş panosu", rect: BOARD_BOX }, { name: "tezgâh", rect: STALL_BOX });
   { const lot = nextLot(); if (lot) out.push({ name: "arsa", rect: lot }); }
@@ -249,6 +250,7 @@ canvas.addEventListener("click", (e) => {
   if (selOpen) { // seçici penceresi açıkken önce onun sekmeleri ve ürünleri
     const pe = selectorEntries(), pr = selectorRects(pe).rects;
     selectorTabs().forEach((t) => buttons.push({ ...t, run: () => { selGroup = t.g; cropScroll = 0; } }));
+    if (selGroup === 2 && hybridsOn()) hybridButtons().forEach((hb) => buttons.push(hb)); // T108
     pe.forEach((q, i) => { if (q.id && pr[i]) buttons.push({ ...pr[i], run: () => { selectCrop(q.id); selOpen = false; } }); });
     const p = pickButton(buttons, x, y);
     if (p) { p.run(); return; }
