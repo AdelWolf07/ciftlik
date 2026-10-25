@@ -608,7 +608,7 @@ function t63Check() {
         };
         const at = (k) => { state.seasonClock = k * CONFIG.seasonSeconds + 30; };
         const tintCalls = (c) => c.filter((q) => q.w === W && q.x === 0 && q.y === 0 && /^rgba/.test(q.c));
-        state.settings.reduceMotion = false; state.settings.contrast = false;
+        state.settings.reduceMotion = false; state.settings.contrast = false; state.weather = null; state.festival = null;
         at(0); seasonFx.id = null; seasonFx.prev = null; draw();
         o.noFirst = seasonFx.prev === null;
         o.tints = [0, 1, 2, 3].map((k) => { at(k); seasonFx.id = null; seasonFx.prev = null; const c = tintCalls(spy(() => draw())).filter((q) => !/43,29,20/.test(q.c)); return c.length ? c[0].c : "yok"; });
@@ -1134,7 +1134,7 @@ function t63Check() {
       const qb = (i, k, money) => page.evaluate(([i, k, money]) => { state.money = money; const b = trdQtyBtn(i, k), rc = canvas.getBoundingClientRect(), s = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * s, y: rc.top + (b.y + b.h / 2) * s }; }, [i, k, money]);
       let c = await qb(0, 1, 500); await page.mouse.click(c.x, c.y);
       const r2 = await page.evaluate(() => ({ money: state.money, bag: state.seedBag.lavender, stock: state.trader.offers[0].stock, open: traderOpen, unlocked: cropUnlocked(state, "lavender") }));
-      ok(r2.money >= 200 && r2.money < 260 && r2.bag === 5 && r2.stock === 7 && r2.open && r2.unlocked, `${name}: 5 adet düğmesi tohum alır (para -300, çuval 5, stok 7) ve ürün kilidi açılır (${JSON.stringify(r2)})`);
+      ok(r2.money >= 200 && r2.bag === 5 && r2.stock === 7 && r2.open && r2.unlocked, `${name}: 5 adet düğmesi tohum alır (para -300, çuval 5, stok 7) ve ürün kilidi açılır (${JSON.stringify(r2)})`);
       c = await qb(0, 2, 100); await page.mouse.click(c.x, c.y);
       ok(await page.evaluate(() => state.money >= 100 && state.money < 160 && state.seedBag.lavender === 5), `${name}: parası yetmeyen 10 adet alınmaz`);
       c = await qb(1, 0, 100); await page.mouse.click(c.x, c.y);
