@@ -71,7 +71,7 @@ const overlay = { open: false, tab: 0, lastTab: {}, depoScroll: 0, mergeScroll: 
 
 const ITEM_ROWS = EVOLVED_ORDER.slice(0, 4).concat(Object.keys(PRODUCE).filter((id) => !PRODUCE_NEW.includes(id)), EVOLVED_ORDER.slice(4, 11), Object.keys(FRUITS), EVOLVED_ORDER.slice(11, 13), Object.keys(RARE_FISH), EVOLVED_ORDER.slice(13), PRODUCE_NEW); // items.png satır sırası: ilk 4 evrimleşmiş, yumurta/balıklar, sonra K26 tarif ürünleri (T26 görselleri sona ekler)
 const hasArt = (img, row) => row >= 0 && ready(img) && (row + 1) * ART <= img.naturalHeight;
-const depoIds = () => CROP_ORDER.concat(EVOLVED_ORDER, HYBRIDS.map((h) => h.crop), Object.keys(PRODUCE), Object.keys(FRUITS), Object.keys(RARE_FISH)).filter((id) => state.inventory[id] > 0);
+const depoIds = () => CROP_ORDER.concat(EVOLVED_ORDER, HYBRIDS.map((h) => h.crop), FACTORIES.flatMap((f) => f.recipes.map((r) => r.output)), Object.keys(PRODUCE), Object.keys(FRUITS), Object.keys(RARE_FISH)).filter((id) => state.inventory[id] > 0);
 
 function drawItemIcon(id, x, y, size) {
   const row = ITEM_ROWS.indexOf(id);

@@ -208,6 +208,7 @@ function advance(state, dt) {
     plot.growth = Math.min(plot.growth + (dt * seasonMultFor(state, plot.crop, season) * growthMult) / c.growSeconds, 1);
   }
   runHelpers(state, dt);
+  runFactories(state, dt); // K103
   runCoop(state, dt);
   runBarn(state, dt);
   runHives(state, dt);
@@ -409,6 +410,37 @@ function checkGoals(state) {
 // Arayüz sözleşmesi (T107, goalchain.js): sıralı adımlar { id, name, desc, progress 0..1, done, reward (metin) }
 function goalChainSteps(state) {
   return GOALS.map((g) => ({ id: g.id, name: g.name, desc: g.desc, progress: Math.max(0, Math.min(1, g.f(state))), done: !!state.goalsDone[g.id] || g.f(state) >= 1, reward: goalRewardText(g.reward) }));
+}
+
+// K103: işleme tesisleri (veri: data/factory.js). Seviye 0 = yok; satın alma ve seviye atlatma aynı çağrı.
+const factoryDef = (id) => FACTORIES.find((f) => f.id === id);
+const factoryLevel = (state, id) => state.factories[id] || 0;
+const factoryInterval = (state, id) => FACTORY.interval / (1 + FACTORY.speedPerLevel * (factoryLevel(state, id) - 1));
+const factoryCost = (state, id) => { const f = factoryDef(id), l = factoryLevel(state, id); return !f || l >= FACTORY.maxLevel ? Infinity : Math.ceil(f.baseCost * Math.pow(FACTORY.costGrowth, l)); };
+const factoryNeed = (state, id) => Math.max(0, (state.inventory[id] || 0) - feedReserved(state, id) - coordReserved(state, id));
+const factoryReady = (state, r) => Object.keys(r.inputs).every((id) => factoryNeed(state, id) >= r.inputs[id]);
+function buyFactory(state, id) {
+  const f = factoryDef(id), c = factoryCost(state, id);
+  if (!f || state.soldTotal < f.unlock || !(state.money >= c) || c === Infinity) return false;
+  state.money -= c; state.factories[id] = factoryLevel(state, id) + 1; return true;
+}
+function factoryInfo(state, id) {
+  const f = factoryDef(id), level = factoryLevel(state, id), c = factoryCost(state, id);
+  return { id, name: f.name, desc: f.desc, level, maxLevel: FACTORY.maxLevel, unlocked: state.soldTotal >= f.unlock, cost: c, canBuy: state.soldTotal >= f.unlock && c !== Infinity && state.money >= c, interval: level ? factoryInterval(state, id) : 0, clock: level ? Math.min(1, (state.factoryClock[id] || 0) / factoryInterval(state, id)) : 0, recipes: f.recipes.map((r) => ({ output: r.output, name: EVOLVED[r.output].name, inputs: r.inputs, ready: factoryReady(state, r) })) };
+}
+function runFactories(state, dt) {
+  for (const f of FACTORIES) {
+    if (!factoryLevel(state, f.id)) continue;
+    const iv = factoryInterval(state, f.id);
+    let clock = (state.factoryClock[f.id] || 0) + dt;
+    while (clock >= iv) {
+      const r = f.recipes.find((x) => factoryReady(state, x));
+      if (!r) { clock = iv; break; } // işi yok, bekleme birikmez
+      for (const id in r.inputs) { state.inventory[id] -= r.inputs[id]; if (state.inventory[id] <= 0) delete state.inventory[id]; }
+      state.inventory[r.output] = (state.inventory[r.output] || 0) + 1; clock -= iv;
+    }
+    state.factoryClock[f.id] = clock;
+  }
 }
 
 // K102: günlük giriş (claimDaily düğmeyle, cezasız) ve haftalık sezon etkinliği (tickWeekly ödülü kendisi verir). Zaman parametre: testlenebilir
