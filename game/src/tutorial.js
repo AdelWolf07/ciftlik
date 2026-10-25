@@ -21,3 +21,4 @@ function tutorialTick(s) {
 function tutorialNext(s) { if (!tutorialActive(s)) return; s.tutorial.step++; if (s.tutorial.step >= TUTORIAL_STEPS.length) s.tutorial.done = true; }
 function tutorialSkip(s) { if (s.tutorial) s.tutorial.done = true; }
 function tutorialRestart(s) { s.tutorial = { step: 0, done: false, manual: true }; }
+for (const st of TUTORIAL_STEPS) yerel(st, "ogr.step." + st.id, { name: "" }); // K72
