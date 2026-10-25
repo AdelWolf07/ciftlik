@@ -92,12 +92,10 @@ function setup() {
   await page.evaluate(() => { overlay.open = false; state.trader = { left: TRADER.stay, offers: newTraderOffers(state) }; });
   const trades0 = await page.evaluate(() => state.stats.trades);
   let opened = false;
-  const spots = [[0.5, 0.5], [0.15, 0.2], [0.85, 0.8], [0.15, 0.8], [0.85, 0.2]];
-  for (const fr of spots) { // gezen tavuk/inek ya da Altın Başak kampın üstündeyse tıklama onu alır: kampın başka noktasına tıkla
-    if (!(await clickName(/^gezgin tüccar$/, "gezgin tüccar kampı", fr))) break;
-    opened = await until(() => traderOpen, null, 2);
-    if (opened) break;
-  }
+  // K86: gezen hayvan kampın üstündeyken de tek tıklama kampı açar
+  await page.evaluate(() => { state.hens = Math.max(state.hens, 1); const c = TRADER_CAMP, h = ROAMERS.hen; for (const [k, v] of [["x0", c.x + 12], ["x1", c.x + 12], ["y0", c.y + 4], ["y1", c.y + 4]]) Object.defineProperty(h, k, { value: v, configurable: true }); });
+  await clickName(/^gezgin tüccar$/, "gezgin tüccar kampı", [0.5, 0.5]);
+  opened = await until(() => traderOpen, null, 2);
   ok(opened, "tüccar: kampa tıklayınca pencere açılır");
   if (opened) {
     let tried = 0;
