@@ -588,7 +588,7 @@ function coordCrop(state) {
 // Hayvan ürünü stok hedefi ("Hayvan"/"Dengeli" önceliği): yumurta, süt ve her balık türünden bu kadarı satılmaz
 function coordStockTarget(state, id) {
   if (state.settings.coordFocus === "orders") return 0;
-  if (id === "egg" || id === "milk") return COORD.stock[id];
+  if (id !== "fish" && COORD.stock[id]) return COORD.stock[id]; // yumurta, süt, bal, yün
   return FISHING.fish.some((f) => f.id === id && !f.rare) ? COORD.stock.fish : 0;
 }
 function coordFishLow(state) {
