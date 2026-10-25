@@ -277,9 +277,9 @@ canvas.addEventListener("click", (e) => {
     { ...SELL_BTN, run: () => sellAll(state) }, { ...ACH_BTN, run: toggleAchievements }, { ...FARMER_BTN, run: () => buyFarmer(state) }, { ...EXPAND_BTN, run: () => buyPlot(state) }, { ...ORDER_BTN, run: toggleOrders });
   const pressed = pickButton(buttons, x, y);
   if (pressed) { pressed.run(); return; }
+  if (hit(PLAY, x, y) && traderCampHit(x, y)) { toggleTrader(); return; } // T55: tüccara tıkla (K86: gezen hayvandan önce)
   { const an = animalAt(x, y); if (an) { animalPoke(an); return; } } // T72: hayvana tıkla (T95: ağıl oyun alanının üstünde)
   if (hit(PLAY, x, y)) {
-    if (traderCampHit(x, y)) { toggleTrader(); return; } // T55: tüccara tıkla
     if (buildingClick(x, y)) return; // T72: ev ve sera Çiftlik sekmesini açar
     // oyun alanına tıklayınca karakter oraya yürür; nesneye tıklandıysa yaklaşınca etkileşir
     const t = targetAt(state, x, y);
