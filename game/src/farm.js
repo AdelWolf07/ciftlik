@@ -1133,10 +1133,13 @@ const unitValue = (state, id) => itemPrice(state, id) * sellMult(state);
 // Tüccarın takasta verebileceği nadir ürünler: nadir balıklar, meyveler ve henüz o kadar kolay yapılamayan evrimleşmiş ürünler
 const traderPrizes = () => Object.keys(RARE_FISH).concat(Object.keys(FRUITS), EVOLVED_ORDER.filter((id) => id !== "cheese"));
 function traderGiveable(state) { // oyuncunun elindeki satılabilir ürünler; yoksa açılmış ekinler
-  const have = Object.keys(state.inventory).filter((id) => itemInfo(id) && sellableCount(state, id) >= 2);
+  const have = Object.keys(state.inventory).filter((id) => itemInfo(id) && giveCount(state, id) >= 2);
   if (have.length) return have;
-  return Object.keys(ORDERS.crops).filter((id) => ORDERS.crops[id][1] <= state.soldTotal && CROPS[id]);
+  // K73: stoksuz oyuncu kalış süresinde yetiştirebilmeli: yalnız hızlı ekinler (growSeconds <= stay/2)
+  return Object.keys(ORDERS.crops).filter((id) => ORDERS.crops[id][1] <= state.soldTotal && CROPS[id] && CROPS[id].growSeconds <= TRADER.stay / 2);
 }
+// K73: stoksuz oyuncunun kalışta tarlalarından toplayabileceği adet (tarla sayısının payı, en çok maxQty)
+const traderQtyCap = (state) => Math.max(2, Math.min(TRADER.maxQty, Math.floor(state.plots.length * TRADER.plotShare)));
 function newTraderOffers(state, rng = Math.random) {
   const n = TRADER.offers[0] + Math.floor(rng() * (TRADER.offers[1] - TRADER.offers[0] + 1)), offers = [], used = new Set();
   const target = Math.max(TRADER.targetMin, state.soldTotal * TRADER.targetRate);
@@ -1149,14 +1152,14 @@ function newTraderOffers(state, rng = Math.random) {
     const gives = traderGiveable(state).filter((id) => !used.has(id));
     if (!gives.length && type !== "recipe") continue;
     if (type === "swap") {
-      const g = pick(gives), gq = qtyFor(g, target * between([0.8, 1.2]), Math.max(2, sellableCount(state, g) || 99)), gv = gq * unitValue(state, g), rate = between(TRADER.swapRate);
+      const g = pick(gives), gq = qtyFor(g, target * between([0.8, 1.2]), Math.max(2, giveCount(state, g) || traderQtyCap(state))), gv = gq * unitValue(state, g), rate = between(TRADER.swapRate);
       const prizes = traderPrizes().filter((id) => itemInfo(id) && id !== g && unitValue(state, id) <= gv * rate && unitValue(state, id) >= gv * rate / 12); // en az 1, en çok ~12 adet
       if (!prizes.length) continue;
       const prize = pick(prizes), pq = Math.max(1, Math.floor(gv * rate / unitValue(state, prize)));
       used.add(g); offers.push({ type, give: { [g]: gq }, get: { [prize]: pq }, done: false });
     } else if (type === "buy") {
-      const g = pick(gives), gq = qtyFor(g, target * between([0.8, 1.4]), Math.max(2, sellableCount(state, g) || 99));
-      used.add(g); offers.push({ type, give: { [g]: gq }, pay: Math.floor(gq * unitValue(state, g) * between(TRADER.buyPremium)), done: false });
+      const g = pick(gives), want = target * between([0.8, 1.4]), gq = qtyFor(g, want, Math.max(2, giveCount(state, g) || traderQtyCap(state)));
+      used.add(g); offers.push({ type, give: { [g]: gq }, pay: Math.floor(Math.max(gq * unitValue(state, g), want) * between(TRADER.buyPremium)), done: false }); // K73: adet sınırlıysa ödül yine hedef değerde (az ürüne bol ödül)
     } else {
       const open = RECIPES.filter((r) => !state.crafted[r.output] && ORDERS.evolved[r.output] && ORDERS.evolved[r.output][1] <= state.soldTotal);
       if (!open.length) continue;
@@ -1188,7 +1191,9 @@ function tickTrader(state, dt, rng = Math.random) {
   state.trader = { left: TRADER.stay, offers };
   return "arrive";
 }
-const hasItems = (state, give) => Object.keys(give).every((id) => sellableCount(state, id) >= give[id]);
+// K73: tüccara verilebilir adet: "sakla" işareti engellemez (oyuncu tam da teklif için saklamış olabilir); yem payı ayrılır
+const giveCount = (state, id) => Math.max(0, (state.inventory[id] || 0) - feedReserved(state, id));
+const hasItems = (state, give) => Object.keys(give).every((id) => giveCount(state, id) >= give[id]);
 function canAcceptOffer(state, i) {
   const o = state.trader && state.trader.offers[i];
   return !!o && o.type !== "seed" && !o.done && hasItems(state, o.give);
