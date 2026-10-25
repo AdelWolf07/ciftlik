@@ -86,6 +86,7 @@ function newState() {
     perks: {}, // Altın Tohum yükseltmeleri: id -> seviye (PERKS)
     greenhouse: 0, // sera seviyesi (0-3)
     achievements: {}, // id -> true
+    treeRefund: 0, // K100: ağaç yenilenince iade edilen puan; açılışta bir kez bildirilir
     hybrids: {}, // K96: keşfedilen melezler (HYBRIDS): id -> true; yeniden doğuşta kalır
     goalsDone: {}, // K95: biten zincir hedefleri (GOALS): id -> true; yeniden doğuşta kalır
     stats: { eggs: 0, fish: 0, goldenFish: 0, golden: 0, orders: 0, milk: 0, fruit: 0, quests: 0, festivals: 0, trades: 0, honey: 0, wool: 0 }, // başarımlar için sayaçlar
@@ -233,6 +234,7 @@ function sanitize(s) {
   s.hold = known(s.hold, isItem);
   for (const id in s.hold) { if (s.hold[id] === true || s.hold[id] === 1) s.hold[id] = true; else delete s.hold[id]; } // saklanan ürün: true (eskiden sayıya çevrilip kayboluyordu)
   s.achievements = known(s.achievements, (id) => ACHIEVEMENTS.some((a) => a.id === id));
+  s.treeRefund = Math.max(0, Math.floor(num(s.treeRefund, 0, 0, 1e6)));
   s.hybrids = known(s.hybrids, (id) => HYBRIDS.some((h) => h.id === id));
   s.goalsDone = known(s.goalsDone, (id) => GOALS.some((g) => g.id === id));
   s.crafted = known(s.crafted, (id) => !!EVOLVED[id]);
@@ -317,16 +319,34 @@ function saveGame(state) {
 }
 
 // Kayıt metnini (JSON) güvenli duruma çevir; geçersizse null
+// K100: eski ağaç (6 dal x 3 kademe, kademe puanları 2/4/8, çekirdek 1) yerine 10 dal x 5 kademe geldi. Eski kayıtta harcanan puanın tamamı iade edilir, yetenekler boşalır (ücretsiz yeniden dağıtım); bildirim için treeRefund işaretlenir.
+const OLD_TREE_COST = [2, 4, 8], OLD_TREE_BRANCHES = ["toprak", "hasat", "ticaret", "mevsim", "birlestirme", "gezgin"];
+function treeRenewalRefund(s) {
+  const sk = s.skills && typeof s.skills === "object" ? s.skills : {};
+  let refund = 0;
+  for (const id in sk) {
+    if (!sk[id]) continue;
+    if (id === "core") { refund += 1; continue; }
+    const m = /^([a-z]+)([123])$/.exec(id);
+    if (m && OLD_TREE_BRANCHES.includes(m[1])) refund += OLD_TREE_COST[+m[2] - 1];
+  }
+  const pts = Math.max(0, Math.floor(+s.skillPoints || 0));
+  return { ...s, skills: {}, skillPoints: pts + refund, treeRefund: refund };
+}
 function parseSave(raw) {
   try {
     let s = JSON.parse(raw);
     if (!s || typeof s !== "object" || !Number.isInteger(s.version) || s.version < 1 || s.version > CONFIG.saveVersion) return null;
+    const from = s.version;
     while (s.version < CONFIG.saveVersion) {
       const migrate = MIGRATIONS[s.version];
       if (!migrate) return null;
       s = migrate(s);
     }
-    return sanitize(Object.assign(newState(), s));
+    if (from < 38) s = treeRenewalRefund(s); // K100: ağaç yenilendi (K94): harcanan puan iade edilir, yetenekler boşalır
+    const st = sanitize(Object.assign(newState(), s));
+    if (from < 38) for (const g of GOALS) if (g.f(st) >= 1) st.goalsDone[g.id] = true; // K100: tutan hedefler ödülsüz işaretlenir (eski oyuncuya birikmiş ödül yağmaz)
+    return st;
   } catch (e) {
     return null;
   }
