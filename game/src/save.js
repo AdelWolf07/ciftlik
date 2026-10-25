@@ -38,6 +38,7 @@ const MIGRATIONS = {
   28: (s) => ({ ...s, version: 29, supply: {} }), // K74: arz-talep doygunluk sayaçları
   32: (s) => ({ ...s, version: 33, perkFee: 0 }), // K63: Altın Tohum ağacı, yeniden dağıtım bedeli (eski güçler olduğu gibi kalır)
   31: (s) => ({ ...s, version: 32, defenses: { cover: 0, scarecrow: 0, well: 0 } }), // K62: hava karşı önlemleri
+  33: (s) => ({ ...s, version: 34, records: { ...(s.records || {}), rateHist: [], srcSold: {}, tourHist: [] } }), // T87: istatistik grafik verisi
   30: (s) => ({ ...s, version: 31, records: { playTime: 0, tourTime: 0, bestTour: 0, bestRate: 0, bestSale: 0, winT: 0, winSold: s.soldTotal || 0, harvests: {} } }), // K61: istatistik ve rekorlar (sıfırdan başlar)
   29: (s) => ({ ...s, version: 30, seedBag: {} }), // K77: tüccardan alınan tohumlar
   27: (s) => ({ ...s, version: 28, trader: null, traderClock: TRADER.minGap + 60, stats: { ...(s.stats || {}), trades: 0 } }), // K59: gezgin tüccar
@@ -105,7 +106,7 @@ function newState() {
     goldenClock: 60, // geçici: sonraki başağa kalan süre
     boostLeft: 0, // geçici: büyüme çarpanı kalan süre
     defenses: { cover: 0, scarecrow: 0, well: 0 }, // K62: karşı önlem seviyeleri (DEFENSES)
-    records: { playTime: 0, tourTime: 0, bestTour: 0, bestRate: 0, bestSale: 0, winT: 0, winSold: 0, harvests: {} }, // K61: istatistik ve rekorlar (doğuşta kalır)
+    records: { playTime: 0, tourTime: 0, bestTour: 0, bestRate: 0, bestSale: 0, winT: 0, winSold: 0, harvests: {}, rateHist: [], srcSold: {}, tourHist: [] }, // K61: istatistik ve rekorlar (doğuşta kalır)
     seedBag: {}, // K77: ürün -> tüccardan alınan tohum adedi
     supply: {}, // K74: ürün -> doygunluk sayacı (satılan adet, zamanla boşalır); kaydedilir
     market: null, // geçici: ürün -> talep çarpanı (MARKET), kaydedilmez
@@ -139,7 +140,10 @@ function sanitize(s) {
   s.defenses = {};
   for (const id of DEFENSE_ORDER) s.defenses[id] = Math.floor(num(dfs[id], 0, 0, DEFENSES[id].costs.length));
   const rc = s.records && typeof s.records === "object" ? s.records : {}, rh = rc.harvests && typeof rc.harvests === "object" ? rc.harvests : {};
-  s.records = { playTime: num(rc.playTime, 0, 0, 1e10), tourTime: num(rc.tourTime, 0, 0, 1e10), bestTour: Math.round(num(rc.bestTour, 0, 0, 1e10)), bestRate: Math.round(num(rc.bestRate, 0, 0, 1e12)), bestSale: Math.round(num(rc.bestSale, 0, 0, 1e13)), winT: num(rc.winT, 0, 0, 60), winSold: num(rc.winSold, 0, 0, LIMIT), harvests: {} };
+  s.records = { playTime: num(rc.playTime, 0, 0, 1e10), tourTime: num(rc.tourTime, 0, 0, 1e10), bestTour: Math.round(num(rc.bestTour, 0, 0, 1e10)), bestRate: Math.round(num(rc.bestRate, 0, 0, 1e12)), bestSale: Math.round(num(rc.bestSale, 0, 0, 1e13)), winT: num(rc.winT, 0, 0, 60), winSold: num(rc.winSold, 0, 0, LIMIT), harvests: {}, rateHist: [], srcSold: {}, tourHist: [] };
+  if (Array.isArray(rc.rateHist)) s.records.rateHist = rc.rateHist.slice(-RATE_HIST).map((v) => Math.round(num(v, 0, 0, 1e12)));
+  if (Array.isArray(rc.tourHist)) s.records.tourHist = rc.tourHist.slice(-TOUR_HIST).map((v) => Math.round(num(v, 0, 0, 1e10)));
+  if (rc.srcSold && typeof rc.srcSold === "object") for (const k of SRC_KEYS) { const v = num(rc.srcSold[k], 0, 0, 1e15); if (v > 0) s.records.srcSold[k] = v; }
   for (const id in rh) if (CROPS[id]) { const n = Math.floor(num(rh[id], 0, 0, 1e9)); if (n > 0) s.records.harvests[id] = n; }
   const sb = s.seedBag && typeof s.seedBag === "object" && !Array.isArray(s.seedBag) ? s.seedBag : {};
   s.seedBag = {};

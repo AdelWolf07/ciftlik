@@ -610,7 +610,7 @@ function t63Check() {
         };
         const at = (k) => { state.seasonClock = k * CONFIG.seasonSeconds + 30; };
         const tintCalls = (c) => c.filter((q) => q.w === W && q.x === 0 && q.y === 0 && /^rgba/.test(q.c));
-        state.settings.reduceMotion = false; state.settings.contrast = false; state.weather = null; state.festival = null; parts.length = 0;
+        PERF.auto = false; PERF.win.length = 0; PERF.sum = 0; /* yavaş CI: otomatik 'yavaş cihaz' modu parçacıkları keser */ state.settings.reduceMotion = false; state.settings.contrast = false; state.weather = null; state.festival = null; parts.length = 0;
         at(0); seasonFx.id = null; seasonFx.prev = null; draw();
         o.noFirst = seasonFx.prev === null;
         o.tints = [0, 1, 2, 3].map((k) => { at(k); seasonFx.id = null; seasonFx.prev = null; const c = tintCalls(spy(() => draw())).filter((q) => !/43,29,20/.test(q.c)); return c.length ? c[0].c : "yok"; });
@@ -838,6 +838,7 @@ function t63Check() {
     { // T75: hava efektleri: her tür için çizim, parçacık bütçesi, hareketi azalt, olay bandı ve 30 sn uyarı
       const r = await page.evaluate(() => {
         const o = {}, sv = { w: state.weather, wc: state.weatherClock, rm: state.settings.reduceMotion, fest: state.festival, farmers: state.farmers, sc: state.seasonClock };
+        PERF.auto = false; PERF.win.length = 0; PERF.sum = 0;
         overlay.open = false; welcomeOpen = false; achOpen = false; ordOpen = false; setOpen = false; state.settings.reduceMotion = false; state.festival = null;
         const EX = { storm: { name: "Fırtına", mult: 0.8, weight: 0 }, hail: { name: "Dolu", mult: 0.7, weight: 0 } }; const added = []; for (const k in EX) if (!WEATHER.types[k]) { WEATHER.types[k] = EX[k]; added.push(k); }
         const spy = (fn) => { const calls = [], f0 = ctx.fillRect.bind(ctx); ctx.fillRect = (x, y, w, h) => { calls.push({ x, y, w, h, c: String(ctx.fillStyle) }); return f0(x, y, w, h); }; try { fn(); } finally { ctx.fillRect = f0; } return calls; };

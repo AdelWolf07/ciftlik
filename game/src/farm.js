@@ -157,12 +157,17 @@ function tickWeather(state, dt, rng = Math.random) {
 }
 
 // K61: istatistik ve rekorlar (state.records; doğuşta kalır). Süreler çevrimdışı ilerlemeyi de sayar; gelir/dk 60 sn'lik pencerelerle ölçülür
-const RECORD_WINDOW = 60;
+const RECORD_WINDOW = 60, RATE_HIST = 60, TOUR_HIST = 8;
+// T87: satış gelirinin kaynağı (srcSold anahtarları)
+const SRC_KEYS = ["crop", "craft", "animal", "fruit", "order", "other"];
+function saleSource(id) { return CROPS[id] ? "crop" : EVOLVED[id] ? "craft" : PRODUCE[id] || RARE_FISH[id] ? "animal" : FRUITS[id] ? "fruit" : "other"; }
+const noteSrc = (state, key, v) => { if (v > 0) state.records.srcSold[key] = (state.records.srcSold[key] || 0) + v; };
 function tickRecords(state, dt) {
   const r = state.records;
   r.playTime += dt; r.tourTime += dt; r.winT += dt;
   if (r.winT >= RECORD_WINDOW) {
     r.bestRate = Math.max(r.bestRate, Math.round((state.soldTotal - r.winSold) / (r.winT / 60)));
+    r.rateHist.push(Math.round((state.soldTotal - r.winSold) / (r.winT / 60))); if (r.rateHist.length > RATE_HIST) r.rateHist.shift(); // T87: grafik için dakikalık gelir geçmişi
     r.winT = 0; r.winSold = state.soldTotal;
   }
 }
@@ -874,7 +879,7 @@ function deliverOrder(state, i) {
   if (!canDeliver(state, i)) return false;
   const o = state.orders[i], reward = orderReward(state, o);
   for (const id in o.items) { state.inventory[id] -= o.items[id]; if (state.inventory[id] <= 0) delete state.inventory[id]; }
-  state.money += reward;
+  state.money += reward; noteSrc(state, "order", reward);
   state.stats.orders++;
   state.skillPoints += o.points + (state.stats.orders % ORDERS.pointEvery === 0 ? 1 : 0); // her 3. sipariş 1 yetenek puanı verir
   state.orders[i] = { wait: orderRefill(state) };
@@ -1207,7 +1212,7 @@ function acceptOffer(state, i) {
   if (!canAcceptOffer(state, i)) return false;
   const o = state.trader.offers[i];
   for (const id in o.give) { state.inventory[id] -= o.give[id]; if (state.inventory[id] <= 0) delete state.inventory[id]; }
-  if (o.type === "buy") { state.money += o.pay; state.soldTotal += o.pay; fxPush({ kind: "sell", amount: o.pay }); }
+  if (o.type === "buy") { state.money += o.pay; state.soldTotal += o.pay; noteSrc(state, "other", o.pay); fxPush({ kind: "sell", amount: o.pay }); }
   else for (const id in o.get) {
     state.inventory[id] = (state.inventory[id] || 0) + o.get[id];
     if (o.type === "recipe") state.crafted[id] = (state.crafted[id] || 0) + 1;
@@ -1237,6 +1242,7 @@ function rebirth(state) {
   if (!canRebirth(state)) return null;
   const gain = rebirthGain(state), rec = state.records;
   if (rec.tourTime > 0 && (!rec.bestTour || rec.tourTime < rec.bestTour)) rec.bestTour = Math.round(rec.tourTime); // K61: en hızlı tur
+  if (rec.tourTime > 0) { rec.tourHist.push(Math.round(rec.tourTime)); if (rec.tourHist.length > TOUR_HIST) rec.tourHist.shift(); } // T87: son 8 turun süresi
   rec.tourTime = 0; rec.winT = 0; rec.winSold = state.soldTotal;
   const keep = {
     records: rec,
@@ -1263,7 +1269,7 @@ function sellAll(state) {
   const total = inventoryValue(state);
   for (const id of Object.keys(state.inventory)) {
     const n = sellableCount(state, id);
-    if (n > 0 && itemInfo(id)) recordSale(state, id, n);
+    if (n > 0 && itemInfo(id)) { noteSrc(state, saleSource(id), saleValue(state, id, n)); recordSale(state, id, n); }
     state.inventory[id] -= n;
     if (state.inventory[id] <= 0) delete state.inventory[id];
   }
@@ -1282,6 +1288,7 @@ function sellItem(state, id) {
   const n = (state.inventory[id] || 0) - Math.min(state.inventory[id] || 0, feedReserved(state, id));
   if (n <= 0) return 0;
   const total = saleValue(state, id, n);
+  noteSrc(state, saleSource(id), total);
   recordSale(state, id, n);
   state.inventory[id] -= n;
   if (state.inventory[id] <= 0) delete state.inventory[id];
