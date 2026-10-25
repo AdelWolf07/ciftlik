@@ -144,8 +144,8 @@ const SEL_TABS = ["Ekin", "Evrim"];
 const selGroupOf = (id) => (cropInfo(id).evolved ? 1 : 0);
 function selectorEntries() { return SELECTABLE_CROPS.filter((id) => selGroupOf(id) === selGroup).map((id) => ({ id })); }
 function selectorTabs() {
-  const L = UI.list, tall = LAYOUT.mode === "tall", w = (L.w - 2) / 2, h = tall ? 24 : 12;
-  return SEL_TABS.map((name, g) => ({ x: L.x + g * (w + 2), y: L.y, w, h, g, name }));
+  const L = UI.list, tall = LAYOUT.mode === "tall", tabs = hybridsOn() ? SEL_TABS.concat("Melez") : SEL_TABS, w = (L.w - 2 * (tabs.length - 1)) / tabs.length, h = tall ? 24 : 12; // T108: K96 hazırsa üçüncü sekme
+  return tabs.map((name, g) => ({ x: L.x + g * (w + 2), y: L.y, w, h, g, name }));
 }
 const SEL_ROW = 23, SEL_STRIP = 11; // geniş düzende satır adımı ve alt bilgi şeridi yüksekliği
 function selectorRects(entries) {

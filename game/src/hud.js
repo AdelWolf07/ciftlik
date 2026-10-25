@@ -65,6 +65,7 @@ function draw() {
     drawGreenhouse(r);
     if (!plot) { drawPlotHint(r, plantBlockReason(state, i) ? 0.35 : 0.8); return; }
     const p = plotProgress(plot);
+    if (isHybridCrop(plot.crop)) drawHybridGlow(r); // T108: melez ekin ışıltısı
     if (ready(images.crops) && spriteRow(plot.crop) < images.crops.naturalHeight / ART) { // görseli olmayan (yeni) ürün renkli kareyle çizilir
       const frame = p >= 1 ? 3 : Math.min(Math.floor(p * 3), 2);
       drawCropField(frame, spriteRow(plot.crop), r, plot.crop, i);
@@ -528,6 +529,7 @@ function drawHotbar() {
     ctx.globalAlpha = 1;
     if (!locked && mult !== 1) { const up = mult > 1, tx = r.x + r.w - 6, tyy = r.y + 3, t = tall ? 4 : 3; ctx.fillStyle = up ? "#8bc34a" : "#ff8a65"; for (let k = 0; k < t; k++) { const ww = up ? 1 + 2 * k : 2 * t - 1 - 2 * k; ctx.fillRect(tx + t - 1 - (ww - 1) / 2, tyy + k, ww, 1); } }
     if (locked) drawIconSized("lock", r.x + r.w - 10, r.y + 1, 9);
+    if (isHybridCrop(id)) drawHybridBadge(r.x + 1, r.y + (tall ? 1 : 9), 7); // T108
     if (key && !tall) { ctx.font = "6px monospace"; ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.fillText(key, r.x + 2, r.y + 7); }
   });
   const m = hbMoreRect();
@@ -584,6 +586,7 @@ function drawSelector() {
     ctx.textAlign = "center"; ctx.fillText(t.name, t.x + t.w / 2, t.y + t.h / 2 + 3); ctx.textAlign = "left";
     if (!on && selGroupOf(state.selectedCrop) === t.g) { ctx.fillStyle = "#4caf50"; ctx.fillRect(t.x + t.w - 6, t.y + 2, 4, 4); }
   });
+  if (selGroup === 2 && hybridsOn()) { drawHybridPanel(); ctx.font = "10px monospace"; return; } // T108
   entries.forEach((e, i) => {
     const b = rects[i];
     if (!b) return;
@@ -610,6 +613,7 @@ function drawSelector() {
       else if (seasonLocked) { c.plantSeasons.forEach((sid, k) => drawIconSized(sid, lx + k * 9, b.y + 10, 8)); }
       else { ctx.fillStyle = "#cdbb9a"; ctx.fillText(formatNumber(c.seedCost), lx, b.y + 18); drawMultBadge(b.x + b.w - 2, b.y + 18, mult, "7px monospace", false); }
     }
+    if (isHybridCrop(id)) drawHybridBadge(tall ? b.x + 1 : b.x + b.w - 9, b.y + 1, 7); // T108
     if (seasonLocked) { // mevsim dışı: kilit simgesi
       ctx.globalAlpha = 1;
       drawIconSized("lock", b.x + b.w - 11, b.y + (tall ? (b.h - 10) / 2 : 2), 10);

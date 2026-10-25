@@ -468,3 +468,11 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 ## T106b – Tüm pencerelerde kapatma dokunuşu (#344)
 - Görev rozeti (`questChipRect`) de artık açık pencerelerin (sipariş, başarım, çevrimdışı rapor, karşılama) üstünden dokunuş çalmaz (ayar/ses düğmeleriyle aynı koruma).
 - ui.js T106 genişledi: yedi pencere (sipariş, başarım, tüccar, ayarlar, ana pencere, Yeniden Doğuş onayı, çevrimdışı rapor) x merkez ve dört köşe noktası, 390x844 ve 360x740: gerçek dokunuş pencereyi kapatır, Ayarlar açılmaz.
+
+## T108 – Tohum melezleme arayüzü (#346)
+- Ürün seçici penceresine üçüncü sekme "Melez" eklendi; yalnız K96 verisi hazırsa görünür (`hybridsOn()`: `HYBRIDS` dizisi ve `hybridize` işlevi tanımlıysa). Kod: `src/hybrid.js`.
+- Veri sözleşmesi (kodcu K96): `HYBRIDS = [{ id, a, b, crop, name }]` (isteğe bağlı `cost`, `seconds`), `state.hybrids = { id: true }` keşfedilenler, `canHybridize(state, a, b)`, `hybridize(state, a, b)`. Melez ürün `CROPS`'a normal ürün olarak girer.
+- Pencere: iki tohum yuvası + sonuç yuvası (keşfedilmediyse "???", tarif yoksa "Tarif yok"), maliyet ve süre, Melezle düğmesi, altta açık tohumların ızgarası. Yuvaya dokunmak boşaltır. Dikeyde büyük yuvalar (46 px), yatayda bilgi ve düğme sonuç yuvasının sağında.
+- Melez ürünler hotbar ve seçicide mor "M" rozeti, sahnede mor ışıltı taşır (hareketi azalt: sabit). Görseli yoksa renkli kare çizilir; kendi sprite satırı eklenirse otomatik kullanılır.
+- Dikeyde ürün seçici açıkken hedef şeridi gizlenir (sekmelerin üstüne biniyordu).
+- Testler: ui.js T108 (örnek tarifle), regres "melez-sekmesi".
