@@ -422,6 +422,11 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Kilitli tarifler açılınca satırda "Malzemesi tamam olunca adı görünür" ipucu. Sayaç x/22 (RECIPES.length) değişmez.
 - Test: ui.js T102.
 
+## T101 – Önlem sekmesi dili (#316)
+- Kısaltmalar kalktı: "sv0/2: ceza -%40/sv" yerine "Seviye 0/2" + "Olayda kayıp: %40 (her eksik seviye)" (dikeyde iki satır, yatayda tek satır); tam seviyede "olay ceza yerine bonus verir". "! Eksik 0/6" yerine "Korunma 0/6 önlem" (renk: kırmızı/sarı/yeşil, tam: ✓ Hazır).
+- Dokunma/üzerine gelme ipuçları: her kartın seviye çubuğu ve üstteki Korunma özeti (`defHintAreas`, hud.js hintAreas).
+- Test: ui.js T101.
+
 ## T100 – Mobil panel yüksekliği (#315)
 - Dikey düzende pencere içeriğe göre boyutlanır (`ovFit`, `ovWantH`, overlay-skills.js; en az 150, en çok `OV.hMax`): Birleştir, Depo, Görevler ve Önlem kısa içerikte küçülür, kalan alanda sahne (tarla, hotbar) görünür. Koleksiyon, Yetenek, Yardımcı, Çiftlik, Bahçe, İstatistik, Rehber tam yükseklikte kalır (içerik zaten dolduruyor). Geniş düzen sabit (236).
 - Satır sayıları ve yetenek çubuğu gibi yüksekliğe bağlı türevler `ovDerive` ile yeniden hesaplanır; `drawOverlay`, `overlayClick` ve `overlayTargets` başında `ovFit()` çağrılır.
