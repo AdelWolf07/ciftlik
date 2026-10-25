@@ -10,6 +10,9 @@ function overlayClick(x, y) {
     else if (top.t !== overlay.tab) ovSetTab(top.t);
     return true;
   }
+  return ovShifted(() => overlayClickBody(x, y));
+}
+function overlayClickBody(x, y) {
   if (overlay.tab === 0) {
     const list = mergeList(), b = pickButton(list.map((rec, i) => (rec.lockedRow ? { ...ovRecipeRow(i), rec, vis: mergeVisible(i) } : { ...ovCraftBtn(i), rec, vis: mergeVisible(i) })).filter((r) => r.vis).concat([{ ...ovMergeFilter(), filter: true }]), x, y);
     if (b && b.filter) { overlay.mergeOnly = !overlay.mergeOnly; overlay.mergeScroll = 0; } else if (b && b.rec.lockedRow) overlay.mergeLockedOpen = !overlay.mergeLockedOpen; else if (b) { const first = !recipeFound(b.rec); if (craft(state, b.rec) && first) { notify(`Yeni tarif keşfedildi: ${EVOLVED[b.rec.output].name}!`, 3000); sfx("quest"); } }
@@ -80,6 +83,7 @@ function overlayTargets() {
   ovFixTab(); ovFit();
   const out = OV_GROUPS.map((g, i) => ({ name: "grup " + g.name, rect: ovGroupRect(i), min: 28 })).concat(ovVisibleTabs().map((t) => ({ name: "sekme " + OV_TABS[t], rect: ovTabRect(t), min: 28 })), [{ name: "kapat", rect: OV_CLOSE, min: 28 }]);
   const add = (name, rect, min = 28) => out.push({ name, rect, min });
+  const up = ovUp(); OV.y -= up; OV.h += up; // T103: gövde hedefleri kaydırılmış çerçevede
   if (overlay.tab === 0) mergeList().forEach((rec, i) => { if (mergeVisible(i)) { if (rec.lockedRow) add("kilitli tarifler", ovRecipeRow(i)); else add("birleştir " + rec.output, ovCraftBtn(i)); } });
   else if (overlay.tab === 1) add("yem al", ovBaitBtn(), 16);
   else if (overlay.tab === 2) depoIds().forEach((id, i) => { if (depoVisible(i)) { add("sakla " + id, ovDepoHold(i)); add("sat " + id, ovDepoSell(i)); } });
@@ -95,5 +99,6 @@ function overlayTargets() {
     else if (overlay.farmView === 1) { if (overlay.perkConfirm) { add("onayla", ovPerkDlgBtn(true), 24); add("vazgeç", ovPerkDlgBtn(false), 24); } else { perkTargets().forEach((t) => add("tohum " + t.perk, t, 26)); add("geri", ovPerkBack(), 24); add("dağıt", ovPerkRespec(), 24); } }
     else { UPGRADE_ORDER.forEach((id, i) => add("yatırım " + id, ovUpgradeBtn(i))); add("sera", ovFarmGHBtn()); add("yeniden doğ", ovRebirthBtn()); add("tohum harca", ovPerkOpenBtn()); }
   }
+  OV.y += up; OV.h -= up;
   return out;
 }

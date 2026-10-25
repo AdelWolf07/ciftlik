@@ -431,3 +431,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Dikey düzende pencere içeriğe göre boyutlanır (`ovFit`, `ovWantH`, overlay-skills.js; en az 150, en çok `OV.hMax`): Birleştir, Depo, Görevler ve Önlem kısa içerikte küçülür, kalan alanda sahne (tarla, hotbar) görünür. Koleksiyon, Yetenek, Yardımcı, Çiftlik, Bahçe, İstatistik, Rehber tam yükseklikte kalır (içerik zaten dolduruyor). Geniş düzen sabit (236).
 - Satır sayıları ve yetenek çubuğu gibi yüksekliğe bağlı türevler `ovDerive` ile yeniden hesaplanır; `drawOverlay`, `overlayClick` ve `overlayTargets` başında `ovFit()` çağrılır.
 - Test: ui.js T100 (mobilde küçülme, uzun sekmeler tam, geniş düzende sabit, hedefler panel içinde).
+
+## T103 – Masaüstü panel üst boşluğu (#326)
+- Yetenek, Çiftlik, Bahçe, Görevler ve Önlem sekmelerinin gövdesi sekme çubuğunun altında ~30 px boş bırakıyordu. `OV_UP` / `ovUp()` / `ovShifted()` (overlay.js): geniş düzende bu sekmelerde gövde 22 px yukarı alınır (OV.y azalır, OV.h aynı kadar artar; alt kenar sabit). Çizim (`drawOverlay`), tıklama (`overlayClick` → `overlayClickBody`), hedefler (`overlayTargets`) ve Önlem ipuçları (`hintAreas`) aynı kaydırılmış çerçevede çalışır; dışarıdan bir satır dikdörtgeni lazımsa `ovShifted(() => ...)` kullanın.
+- Çiftlik sekmesinin güç/doğuş görünümlerinde (üstte Geri/Dağıt şeridi var) kaydırma yok.
+- Panel yüksekliği artık geniş düzende de içeriğe göre (`ovFit`, en az 120, en çok 236): Bahçe 4 satıra, Görevler/Önlem/Yetenek içeriğe kısalır; Bahçe sekmesi dikeyde de içeriğe göre boyutlanır. Uzun sekmeler (Koleksiyon, İstatistik, Rehber, Çiftlik) tam kalır.
+- Test: ui.js T103 (içerik üstte, hedefler panelde, tıklama doğru satıra düşer, OV.y geri yüklenir); T100 geniş düzen beklentisi güncellendi.

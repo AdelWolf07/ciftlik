@@ -27,22 +27,25 @@ function applyOverlayLayout(tall, canvasH) {
 function ovDerive(tall) {
   Object.assign(SK_BAR, { x: OV.x + 8, y: OV.y + OV.h - 42, w: OV.w - 16 });
   Object.assign(SK_BUY, tall ? { x: SK_BAR.x + SK_BAR.w - 56, y: SK_BAR.y + 2, w: 52, h: 24 } : { x: SK_BAR.x + SK_BAR.w - 50, y: SK_BAR.y + 3, w: 46, h: 16 });
-  DEPO_ROWS = Math.max(6, Math.floor((OV.h - 62) / DEPO_PITCH)); PERK_ROWS = Math.max(4, Math.floor((OV.h - PERK_TOP - 2) / PERK_PITCH));
-  MERGE_ROWS = Math.max(3, Math.floor((OV.h - 48) / MERGE_PITCH)); COLL_ROWS = Math.max(3, Math.floor((OV.h - 50) / COLL_PITCH));
+  const H = OV.h + ovUp(); // T103: kaydırılmış gövdenin görünür yüksekliği
+  DEPO_ROWS = Math.max(6, Math.floor((H - 62) / DEPO_PITCH)); PERK_ROWS = Math.max(4, Math.floor((H - PERK_TOP - 2) / PERK_PITCH));
+  MERGE_ROWS = Math.max(3, Math.floor((H - 48) / MERGE_PITCH)); COLL_ROWS = Math.max(3, Math.floor((H - 50) / COLL_PITCH));
 }
-// T100: dikey düzende panel, sekme içeriğine göre (en az 150, en çok OV.hMax) boyutlanır; kalan alanda sahne görünür. Geniş düzen sabit kalır.
+// T100/T103: panel, sekme içeriğine göre (en az 150 dikeyde / 120 yatayda, en çok OV.hMax) boyutlanır; kalan alanda sahne görünür.
+// ovWantH gövde (kaydırılmamış çerçeve) yüksekliğini verir; ovUp() kadar yukarı alınan sekmelerde panel o kadar kısalır.
 function ovWantH(tab) {
   const full = OV.hMax, rows = (n, cap) => Math.max(1, Math.min(n, cap));
   if (tab === 0) return 48 + rows(mergeList().length, Math.floor((full - 48) / MERGE_PITCH)) * MERGE_PITCH + 6;
   if (tab === 2) return 62 + rows(depoIds().length, Math.floor((full - 62) / DEPO_PITCH)) * DEPO_PITCH;
   if (tab === 7) return 34 + QUESTS.slots * 48 + 6;
+  if (tab === 6) return 34 + ORCHARD.trees.length * 40 + 4;
   if (tab === 9) return 50 + DEFENSE_ORDER.length * DEF_PITCH() + 4 + 8 + 16 * (Math.max(1, defLog.length) + 1) + 6;
-  return full;
+  return tab === 5 ? full + ovUp() : full;
 }
 function ovFit() {
-  if (!OV.fitTall || !OV.hMax) return;
-  const h = clamp(Math.round(ovWantH(overlay.tab)), 150, OV.hMax);
-  if (h !== OV.h) { OV.h = h; ovDerive(true); }
+  if (!OV.hMax) return;
+  const h = clamp(Math.round(ovWantH(overlay.tab) - ovUp()), OV.fitTall ? 150 : 120, OV.hMax);
+  OV.h = h; ovDerive(OV.fitTall);
 }
 overlay.skillSel = "core";
 
