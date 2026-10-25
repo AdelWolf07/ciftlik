@@ -148,3 +148,4 @@ Ayrıntı: `game/research/gorev-listesi.md` "BEŞİNCİ DENETİM".
 - K84 (#293): arı/yün denetimi. Bal ve yün Koordinatör stok hedefi (COORD.stock honey/wool 6; sipariş önceliğinde 0), arz kapasitesi (PRODUCE: otherPerPlot, evrimleşmiş x0.25), doygunluk etiketi ve bal/yün sipariş testleri. Sim arı/yün payı %11,6 (<15), tur süreleri hedefte.
 - K85 (#294): tools/test/play-sistemler.js — gerçek tıklamalı sistem senaryosu (tüccar, önlem, doğuş + ağaç, kovan/koyun, satış); --hafif 3 dk (CI), varsayılan 20 dk. Bulgu: gezen tavuk/inek tüccar kampının üstünü örtebilir, tıklama hayvana gider (test kampın başka noktasına tıklar).
 - K86 (#312): tüccar kampı tıklaması gezen hayvandan önce denetlenir; sistem testi hayvanı kampın üstüne koyup tek tıklamayla doğrular.
+- K90 (#319): geçersiz overlay.tab ilk sekmeye döner (ovFixTab); ui.js kontrolü eklendi.
