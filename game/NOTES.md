@@ -417,6 +417,11 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Boş durum metinleri yönlendirici: İstatistik "Henüz veri yok: biraz oynayınca dolar", Önlem "Hava olayı yok: önlemleri önceden al".
 - Test: ui.js T99, regres "karsilama" ekranı; akis.js yeşil (öğretici adımları değişmedi).
 
+## T102 – Birleştir tarif adı (#317)
+- Malzemesi tamam (yapılabilir) tarifin adı, fiyatı ve simgesi keşfedilmeden de görünür; satırda "yeni!" rozeti. Eksik malzemeli keşfedilmemiş tarif "???" ve silüet kalır. İlk üretimde "Yeni tarif keşfedildi: …" bildirimi ve ses.
+- Kilitli tarifler açılınca satırda "Malzemesi tamam olunca adı görünür" ipucu. Sayaç x/22 (RECIPES.length) değişmez.
+- Test: ui.js T102.
+
 ## T100 – Mobil panel yüksekliği (#315)
 - Dikey düzende pencere içeriğe göre boyutlanır (`ovFit`, `ovWantH`, overlay-skills.js; en az 150, en çok `OV.hMax`): Birleştir, Depo, Görevler ve Önlem kısa içerikte küçülür, kalan alanda sahne (tarla, hotbar) görünür. Koleksiyon, Yetenek, Yardımcı, Çiftlik, Bahçe, İstatistik, Rehber tam yükseklikte kalır (içerik zaten dolduruyor). Geniş düzen sabit (236).
 - Satır sayıları ve yetenek çubuğu gibi yüksekliğe bağlı türevler `ovDerive` ile yeniden hesaplanır; `drawOverlay`, `overlayClick` ve `overlayTargets` başında `ovFit()` çağrılır.
