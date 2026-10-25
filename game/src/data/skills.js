@@ -8,7 +8,7 @@
 // offline çevrimdışı depo süresi (saniye), speed karakter hızı, carry çanta kapasitesine eklenen ürün sayısı, luck nadir balıkların ağırlık artışı (0.5 = %50),
 // animalSpeed hayvan ve kovan üretim hızı, animalSell hayvan ürünü fiyatı, fruit ağaç meyve hızı, fruitSell meyve fiyatı, golden Altın Başak sıklığı, orderPay sipariş ödülü.
 // Yeni gen ya da kademe eklemek için SKILL_BRANCHES listesini değiştirmek yeter.
-const SKILL_TIER_COST = [1, 3, 7, 14, 30];
+const SKILL_TIER_COST = [1, 3, 10, 20, 32];
 
 const SKILL_BRANCHES = [
   { id: "toprak", name: "Toprak", color: "#6aa84f", tiers: [

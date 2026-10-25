@@ -74,6 +74,7 @@ let lastSeasonId = null; // mevsim değişim sesi için; çevrimdışı geçen m
 function catchUp() {
   if (clockWentBack(state, Date.now())) { state.savedAt = Date.now(); notify("Sistem saati geri alınmış: çevrimdışı kazanç hesaplanmadı", 4000); } // K65
   guardTab();
+  if (state.treeRefund > 0) { notify(`Yetenek ağacı yenilendi: ${state.treeRefund} puan iade edildi, ücretsiz yeniden dağıt`, 6000); state.treeRefund = 0; } // K100
   if (saveStatus.corrupt) notify(saveStatus.restored ? "Kayıt bozuktu: yedekten yüklendi" : "Kayıt okunamadı, yeni oyun açıldı (bozuk kayıt yedek yuvasında saklı)", 6000); // K82
   const away = simulateOffline(state, Date.now());
   lastSeasonId = currentSeason(state).id;

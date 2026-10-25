@@ -64,7 +64,7 @@ const finiteDeep = (o, path = "") => { if (typeof o === "number") return Number.
 for (const v of [10, 14, 17, 19, 20, 21, 23, 25, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36]) {
   const raw = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", `save-v${v}.json`), "utf8")); store[g.CONFIG.saveKey] = JSON.stringify(raw); const m = g.loadGame();
   eq(m.version, g.CONFIG.saveVersion, `v${v} fixture güncel sürüme göçer`); eq(m.money, 4321, `v${v}: para korunur`); eq(m.plots.filter(Boolean).length, 3, `v${v}: ekili tarlalar korunur`); ok(m.plots[1] && m.plots[1].crop === "tomato" && m.plots[1].growth === 1, `v${v}: tarla içeriği`);
-  eq(m.farmers, 3, `v${v}: çiftçi`); eq(m.hens, 2, `v${v}: tavuk`); ok(m.skills.core && m.skills.toprak1, `v${v}: yetenekler`); eq(m.soldTotal, 15000, `v${v}: toplam satış`); eq(m.helpers.seller, 1, `v${v}: satıcı`); eq(m.helpers.coord, 0, `v${v}: koordinatör 0`);
+  eq(m.farmers, 3, `v${v}: çiftçi`); eq(m.hens, 2, `v${v}: tavuk`); ok(Object.keys(m.skills).length === 0 && m.skillPoints === (raw.skillPoints || 0) + 3 && m.treeRefund === 3, `v${v}: yeni ağaç: harcanan puan (çekirdek 1 + toprak1 2) iade edildi, yetenekler boş (${m.skillPoints}/${m.treeRefund})`); ok(m.goalsDone.g_sell1 && m.goalsDone.g_sell10k && !m.goalsDone.g_legend && m.skillPoints >= 3, `v${v}: tutan hedefler ödülsüz işaretlendi`); eq(m.soldTotal, 15000, `v${v}: toplam satış`); eq(m.helpers.seller, 1, `v${v}: satıcı`); eq(m.helpers.coord, 0, `v${v}: koordinatör 0`);
   eq(m.inventory.carrot, 12, `v${v}: depo`); ok(m.carry.carrot === 2 && m.hold.carrot, `v${v}: çanta ve saklanan`); eq(finiteDeep(m), null, `v${v}: NaN/Infinity yok`);
   ok(Array.isArray(m.orders) && m.settings && typeof m.settings.coordOn === "boolean" && m.perks && typeof m.guide === "number" && m.upgrades && typeof m.barn === "boolean", `v${v}: yeni alanlar eklendi`);
   if (v >= 14) { eq(m.helpers.fisher, 1, `v${v}: balıkçı`); ok(m.achievements.harvest1 && m.stats.fish === 4 && m.greenhouse === 1, `v${v}: başarım/istatistik/sera`); }
@@ -126,14 +126,23 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, money:
     eq(steps[0].progress, 0, "ilk hedef ilerleme 0"); const m0 = t.money;
     t.harvests = 1; eq(g.checkGoals(t).join(), "İlk hasat", "ilk hasat hedefi biter"); eq(t.money, m0 + 30, "ödül verilir");
     eq(g.checkGoals(t).length, 0, "ödül ikinci kez verilmez");
-    t.soldTotal = 1000; const sp = t.skillPoints; g.checkGoals(t); eq(t.skillPoints, sp + 1, "1K satış hedefi 1 yetenek puanı verir");
-    t.prestige.count = 1; const sd = t.prestige.seeds; g.checkGoals(t); eq(t.prestige.seeds, sd + 1, "ilk doğuş hedefi 1 Altın Tohum verir");
+    t.soldTotal = 1000; const mq = t.money; g.checkGoals(t); ok(t.goalsDone.g_sell1k && t.money >= mq + 400, "1K satış hedefi 400 para verir");
+    t.prestige.count = 1; const mr = t.money; g.checkGoals(t); ok(t.goalsDone.g_rebirth1 && t.money >= mr + 8000, "ilk doğuş hedefi 8000 para verir");
     g.saveGame(t); const l = g.loadGame(); ok(l.goalsDone.g_harvest1 && l.goalsDone.g_rebirth1 && !l.goalsDone.g_legend, "biten hedefler kayıttan geri gelir");
     t.money = 1e12; t.soldTotal = 1e9; t.harvests = 1e4; t.prestige.count = 3; t.skillPoints = 0; g.checkGoals(t); g.saveGame(t);
     t.skills = {}; for (const x of g.SKILLS) t.skills[x.id] = true; g.checkGoals(t);
     ok(t.goalsDone.g_skillall && g.goalChainSteps(t).filter((x) => x.done).length > 15, "ağaç tamamlanınca son yetenek hedefi biter");
     const near = (st) => g.goalChainSteps(st).find((x) => !x.done);
     const e = g.newState(); ok(near(e) && near(e).progress < 1, "her durumda yakın bir hedef var"); }
+  // K99: hedef ödülü tekrarlanamaz: yeniden doğuşta işaretler kalır, ikinci kez ödül yok
+  { const t = g.newState(); t.plots = new Array(16).fill(null); t.soldTotal = 1e9; t.harvests = 2000; g.checkGoals(t); const done = Object.keys(t.goalsDone).length; ok(done > 10, `büyük ilerlemede çok hedef biter (${done})`);
+    const m1 = t.money, sd1 = t.prestige.seeds, p1 = t.skillPoints; ok(g.canRebirth(t), "doğuşa hazır"); g.rebirth(t); const sd2 = t.prestige.seeds;
+    ok(Object.keys(t.goalsDone).length >= done, "doğuş hedef işaretlerini silmez"); g.checkGoals(t); t.soldTotal = 1e9; t.harvests = 2000; const mm = t.money, pp = t.skillPoints, sd2b = t.prestige.seeds; g.checkGoals(t); eq(t.money, mm, "doğuştan sonra aynı hedefler para vermez"); eq(t.skillPoints, pp, "ya da puan"); eq(t.prestige.seeds, sd2b, "ya da Altın Tohum"); }
+  // K100: ağaç yenileme iadesi: tier 3 = 8 puan; negatif/bozuk puan 0'a iner; güncel sürümdeki kayıt dokunulmaz
+  { const raw = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "save-v36.json"), "utf8")); raw.skills = { core: true, toprak1: true, toprak2: true, toprak3: true, gezgin1: true, bilinmeyen9: true }; raw.skillPoints = -5; store[g.CONFIG.saveKey] = JSON.stringify(raw);
+    const m = g.loadGame(); eq(m.skillPoints, 1 + 2 + 4 + 8 + 2, "iade = çekirdek 1 + toprak 2/4/8 + gezgin1 2 (bozuk puan 0 sayılır)"); eq(m.treeRefund, 17, "iade miktarı işaretli");
+    const cur = g.newState(); cur.skills = { core: true, toprak1: true }; cur.skillPoints = 4; store[g.CONFIG.saveKey] = JSON.stringify(cur); const k = g.loadGame();
+    ok(k.skills.core && k.skills.toprak1 && k.skillPoints === 4 && k.treeRefund === 0, "güncel sürüm kaydında yetenekler ve puan dokunulmaz, iade yok"); }
   // K96: tohum melezleme: tarif, bedel, tohum, ekim, kayıt, seçici listesi
   { const t = g.newState(), h = g.HYBRIDS[0];
     ok(g.HYBRIDS.length >= 10 && new Set(g.HYBRIDS.map((x) => x.id)).size === g.HYBRIDS.length && g.HYBRIDS.every((x) => g.CROPS[x.a] && g.CROPS[x.b] && g.EVOLVED_CROPS[x.crop] && g.EVOLVED[x.crop].sellPrice > 0 && x.cost > 0 && x.seconds > 0), "10+ benzersiz tarif, ebeveynler ve melez ekin tanımlı");
@@ -585,7 +594,7 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
     const rb = g.newState(); rb.plots = new Array(16).fill(null); rb.soldTotal = 2e6; rb.orchard[0] = { age: 900, clock: 1 }; g.rebirth(rb); ok(rb.orchard.every((t) => t === null), "yeniden doğuşta bahçe sıfırlanır");
     const off = g.newState(); off.orchard[0] = { age: 900, clock: 0 }; off.savedAt = Date.now() - 600 * 1000; g.simulateOffline(off, Date.now()); ok((off.inventory.fruit_apple || 0) >= 1, "çevrimdışı da meyve verir"); }
   // K50: tur eşikleri tablosu ve hedefler (data/automation.js PRESTIGE)
-  { const P = g.PRESTIGE, q = g.newState(); eq(g.rebirthMinSold(q), P.minSold * P.minSoldScale[0], "1. tur eşiği minSold x minSoldScale[0]");
+  { const P = g.PRESTIGE, q = g.newState(); eq(g.rebirthMinSold(q), Math.round(P.minSold * P.minSoldScale[0]), "1. tur eşiği minSold x minSoldScale[0]");
     q.prestige.count = 1; eq(g.rebirthMinSold(q), Math.ceil(P.minSold * P.minSoldScale[1]), "2. tur eşiği tablodan");
     q.prestige.count = P.minSoldScale.length - 1; const last = g.rebirthMinSold(q); q.prestige.count++; eq(g.rebirthMinSold(q), Math.ceil(P.minSold * P.minSoldScale[P.minSoldScale.length - 1] * P.tourGrowth), "tablo bitince tourGrowth ile büyür"); ok(g.rebirthMinSold(q) > last, "eşik tur başına artar");
     ok(P.minSoldScale.every((v, i, a) => i === 0 || v > a[i - 1]), "eşik tablosu artan"); ok(P.targets.every((v, i, a) => i === 0 || v <= a[i - 1]) && P.targets[0] >= 120 && P.targets[0] <= 160 && P.targets[7] >= 30 && P.targets[7] <= 42 && P.targets.length === 15 && P.targets[14] >= 30, "tur hedefleri azalan (15 tur, taban 30 dk), 1. tur ~140 dk, 8. tur 30-42 dk"); }
