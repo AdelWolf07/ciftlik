@@ -411,6 +411,21 @@ function goalChainSteps(state) {
   return GOALS.map((g) => ({ id: g.id, name: g.name, desc: g.desc, progress: Math.max(0, Math.min(1, g.f(state))), done: !!state.goalsDone[g.id] || g.f(state) >= 1, reward: goalRewardText(g.reward) }));
 }
 
+// K96: tohum melezleme (veri: data/hybrids.js, arayüz: hybrid.js). Ebeveyn ekinler açık olmalı ve para yetmeli; sonuç HYBRID_QTY adet melez tohum (depoda melez ürün)
+const hybridOf = (a, b) => (a && b && a !== b ? HYBRIDS.find((h) => (h.a === a && h.b === b) || (h.a === b && h.b === a)) || null : null);
+function canHybridize(state, a, b) {
+  const h = hybridOf(a, b);
+  return !!h && cropUnlocked(state, a) && cropUnlocked(state, b) && state.money >= h.cost;
+}
+function hybridize(state, a, b) {
+  if (!canHybridize(state, a, b)) return false;
+  const h = hybridOf(a, b);
+  state.money -= h.cost; if (state._offline) state._offline.spent += h.cost;
+  state.inventory[h.crop] = (state.inventory[h.crop] || 0) + HYBRID_QTY;
+  state.hybrids[h.id] = true; syncHybridCrops(state);
+  return true;
+}
+
 // Ahır: inek * dt kadar birikir, her milkInterval bir süt çıkar; her milkPerFeed sütte 1 mısır yenir. Yem yoksa bekler.
 function runBarn(state, dt) {
   if (state.cows <= 0) return;
@@ -1338,7 +1353,7 @@ function legendRebirth(state) {
   rec.tourTime = 0; rec.winT = 0; rec.winSold = state.soldTotal;
   const keep = {
     records: rec,
-    skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, goalsDone: state.goalsDone, crafted: state.crafted, hold: state.hold,
+    skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, hybrids: state.hybrids, goalsDone: state.goalsDone, crafted: state.crafted, hold: state.hold,
     harvests: state.harvests, soldTotal: state.soldTotal, harvestPointsGiven: state.harvestPointsGiven, sellPointsGiven: state.sellPointsGiven,
     stats: state.stats, caught: state.caught, bait: state.bait, settings: state.settings, tutorial: state.tutorial,
     legend: { seals: state.legend.seals + gain, count: state.legend.count + 1 }, prestige: { seeds: 0, count: 0, soldAtLast: state.soldTotal, base: 0 },
@@ -1356,7 +1371,7 @@ function rebirth(state) {
   rec.tourTime = 0; rec.winT = 0; rec.winSold = state.soldTotal;
   const keep = {
     records: rec,
-    skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, goalsDone: state.goalsDone, crafted: state.crafted, hold: state.hold,
+    skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, hybrids: state.hybrids, goalsDone: state.goalsDone, crafted: state.crafted, hold: state.hold,
     harvests: state.harvests, soldTotal: state.soldTotal, harvestPointsGiven: state.harvestPointsGiven, sellPointsGiven: state.sellPointsGiven,
     stats: state.stats, caught: state.caught, bait: state.bait, settings: state.settings, tutorial: state.tutorial, legend: state.legend, perks: state.perks, perkFee: state.perkFee, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal },
   };

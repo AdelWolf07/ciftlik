@@ -1578,13 +1578,13 @@ function t63Check() {
       await page.mouse.click(...Object.values(await pt(tom))); await page.waitForTimeout(60);
       ok(await page.evaluate(() => meSel[0] === "carrot" && meSel[1] === "tomato"), `${name}: tohumlar sırayla yuvalara dolar`);
       const i1 = await page.evaluate(() => hybridInfo());
-      ok(i1.kind === "unknown" && i1.l1 === "???" && /Maliyet 12 · \?\?\?/.test(i1.l2), `${name}: bilinmeyen sonuç ??? gösterir, maliyet var (${i1.l1} | ${i1.l2})`);
+      ok(i1.kind === "unknown" && i1.l1 === "???" && /Maliyet 36 · \?\?\?/.test(i1.l2), `${name}: bilinmeyen sonuç ??? gösterir, maliyet var (${i1.l1} | ${i1.l2})`);
       await page.mouse.click(...Object.values(await pt(R.btn))); await page.waitForTimeout(80);
-      const r2 = await page.evaluate(() => ({ money: state.money, known: !!state.hybrids.h1, sel: meSel.slice(), badge: isHybridCrop("melezdeneme") }));
-      ok(r2.money === 488 && r2.known && !r2.sel[0] && !r2.sel[1] && r2.badge, `${name}: Melezle düğmesi tohumları harcar, tarifi keşfeder (${JSON.stringify(r2)})`);
+      const r2 = await page.evaluate(() => ({ money: state.money, known: !!state.hybrids[HYBRIDS[0].id], sel: meSel.slice(), badge: isHybridCrop(HYBRIDS[0].crop) }));
+      ok(r2.money === 464 && r2.known && !r2.sel[0] && !r2.sel[1] && r2.badge, `${name}: Melezle düğmesi tohumları harcar, tarifi keşfeder (${JSON.stringify(r2)})`);
       await page.evaluate(() => { meSel[0] = "tomato"; meSel[1] = "carrot"; });
       const i2 = await page.evaluate(() => hybridInfo());
-      ok(i2.kind === "known" && i2.l1 === "Melez Deneme" && /dk|sn/.test(i2.l2), `${name}: keşfedilmiş sonuç adı ve süresi görünür (${i2.l1} | ${i2.l2})`);
+      ok(i2.kind === "known" && i2.l1 === "Güneş Havucu" && /dk|sn/.test(i2.l2), `${name}: keşfedilmiş sonuç adı ve süresi görünür (${i2.l1} | ${i2.l2})`);
       await page.mouse.click(...Object.values(await pt(R.a))); await page.waitForTimeout(60);
       ok(await page.evaluate(() => meSel[0] === null && meSel[1] === "carrot"), `${name}: dolu yuvaya dokunmak boşaltır`);
       await page.evaluate(() => { meSel[0] = "carrot"; meSel[1] = "carrot"; });
