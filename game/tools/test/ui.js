@@ -1388,31 +1388,31 @@ function t63Check() {
       await page.close();
     }
   }
-  { // T88: Önlem sekmesi: tahmin, korunma özeti, kartlar, satın alma düğmesi, olay günlüğü, taşma (büyük yazı dahil)
+  { // T87: İstatistik grafikleri: boş veride durum yazısı, gerçek veriyle çizim, kare süresi, alt yazı okunurluğu
     for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
       const page = await browser.newPage({ viewport: vp });
       page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
       await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
       const snap = () => page.evaluate(() => {
-        const texts = [], rects = [], ft = ctx.fillText.bind(ctx), fr = ctx.fillRect.bind(ctx);
-        ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); };
+        const texts = [], fonts = [], rects = [], ft = ctx.fillText.bind(ctx), fr = ctx.fillRect.bind(ctx), k = canvas.getBoundingClientRect().width / canvas.width;
+        ctx.fillText = (t, ...a) => { texts.push(String(t)); if (/PNG indir/.test(t)) fonts.push(parseFloat(ctx.font) * k); return ft(t, ...a); };
         ctx.fillRect = (x, y, w, h) => { rects.push([x, y, w, h]); return fr(x, y, w, h); };
         drawOverlay(); ctx.fillText = ft; ctx.fillRect = fr;
-        const x1 = OV.x + OV.w, y1 = OV.y + OV.h;
-        return { texts, out: rects.filter((r) => r[2] > 0 && r[3] > 0 && r[1] > OV.y && r[0] >= OV.x && (r[0] + r[2] > x1 + 1 || r[1] + r[3] > y1 + 1)).length };
+        const g = statsGeo(), box = { x0: OV.x, y0: OV.y, x1: OV.x + OV.w, y1: OV.y + OV.h };
+        const out = rects.filter((r) => r[2] > 0 && r[3] > 0 && r[0] >= OV.x - 1 && r[0] <= box.x1 && r[1] > OV.y && (r[0] + r[2] > box.x1 + 1 || r[1] + r[3] > box.y1 + 1)).length;
+        return { texts, fonts, out, n: rects.length };
       });
-      await page.evaluate(() => { welcomeOpen = false; state.guide = 99; state.money = 100000; overlay.open = true; overlay.tab = 9; });
+      await page.evaluate(() => { welcomeOpen = false; state.guide = 99; overlay.open = true; overlay.tab = 8; });
       let r = await snap();
-      ok(["Örtü", "Korkuluk", "Sulama kuyusu", "korur: Don · Dolu", "korur: Fırtına", "korur: Kuraklık", "Hava olayları henüz başlamadı", "Henüz hava olayı yaşanmadı", "! Eksik"].every((x) => r.texts.includes(x)) && r.out === 0, `${name}: Önlem sekmesi boş durumu ve "korur" etiketleri çizilir (taşma ${r.out})`);
-      const c = await page.evaluate(() => { const b = ovDefenseBtn(0), rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * k, y: rc.top + (b.y + b.h / 2) * k }; });
-      await page.mouse.click(c.x, c.y); await page.waitForTimeout(100);
-      ok(await page.evaluate(() => state.defenses.cover === 1 && state.money === 100000 - DEFENSES.cover.costs[0]), `${name}: Al düğmesi önlemi satın alır`);
-      await page.evaluate(() => { state.farmers = 1; state.seasonClock = 900; state.weatherClock = 120; state.weather = { type: "frost", left: 40 }; defLogPush(state, "frost"); state.weather = null; state.settings.bigText = true; });
+      ok(["Gelir/dk (60 dk)", "Gelir kaynağı", "Tur süreleri", "Henüz veri yok", "Henüz doğuş yok", "Henüz hasat yok"].every((x) => r.texts.includes(x)), `${name}: boş veride grafikler "Henüz ..." durumuyla çizilir`);
+      ok(r.out === 0, `${name}: grafikler pencere dışına taşmaz (${r.out})`);
+      await page.evaluate(() => { const rc = state.records; rc.rateHist = Array.from({ length: 60 }, (_, i) => 1000 + i * 50); rc.srcSold = { crop: 500, craft: 300, order: 200 }; rc.tourHist = [7000, 5000, 3500]; state.prestige.count = 3; rc.harvests = { carrot: 40, tomato: 7 }; });
       r = await snap();
-      ok(r.texts.includes("Sonraki hava olayı ~2:00") && r.texts.includes("x0,5 yerine x0,7") && r.texts.includes("önlem +20%") && r.texts.includes("Don") && r.out === 0, `${name}: tahmin geri sayımı, olay sonucu (önlem +20%) ve büyük yazıda taşma yok (${r.texts.filter((x) => /x0|önlem \+/.test(x)).join(" | ")})`);
-      await page.evaluate(() => { state.weather = { type: "frost", left: 33 }; });
-      r = await snap();
-      ok(r.texts.some((x) => /^Şimdi: Don x0,7, 33 sn$/.test(x)), `${name}: olay sürerken "Şimdi" satırı çarpanı ve kalan süreyi yazar`);
+      ok(r.texts.includes("Ekin 50%") && r.texts.includes("Birleştirme 30%") && r.texts.includes("Sipariş 20%") && r.texts.includes("en çok 4K") && !r.texts.includes("Henüz veri yok") && r.texts.includes("40"), `${name}: grafikler gerçek veriden çizilir (${r.texts.filter((x) => /%|en çok/.test(x)).join(" | ")})`);
+      ok(r.out === 0, `${name}: dolu veride de taşma yok (${r.out})`);
+      ok(r.fonts.length >= 2 && r.fonts.every((f) => f >= 11), `${name}: "PNG indir" alt yazısı >= 11 CSS px (${r.fonts.map((f) => f.toFixed(1)).join(",")})`);
+      const ms = await page.evaluate(() => { const t0 = performance.now(); for (let i = 0; i < 40; i++) drawOverlay(); return (performance.now() - t0) / 40; });
+      ok(ms <= 25, `${name}: İstatistik sekmesi kare süresi ${ms.toFixed(2)} ms (<= 25)`);
       await page.close();
     }
   }
