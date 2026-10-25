@@ -1701,6 +1701,33 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T115: Tesisler sekmesi: 4 kart (ad, seviye, tarif, üretim çubuğu), satın alma / seviye atlatma, kilitli kart; eşik aşılmadan sekme yok
+    for (const [name, vp] of [["mobil", { width: 390, height: 844 }], ["mobil-dar", { width: 360, height: 740 }], ["masaustu", { width: 1152, height: 816 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(500);
+      const none = await page.evaluate(() => { welcomeOpen = false; state.guide = 99; setOpen = false; selOpen = false; state.soldTotal = 0; overlay.open = true; overlay.tab = 5; draw(); return ovVisibleTabs().includes(TESIS_TAB); });
+      ok(!none, `${name}: satış eşiği aşılmadan Tesis sekmesi görünmez`);
+      const r = await page.evaluate(() => {
+        state.soldTotal = 3e5; state.money = 1e7; state.inventory.corn = 9; ovSetTab(TESIS_TAB); draw();
+        const k = canvas.getBoundingClientRect().width / canvas.width, c = canvas.getBoundingClientRect(), gs = tesisGeo(), o = { tab: ovVisibleTabs().includes(TESIS_TAB), n: gs.length };
+        o.inside = gs.every((g) => g.card.x >= OV.x && g.card.x + g.card.w <= OV.x + OV.w && g.card.y + g.card.h <= OV.y + OV.h && g.btn.y + g.btn.h <= g.card.y + g.card.h && g.btn.x + g.btn.w <= g.card.x + g.card.w);
+        o.btnPx = Math.min(...gs.map((g) => g.btn.h * k)); o.targets = overlayTargets().filter((t) => /^tesis /.test(t.name)).length;
+        const mid = (g) => ({ x: c.left + (g.btn.x + g.btn.w / 2) * k, y: c.top + (g.btn.y + g.btn.h / 2) * k }); o.mill = mid(gs[0]); o.bakery = mid(gs[1]);
+        const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); ctx.fillText = ft; o.texts = texts; return o;
+      });
+      ok(r.tab && r.n === 4 && r.inside && r.targets === 4 && r.btnPx >= 24, `${name}: 4 tesis kartı panele sığar, düğme ${Math.round(r.btnPx)} CSS px`);
+      ok(r.texts.includes("Değirmen") && r.texts.includes("Fırın") && r.texts.some((t) => /^Un: 3 /.test(t)) && r.texts.includes("kilitli") && r.texts.some((t) => /^Kilitli/.test(t)), `${name}: ad, tarif girdileri ve kilitli kart yazılı`);
+      await page.mouse.click(r.bakery.x, r.bakery.y); await page.waitForTimeout(60);
+      ok(await page.evaluate(() => !state.factories.bakery), `${name}: kilitli tesis satın alınmaz`);
+      await page.mouse.click(r.mill.x, r.mill.y); await page.waitForTimeout(60);
+      ok(await page.evaluate(() => state.factories.mill === 1), `${name}: düğme tesisi satın alır (seviye 1)`);
+      await page.mouse.click(r.mill.x, r.mill.y); await page.waitForTimeout(60);
+      const r2 = await page.evaluate(() => { const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); ctx.fillText = ft; return { lv: state.factories.mill, texts }; });
+      ok(r2.lv === 2 && r2.texts.includes("Sv 2/5"), `${name}: ikinci dokunuş seviye atlatır, kartta Sv 2/5`);
+      await page.close();
+    }
+  }
   { // T81: tüccar tohum teklifleri: liste, 1/5/10 adet düğmeleri, prim rozeti, kart satırı, araba ipucu
     for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
       const page = await browser.newPage({ viewport: vp });

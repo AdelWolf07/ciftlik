@@ -1,17 +1,17 @@
 // Pencere 1/4 (K49): çerçeve, sekmeler, Birleştirme / Koleksiyon / Depo penceresi. main.js'teki ctx, state, images, hit, ART'ı kullanır.
 const OV = { x: 24, y: 34, w: 336, h: 236 };
-const OV_TABS = ["Birleştir", "Koleksiyon", "Depo", "Yetenek", "Yardımcı", "Çiftlik", "Bahçe", "Görevler", "İstatistik", "Önlem", "Rehber", "Defter"];
+const OV_TABS = ["Birleştir", "Koleksiyon", "Depo", "Yetenek", "Yardımcı", "Çiftlik", "Bahçe", "Görevler", "İstatistik", "Önlem", "Rehber", "Defter", "Tesis"];
 // T86: sekmeler 4 grupta; pencerenin üstündeki şeritte iki satır: grup düğmeleri (sağda kapat) ve etkin grubun sekmeleri (simge + tam ad).
 // Sekme numaraları (overlay.tab) değişmedi; yalnız gezinme sırası ve yerleşim gruplara göre.
 const OV_GROUPS = [
-  { name: "Çiftlik", tabs: [5, 6, 9] },
+  { name: "Çiftlik", tabs: [5, 6, 9, 12] },
   { name: "Üretim", tabs: [0, 2, 4] },
   { name: "İlerleme", tabs: [3, 7, 8, 11] },
   { name: "Bilgi", tabs: [1, 10] },
 ];
 yerelDizi(OV_TABS, "sekme."); OV_GROUPS.forEach((g, i) => yerel(g, "grup." + i, { name: "" })); // K87: sekme ve grup adları dil tablosundan
 const OV_TAB_ORDER = OV_GROUPS.flatMap((g) => g.tabs); // sol/sağ ok bu sırada gezer
-const ovTabOn = (t) => t !== 11 || defterOn(); // T114: Defter sekmesi yalnız günlük giriş/etkinlik verisi varken
+const ovTabOn = (t) => (t === 11 ? defterOn() : t === 12 ? tesisOn() : true); // T114: Defter sekmesi yalnız günlük giriş/etkinlik verisi varken
 const OV_TAB = { font: 8, h: 14, gap: 2, tall: false, strip: 34 };
 const ovGroupOf = (t) => OV_GROUPS.findIndex((g) => g.tabs.includes(t));
 const ovStripY = () => OV.y - OV_TAB.strip + 2;
@@ -34,7 +34,7 @@ function ovTabIcon(name, x, y, size) {
   const f = ctx.font, a = ctx.textAlign; ctx.font = `bold ${size}px monospace`; ctx.textAlign = "center"; ctx.fillStyle = "#ffe082"; ctx.fillText("?", x + size / 2, y + size - 1); ctx.font = f; ctx.textAlign = a;
 }
 const OV_CLOSE = { x: OV.x + OV.w - 20, y: OV.y - 32, w: 18, h: 14 };
-const OV_TAB_ICONS = ["merge", "trophy", "bag", "star", "farmer", "greenhouse", "seed", "orders", "training", "rain", "?", "festival"];
+const OV_TAB_ICONS = ["merge", "trophy", "bag", "star", "farmer", "greenhouse", "seed", "orders", "training", "rain", "?", "festival", "stall"];
 const OV_WIDE = { cell: 62, btn: 76 }; // düğme genişlikleri; dikey düzende daralır
 const MERGE_PITCH = 44, COLL_PITCH = 40;
 let MERGE_ROWS = 4, COLL_ROWS = 4; // pencereye sığan satır; fazlası kaydırılır
@@ -179,6 +179,7 @@ function drawOverlay() {
   else if (overlay.tab === 9) drawDefenseTab();
   else if (overlay.tab === 10) drawGuideTab();
   else if (overlay.tab === DEFTER_TAB) drawDefterTab();
+  else if (overlay.tab === TESIS_TAB) drawTesisTab();
   else drawFarmTab();
   });
 }
