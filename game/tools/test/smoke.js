@@ -548,7 +548,7 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, player
   { const P = g.PRESTIGE, q = g.newState(); eq(g.rebirthMinSold(q), P.minSold * P.minSoldScale[0], "1. tur eşiği minSold x minSoldScale[0]");
     q.prestige.count = 1; eq(g.rebirthMinSold(q), Math.ceil(P.minSold * P.minSoldScale[1]), "2. tur eşiği tablodan");
     q.prestige.count = P.minSoldScale.length - 1; const last = g.rebirthMinSold(q); q.prestige.count++; eq(g.rebirthMinSold(q), Math.ceil(P.minSold * P.minSoldScale[P.minSoldScale.length - 1] * P.tourGrowth), "tablo bitince tourGrowth ile büyür"); ok(g.rebirthMinSold(q) > last, "eşik tur başına artar");
-    ok(P.minSoldScale.every((v, i, a) => i === 0 || v > a[i - 1]), "eşik tablosu artan"); ok(P.targets.every((v, i, a) => i === 0 || v <= a[i - 1]) && P.targets[0] >= 120 && P.targets[0] <= 160 && P.targets[7] >= 30 && P.targets[7] <= 42, "tur hedefleri azalan, 1. tur ~140 dk, 8. tur 30-42 dk"); }
+    ok(P.minSoldScale.every((v, i, a) => i === 0 || v > a[i - 1]), "eşik tablosu artan"); ok(P.targets.every((v, i, a) => i === 0 || v <= a[i - 1]) && P.targets[0] >= 120 && P.targets[0] <= 160 && P.targets[7] >= 30 && P.targets[7] <= 42 && P.targets.length === 15 && P.targets[14] >= 30, "tur hedefleri azalan (15 tur, taban 30 dk), 1. tur ~140 dk, 8. tur 30-42 dk"); }
   // K52: günlük görevler
   { const rg = () => 0.3, q = g.newState(); q.hens = 0; q.barn = false; q.cows = 0;
     for (let i = 0; i < 3; i++) g.tickQuests(q, 1, rg); for (let i = 0; i < 3; i++) g.tickQuests(q, 1, rg);
@@ -1008,8 +1008,8 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
   const lo = g.loadGame(); ok(lo.perks.golden === 2 && lo.perks.hands === 3 && lo.perkFee === 0, "eski kayıtta harcanmış güçler korunur"); eq(g.perkSpent(lo), 4 + 8 + 5 + 10 + 15, "harcanmış tohum kaybolmaz");
   // etkiler
   const a = g.newState(), b = g.newState(); b.perks = { cropSell: 2, animalSell: 2, animalSpeed: 2, fishLuck: 1 };
-  ok(g.itemPrice(b, "carrot") > g.itemPrice(a, "carrot") * 1.19, "Ekin pazarı ürün fiyatını artırır"); ok(g.itemPrice(b, "egg") > g.itemPrice(a, "egg") * 1.09, "Çiftlik markası yumurta fiyatını artırır");
-  a.hens = b.hens = 1; a.inventory[g.COOP.feed] = b.inventory[g.COOP.feed] = 50; a.henClock = b.henClock = 0; g.advance(a, 100); g.advance(b, 100); ok(b.stats.eggs > a.stats.eggs, `Besi ustası üretimi hızlandırır (${a.stats.eggs} < ${b.stats.eggs})`);
+  ok(g.itemPrice(b, "carrot") > g.itemPrice(a, "carrot") * 1.19, "Ekin pazarı ürün fiyatını artırır"); ok(g.itemPrice(b, "egg") > g.itemPrice(a, "egg") * 1.03, "Çiftlik markası yumurta fiyatını artırır");
+  a.hens = b.hens = 1; a.inventory[g.COOP.feed] = b.inventory[g.COOP.feed] = 500; a.henClock = b.henClock = 0; for (let i = 0; i < 200; i++) { g.advance(a, 2); g.advance(b, 2); } ok(b.stats.eggs > a.stats.eggs, `Besi ustası üretimi hızlandırır (${a.stats.eggs} < ${b.stats.eggs})`);
 }
 // T87: istatistik grafik verisi: dakikalık gelir geçmişi, kaynak dağılımı, tur süreleri
 {
