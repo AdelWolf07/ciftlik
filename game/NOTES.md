@@ -484,6 +484,11 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Geniş düzende "Puan" ve seçili ad ayrı satırlara alındı (üst üste biniyordu).
 - Testler: ui.js T110, regres "yetenek-dallar".
 
+## T113 – Yetenek ağacı dal özet şeridi (#359)
+- Ağacın üstünde çekirdek + 10 dal için özet şeridi: her hücrede dal simgesi, alınan/toplam ve ilerleme çubuğu (tamamlanan dal altın). Seçili düğümün dalı beyaz çerçeveli.
+- Hücreye dokununca o dalın satırı en üste kaydırılır ve ilk alınabilir düğüm seçilir (`skillChipPick`).
+- Dikeyde iki sıra (6+5), hücre >= 44 CSS px; seçili adı bilgi çubuğu gösterdiği için üstteki ad satırı dikeyde kaldırıldı. Geniş düzende tek sıra.
+- Testler: ui.js T113 (390x844, 360x740, 1152x816), regres sekme3 ve yetenek-dallar.
 ## T112 – Melez sekmesi ve hedef şeridi mobil denetimi (#360)
 - Dikeyde ürün seçici açıkken dişli ve ses düğmesi gizlenir, dokunma almaz (Melez sekmesinin ucu sesi kapatıyordu).
 - Dikeyde hedef şeridi ses düğmesinin dokunma alanına girmez (`goalMaxW`).

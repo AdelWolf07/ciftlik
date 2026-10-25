@@ -1,7 +1,7 @@
 // Pencere 3/4 (K49): Yetenek ağacı sekmesi ve yerleşim (applyOverlayLayout).
 // Yetenek ağacı (K94): dal başına bir satır (çekirdek + 10 dal), satırda 5 kademe soldan sağa; satırlar kaydırılır. Düğüme tıkla = seç, "AL" = satın al
 let SK_NODE = 18, SK_PITCH = 22, SK_LW = 58; // düğüm boyu, satır yüksekliği, dal adı sütunu genişliği
-let SK_HEAD = 40, SK_NAMEY = 40; // üst satırlar (Puan / seçili ad)
+let SK_HEAD = 40, SK_NAMEY = 40, SK_CHIPH = 20; // üst satırlar (Puan / seçili ad) ve dal özet şeridi yüksekliği
 const SK_BAR = { x: OV.x + 8, y: OV.y + OV.h - 42, w: OV.w - 16, h: 38 };
 const SK_BUY = { x: SK_BAR.x + SK_BAR.w - 50, y: SK_BAR.y + 3, w: 46, h: 16 };
 
@@ -11,12 +11,12 @@ function applyOverlayLayout(tall, canvasH) {
     const th = 34, strip = 2 * (th + OV_TAB.gap) + 2;
     Object.assign(OV, { x: 2, y: 30 + strip, w: 268, h: Math.min(canvasH - 30 - strip - 14, 320) }); // T104: yetenek ağacına üst satırlar için 28 px daha
     Object.assign(OV_TAB, { font: 9, h: th, tall: true, strip }); OV_WIDE.cell = 54; OV_WIDE.btn = 56;
-    SK_PITCH = 34; SK_LW = 42; SK_HEAD = 14; SK_NAMEY = 30; SK_NODE = 30; DEPO_PITCH = 36; DEPO_BTN = { h: 24, dy: 5 }; UP_PITCH = 34; UP_Y = 64; PERK_PITCH = 34; PERK_TOP = 46; // T61: dokunma hedefi >= 44 CSS px
+    SK_PITCH = 34; SK_LW = 42; SK_HEAD = 14; SK_NAMEY = 30; SK_CHIPH = 34; SK_NODE = 30; DEPO_PITCH = 36; DEPO_BTN = { h: 24, dy: 5 }; UP_PITCH = 34; UP_Y = 64; PERK_PITCH = 34; PERK_TOP = 46; // T61: dokunma hedefi >= 44 CSS px
   } else {
     const th = 14, strip = 2 * (th + OV_TAB.gap) + 2;
     Object.assign(OV, { x: 24, y: strip, w: 336, h: 236 });
     Object.assign(OV_TAB, { font: 8, h: th, tall: false, strip }); OV_WIDE.cell = 62; OV_WIDE.btn = 76;
-    SK_PITCH = 22; SK_LW = 58; SK_HEAD = 30; SK_NAMEY = 42; SK_NODE = 18; // T110: Puan ve seçili ad ayrı satırlarda (üst üste biniyordu) DEPO_PITCH = 22; DEPO_BTN = { h: 14, dy: 3 }; UP_PITCH = 30; UP_Y = 62; PERK_PITCH = 25; PERK_TOP = 26;
+    SK_PITCH = 22; SK_LW = 58; SK_HEAD = 30; SK_NAMEY = 42; SK_CHIPH = 20; SK_NODE = 18; // T110: Puan ve seçili ad ayrı satırlarda (üst üste biniyordu) DEPO_PITCH = 22; DEPO_BTN = { h: 14, dy: 3 }; UP_PITCH = 30; UP_Y = 62; PERK_PITCH = 25; PERK_TOP = 26;
   }
   Object.assign(OV_CLOSE, tall ? { x: OV.x + OV.w - 32, y: OV.y - OV_TAB.strip + 2, w: 30, h: OV_TAB.h } : { x: OV.x + OV.w - 20, y: OV.y - OV_TAB.strip + 2, w: 18, h: OV_TAB.h });
   OV.hMax = OV.h; OV.fitTall = tall;
@@ -50,7 +50,29 @@ overlay.skillSel = "core";
 
 const SK_ROWCOUNT = () => 1 + SKILL_BRANCHES.length; // çekirdek satırı + dallar
 const skillRowOf = (sk) => (sk.branch < 0 ? 0 : sk.branch + 1);
-const skillTop = () => OV.y + SK_NAMEY + 6;
+const skillTall = () => SK_CHIPH > 22; // dikey: iki sıra 6+5 hücre (dokunma hedefi >= 44 CSS px); seçili adı alttaki bilgi çubuğu zaten gösterir
+const skillChipY = () => OV.y + (skillTall() ? SK_HEAD + 6 : SK_NAMEY + 4), skillChipBlock = () => (skillTall() ? 2 * SK_CHIPH + 2 : SK_CHIPH);
+const skillTop = () => skillChipY() + skillChipBlock() + 3;
+// T113: dal özet şeridi: çekirdek + 10 dal, her hücrede simge, alınan/toplam ve ilerleme; dokununca o dalın satırı en üste gelir ve ilk alınabilir düğüm seçilir
+const skillChipRect = (i) => { const per = skillTall() ? 6 : SK_ROWCOUNT(), cw = (OV.w - 16) / per, c = i % per, r = Math.floor(i / per); return { x: Math.round(OV.x + 8 + c * cw), y: skillChipY() + r * (SK_CHIPH + 2), w: Math.floor(cw) - 1, h: SK_CHIPH }; };
+const skillRowList = (row) => (row === 0 ? [SKILLS[0]] : SKILLS.filter((x) => x.branch === row - 1));
+function skillChipPick(row) {
+  const list = skillRowList(row);
+  overlay.skillScroll = row; skillScrollClamp();
+  overlay.skillSel = (list.find((x) => !state.skills[x.id] && skillAvailable(state, x)) || list.find((x) => !state.skills[x.id]) || list[list.length - 1]).id;
+}
+function drawSkillChips() {
+  const n = SK_ROWCOUNT(), selRow = skillRowOf(skillById(overlay.skillSel)), tallChip = skillTall();
+  for (let i = 0; i < n; i++) {
+    const r = skillChipRect(i), list = skillRowList(i), have = list.filter((x) => state.skills[x.id]).length, full = have === list.length, col = i === 0 ? "#cfd8dc" : SKILL_BRANCHES[i - 1].color, sel = i === selRow;
+    ctx.fillStyle = sel ? "#4a3a28" : "#2c2014"; ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.strokeStyle = sel ? "#fff" : full ? "#ffd54f" : "#1d1d1d"; ctx.lineWidth = 1; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
+    const isz = tallChip ? 14 : 9; ctx.globalAlpha = have || list.some((x) => skillAvailable(state, x)) ? 1 : 0.45; drawSkillIcon(list[0], r.x + (r.w - isz) / 2, r.y + 1, isz); ctx.globalAlpha = 1;
+    ctx.font = tallChip ? "8px monospace" : "7px monospace"; ctx.textAlign = "center"; ctx.fillStyle = full ? "#ffd54f" : "#cdbb9a"; ctx.fillText(`${have}/${list.length}`, r.x + r.w / 2, r.y + r.h - (tallChip ? 7 : 5), r.w - 1);
+    ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(r.x + 1, r.y + r.h - 3, r.w - 2, 2); ctx.fillStyle = full ? "#ffd54f" : col; ctx.fillRect(r.x + 1, r.y + r.h - 3, Math.round((r.w - 2) * have / list.length), 2);
+    ctx.textAlign = "left";
+  }
+}
 const skillRows = () => Math.max(3, Math.floor((SK_BAR.y - 14 - skillTop()) / SK_PITCH)); // görünen satır sayısı
 const skillColW = () => (OV.w - 16 - SK_LW - 8) / 5;
 function skillScrollClamp() { overlay.skillScroll = clamp(overlay.skillScroll || 0, 0, Math.max(0, SK_ROWCOUNT() - skillRows())); return overlay.skillScroll; }
@@ -95,7 +117,8 @@ function drawSkillTab() {
   // seçili düğümün adı ağacın üstünde sabit (kademe ve durumla)
   ctx.textAlign = "left"; ctx.fillStyle = skillColor(sel0);
   const st = state.skills[sel0.id] ? "açık" : skillAvailable(state, sel0) ? (state.skillPoints >= sel0.cost ? "alınabilir" : `${sel0.cost} puan`) : "kilitli";
-  ctx.fillText(`${sel0.name} · ${st}`, OV.x + 8, ny, OV.w - 16);
+  if (!skillTall()) ctx.fillText(`${sel0.name} · ${st}`, OV.x + 8, ny, OV.w - 16);
+  drawSkillChips();
   ctx.fillStyle = "#fff";
   const scroll = skillScrollClamp(), rows = skillRows(), top = skillTop();
   // satır başına dal adı (açık/toplam) ve kademeler arası çizgi

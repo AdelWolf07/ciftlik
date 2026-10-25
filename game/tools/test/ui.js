@@ -1444,12 +1444,12 @@ function t63Check() {
         welcomeOpen = false; state.guide = 99; setOpen = false; state.skills = {}; state.skillPoints = 3; overlay.open = true; overlay.tab = 3; overlay.skillSel = "core"; overlay.skillZoom = false;
         const texts = [], ft = ctx.fillText.bind(ctx), grab = () => { texts.length = 0; ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); ctx.fillText = ft; return texts.slice(); };
         const t0 = grab(), k = canvas.getBoundingClientRect().width / canvas.width, ts = overlayTargets(), nodes = ts.filter((x) => x.name.startsWith("yetenek ") && x.name !== "yetenek al");
-        const out = { empty: t0.includes("Henüz bonus yok: parlayan bir geni seç"), name: t0.some((t) => t.startsWith("Çekirdek · ")), minNode: Math.min(...nodes.map((x) => x.rect.w)) * k, hasZoomTarget: ts.some((x) => x.name === "yakınlaştır"), nodes: nodes.length, tall: LAYOUT.mode === "tall" };
+        const out = { empty: t0.includes("Henüz bonus yok: parlayan bir geni seç"), name: t0.some((t) => t.startsWith("Çekirdek · ") || t.startsWith("Çekirdek - ")), minNode: Math.min(...nodes.map((x) => x.rect.w)) * k, hasZoomTarget: ts.some((x) => x.name === "yakınlaştır"), nodes: nodes.length, tall: LAYOUT.mode === "tall" };
         // K94: satır düzeni: kaydırınca son dalın düğümü görünür ve tıklanınca seçilir; yakınlaştırma düğmesi yok
         overlay.skillScroll = 99; draw(); draw(); const last = SKILLS[SKILLS.length - 1], lr = ovShifted(() => skillRect(last)), n3 = overlayTargets().filter((x) => x.name === "yetenek " + last.id);
         out.scrolled = n3.length === 1 && overlay.skillScroll > 0 && ovShifted(() => lr.y >= OV.y && lr.y + lr.h <= SK_BAR.y);
         if (n3.length) { overlayClick(lr.x + lr.w / 2, lr.y + lr.h / 2); out.sel = overlay.skillSel === last.id; } overlay.skillScroll = 0; overlay.skillSel = "core";
-        state.skills = { core: true }; overlay.skillSel = "core"; out.owned = grab().some((t) => t === "Çekirdek · açık");
+        state.skills = { core: true }; overlay.skillSel = "core"; out.owned = grab().some((t) => t === "Çekirdek · açık" || t === "Çekirdek - açık"); // dikeyde ad satırı yok, bilgi çubuğu gösterir (T113)
         return out;
       });
       ok(r.empty && r.name, `${name}: boş özet metni ve seçili ad üstte`);
@@ -1649,6 +1649,30 @@ function t63Check() {
         state.settings.lowPower = false; return { slid, anim, off };
       });
       ok(!lp.slid && !lp.anim && lp.off, `${name}: düşük güç modunda şerit kaymaz, ışıltı ve nabız kapalı`);
+      await page.close();
+    }
+  }
+  { // T113: yetenek ağacı dal özet şeridi: 11 hücre (çekirdek + 10 dal), alınan/toplam; dokununca o dalın satırı üste gelir ve düğüm seçilir
+    for (const [name, vp] of [["mobil", { width: 390, height: 844 }], ["mobil-dar", { width: 360, height: 740 }], ["masaustu", { width: 1152, height: 816 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(500);
+      const r = await page.evaluate(() => {
+        welcomeOpen = false; state.guide = 99; setOpen = false; selOpen = false; overlay.open = true; overlay.tab = 3; overlay.skillScroll = 0; state.skills = {}; state.skillPoints = 40; state.settings.reduceMotion = true; draw();
+        const k = canvas.getBoundingClientRect().width / canvas.width, n = SK_ROWCOUNT(), rects = Array.from({ length: n }, (_, i) => ovShifted(() => skillChipRect(i)));
+        const o = { n, branches: SKILL_BRANCHES.length, w: Math.min(...rects.map((q) => q.w)) * k, h: Math.min(...rects.map((q) => q.h)) * k, inside: rects.every((q) => q.x >= OV.x && q.x + q.w <= OV.x + OV.w && q.y >= OV.y - ovUp() && q.y + q.h <= OV.y + OV.h), disjoint: rects.every((a, i) => rects.every((b, j) => j <= i || a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y)) };
+        const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); ctx.fillText = ft;
+        o.counts = texts.filter((t) => /^\d+\/\d+$/.test(t)).length;
+        const c = canvas.getBoundingClientRect(), target = 6, q = rects[target]; o.pt = { x: c.left + (q.x + q.w / 2) * k, y: c.top + (q.y + q.h / 2) * k }; o.target = target;
+        o.tg = overlayTargets().filter((t) => /^dal \d+$/.test(t.name)).length;
+        return o;
+      });
+      ok(r.n === r.branches + 1 && r.inside && r.disjoint, `${name}: dal şeridinde ${r.n} hücre, panele sığar, üst üste binmez`);
+      ok(r.counts >= r.n, `${name}: her hücrede alınan/toplam sayısı yazılı`);
+      ok(r.w >= 28 && r.h >= (name === "masaustu" ? 55 : 43.5) && r.w >= (name === "masaustu" ? 80 : 43.5) && r.tg === r.n, `${name}: hücre boyu ${Math.round(r.w)}x${Math.round(r.h)} CSS px, klavye/erişilebilirlik hedefleri var`);
+      await page.mouse.click(r.pt.x, r.pt.y); await page.waitForTimeout(80);
+      const r2 = await page.evaluate((t) => { const sk = skillById(overlay.skillSel); return { row: skillRowOf(sk), scroll: overlay.skillScroll, maxScroll: Math.max(0, SK_ROWCOUNT() - skillRows()), open: overlay.open && overlay.tab === 3 }; }, r.target);
+      ok(r2.open && r2.row === r.target && r2.scroll === Math.min(r.target, r2.maxScroll), `${name}: hücreye dokununca o dalın düğümü seçilir, satır üste gelir (${JSON.stringify(r2)})`);
       await page.close();
     }
   }
