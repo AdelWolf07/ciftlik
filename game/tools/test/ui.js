@@ -1444,22 +1444,18 @@ function t63Check() {
         welcomeOpen = false; state.guide = 99; setOpen = false; state.skills = {}; state.skillPoints = 3; overlay.open = true; overlay.tab = 3; overlay.skillSel = "core"; overlay.skillZoom = false;
         const texts = [], ft = ctx.fillText.bind(ctx), grab = () => { texts.length = 0; ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); ctx.fillText = ft; return texts.slice(); };
         const t0 = grab(), k = canvas.getBoundingClientRect().width / canvas.width, ts = overlayTargets(), nodes = ts.filter((x) => x.name.startsWith("yetenek ") && x.name !== "yetenek al");
-        const out = { empty: t0.includes("Henüz bonus yok: parlayan bir geni seç"), name: t0.some((t) => t.startsWith("Çekirdek · ")), minNode: Math.min(...nodes.map((x) => x.rect.w)) * k, zoomable: SK_ZOOMABLE, hasZoomTarget: ts.some((x) => x.name === "yakınlaştır"), nodes: nodes.length, tall: LAYOUT.mode === "tall" };
-        if (SK_ZOOMABLE) {
-          const z = ts.find((x) => x.name === "yakınlaştır").rect; overlayClick(z.x + z.w / 2, z.y + z.h / 2);
-          draw(); const n2 = overlayTargets().filter((x) => x.name.startsWith("yetenek ") && x.name !== "yetenek al");
-          out.zoomOn = overlay.skillZoom === true; out.big = n2.length > 0 && n2[0].rect.w > SK_NODE * 1.3; out.fewer = n2.length < nodes.length; out.inside = n2.every((x) => x.rect.y + x.rect.h / 2 >= skillView().y && x.rect.y + x.rect.h / 2 <= skillView().y + skillView().h);
-          const nd = n2[0]; const id = nd.name.slice(8); overlayClick(nd.rect.x + nd.rect.w / 2, nd.rect.y + nd.rect.h / 2); out.sel = overlay.skillSel === id;
-          const z2 = overlayTargets().find((x) => x.name === "yakınlaştır").rect; overlayClick(z2.x + z2.w / 2, z2.y + z2.h / 2); out.zoomOff = overlay.skillZoom === false;
-        }
+        const out = { empty: t0.includes("Henüz bonus yok: parlayan bir geni seç"), name: t0.some((t) => t.startsWith("Çekirdek · ")), minNode: Math.min(...nodes.map((x) => x.rect.w)) * k, hasZoomTarget: ts.some((x) => x.name === "yakınlaştır"), nodes: nodes.length, tall: LAYOUT.mode === "tall" };
+        // K94: satır düzeni: kaydırınca son dalın düğümü görünür ve tıklanınca seçilir; yakınlaştırma düğmesi yok
+        overlay.skillScroll = 99; draw(); draw(); const last = SKILLS[SKILLS.length - 1], lr = ovShifted(() => skillRect(last)), n3 = overlayTargets().filter((x) => x.name === "yetenek " + last.id);
+        out.scrolled = n3.length === 1 && overlay.skillScroll > 0 && ovShifted(() => lr.y >= OV.y && lr.y + lr.h <= SK_BAR.y);
+        if (n3.length) { overlayClick(lr.x + lr.w / 2, lr.y + lr.h / 2); out.sel = overlay.skillSel === last.id; } overlay.skillScroll = 0; overlay.skillSel = "core";
         state.skills = { core: true }; overlay.skillSel = "core"; out.owned = grab().some((t) => t === "Çekirdek · açık");
         return out;
       });
       ok(r.empty && r.name, `${name}: boş özet metni ve seçili ad üstte`);
       ok(r.owned, `${name}: seçili düğüm açıkken durum "açık" yazar`);
       ok(r.nodes >= 10 && r.minNode >= 40, `${name}: düğüm dokunma alanı >= 40 CSS px (${Math.round(r.minNode)})`);
-      if (r.tall) ok(r.zoomable && r.hasZoomTarget && r.zoomOn && r.big && r.fewer && r.inside && r.sel && r.zoomOff, `${name}: yakınlaştırma düğmesi: büyür, görünür alanda kalır, seçilir, geri döner`);
-      else ok(!r.zoomable && !r.hasZoomTarget, `${name}: masaüstünde yakınlaştırma düğmesi yok`);
+      ok(r.scrolled && r.sel && !r.hasZoomTarget, `${name}: yetenek ağacı kaydırılır, son dalın düğümü görünür ve seçilir, yakınlaştırma düğmesi yok`);
       await page.close();
     }
   }

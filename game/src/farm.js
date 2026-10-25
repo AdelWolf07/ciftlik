@@ -68,6 +68,9 @@ function skillAvailable(state, sk) {
     && (!sk.requiresAny.length || sk.requiresAny.some((r) => state.skills[r]));
 }
 
+// K94: bütün yetenekler açıksa puan verilmez (harcanacak şey yokken puan birikmesin); sayaçlar (harvestPointsGiven, sellPointsGiven) yine ilerler
+const skillTreeDone = (state) => SKILLS.every((sk) => state.skills[sk.id]);
+function addSkillPoints(state, n) { if (n > 0 && !skillTreeDone(state)) state.skillPoints += n; }
 function buySkill(state, sk) {
   if (!skillAvailable(state, sk) || state.skillPoints < sk.cost) return false;
   state.skillPoints -= sk.cost;
@@ -226,7 +229,7 @@ function runOrchard(state, dt) {
     const t = state.orchard[i], info = ORCHARD.trees[i];
     if (!t) continue;
     if (t.age < info.grow) { t.age = Math.min(info.grow, t.age + dt); continue; }
-    t.clock += dt * ORCHARD.rate[currentSeason(state).id];
+    t.clock += dt * ORCHARD.rate[currentSeason(state).id] * (1 + skillSum(state, "fruit"));
     while (t.clock >= info.interval) {
       state.inventory[info.fruit] = (state.inventory[info.fruit] || 0) + 1;
       state.stats.fruit++;
@@ -238,7 +241,7 @@ function runOrchard(state, dt) {
 // Kümes: tavuk * dt kadar birikir, her layInterval bir yem harcanıp yumurta çıkar. Yem yoksa bekler.
 function runCoop(state, dt) {
   if (state.hens <= 0) return;
-  state.henClock += dt * state.hens * (1 + perkValue(state, "animalSpeed"));
+  state.henClock += dt * state.hens * (1 + perkValue(state, "animalSpeed") + skillSum(state, "animalSpeed"));
   while (state.henClock >= COOP.layInterval) {
     if (!(state.inventory[COOP.feed] > 0)) { state.henClock = COOP.layInterval; return; }
     state.inventory[COOP.feed]--;
@@ -254,7 +257,7 @@ function runHives(state, dt) {
   if (state.hives <= 0) return;
   const r = HIVE.rate[currentSeason(state).id] || 0;
   if (r <= 0) return;
-  state.hiveClock += dt * state.hives * r * (1 + perkValue(state, "animalSpeed"));
+  state.hiveClock += dt * state.hives * r * (1 + perkValue(state, "animalSpeed") + skillSum(state, "animalSpeed"));
   while (state.hiveClock >= HIVE.interval) {
     state.inventory.honey = (state.inventory.honey || 0) + 1;
     state.stats.honey++; fxPush({ kind: "collect", id: "honey" });
@@ -266,7 +269,7 @@ function runPen(state, dt) {
   if (state.sheep <= 0) return;
   const r = PEN.rate[currentSeason(state).id] || 0;
   if (r <= 0) return;
-  state.sheepClock += dt * state.sheep * r * (1 + perkValue(state, "animalSpeed"));
+  state.sheepClock += dt * state.sheep * r * (1 + perkValue(state, "animalSpeed") + skillSum(state, "animalSpeed"));
   while (state.sheepClock >= PEN.interval) {
     if (state.sheepFeed <= 0) {
       if (!(state.inventory[PEN.feed] > 0)) { state.sheepClock = PEN.interval; return; }
@@ -352,7 +355,7 @@ function tickFishing(state, dt) {
   return "Balık kaçtı";
 }
 
-function goldenGap(state, rng) { return (GOLDEN.minGap + rng() * (GOLDEN.maxGap - GOLDEN.minGap)) / (1 + perkValue(state, "golden")); }
+function goldenGap(state, rng) { return (GOLDEN.minGap + rng() * (GOLDEN.maxGap - GOLDEN.minGap)) / (1 + perkValue(state, "golden") + skillSum(state, "golden")); }
 // Altın Başak: yalnızca çevrimiçi oynarken (main.js update) ilerler; çevrimdışıyken çıkmaz
 function tickGolden(state, dt, rng = Math.random) {
   if (state.golden) {
@@ -383,7 +386,7 @@ function checkAchievements(state) {
   for (const a of ACHIEVEMENTS) {
     if (state.achievements[a.id] || !a.check(state)) continue;
     state.achievements[a.id] = true;
-    state.skillPoints += a.reward;
+    addSkillPoints(state, a.reward);
     got.push(a.name);
   }
   return got;
@@ -392,7 +395,7 @@ function checkAchievements(state) {
 // Ahır: inek * dt kadar birikir, her milkInterval bir süt çıkar; her milkPerFeed sütte 1 mısır yenir. Yem yoksa bekler.
 function runBarn(state, dt) {
   if (state.cows <= 0) return;
-  state.cowClock += dt * state.cows * (1 + perkValue(state, "animalSpeed"));
+  state.cowClock += dt * state.cows * (1 + perkValue(state, "animalSpeed") + skillSum(state, "animalSpeed"));
   while (state.cowClock >= BARN.milkInterval) {
     if (state.cowFeed <= 0) {
       if (!(state.inventory[BARN.feed] > 0)) { state.cowClock = BARN.milkInterval; return; }
@@ -855,7 +858,7 @@ function orderValue(state, o) {
   for (const id in o.items) v += itemPrice(state, id) * o.items[id]; // güncel satış değeri (pazar dahil): ödül her zaman en az 2x
   return v;
 }
-function orderReward(state, o) { return Math.floor(orderValue(state, o) * o.mult * sellMult(state) / festivalSellMult(state) * (state.festival ? FESTIVAL.orderMult : 1) * (1 + perkValue(state, "orders") / 4)); } // festivalde satış x1,5 yerine sipariş x2
+function orderReward(state, o) { return Math.floor(orderValue(state, o) * o.mult * sellMult(state) / festivalSellMult(state) * (state.festival ? FESTIVAL.orderMult : 1) * (1 + perkValue(state, "orders") / 4) * (1 + skillSum(state, "orderPay"))); } // festivalde satış x1,5 yerine sipariş x2
 function orderRefill(state) { return ORDERS.refillSeconds * (1 - perkValue(state, "orders")); }
 
 // Aktif siparişlerin ana ürünleri (ilk anahtar değil: evrimleşmiş varsa o) farklı olsun diye yeni sipariş diğer yuvalardaki ürünleri dışlar
@@ -929,7 +932,7 @@ function deliverOrder(state, i) {
   for (const id in o.items) { state.inventory[id] -= o.items[id]; if (state.inventory[id] <= 0) delete state.inventory[id]; }
   state.money += reward; noteSrc(state, "order", reward);
   state.stats.orders++;
-  state.skillPoints += o.points + (state.stats.orders % ORDERS.pointEvery === 0 ? 1 : 0); // her 3. sipariş 1 yetenek puanı verir
+  addSkillPoints(state, o.points + (state.stats.orders % ORDERS.pointEvery === 0 ? 1 : 0)); // her 3. sipariş 1 yetenek puanı verir
   state.orders[i] = { wait: orderRefill(state) };
   fxPush({ kind: "sell", amount: reward, order: true });
   return true;
@@ -1030,6 +1033,8 @@ function plantPlot(state, i) {
 }
 
 // h hasatta toplam kaç yetenek puanı kazanılmış olur
+// K94: satıştan puan, toplam satışın üssüyle (CONFIG.sellPointPow) artar: büyük ağaç oyun boyunca doluyor, ilk turda dolmuyor
+const sellPoints = (sold) => Math.floor(Math.pow(sold / CONFIG.sellPerPoint, CONFIG.sellPointPow));
 function harvestPoints(h) {
   let n = 0, need = CONFIG.harvestPointBase;
   while (h >= need) { h -= need; need += CONFIG.harvestPointStep; n++; }
@@ -1067,7 +1072,7 @@ function harvestPlot(state, i, toCarry = false) {
   state.harvests++;
   state.records.harvests[plot.crop] = (state.records.harvests[plot.crop] || 0) + 1;
   const earned = harvestPoints(state.harvests);
-  state.skillPoints += earned - state.harvestPointsGiven;
+  addSkillPoints(state, earned - state.harvestPointsGiven);
   state.harvestPointsGiven = earned;
   state.plots[i] = null;
   fxPush({ kind: "harvest", i, id: plot.crop, carry: !!toCarry }); // carry: çantaya mı (efekt çantaya ya da depoya uçar)
@@ -1084,7 +1089,7 @@ function itemPrice(state, id) {
   const base = itemInfo(id).sellPrice * marketMult(state, id);
   if (CROPS[id]) return base * cropPremium(state) * seedPremium(state, id) * (1 + perkValue(state, "cropSell"));
   if (!PRODUCE[id] && !FRUITS[id] && !RARE_FISH[id] && !(EVOLVED[id] && EVOLVED[id].scaled)) return base;
-  return base * Math.max(1, Math.sqrt(state.soldTotal) / PRODUCE_SCALE.divisor) * (PRODUCE[id] || RARE_FISH[id] ? 1 + perkValue(state, "animalSell") : 1);
+  return base * Math.max(1, Math.sqrt(state.soldTotal) / PRODUCE_SCALE.divisor) * (PRODUCE[id] || RARE_FISH[id] ? 1 + perkValue(state, "animalSell") + skillSum(state, "animalSell") : 1) * (FRUITS[id] ? 1 + skillSum(state, "fruitSell") : 1);
 }
 
 // Pazar dalgalanması (data/weather.js MARKET): ürünün güncel talep çarpanı (pazar yoksa 1)
@@ -1362,9 +1367,9 @@ function sellAll(state) {
   state.money += total;
   state.soldTotal += total;
   noteSale(state, total);
-  const earned = Math.floor(state.soldTotal / CONFIG.sellPerPoint);
-  state.skillPoints += earned - state.sellPointsGiven;
-  state.sellPointsGiven = earned;
+  const earned = sellPoints(state.soldTotal);
+  addSkillPoints(state, earned - state.sellPointsGiven);
+  state.sellPointsGiven = Math.max(state.sellPointsGiven, earned);
   if (total > 0) fxPush({ kind: "sell", amount: total });
   return total;
 }
@@ -1381,9 +1386,9 @@ function sellItem(state, id) {
   state.money += total;
   state.soldTotal += total;
   noteSale(state, total);
-  const earned = Math.floor(state.soldTotal / CONFIG.sellPerPoint);
-  state.skillPoints += earned - state.sellPointsGiven;
-  state.sellPointsGiven = earned;
+  const earned = sellPoints(state.soldTotal);
+  addSkillPoints(state, earned - state.sellPointsGiven);
+  state.sellPointsGiven = Math.max(state.sellPointsGiven, earned);
   fxPush({ kind: "sell", amount: total });
   return total;
 }

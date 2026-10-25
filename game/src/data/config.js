@@ -10,7 +10,8 @@ const CONFIG = {
   // yetenek puanı: n. puan için hasat sayısı = harvestPointBase + harvestPointStep * (n-1) (giderek zorlaşır)
   harvestPointBase: 8,
   harvestPointStep: 4,
-  sellPerPoint: 15000, // satıştan kazanılan her bu kadar para için 1 yetenek puanı
+  sellPerPoint: 8000, // satıştan puan = floor((toplam satış / sellPerPoint) ^ sellPointPow)
+  sellPointPow: 0.42,
 
   playerSpeed: 90, // karakter hızı (piksel/sn)
   carryCap: 8, // karakterin çantasına sığan ürün (depoya götürülür)
