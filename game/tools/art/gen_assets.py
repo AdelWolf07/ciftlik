@@ -1322,10 +1322,106 @@ def world_cow():
     return cow_frame("stand")
 
 
+def item_honey():
+    """Bal kavanozu: altın bal, ahşap kapak, parlak yan."""
+    i = blank(); px = i.load()
+    rect(i, 4, 6, 11, 14, "corn"); rect(i, 4, 6, 5, 14, "cornLight"); rect(i, 11, 6, 11, 14, "cornDark")
+    rect(i, 5, 3, 10, 5, "woodLight"); rect(i, 5, 3, 10, 3, "wood")
+    rect(i, 6, 9, 9, 11, "egg"); px[7, 10] = RGB["cornDark"]; px[8, 10] = RGB["corn"]
+    px[5, 8] = RGB["snow"]
+    return outline(i)
+
+
+def item_wool():
+    """Yün: krem renkli yumuşak yumak ve üstünde sarılı iplik."""
+    i = blank(); px = i.load()
+    ImageDraw.Draw(i).ellipse([2, 4, 14, 14], fill=RGB["egg"]); rect(i, 5, 13, 11, 13, "eggDark")
+    for x, y in ((5, 7), (8, 6), (11, 8), (6, 11), (10, 11), (8, 9)):
+        px[x, y] = RGB["snow"]
+    for x, y in ((4, 10), (7, 12), (11, 10), (9, 5)):
+        px[x, y] = RGB["eggDark"]
+    return outline(i)
+
+
+def item_honey_cake():
+    """Bal keki: kahverengi dilim, üstünde akan altın bal."""
+    i = blank(); px = i.load()
+    rect(i, 3, 8, 12, 13, "pumpkinDark"); rect(i, 3, 8, 12, 9, "pumpkin"); rect(i, 3, 12, 12, 13, "woodDark")
+    rect(i, 3, 6, 12, 8, "corn"); rect(i, 3, 6, 12, 6, "cornLight")
+    for x in (4, 7, 10):
+        rect(i, x, 8, x, 10 + (x % 3), "corn")
+    px[6, 4] = RGB["red"]; px[7, 3] = RGB["leaf"]
+    rect(i, 6, 4, 7, 5, "red")
+    return outline(i)
+
+
+def item_mead():
+    """Bal şarabı: kehribar şişe, mantar tıpa, küçük bal damlası etiketi."""
+    i = blank(); px = i.load()
+    rect(i, 5, 7, 10, 14, "corn"); rect(i, 5, 7, 5, 14, "cornLight"); rect(i, 10, 7, 10, 14, "pumpkinDark")
+    rect(i, 7, 3, 8, 6, "cornDark"); rect(i, 6, 2, 9, 2, "woodLight")
+    rect(i, 6, 10, 9, 12, "egg"); px[7, 11] = RGB["corn"]; px[8, 11] = RGB["cornDark"]
+    return outline(i)
+
+
+def item_wool_basket():
+    """Yün sepet: örgülü ahşap sepet, içinde krem yün yumakları."""
+    i = blank(); px = i.load()
+    rect(i, 2, 8, 13, 13, "wood"); rect(i, 2, 13, 13, 13, "woodDark")
+    for x in range(2, 14, 3):
+        rect(i, x, 9, x, 12, "woodDark")
+    rect(i, 2, 8, 13, 8, "woodLight")
+    ImageDraw.Draw(i).ellipse([2, 3, 7, 8], fill=RGB["egg"]); ImageDraw.Draw(i).ellipse([8, 3, 13, 8], fill=RGB["egg"])
+    px[5, 5] = px[10, 5] = RGB["snow"]
+    return outline(i)
+
+
+def item_wool_cloak():
+    """Yün pelerin: kahverengi omuz örtüsü, krem yaka ve toka."""
+    i = blank(); px = i.load()
+    poly(i, [(8, 2), (13, 5), (14, 14), (2, 14), (3, 5)], "woodDark")
+    poly(i, [(8, 3), (12, 6), (12, 13), (4, 13), (4, 6)], "wood")
+    rect(i, 5, 3, 10, 4, "egg"); rect(i, 5, 3, 10, 3, "snow")
+    rect(i, 7, 4, 8, 5, "gold"); px[7, 4] = RGB["cornLight"]
+    for y in (8, 11):
+        rect(i, 5, y, 10, y, "woodLight")
+    return outline(i)
+
+
+def sheep_frame(pose="stand"):
+    """Koyun: sağa bakar; yumuşak krem yün gövde, koyu yüz, dört ince bacak."""
+    i = blank(); d = ImageDraw.Draw(i); px = i.load()
+    d.rounded_rectangle([2, 4, 11, 11], radius=3, fill=RGB["egg"]); rect(i, 3, 10, 10, 11, "eggDark")
+    for x, y in ((4, 5), (7, 4), (9, 6), (5, 8), (8, 8)):
+        px[x, y] = RGB["snow"]
+    if pose.startswith("graze"):
+        rect(i, 11, 8, 14, 11, "soilDark"); px[13, 9] = RGB["snow"]
+        if pose == "graze1": px[14, 12] = px[13, 12] = RGB["leafLight"]
+    else:
+        rect(i, 11, 5, 14, 9, "soilDark"); px[13, 6] = RGB["snow"]; rect(i, 11, 4, 12, 4, "egg")
+    legs = (3, 5, 8, 10) if pose in ("stand", "graze0", "graze1") else (4, 6, 7, 9)
+    for k, x in enumerate(legs):
+        up = 1 if pose == "walk" and k in (1, 2) else 0
+        rect(i, x, 12, x, 14 - up, "soilDark"); px[x, 14 - up] = RGB["outline"]
+    return outline(i)
+
+
+def world_hive():
+    """Kovan: sarı-ahşap katlı arı kovanı, giriş deliği ve küçük çatı."""
+    i = blank(); px = i.load()
+    rect(i, 3, 13, 12, 14, "woodDark")
+    for k, y in enumerate((11, 8, 5)):
+        rect(i, 3, y, 12, y + 2, "corn" if k % 2 == 0 else "cornLight"); rect(i, 3, y + 2, 12, y + 2, "cornDark")
+    rect(i, 2, 3, 13, 4, "wood"); rect(i, 2, 3, 13, 3, "woodLight"); rect(i, 5, 2, 10, 2, "woodDark")
+    rect(i, 7, 12, 8, 13, "outline")
+    return outline(i)
+
+
 def animals_sheet():
-    sheet = Image.new("RGBA", (S * 4, S * 2), (0, 0, 0, 0))
+    sheet = Image.new("RGBA", (S * 4, S * 3), (0, 0, 0, 0))
     for c, pose in enumerate(["stand", "walk", "peck0", "peck1"]): sheet.paste(hen_frame(pose), (c * S, 0))
     for c, pose in enumerate(["stand", "walk", "graze0", "graze1"]): sheet.paste(cow_frame(pose), (c * S, S))
+    for c, pose in enumerate(["stand", "walk", "graze0", "graze1"]): sheet.paste(sheep_frame(pose), (c * S, 2 * S))
     return sheet
 
 
@@ -1736,14 +1832,15 @@ def main():
     sheet.save(os.path.join(ASSETS, "crops.png"))
     minis_sheet(sheet, crops).save(os.path.join(ASSETS, "cropmini.png"))
     tiles().save(os.path.join(ASSETS, "tiles.png"))
-    evolved = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin", "egg", "sardine", "carp", "trout", "goldfish", "milk", "pickle", "hot_sauce", "meze", "melon_juice", "feast", "wine", "cheese", "fruit_apple", "fruit_pear", "fruit_cherry", "fruit_peach", "fish_soup", "smoked_fish", "perch", "pike", "salmon", "eel", "koi", "lavender_tea", "saffron_rice", "lavender_wine", "royal_banquet", "dragon_sorbet"]  # ITEM_ROWS (overlay.js) ile aynı sıra
+    evolved = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin", "egg", "sardine", "carp", "trout", "goldfish", "milk", "pickle", "hot_sauce", "meze", "melon_juice", "feast", "wine", "cheese", "fruit_apple", "fruit_pear", "fruit_cherry", "fruit_peach", "fish_soup", "smoked_fish", "perch", "pike", "salmon", "eel", "koi", "lavender_tea", "saffron_rice", "lavender_wine", "royal_banquet", "dragon_sorbet", "honey_cake", "mead", "wool_basket", "wool_cloak", "honey", "wool"]  # ITEM_ROWS (overlay.js) ile aynı sıra
     item_makers = [item_fire_tomato, item_golden_potato, item_sweet_apple, item_royal_pumpkin, item_egg,
                    lambda: fish("silver", "silverDark"), lambda: fish("carrot", "carrotDark"),
                    lambda: fish("pink", "pinkDark"), lambda: fish("gold", "goldDark", "corn"),
                    item_milk, item_pickle, item_hot_sauce, item_meze, item_melon_juice, item_feast, item_wine, item_cheese,
                    lambda: item_fruit("apple"), lambda: item_fruit("pear"), lambda: item_fruit("cherry"), lambda: item_fruit("peach"),
                    item_fish_soup, item_smoked_fish, item_perch, item_pike, item_salmon, item_eel, item_koi,
-                   item_lavender_tea, item_saffron_rice, item_lavender_wine, item_royal_banquet, item_dragon_sorbet]
+                   item_lavender_tea, item_saffron_rice, item_lavender_wine, item_royal_banquet, item_dragon_sorbet,
+                   item_honey_cake, item_mead, item_wool_basket, item_wool_cloak, item_honey, item_wool]
     items = Image.new("RGBA", (S, S * len(evolved)), (0, 0, 0, 0))
     for r, mk in enumerate(item_makers):
         items.paste(mk(), (0, r * S))
@@ -1777,14 +1874,14 @@ def main():
                      ("depo_fill1", lambda: depo_fill(1)), ("depo_fill2", lambda: depo_fill(2)), ("depo_fill3", lambda: depo_fill(3))]
     snow_of = {"house": world_house(0), "house2": world_house(1), "house3": world_house(2), "greenhouse": world_greenhouse(0), "greenhouse2": world_greenhouse(1), "greenhouse3": world_greenhouse(2),
                "depo": world_depo(), "coop": world_coop(0), "coop2": world_coop(1), "coop3": world_coop(2), "barn": world_barn(0), "barn2": world_barn(1), "barn3": world_barn(2)}
-    world_names += [n for n, _ in stage_sprites] + ["snow_" + n for n in snow_of] + ["trader_cart"]
+    world_names += [n for n, _ in stage_sprites] + ["snow_" + n for n in snow_of] + ["trader_cart", "hive"]
     wd = Image.new("RGBA", (S * len(world_names), S), (0, 0, 0, 0))
     wd.paste(world_depo(), (0, 0)); wd.paste(world_coop(), (S, 0)); wd.paste(world_pond(), (2 * S, 0))
     for k, mk in enumerate([lambda: deco_tree("leaf", "leafLight", "leafDark"), lambda: deco_tree("carrot", "carrotLight", "carrotDark"),
                             lambda: deco_tree("leafDark", "leaf", "outline", True), deco_bush, deco_fence, deco_tuft, deco_flower,
                             deco_stone, deco_path, deco_hen, tile_cobble, tile_brick, tile_furrow, deco_fence_v, deco_fence_post, world_fountain, deco_lamp, deco_pot_flower, deco_hedge, world_house, world_greenhouse, world_barn, world_cow, world_board, world_stall, deco_tall_grass, deco_reed, deco_lily, deco_rocks, deco_flower_bed, deco_leaf_pile, deco_snow_mound, tile_dirt, deco_step]):
         wd.paste(mk(), ((3 + k) * S, 0))
-    extra = [mk() for _, mk in stage_sprites] + [snow_cap(img) for img in snow_of.values()] + [world_trader_cart()]
+    extra = [mk() for _, mk in stage_sprites] + [snow_cap(img) for img in snow_of.values()] + [world_trader_cart(), world_hive()]
     for k, img in enumerate(extra):
         wd.paste(img, ((37 + k) * S, 0))
     wd.save(os.path.join(ASSETS, "world.png"))

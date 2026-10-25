@@ -17,6 +17,8 @@ const SFX = {
   catch: { notes: [[440, 0.07], [660, 0.07], [988, 0.14]], type: "sine", vol: 0.07, gap: 300, noise: { dur: 0.12, freq: 1800, vol: 0.05 } },
   order: { notes: [[784, 0.08], [988, 0.08], [1175, 0.08], [1568, 0.18]], type: "triangle", vol: 0.07, gap: 200 },
   cluck: { notes: [[620, 0.04, 480], [560, 0.05, 700], [520, 0.05, 400]], type: "square", vol: 0.025, gap: 900 },
+  baa: { notes: [[330, 0.12, 280], [300, 0.18, 240]], type: "triangle", vol: 0.03, gap: 2500 }, // T98: koyun (tıklama, kırkım)
+  buzz: { notes: [[210, 0.07, 230], [230, 0.07, 210]], type: "sawtooth", vol: 0.012, gap: 1800 }, // T98: kovan balı
   moo: { notes: [[150, 0.3, 120], [130, 0.25, 100]], type: "sawtooth", vol: 0.03, gap: 2500 },
   birth: { notes: [[392, 0.12], [523, 0.12], [659, 0.12], [784, 0.12], [1047, 0.3]], type: "sine", vol: 0.07, gap: 0 },
   quest: { notes: [[659, 0.07], [784, 0.07], [988, 0.12]], type: "triangle", vol: 0.07, gap: 200 },
@@ -177,7 +179,7 @@ function audioTick() {
 let soundPrev = null;
 function soundWatchReset() { soundPrev = null; }
 function soundWatch(s) {
-  const cur = { eggs: s.stats.eggs, milk: s.stats.milk, fish: s.stats.fish, hens: s.hens, cows: s.cows, rebirths: s.prestige.count, fishing: s.fishing ? s.fishing.phase : "", planted: s.plots.reduce((a, p) => a + (p ? 1 : 0), 0), owned: s.farmers + s.plots.length + Object.values(s.helpers).reduce((a, n) => a + n, 0), weather: s.weather ? s.weather.type : "", glut: Object.keys(s.supply).filter((id) => satTier(id) >= 3).length };
+  const cur = { eggs: s.stats.eggs, milk: s.stats.milk, honey: s.stats.honey || 0, wool: s.stats.wool || 0, hives: s.hives || 0, sheep: s.sheep || 0, fish: s.stats.fish, hens: s.hens, cows: s.cows, rebirths: s.prestige.count, fishing: s.fishing ? s.fishing.phase : "", planted: s.plots.reduce((a, p) => a + (p ? 1 : 0), 0), owned: s.farmers + s.plots.length + Object.values(s.helpers).reduce((a, n) => a + n, 0), weather: s.weather ? s.weather.type : "", glut: Object.keys(s.supply).filter((id) => satTier(id) >= 3).length };
   const p = soundPrev; soundPrev = cur;
   if (!p) return;
   if (cur.fishing === "wait" && p.fishing === "") sfx("cast");
@@ -185,7 +187,9 @@ function soundWatch(s) {
   if (cur.fish > p.fish) sfx("catch");
   if (cur.eggs > p.eggs) sfx("cluck");
   if (cur.milk > p.milk) sfx("moo");
-  if (cur.hens > p.hens || cur.cows > p.cows) sfx("birth");
+  if (cur.honey > p.honey) sfx("buzz");
+  if (cur.wool > p.wool) sfx("baa");
+  if (cur.hens > p.hens || cur.cows > p.cows || cur.hives > p.hives || cur.sheep > p.sheep) sfx("birth");
   if (cur.rebirths > p.rebirths) sfx("birth");
   if (cur.planted > p.planted) sfx("plant");
   if (cur.owned > p.owned) sfx("buy");
