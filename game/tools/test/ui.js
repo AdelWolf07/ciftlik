@@ -1271,6 +1271,36 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T80: fotoğraf modu ve Çiftliğim kartı: arayüzsüz sahne, tamsayı ölçek, PNG indirme (file:// tuvali kirli olduğundan toBlob/click yerine casus)
+    for (const [name, vp, want] of [["masaustu", { width: 1152, height: 816 }, [1280, 720]], ["mobil", { width: 390, height: 844 }, [720, 1280]]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+      await page.evaluate(() => {
+        welcomeOpen = false; state.guide = 99; setOpen = false; state.money = 1234;
+        window.__dl = []; window.__draws = [];
+        HTMLCanvasElement.prototype.toBlob = function (cb) { window.__dl.push({ w: this.width, h: this.height }); cb(new Blob(["x"], { type: "image/png" })); };
+        HTMLAnchorElement.prototype.click = function () { window.__dl.push({ name: this.download }); };
+        const di = CanvasRenderingContext2D.prototype.drawImage;
+        CanvasRenderingContext2D.prototype.drawImage = function (...a) { if (a.length === 9 && this.canvas.width >= 720) window.__draws.push({ sw: a[3], dw: a[7], smooth: this.imageSmoothingEnabled }); return di.apply(this, a); };
+      });
+      const hud = await page.evaluate(() => { const t = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (x, ...a) => { t.push(String(x)); return ft(x, ...a); }; photoScene(); ctx.fillText = ft; return t; });
+      ok(!hud.some((x) => /Yetenek puanı|Puan:|Depo:|Çanta/.test(x)) && !hud.includes("1234"), `${name}: fotoğraf sahnesinde arayüz metni yok (${hud.length} metin)`);
+      await page.evaluate(() => { overlay.open = true; overlay.tab = 8; });
+      const cp = await page.evaluate(() => { const b = ovStatsBtn(0), rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * k, y: rc.top + (b.y + b.h / 2) * k }; });
+      await page.mouse.click(cp.x, cp.y); await page.waitForTimeout(150);
+      let r = await page.evaluate(() => ({ dl: window.__dl.slice(), open: setOpen, draws: window.__draws.slice() }));
+      ok(r.dl[0] && r.dl[0].w === want[0] && r.dl[0].h === want[1] && r.dl.some((d) => /^ciftlik-foto-\d{8}\.png$/.test(d.name || "")), `${name}: İstatistikteki Fotoğraf düğmesi ${want.join("x")} PNG indirir (${JSON.stringify(r.dl)})`);
+      ok(r.draws.length > 0 && r.draws.every((d) => d.dw / d.sw === Math.round(d.dw / d.sw) && d.smooth === false), `${name}: ölçek tamsayı ve en yakın komşu (${r.draws.map((d) => d.dw / d.sw).join(",")})`);
+      await page.evaluate(() => { window.__dl.length = 0; window.__draws.length = 0; overlay.open = true; overlay.tab = 8; });
+      const cl = await page.evaluate(() => { const b = ovStatsBtn(1), rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * k, y: rc.top + (b.y + b.h / 2) * k, rows: photoCardRows().map((x) => x.join(" ")), keys: kbTargets().some((t) => t.name === "çiftliğim kartı") && kbTargets().some((t) => t.name === "fotoğraf çek") }; });
+      await page.mouse.click(cl.x, cl.y); await page.waitForTimeout(150);
+      r = await page.evaluate(() => ({ dl: window.__dl.slice(), draws: window.__draws.slice() }));
+      ok(r.dl[0] && r.dl[0].w === want[0] && r.dl[0].h === want[1] && r.dl.some((d) => /^ciftligim-\d{8}\.png$/.test(d.name || "")), `${name}: İstatistik sekmesindeki düğme kartı ${want.join("x")} PNG indirir`);
+      ok(cl.rows.length === 4 && cl.rows.some((x) => /^Başarım \d+\/\d+$/.test(x)) && cl.keys && r.draws.every((d) => d.dw / d.sw === Math.round(d.dw / d.sw)), `${name}: kart sayıları veriden gelir, klavye hedefi var, kayıt kodu yok (${cl.rows.join(" | ")})`);
+      await page.close();
+    }
+  }
   { // T61: index.html güvenli alan ve viewport-fit desteği
     const html = fs.readFileSync(path.join(__dirname, "..", "..", "index.html"), "utf8");
     ok(/viewport-fit=cover/.test(html) && /env\(safe-area-inset-top/.test(html) && /env\(safe-area-inset-bottom/.test(html), "index.html: viewport-fit=cover ve safe-area-inset dolgusu var");

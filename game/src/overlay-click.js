@@ -11,6 +11,10 @@ function overlayClick(x, y) {
   else if (overlay.tab === 1) {
     if (pickButton([ovBaitBtn()], x, y)) { if (buyBait(state)) { sfx("achievement", performance.now()); notify(`Yem: ${FISHING.bait[state.bait].name}`, 1800); } else if (baitCost(state) !== null) notify(`Yem için ${formatNumber(baitCost(state))} para gerek`, 1500); }
   }
+  else if (overlay.tab === 8) {
+    const b = pickButton([{ ...ovStatsBtn(0), photo: true }, { ...ovStatsBtn(1), card: true }], x, y); // T80
+    if (b && b.photo) photoDownload(); else if (b) cardDownload();
+  }
   else if (overlay.tab === 10) {
     const b = pickButton(GUIDE_SECTIONS.map((_, i) => ({ ...guideTabRect(i), i })), x, y);
     if (b) guideSetSec(b.i);
@@ -69,6 +73,7 @@ function overlayTargets() {
   else if (overlay.tab === 3) { SKILLS.forEach((sk) => add("yetenek " + sk.id, skillRect(sk), 32)); add("yetenek al", SK_BUY); }
   else if (overlay.tab === 4 && overlay.helperView === 1) add("plan geri", ovPlanBack(), 18);
   else if (overlay.tab === 4) { if (helperCount(state, "coord") > 0) add("koordinatör planı", ovPlanBtn(), 24); HELPER_ORDER.forEach((id, i) => add("yardımcı " + id, ovHelperBtn(i))); HELPER_SET_KEYS.forEach((key, i) => add("ayar " + key, ovHelperSetting(i))); }
+  else if (overlay.tab === 8) { add("fotoğraf çek", ovStatsBtn(0), 24); add("çiftliğim kartı", ovStatsBtn(1), 24); }
   else if (overlay.tab === 10) GUIDE_SECTIONS.forEach((n, i) => add("rehber " + n, guideTabRect(i), 24));
   else if (overlay.tab === 9) DEFENSE_ORDER.forEach((id, i) => add("önlem " + id, ovDefenseBtn(i)));
   else if (overlay.tab === 6) ORCHARD.trees.forEach((t, i) => add("ağaç " + t.id, ovTreeBtn(i)));
