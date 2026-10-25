@@ -158,7 +158,7 @@
   "skills": {
     "file": "skills.png",
     "frameSize": 8,
-    "frames": 12,
+    "frames": 18,
     "columns": [
       "core",
       "growth",
@@ -171,7 +171,13 @@
       "cauldron",
       "double",
       "boot",
-      "bag"
+      "bag",
+      "hen",
+      "egg",
+      "apple",
+      "orders",
+      "goldstar",
+      "moon"
     ],
     "description": "Yetenek düğümü simgeleri (8x8, açık renkli siluet): sütun sırası columns"
   },
