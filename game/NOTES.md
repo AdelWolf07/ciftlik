@@ -389,3 +389,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - `mergeList()`: keşfedilmiş ve yapılabilir tarifler normal satırda; kalanı tek "Kilitli tarifler (N)" satırında (`rec.lockedRow`, dokununca `overlay.mergeLockedOpen` açılır/kapanır, klavye hedefi "kilitli tarifler"). Üst yazı "Tarifler: x/N keşfedildi".
 - `drawScrollbar`: 6 px belirgin çubuk, altta/üstte "daha fazlası var" gölgesi (tüm kaydırılan sekmelerde).
 - `drawBadge`: dikey düzende 8 px yazı, rozet etiketin üstüne biraz daha çıkar.
+
+## T95 – Hayvan ağılı
+- Geniş düzende (masaüstü) çiftliğin üstündeki boş şeritte çitli bir ağıl çizilir (`ANIMAL_PEN`, scene.js): saman zemin, dört kenar çit. Tavuk ve inekler (`ROAMERS`, animals.js) patika yerine ağılın içinde dolaşır.
+- Dar/mobil düzende ağıl yok, hayvanlar eskisi gibi patikada kalır. Tıklama, kalp ve mini kart aynı kalır.
+- Test: ui.js T95 (ağıl yalnız geniş düzende, hayvanlar içeride / patikada).

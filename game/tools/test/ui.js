@@ -1013,6 +1013,11 @@ function t63Check() {
       await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.addInitScript((sd) => { let a = sd >>> 0; Math.random = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, 1); /* hayvan konumları rastgele: sabit tohum, test kararsız olmasın */ await page.goto(page_url); await page.waitForTimeout(400);
       await page.evaluate(() => { welcomeOpen = false; state.guide = 99; state.hens = 3; state.barn = true; state.cows = 2; state.inventory = { carrot: 10, corn: 3 }; overlay.open = false; setOpen = false; state.settings.reduceMotion = false; walkTarget = null; });
       const pos = () => page.evaluate(() => { const a = animalRects()[0], rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width; return { x: rc.left + (a.x + 8) * k, y: rc.top + (a.y + 8) * k, k }; });
+      { // T95: geniş düzende hayvanlar üstteki çitli ağılın içinde dolaşır, dar düzende patikada kalır
+        const r = await page.evaluate(() => { const rs = animalRects(); return { wide: LAYOUT.mode === "wide", pen: penOn(), n: rs.length, inside: rs.every((a) => a.x >= ANIMAL_PEN.x && a.x + 16 <= ANIMAL_PEN.x + ANIMAL_PEN.w && a.y >= ANIMAL_PEN.y && a.y + 16 <= ANIMAL_PEN.y + ANIMAL_PEN.h + 8), onPath: rs.every((a) => a.y >= 90) }; });
+        ok(r.pen === r.wide && r.n > 0, `${name}: ağıl sadece geniş düzende`);
+        ok(r.wide ? r.inside : r.onPath, `${name}: hayvanlar ${r.wide ? "ağılın içinde" : "patikada"}`);
+      }
       const p1 = await pos(); await page.mouse.click(p1.x, p1.y); await page.waitForTimeout(60);
       const r1 = await page.evaluate(() => { const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); drawFx(); ctx.fillText = ft; return { card: !!animalCard, kind: animalCard && animalCard.kind, texts, walk: walkTarget, fx: Object.keys(animalFx).length }; });
       ok(r1.card && r1.kind === "hen" && r1.walk === null && r1.fx === 1, `${name}: tavuğa tıklayınca mini kart açılır ve karakter yürümez`);
