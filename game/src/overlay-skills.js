@@ -3,6 +3,8 @@
 let SK_NODE = 18;
 const SK_RX = [42, 84, 126], SK_RY = [20, 40, 60];
 let SK_CY = 100; // halkanın OV.y'ye göre merkezi
+let SK_HEAD = 40, SK_NAMEY = 40, SK_ZOOMABLE = false; // T104: üst satırlar (Puan / seçili ad) ve yakınlaştırma düğmesi (yalnız dikeyde)
+const SK_ZOOM = { x: 0, y: 0, w: 56, h: 18 }, SK_Z = 1.45;
 const SK_BAR = { x: OV.x + 8, y: OV.y + OV.h - 42, w: OV.w - 16, h: 38 };
 const SK_BUY = { x: SK_BAR.x + SK_BAR.w - 50, y: SK_BAR.y + 3, w: 46, h: 16 };
 
@@ -10,14 +12,14 @@ const SK_BUY = { x: SK_BAR.x + SK_BAR.w - 50, y: SK_BAR.y + 3, w: 46, h: 16 };
 function applyOverlayLayout(tall, canvasH) {
   if (tall) { // T86: iki satırlı şerit (grup düğmeleri + sekmeler); dokunma hedefi >= 33 mantıksal px (en dar ekranda 44 CSS px)
     const th = 34, strip = 2 * (th + OV_TAB.gap) + 2;
-    Object.assign(OV, { x: 2, y: 30 + strip, w: 268, h: Math.min(canvasH - 30 - strip - 14, 292) });
+    Object.assign(OV, { x: 2, y: 30 + strip, w: 268, h: Math.min(canvasH - 30 - strip - 14, 320) }); // T104: yetenek ağacına üst satırlar için 28 px daha
     Object.assign(OV_TAB, { font: 9, h: th, tall: true, strip }); OV_WIDE.cell = 54; OV_WIDE.btn = 56;
-    SK_RX.splice(0, 3, 38, 76, 114); SK_RY.splice(0, 3, 33, 66, 99); SK_CY = 122; SK_NODE = 30; DEPO_PITCH = 36; DEPO_BTN = { h: 24, dy: 5 }; UP_PITCH = 34; UP_Y = 64; PERK_PITCH = 34; PERK_TOP = 46; // T61: dokunma hedefi >= 44 CSS px
+    SK_RX.splice(0, 3, 38, 76, 114); SK_RY.splice(0, 3, 33, 66, 99); SK_CY = 152; SK_HEAD = 14; SK_NAMEY = 30; SK_ZOOMABLE = true; SK_NODE = 30; DEPO_PITCH = 36; DEPO_BTN = { h: 24, dy: 5 }; UP_PITCH = 34; UP_Y = 64; PERK_PITCH = 34; PERK_TOP = 46; // T61: dokunma hedefi >= 44 CSS px
   } else {
     const th = 14, strip = 2 * (th + OV_TAB.gap) + 2;
     Object.assign(OV, { x: 24, y: strip, w: 336, h: 236 });
     Object.assign(OV_TAB, { font: 8, h: th, tall: false, strip }); OV_WIDE.cell = 62; OV_WIDE.btn = 76;
-    SK_RX.splice(0, 3, 42, 84, 126); SK_RY.splice(0, 3, 20, 40, 60); SK_CY = 100; SK_NODE = 18; DEPO_PITCH = 22; DEPO_BTN = { h: 14, dy: 3 }; UP_PITCH = 30; UP_Y = 62; PERK_PITCH = 25; PERK_TOP = 26;
+    SK_RX.splice(0, 3, 42, 84, 126); SK_RY.splice(0, 3, 20, 40, 60); SK_CY = 114; SK_HEAD = 40; SK_NAMEY = 40; SK_ZOOMABLE = false; SK_NODE = 18; DEPO_PITCH = 22; DEPO_BTN = { h: 14, dy: 3 }; UP_PITCH = 30; UP_Y = 62; PERK_PITCH = 25; PERK_TOP = 26;
   }
   Object.assign(OV_CLOSE, tall ? { x: OV.x + OV.w - 32, y: OV.y - OV_TAB.strip + 2, w: 30, h: OV_TAB.h } : { x: OV.x + OV.w - 20, y: OV.y - OV_TAB.strip + 2, w: 18, h: OV_TAB.h });
   OV.hMax = OV.h; OV.fitTall = tall;
@@ -26,6 +28,7 @@ function applyOverlayLayout(tall, canvasH) {
 // T100: pencere yüksekliğine bağlı türevler (çubuk, satır sayıları); dikey düzende içeriğe göre boyutlanınca yeniden hesaplanır
 function ovDerive(tall) {
   Object.assign(SK_BAR, { x: OV.x + 8, y: OV.y + OV.h - 42, w: OV.w - 16 });
+  Object.assign(SK_ZOOM, { x: OV.x + OV.w - 8 - SK_ZOOM.w, y: OV.y + 18 });
   Object.assign(SK_BUY, tall ? { x: SK_BAR.x + SK_BAR.w - 56, y: SK_BAR.y + 2, w: 52, h: 24 } : { x: SK_BAR.x + SK_BAR.w - 50, y: SK_BAR.y + 3, w: 46, h: 16 });
   const H = OV.h + ovUp(); // T103: kaydırılmış gövdenin görünür yüksekliği
   DEPO_ROWS = Math.max(6, Math.floor((H - 62) / DEPO_PITCH)); PERK_ROWS = Math.max(4, Math.floor((H - PERK_TOP - 2) / PERK_PITCH));
@@ -49,13 +52,23 @@ function ovFit() {
 }
 overlay.skillSel = "core";
 
-function skillPos(sk) {
-  const cx = OV.x + OV.w / 2, cy = OV.y + SK_CY;
-  if (sk.branch < 0) return { x: cx, y: cy };
+// T104: yakınlaştırma (dikey düzen): halka SK_Z kat büyür, seçili düğüm görünür alanın ortasına yaklaşır; alan dışındaki düğümler kırpılır ve tıklanmaz
+const skillZoomOn = () => SK_ZOOMABLE && !!overlay.skillZoom;
+const skillView = () => ({ x: OV.x + 4, y: OV.y + SK_CY - SK_RY[2] - SK_NODE / 2, w: OV.w - 8, h: SK_BAR.y - 14 - (OV.y + SK_CY - SK_RY[2] - SK_NODE / 2) });
+function skillRel(sk) { // halka merkezine göre yakınlaştırılmamış konum
+  if (sk.branch < 0) return { x: 0, y: 0 };
   const a = ((-90 + 60 * sk.branch) * Math.PI) / 180;
-  return { x: cx + SK_RX[sk.tier - 1] * Math.cos(a), y: cy + SK_RY[sk.tier - 1] * Math.sin(a) };
+  return { x: SK_RX[sk.tier - 1] * Math.cos(a), y: SK_RY[sk.tier - 1] * Math.sin(a) };
 }
-const skillRect = (sk) => { const p = skillPos(sk); return { x: p.x - SK_NODE / 2, y: p.y - SK_NODE / 2, w: SK_NODE, h: SK_NODE }; };
+function skillPos(sk) {
+  const rel = skillRel(sk);
+  if (!skillZoomOn()) return { x: OV.x + OV.w / 2 + rel.x, y: OV.y + SK_CY + rel.y };
+  const v = skillView(), sel = skillRel(skillById(overlay.skillSel) || sk), ex = SK_RX[2] + SK_NODE, ey = SK_RY[2] + SK_NODE / 2;
+  const mx = Math.max(0, ex * SK_Z - v.w / 2), my = Math.max(0, ey * SK_Z - v.h / 2);
+  return { x: v.x + v.w / 2 + rel.x * SK_Z - clamp(sel.x * SK_Z, -mx, mx), y: v.y + v.h / 2 + rel.y * SK_Z - clamp(sel.y * SK_Z, -my, my) };
+}
+const skillRect = (sk) => { const p = skillPos(sk), n = skillZoomOn() ? SK_NODE * SK_Z : SK_NODE; return { x: p.x - n / 2, y: p.y - n / 2, w: n, h: n }; };
+const skillVisible = (sk) => { if (!skillZoomOn()) return true; const r = skillRect(sk), v = skillView(); return r.x + r.w / 2 > v.x && r.x + r.w / 2 < v.x + v.w && r.y + r.h / 2 > v.y && r.y + r.h / 2 < v.y + v.h; };
 const skillById = (id) => SKILLS.find((x) => x.id === id);
 const SKILL_ICONS = ["core", "growth", "harvest", "sell", "plot", "flower", "leaf", "snow", "cauldron", "double", "boot", "bag"]; // skills.png sütun sırası
 const SKILL_ICON_BY_EFFECT = { growth: "growth", harvest: "harvest", sell: "sell", plotCost: "plot", spring: "flower", summer: "flower", autumn: "leaf", winter: "snow", mergeCost: "cauldron", mergeDouble: "double", speed: "boot", carry: "bag", luck: "bag" };
@@ -78,16 +91,24 @@ function skillSummary() {
   const parts = SKILL_SUMMARY.map(([k, label]) => [label, skillSum(state, k)]).filter(([, v]) => v > 0).map(([label, v]) => `${label} ${label.endsWith("-") ? "" : "+"}%${Math.round(v * 100)}`);
   const carry = skillSum(state, "carry");
   if (carry > 0) parts.push(`Çanta +${carry}`);
-  return parts.length ? parts.join(" · ") : "Henüz bonus yok: gen aç";
+  return parts.length ? parts.join(" · ") : "Henüz bonus yok: parlayan bir geni seç";
 }
 function drawSkillTab() {
+  const sel0 = skillById(overlay.skillSel), hy = OV.y + SK_HEAD, ny = OV.y + SK_NAMEY;
   ctx.fillStyle = "#fff";
-  ctx.fillText(`Puan: ${state.skillPoints}`, OV.x + 8, OV.y + 40);
+  ctx.fillText(`Puan: ${state.skillPoints}`, OV.x + 8, hy);
   ctx.textAlign = "right";
   ctx.fillStyle = "#ccc";
-  ctx.fillText(OV.w < 300 ? `Sonraki: ${nextPointHarvests(state)} hasat` : `Sonraki puan: ${nextPointHarvests(state)} hasat`, OV.x + OV.w - 8, OV.y + 40);
+  ctx.fillText(OV.w < 300 ? `Sonraki: ${nextPointHarvests(state)} hasat` : `Sonraki puan: ${nextPointHarvests(state)} hasat`, OV.x + OV.w - 8, hy);
+  // T104: seçili düğümün adı ağacın üstünde sabit (kademe ve durumla)
+  ctx.textAlign = SK_ZOOMABLE ? "center" : "left"; ctx.fillStyle = skillColor(sel0);
+  const st = state.skills[sel0.id] ? "açık" : skillAvailable(state, sel0) ? (state.skillPoints >= sel0.cost ? "alınabilir" : `${sel0.cost} puan`) : "kilitli";
+  ctx.fillText(`${sel0.name} · ${st}`, SK_ZOOMABLE ? OV.x + OV.w / 2 - 32 : OV.x + 72, ny, SK_ZOOMABLE ? OV.w - 150 : 130);
   ctx.textAlign = "left";
+  if (SK_ZOOMABLE) ovBtn(SK_ZOOM, overlay.skillZoom ? "Uzaklaş" : "Yakınlaş", "plain");
   ctx.fillStyle = "#fff";
+  const zoomed = skillZoomOn(), view = skillView();
+  if (zoomed) { ctx.save(); ctx.beginPath(); ctx.rect(view.x, view.y, view.w, view.h); ctx.clip(); }
   // bağlantı çizgileri (her çift bir kez); iki ucu da açıksa parlak
   ctx.lineWidth = 2;
   const seen = new Set();
@@ -112,15 +133,23 @@ function drawSkillTab() {
     ctx.lineWidth = overlay.skillSel === sk.id || owned ? 2 : 1;
     ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
     ctx.globalAlpha = owned || avail ? 1 : 0.3;
-    drawSkillIcon(sk, r.x + (r.w - 16) / 2, r.y + (r.h - 16) / 2, 16);
+    const isz = 16 * (r.w / SK_NODE); drawSkillIcon(sk, r.x + (r.w - isz) / 2, r.y + (r.h - isz) / 2, isz);
     ctx.globalAlpha = 1;
+    if (!owned && !avail) { ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(r.x, r.y, r.w, r.h); } // T104: kilitli = gölge
+    if (can) { ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 1; ctx.globalAlpha = reducedMotion() ? 0.9 : 0.55 + 0.45 * Math.sin(Date.now() / 260); ctx.strokeRect(r.x - 2.5, r.y - 2.5, r.w + 5, r.h + 5); ctx.globalAlpha = 1; } // T104: alınabilir = parlama
+    if (owned) { // T104: alınmış = tik rozeti
+      const bx = r.x + r.w - 8, by = r.y + r.h - 8;
+      ctx.fillStyle = "#2e7d32"; ctx.fillRect(bx, by, 9, 9); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(bx + 2, by + 4.5); ctx.lineTo(bx + 4, by + 6.5); ctx.lineTo(bx + 7.5, by + 2); ctx.stroke();
+    }
   }
+  if (zoomed) ctx.restore();
   // toplam bonus özeti (açılmış genlerden), çubuğun hemen üstünde
   ctx.font = "9px monospace"; ctx.fillStyle = "#cdbb9a";
   ctx.fillText(skillSummary(), OV.x + 8, SK_BAR.y - 4, OV.w - 16);
   // gen adı ipucu: üstüne gelinen (yoksa seçili) düğümün yanında küçük etiket
-  const tipSk = SKILLS.find((sk) => hit(skillRect(sk), mouse.x, mouse.y)) || skillById(overlay.skillSel);
-  if (tipSk.branch >= 0) {
+  const tipSk = SKILLS.find((sk) => skillVisible(sk) && hit(skillRect(sk), mouse.x, mouse.y)) || skillById(overlay.skillSel);
+  if (tipSk.branch >= 0 && skillVisible(tipSk)) {
     const tr = skillRect(tipSk), label = `${SKILL_BRANCHES[tipSk.branch].name} ${tipSk.tier}`, tw = Math.ceil(ctx.measureText(label).width) + 6;
     const left = tr.x + tr.w / 2 < OV.x + OV.w / 2 - 20; // sol yarıdakiler sola, diğerleri sağa açılır (komşu düğümü örtmesin)
     const tx = clamp(left ? tr.x - tw - 2 : tr.x + tr.w + 2, OV.x + 4, OV.x + OV.w - tw - 4), ty = tr.y + (tr.h - 11) / 2;
