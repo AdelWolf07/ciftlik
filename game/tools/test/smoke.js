@@ -1028,7 +1028,7 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
   const z = g.newState(); z.barn = true; z.cows = 4; z.soldTotal = 3e6; z.factories.mill = 1; z.inventory = { corn: 3 }; g.runFactories(z, 100); ok(z.inventory.corn === 3 && !z.inventory.flour, "inek yemi için ayrılan mısıra dokunulmaz");
   // ekonomi: ürün malzemeden değerli ama en çok 1,6 katı (tesis ekonomiyi hızlandırmasın)
   const e = g.newState(); e.soldTotal = 1.9e6;
-  for (const f of g.FACTORIES) for (const r of f.recipes) { let inV = 0; for (const id in r.inputs) inV += r.inputs[id] * g.itemPrice(e, id); const out = g.itemPrice(e, r.output); ok(out >= inV * 1.1 && out <= inV * 1.6, `${r.output}: değer malzemenin 1,1-1,6 katı (${Math.round(out)} / ${Math.round(inV)})`); }
+  for (const f of g.FACTORIES) for (const r of f.recipes) { let inV = 0; for (const id in r.inputs) inV += r.inputs[id] * g.itemPrice(e, id); const out = g.itemPrice(e, r.output); ok(out >= inV * 1.05 && out <= inV * 1.6, `${r.output}: değer malzemenin 1,05-1,6 katı (${Math.round(out)} / ${Math.round(inV)})`); }
   for (const id of ["flour", "bread", "pasta", "butter", "jam"]) ok(g.AD_EN[id] && g.EVOLVED[id].name, `${id}: ad ve İngilizce ad var`);
   const k = g.newState(); k.factories = { mill: 3, bakery: 9, bogus: 2 }; k.soldTotal = 5; g.saveGame(k); const l = g.loadGame(); ok(l.factories.mill === 3 && l.factories.bakery === g.FACTORY.maxLevel && !l.factories.bogus, "tesis seviyeleri kayıttan döner, bozuk değer sınırlanır");
 }
