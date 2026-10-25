@@ -380,3 +380,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Üstteki boş bant kalktı: satırlar `OV.y+4`'ten başlar (`HELPER_PITCH`: geniş 32, dikey 36). Plan görünümü de aynı ölçüde yukarı alındı.
 - Ayarlar iki grupta (`HELPER_GROUPS`: Genel 4, Koordinatör 2); geniş düzende grup adı solda, dikeyde düğmelerin üstünde. Düğme dikeyde >= 34 mantıksal px (>= 44 CSS px). Seçili değer alt çizgide bölmeli çubukla ve renkle görünür.
 - `ui.js` T92 bloğu: boşluk, taşma, grup adları, düğme boyu, dokununca değer döner. Canlı bölge testi kuyruğu başta temizler (CI'da aralıklı "hotbar carrot." kalıntısı).
+
+## T95 – Hayvan ağılı
+- Geniş düzende (masaüstü) çiftliğin üstündeki boş şeritte çitli bir ağıl çizilir (`ANIMAL_PEN`, scene.js): saman zemin, dört kenar çit. Tavuk ve inekler (`ROAMERS`, animals.js) patika yerine ağılın içinde dolaşır.
+- Dar/mobil düzende ağıl yok, hayvanlar eskisi gibi patikada kalır. Tıklama, kalp ve mini kart aynı kalır.
+- Test: ui.js T95 (ağıl yalnız geniş düzende, hayvanlar içeride / patikada).

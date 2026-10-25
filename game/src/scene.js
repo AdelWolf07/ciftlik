@@ -2,6 +2,9 @@
 
 // Dünya süsü: mevsim başına bir kez çizilen sabit arka plan (çim, yol, çit, ağaç, çalı, gölge); her karede tek drawImage
 const bgCache = {};
+// Sefer isteği: wide düzende çiftlik üstündeki boş şeritte hayvanlar için çitli ağıl (hayvan varsa); hayvanlar içinde dolaşır. Dikey düzende yer yok, yol üstünde dolaşırlar
+const ANIMAL_PEN = { x: 124, y: 4, w: 112, h: 34 };
+const penOn = () => LAYOUT.mode === "wide" && (state.hens > 0 || !!state.barn);
 // T59: bina aşamaları durumdan türer (kayıtta ek alan yok): ev tarla sayısına ve doğuşa, sera seviyeye, kümes/ahır hayvan sayısına, depo doluluğa bağlı
 const houseStage = (st) => (st.plots.length >= EXPANSION.maxPlots || st.prestige.count > 0 ? 2 : st.plots.length >= 12 ? 1 : 0);
 const coopStage = (st) => (st.hens >= COOP.maxHens ? 2 : st.hens >= 3 ? 1 : 0);
@@ -47,6 +50,12 @@ function buildBackground(seasonCol, seasonId) {
   worldSprite(g, "step", HOUSE.x + 20, HOUSE.y + HOUSE.h - 8);
   const yard = seasonId === "winter" ? "snow_mound" : seasonId === "autumn" ? "leaf_pile" : "flower_bed";
   worldSprite(g, yard, HOUSE.x + 2, HOUSE.y + HOUSE.h - 6); worldSprite(g, seasonId === "summer" ? "flower_bed" : yard, HOUSE.x + 34, HOUSE.y + HOUSE.h - 6);
+  if (penOn()) { // hayvan ağılı: zemin, dört kenar çit, köşe direkleri
+    g.fillStyle = "rgba(150,110,60,0.35)"; g.fillRect(ANIMAL_PEN.x + 2, ANIMAL_PEN.y + 8, ANIMAL_PEN.w - 4, ANIMAL_PEN.h - 10);
+    g.fillStyle = "rgba(230,200,120,0.5)"; [[10, 18], [30, 24], [56, 16], [74, 26], [92, 20], [100, 14]].forEach(([dx, dy]) => g.fillRect(ANIMAL_PEN.x + dx, ANIMAL_PEN.y + dy, 2, 1)); // saman
+    for (let x = ANIMAL_PEN.x; x < ANIMAL_PEN.x + ANIMAL_PEN.w - 4; x += ART) { worldSprite(g, "fence", x, ANIMAL_PEN.y - 3); worldSprite(g, "fence", x, ANIMAL_PEN.y + ANIMAL_PEN.h - 13); }
+    for (let y = ANIMAL_PEN.y + 6; y < ANIMAL_PEN.y + ANIMAL_PEN.h - 14; y += ART) { worldSprite(g, "fence_v", ANIMAL_PEN.x - 4, y); worldSprite(g, "fence_v", ANIMAL_PEN.x + ANIMAL_PEN.w - 4, y); }
+  }
   // çit: parsellerin alt ve dış kenarı
   for (const r of [parcelA, parcelB]) for (let x = r.x; x < r.x + r.w - 4; x += ART) worldSprite(g, "fence", x, r.y + r.h - 12);
   for (let y = PLOT.y - 4; y < PLOT.y + 3 * step - 8; y += ART) { worldSprite(g, "fence_v", -4, y); worldSprite(g, "fence_v", PLOT.bx + 3 * step - 4, y); }
@@ -79,7 +88,7 @@ function buildBackground(seasonCol, seasonId) {
 
 function drawBackground(seasonCol, season) {
   if (!ready(images.seasons) || !ready(images.world)) return false;
-  const st = houseStage(state), e = bgCache[season.id]; // ev aşaması değişince arka plan yeniden kurulur
+  const st = houseStage(state) * 2 + (penOn() ? 1 : 0), e = bgCache[season.id]; // ev aşaması değişince arka plan yeniden kurulur
   if (!e || e.stage !== st) bgCache[season.id] = { stage: st, c: buildBackground(seasonCol, season.id) };
   ctx.drawImage(bgCache[season.id].c, 0, 0);
   return true;
@@ -160,8 +169,8 @@ function drawRoamers(sprite, n, x0, x1, y0, y1, speed) {
     ctx.restore();
   }
 }
-function drawHens() { if (ready(images.animals)) drawRoamers("hen", Math.min(state.hens, 4), 134, 186, 102, 108, 0.35); }
-function drawCows() { if (ready(images.animals) && state.barn) drawRoamers("cow", Math.min(state.cows, 4), 196, 232, 102, 108, 0.22); }
+function drawHens() { if (ready(images.animals)) drawRoamers("hen", Math.min(state.hens, 4), ROAMERS.hen.x0, ROAMERS.hen.x1, ROAMERS.hen.y0, ROAMERS.hen.y1, 0.35); }
+function drawCows() { if (ready(images.animals) && state.barn) drawRoamers("cow", Math.min(state.cows, 4), ROAMERS.cow.x0, ROAMERS.cow.x1, ROAMERS.cow.y0, ROAMERS.cow.y1, 0.22); }
 
 // T59: kapı önü hayvanları: n tane, x0'dan başlayarak; durur, ara sıra yem/ot yer (animals.png satır 0 tavuk, 1 inek; sütun 0 duruş, 2-3 yemleme)
 function doorAnimals(row, n, x0, y0, gap) {
