@@ -1366,6 +1366,34 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T87: İstatistik grafikleri: boş veride durum yazısı, gerçek veriyle çizim, kare süresi, alt yazı okunurluğu
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+      const snap = () => page.evaluate(() => {
+        const texts = [], fonts = [], rects = [], ft = ctx.fillText.bind(ctx), fr = ctx.fillRect.bind(ctx), k = canvas.getBoundingClientRect().width / canvas.width;
+        ctx.fillText = (t, ...a) => { texts.push(String(t)); if (/PNG indir/.test(t)) fonts.push(parseFloat(ctx.font) * k); return ft(t, ...a); };
+        ctx.fillRect = (x, y, w, h) => { rects.push([x, y, w, h]); return fr(x, y, w, h); };
+        drawOverlay(); ctx.fillText = ft; ctx.fillRect = fr;
+        const g = statsGeo(), box = { x0: OV.x, y0: OV.y, x1: OV.x + OV.w, y1: OV.y + OV.h };
+        const out = rects.filter((r) => r[2] > 0 && r[3] > 0 && r[0] >= OV.x - 1 && r[0] <= box.x1 && r[1] > OV.y && (r[0] + r[2] > box.x1 + 1 || r[1] + r[3] > box.y1 + 1)).length;
+        return { texts, fonts, out, n: rects.length };
+      });
+      await page.evaluate(() => { welcomeOpen = false; state.guide = 99; overlay.open = true; overlay.tab = 8; });
+      let r = await snap();
+      ok(["Gelir/dk (60 dk)", "Gelir kaynağı", "Tur süreleri", "Henüz veri yok", "Henüz doğuş yok", "Henüz hasat yok"].every((x) => r.texts.includes(x)), `${name}: boş veride grafikler "Henüz ..." durumuyla çizilir`);
+      ok(r.out === 0, `${name}: grafikler pencere dışına taşmaz (${r.out})`);
+      await page.evaluate(() => { const rc = state.records; rc.rateHist = Array.from({ length: 60 }, (_, i) => 1000 + i * 50); rc.srcSold = { crop: 500, craft: 300, order: 200 }; rc.tourHist = [7000, 5000, 3500]; state.prestige.count = 3; rc.harvests = { carrot: 40, tomato: 7 }; });
+      r = await snap();
+      ok(r.texts.includes("Ekin 50%") && r.texts.includes("Birleştirme 30%") && r.texts.includes("Sipariş 20%") && r.texts.includes("en çok 4K") && !r.texts.includes("Henüz veri yok") && r.texts.includes("40"), `${name}: grafikler gerçek veriden çizilir (${r.texts.filter((x) => /%|en çok/.test(x)).join(" | ")})`);
+      ok(r.out === 0, `${name}: dolu veride de taşma yok (${r.out})`);
+      ok(r.fonts.length >= 2 && r.fonts.every((f) => f >= 11), `${name}: "PNG indir" alt yazısı >= 11 CSS px (${r.fonts.map((f) => f.toFixed(1)).join(",")})`);
+      const ms = await page.evaluate(() => { const t0 = performance.now(); for (let i = 0; i < 40; i++) drawOverlay(); return (performance.now() - t0) / 40; });
+      ok(ms <= 25, `${name}: İstatistik sekmesi kare süresi ${ms.toFixed(2)} ms (<= 25)`);
+      await page.close();
+    }
+  }
   { // T61: index.html güvenli alan ve viewport-fit desteği
     const html = fs.readFileSync(path.join(__dirname, "..", "..", "index.html"), "utf8");
     ok(/viewport-fit=cover/.test(html) && /env\(safe-area-inset-top/.test(html) && /env\(safe-area-inset-bottom/.test(html), "index.html: viewport-fit=cover ve safe-area-inset dolgusu var");
