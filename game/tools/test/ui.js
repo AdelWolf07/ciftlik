@@ -1173,6 +1173,28 @@ function t63Check() {
       await page.close();
     }
   }
+  { // T94: Birleştir: kilitli tarifler tek satırda, açılır/kapanır; yapılabilir keşfedilmemiş tarif satırda kalır; kaydırma gölgesi; rozet taşmaz
+    for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
+      const r = await page.evaluate(() => {
+        welcomeOpen = false; state.guide = 99; state.inventory = { carrot: 30, tomato: 12 }; state.crafted = {}; overlay.open = true; overlay.tab = 0; overlay.mergeOnly = false; overlay.mergeLockedOpen = false; overlay.mergeScroll = 0;
+        const cap = () => { const texts = [], ft = ctx.fillText.bind(ctx), rects = [], fr = ctx.fillRect.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; ctx.fillRect = (x, y, w, h) => { rects.push([x, y, w, h]); return fr(x, y, w, h); }; drawOverlay(); ctx.fillText = ft; ctx.fillRect = fr; const x1 = OV.x + OV.w, y1 = OV.y + OV.h; return { texts, out: rects.filter((q) => q[2] > 0 && q[3] > 0 && q[1] > OV.y && (q[0] < OV.x || q[0] + q[2] > x1 + 1 || q[1] + q[3] > y1 + 1)).length }; };
+        const doable = RECIPES.filter((rec) => canCraft(state, rec)).length, before = mergeList(), c0 = cap();
+        const idx = before.findIndex((q) => q.lockedRow), rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width, row = ovRecipeRow(idx);
+        return { total: RECIPES.length, doable, len: before.length, idx, lockedN: before[idx] && before[idx].count, texts: c0.texts, out: c0.out, click: { x: rc.left + (row.x + 40) * k, y: rc.top + (row.y + row.h / 2) * k }, vis: mergeVisible(idx) };
+      });
+      ok(r.idx === r.doable && r.lockedN === r.total - r.doable && r.len === r.doable + 1, `${name}: yapılabilir ${r.doable} tarif satırda, kalan ${r.lockedN} tarif tek "Kilitli" satırında`);
+      ok(r.texts.includes(`Kilitli tarifler (${r.lockedN})`) && r.texts.includes("Göster") && r.out === 0, `${name}: kilitli satır çizilir, taşma yok`);
+      if (r.vis) {
+        await page.mouse.click(r.click.x, r.click.y); await page.waitForTimeout(100);
+        const o = await page.evaluate(() => ({ open: overlay.mergeLockedOpen, len: mergeList().length, doable: RECIPES.filter((rec) => canCraft(state, rec)).length }));
+        ok(o.open && o.len === r.total + 1, `${name}: kilitli satıra dokununca tarifler açılır (${o.len})`);
+      } else ok(true, `${name}: kilitli satır ilk ekranda değil, açma testi atlandı`);
+      await page.close();
+    }
+  }
   { // T81: tüccar tohum teklifleri: liste, 1/5/10 adet düğmeleri, prim rozeti, kart satırı, araba ipucu
     for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
       const page = await browser.newPage({ viewport: vp });

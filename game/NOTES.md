@@ -375,3 +375,8 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - `SFX_MAX_VOICES = 6`: çalan ses bitiş zamanları `audio.voices`'ta tutulur, doluysa yeni efekt atılır (`audio.dropped`). Ana kazanç `DynamicsCompressor` üzerinden çıkar.
 - `cluck`/`moo` tanımları çift yazılmıştı (sonrakisi geçerliydi); tek tanıma indirildi.
 - Pencere geçişi düşük güç modunda da anında (`perfLite()`); "hareketi azalt" zaten anında.
+
+## T94: Birleştir listesi, kaydırma gölgesi, rozet
+- `mergeList()`: keşfedilmiş ve yapılabilir tarifler normal satırda; kalanı tek "Kilitli tarifler (N)" satırında (`rec.lockedRow`, dokununca `overlay.mergeLockedOpen` açılır/kapanır, klavye hedefi "kilitli tarifler"). Üst yazı "Tarifler: x/N keşfedildi".
+- `drawScrollbar`: 6 px belirgin çubuk, altta/üstte "daha fazlası var" gölgesi (tüm kaydırılan sekmelerde).
+- `drawBadge`: dikey düzende 8 px yazı, rozet etiketin üstüne biraz daha çıkar.

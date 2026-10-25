@@ -10,8 +10,8 @@ function overlayClick(x, y) {
     return true;
   }
   if (overlay.tab === 0) {
-    const list = mergeList(), b = pickButton(list.map((rec, i) => ({ ...ovCraftBtn(i), rec, vis: mergeVisible(i) })).filter((r) => r.vis).concat([{ ...ovMergeFilter(), filter: true }]), x, y);
-    if (b && b.filter) { overlay.mergeOnly = !overlay.mergeOnly; overlay.mergeScroll = 0; } else if (b) craft(state, b.rec);
+    const list = mergeList(), b = pickButton(list.map((rec, i) => (rec.lockedRow ? { ...ovRecipeRow(i), rec, vis: mergeVisible(i) } : { ...ovCraftBtn(i), rec, vis: mergeVisible(i) })).filter((r) => r.vis).concat([{ ...ovMergeFilter(), filter: true }]), x, y);
+    if (b && b.filter) { overlay.mergeOnly = !overlay.mergeOnly; overlay.mergeScroll = 0; } else if (b && b.rec.lockedRow) overlay.mergeLockedOpen = !overlay.mergeLockedOpen; else if (b) craft(state, b.rec);
   }
   else if (overlay.tab === 1) {
     if (pickButton([ovBaitBtn()], x, y)) { if (buyBait(state)) { sfx("achievement", performance.now()); notify(`Yem: ${FISHING.bait[state.bait].name}`, 1800); } else if (baitCost(state) !== null) notify(`Yem için ${formatNumber(baitCost(state))} para gerek`, 1500); }
@@ -78,7 +78,7 @@ function overlayClick(x, y) {
 function overlayTargets() {
   const out = OV_GROUPS.map((g, i) => ({ name: "grup " + g.name, rect: ovGroupRect(i), min: 28 })).concat(ovVisibleTabs().map((t) => ({ name: "sekme " + OV_TABS[t], rect: ovTabRect(t), min: 28 })), [{ name: "kapat", rect: OV_CLOSE, min: 28 }]);
   const add = (name, rect, min = 28) => out.push({ name, rect, min });
-  if (overlay.tab === 0) mergeList().forEach((rec, i) => { if (mergeVisible(i)) add("birleştir " + rec.output, ovCraftBtn(i)); });
+  if (overlay.tab === 0) mergeList().forEach((rec, i) => { if (mergeVisible(i)) { if (rec.lockedRow) add("kilitli tarifler", ovRecipeRow(i)); else add("birleştir " + rec.output, ovCraftBtn(i)); } });
   else if (overlay.tab === 1) add("yem al", ovBaitBtn(), 16);
   else if (overlay.tab === 2) depoIds().forEach((id, i) => { if (depoVisible(i)) { add("sakla " + id, ovDepoHold(i)); add("sat " + id, ovDepoSell(i)); } });
   else if (overlay.tab === 3) { SKILLS.forEach((sk) => add("yetenek " + sk.id, skillRect(sk), 32)); add("yetenek al", SK_BUY); }

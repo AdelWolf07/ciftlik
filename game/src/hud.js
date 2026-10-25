@@ -458,11 +458,12 @@ function drawSeasonFx(season) {
 // Bildirim rozeti: sağ üst köşede koyu kenarlı kırmızı kutu + sayı
 function drawBadge(rect, n) {
   if (!n) return;
-  const txt = n > 99 ? "99+" : String(n), w = Math.max(9, txt.length * 5 + 4), x = Math.round(rect.x + rect.w - w + 3), y = Math.round(rect.y - 4);
-  ctx.fillStyle = "#2b1d14"; ctx.fillRect(x - 1, y - 1, w + 2, 11);
-  ctx.fillStyle = "#e53935"; ctx.fillRect(x, y, w, 9);
+  const tall = typeof LAYOUT !== "undefined" && LAYOUT.mode === "tall"; // T94: dikeyde 8 px yazı, etiketi kapatmayacak şekilde bir miktar yukarıda
+  const txt = n > 99 ? "99+" : String(n), cw = tall ? 6 : 5, w = Math.max(tall ? 11 : 9, txt.length * cw + 4), h = tall ? 11 : 9, x = Math.round(rect.x + rect.w - w + 3), y = Math.round(rect.y - (tall ? 7 : 4));
+  ctx.fillStyle = "#2b1d14"; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  ctx.fillStyle = "#e53935"; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = "#ff8a80"; ctx.fillRect(x, y, w, 1);
-  ctx.font = "7px monospace"; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(txt, x + w / 2, y + 7); ctx.textAlign = "left";
+  ctx.font = (tall ? "8" : "7") + "px monospace"; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(txt, x + w / 2, y + h - 2); ctx.textAlign = "left";
 }
 const craftableCount = () => RECIPES.filter((rec) => canCraft(state, rec)).length;
 const badgeForTab = (tab) => (tab === 0 ? craftableCount() : tab === 3 ? state.skillPoints : 0);
