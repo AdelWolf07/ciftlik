@@ -89,6 +89,11 @@ const totalValue = () => s.money + spent; // toplam değer = para + harcananlar 
 function step(quiet) {
   const t = ++tick;
   {
+  { // K80: oyuncu tüccarın istediği ürünleri "sakla" işaretiyle tutar (yardımcı satıcı satmasın); tüccar gidince bırakır
+    const want = {}; if (s.trader && !process.env.NOTRADERCROP) for (const o of s.trader.offers) if (!o.done) for (const id in o.give) if (CROPS[id]) want[id] = true;
+    for (const id in s.hold) if (!want[id]) delete s.hold[id];
+    for (const id in want) s.hold[id] = true;
+  }
   if (!process.env.NOMARKET) { api.tickMarket(s, 1, mrng); if (process.env.FLAT) s.market = null; }
   if (!process.env.NOQUESTS) { const q0 = s.money; api.tickQuests(s, 1, rng); income.quest += s.money - q0; } // NOQUESTS=1: günlük görevler kapalı karşılaştırma
   if (!process.env.NOACH && t % 5 === 0) api.checkAchievements(s); // K58: başarım ödülü (yetenek puanı) simde de verilir
@@ -112,6 +117,16 @@ function step(quiet) {
       let j = -1; s.plots.forEach((p, k) => { if (!p) j = k; else if (j < 0 || (s.plots[j] && p.growth < s.plots[j].growth)) j = k; });
       if (j >= 0) { s.plots[j] = null; s.selectedCrop = BARN.feed; if (plantPlot(s, j)) note("ekim:corn(inek)", t); }
     }
+    if (s.trader && !idle && !process.env.NOTRADERCROP) { // K80: oyuncu tüccarın istediği hızlı ekini en genç tarlaları çevirerek eker (kalışa sığıyorsa); karşılanamayacak teklif için uğraşmaz
+      for (const o of s.trader.offers) if (!o.done && (o.type === "buy" || o.type === "swap")) for (const id in o.give) {
+        const c = CROPS[id]; if (!c || !canPlant(s, id) || s.money < c.seedCost * 3 || s.trader.left < c.growSeconds / api.seasonMultFor(s, id, currentSeason(s).id) * 1.3) continue;
+        const per = CROPS[id].yield || 1; let need = o.give[id] - (s.inventory[id] || 0) - s.plots.filter((p) => p && p.crop === id).length * per;
+        while (need > 0) {
+          let j = -1; s.plots.forEach((p, k) => { if (!p) { if (j < 0 || s.plots[j]) j = k; } else if (p.crop !== id && p.crop !== COOP.feed && p.crop !== BARN.feed && (j < 0 || (s.plots[j] && p.growth < s.plots[j].growth))) j = k; });
+          if (j < 0) break; s.plots[j] = null; s.selectedCrop = id; if (!plantPlot(s, j)) break; need -= per;
+        }
+      }
+    }
     for (let i = 0; i < s.plots.length && actions > 0; i++) {
       if (!s.plots[i]) {
         const id = s.hens > 0 && (s.inventory[COOP.feed] || 0) < 10 && canPlant(s, COOP.feed) ? COOP.feed : s.cows > 0 && (s.inventory[BARN.feed] || 0) < 6 && canPlant(s, BARN.feed) && s.money >= CROPS[BARN.feed].seedCost * 3 ? BARN.feed : bestCrop();
@@ -120,7 +135,7 @@ function step(quiet) {
         if (plantPlot(s, i)) { actions--; note("ekim:" + id, t); }
       }
     }
-    if (!idle) for (const rec of RECIPES) if (canCraft(s, rec) && craft(s, rec)) note("birleştirme:" + rec.output, t);
+    if (!idle) for (const rec of RECIPES) if (!(s.hold && Object.keys(rec.inputs).some((m) => s.hold[m])) && canCraft(s, rec) && craft(s, rec)) note("birleştirme:" + rec.output, t);
     // K69: tüccar politikası: kalış boyunca satışı tutup (stok birikir) teklifleri kazanç sırasıyla kabul eder; bekleyen teklif kalmadıysa ya da tüccar gittiyse satışa döner
     if (s.trader) {
       const val = (m) => { let v = 0; for (const id in m) v += m[id] * itemPrice(s, id) * api.sellMult(s); return v; };

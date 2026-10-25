@@ -360,6 +360,11 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Olay günlüğü `defLog` yalnızca oturumluk (kayda yazılmaz); `core.js` yeni hava olayında `defLogPush(state, tip)` çağırır.
 - Eski Önlem çizimi `overlay-farm.js`'ten kaldırıldı; betik `overlay-skills.js`'ten sonra yüklenir.
 
+## T89: Rehber okunurluğu
+- Ürünler: tablo satırı (simge, ad, tohum→satış, süre, dört mevsim çipi); en iyi mevsim sarı çerçeveli, mevsimlik ürünün ekilebildiği mevsimde yeşil nokta. Dikey düzende iki satır (ad+fiyat, altında çipler). Veri `CROPS`'tan; yeni ürün otomatik gelir.
+- Pazar: `satCurve` ile çizilen doygunluk eğrisi (yatay satış/kapasite, kesikli çizgi taban `SUPPLY.floor`). Başlıklarda ayırıcı çizgi, tarif başlıklarında ürün simgesi.
+- Masaüstünde Tarifler/Yardımcı/Doğuş iki sütun; bölüm sekmeleri `OV.y+4`'e çıktı (boş şerit yok); kaydırma çubuğu 5 px sarı. Çok satırlı öğeler (`n` birim) kaydırmada öğe başına oturur (`guideSnap`).
+
 ## T90: ses ve animasyon cilası 2
 - Yeni efektler: leave, saturate, defense, weather, clear, photo, ask (tablo `README.md`). Hava olayı başı/sonu ve doygunluk uyarısı `soundWatch` durum farkından türer (çevrimdışı dönüşte sıfırlanır, ses çıkmaz).
 - `SFX_MAX_VOICES = 6`: çalan ses bitiş zamanları `audio.voices`'ta tutulur, doluysa yeni efekt atılır (`audio.dropped`). Ana kazanç `DynamicsCompressor` üzerinden çıkar.

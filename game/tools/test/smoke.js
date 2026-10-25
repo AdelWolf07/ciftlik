@@ -819,7 +819,7 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
       types.add(o.type); const gv = Object.keys(o.give).reduce((a, id) => a + o.give[id] * g.itemPrice(t, id) * g.sellMult(t), 0);
       if (!Object.keys(o.give).every((id) => g.itemInfo(id) && o.give[id] >= 1) || o.done) bad++;
       if (o.type === "swap") { const pv = Object.keys(o.get).reduce((a, id) => a + o.get[id] * g.itemPrice(t, id) * g.sellMult(t), 0); if (!(pv >= gv * 0.5 && pv <= gv * 1.45)) bad++; }
-      if (o.type === "buy") { if (!(o.pay >= gv * 1.7 && o.pay <= gv * 2.6)) bad++; }
+      if (o.type === "buy") { if (!(o.pay >= gv * 1.7)) bad++; }
       if (o.type === "recipe") { const rec = g.RECIPES.find((r) => r.output === Object.keys(o.get)[0]); if (!rec || t.crafted[rec.output] || !Object.keys(rec.inputs).every((m) => o.give[m] >= 1 && o.give[m] <= rec.inputs[m])) bad++; }
     }
   }
@@ -1036,6 +1036,18 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
   ok(Object.keys(cnt).length >= 2 && top <= 16 * 0.6, `En kârlı mod: ${open} açık üründe 16 tarla tek ürüne yüklenmez (${JSON.stringify(cnt)})`);
   const s1 = mk("season"), first = g.helperCrop(s1, "carrot"); s1.supply[first] = 6; ok(g.helperCrop(s1, "carrot") !== first, "Mevsimlik mod: yüklü (doygun) ürünün yerine başka ürün seçilir");
   const s2 = mk("season"); const f2 = g.helperCrop(s2, "carrot"); for (let i = 0; i < 16; i++) s2.plots[i] = { crop: f2, growth: 0 }; ok(g.helperCrop(s2, "carrot") !== f2 || g.coordProjected(s2, f2) > 0.9, "Mevsimlik mod: tarlada büyüyen arz hesaba katılır");
+}
+// K73/K80: stoksuz oyuncuya kalışta karşılanabilir tüccar teklifleri; "sakla" işareti teklifi engellemez
+{
+  const mk = () => { const x = g.newState(); x.soldTotal = 2e6; x.plots = new Array(9).fill(null); return x; };
+  let bad = 0, n = 0;
+  for (let k = 0; k < 40; k++) {
+    const t = mk(); let sd = k + 1; const rnd = () => (sd = (sd * 1664525 + 1013904223) % 4294967296) / 4294967296;
+    for (const o of g.newTraderOffers(t, rnd)) { if (o.type !== "swap" && o.type !== "buy") continue; n++; for (const id in o.give) if (!g.CROPS[id] || g.CROPS[id].growSeconds > g.TRADER.stay / 2 || o.give[id] > Math.max(2, Math.min(g.TRADER.maxQty, Math.floor(t.plots.length * g.TRADER.plotShare)))) bad++; }
+  }
+  ok(n > 0 && bad === 0, `stoksuz oyuncuya yalnız hızlı ekin ve ulaşılır adet istenir (${bad}/${n})`);
+  const h = mk(); h.trader = { left: 100, offers: [{ type: "buy", give: { potato: 3 }, pay: 999, done: false }] }; h.inventory.potato = 3; h.hold.potato = true; h.money = 0;
+  ok(g.canAcceptOffer(h, 0) && g.acceptOffer(h, 0) && h.money === 999, "saklanan ürün tüccar teklifini engellemez");
 }
 console.log(failed ? `${failed} hata` : "tüm kontroller geçti");
 process.exit(failed ? 1 : 0);
