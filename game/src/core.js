@@ -278,6 +278,7 @@ function update(dt) {
   if (tutorialTick(state)) { sfx("quest"); saveGame(state); } // T66: öğretici adımı bitti
   tickMarket(state, dt);
   hintsTick(); // T99: sistem ipuçları
+  chainTick(dt); // T107: hedef zinciri kutlaması
   const fest = tickFestival(state, dt);
   if (fest) { notify(fest === "start" ? "Hasat Festivali başladı! 3 dk: satış x1,5, siparişler x2" : "Hasat Festivali bitti", 3000); sfx("season"); }
   const tr = tickTrader(state, dt);

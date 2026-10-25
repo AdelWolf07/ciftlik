@@ -1529,6 +1529,35 @@ function t63Check() {
     await port.close();
     ok(JSON.parse(require("fs").readFileSync(path.join(__dirname, "..", "..", "manifest.webmanifest"), "utf8")).orientation === "portrait", "manifest dikey yön ister");
   }
+  { // T107: hedef zinciri şeridi (HUD) ve Görevler sekmesindeki zincir bölümü; tamamlanınca kutlama, yeni hedef kayarak gelir
+    for (const [name, vp] of [["mobil", { width: 390, height: 844 }], ["masaustu", { width: 1152, height: 816 }]]) {
+      const page = await browser.newPage({ viewport: vp });
+      page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+      await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(500);
+      const r = await page.evaluate(() => {
+        welcomeOpen = false; state.guide = 99; setOpen = false; overlay.open = false; state.harvests = 0; state.soldTotal = 0; state.settings.reduceMotion = false; chainFx.seen = null; chainFx.flash = null; chainFx.slide = 0;
+        state.plots = state.plots.map(() => null); chainTick(0); draw();
+        const g0 = goalRect(), out = { name0: g0 && g0.text, chain0: !!(g0 && g0.chain), h: g0 && g0.h };
+        state.harvests = 1; chainTick(0.1); const g1 = goalRect(); out.flash = !!(g1 && g1.flash);
+        chainTick(3); const g2 = goalRect(); out.after = g2 && g2.text; out.slide = chainFx.slide > 0;
+        chainTick(0.6); out.slideEnd = chainFx.slide === 0;
+        notice = null; noticeQueue.length = 0; const gr = goalRect(); const k = canvas.getBoundingClientRect(); overlay.open = false;
+        out.rect = { x: k.left + (gr.x + gr.w / 2) * k.width / canvas.width, y: k.top + (gr.y + gr.h / 2) * k.height / canvas.height };
+        return out;
+      });
+      ok(r.chain0 && /İlk hasat/.test(r.name0), `${name}: zincir şeridi geçerli hedefi gösterir (${r.name0})`);
+      ok(r.flash && /İlk satış/.test(r.after) && r.slide && r.slideEnd, `${name}: tamamlanınca kutlama, yeni hedef kayarak gelir (${r.after})`);
+      await page.evaluate(() => { notice = null; noticeQueue.length = 0; });
+      await page.mouse.click(r.rect.x, r.rect.y); await page.waitForTimeout(80);
+      ok(await page.evaluate(() => overlay.open && overlay.tab === 7), `${name}: şeride dokununca Görevler sekmesi açılır`);
+      const t = await page.evaluate(() => { const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (s, ...a) => { texts.push(String(s)); return ft(s, ...a); }; draw(); ctx.fillText = ft; const ts = overlayTargets(); return { texts, h: OV.h, max: OV.hMax, inside: ts.every((x) => x.rect.y + x.rect.h <= OV.y + OV.h) }; });
+      ok(t.texts.some((s) => /^Hedef zinciri: \d+\/\d+/.test(s)) && t.texts.some((s) => /^Sonra: /.test(s)), `${name}: Görevler sekmesinde zincir listesi ve sonraki adımlar`);
+      ok(t.h <= t.max && t.inside, `${name}: zincir bölümü panele sığar (${t.h}/${t.max})`);
+      await page.evaluate(() => { overlay.open = false; state.settings.reduceMotion = true; chainFx.flash = null; chainFx.slide = 0.4; });
+      ok(await page.evaluate(() => { const g = goalRect(); return !g || g.box || g.x === HUD.goal.x; }), `${name}: hareketi azalt açıkken kayma yok`);
+      await page.close();
+    }
+  }
   { // T81: tüccar tohum teklifleri: liste, 1/5/10 adet düğmeleri, prim rozeti, kart satırı, araba ipucu
     for (const [name, vp] of [["masaustu", { width: 1152, height: 816 }], ["mobil", { width: 390, height: 844 }]]) {
       const page = await browser.newPage({ viewport: vp });

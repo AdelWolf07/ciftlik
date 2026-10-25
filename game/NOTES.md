@@ -459,6 +459,12 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Dikey kullanım: `manifest.webmanifest` (orientation portrait, yüklenince dikey), yatay ve alçak dokunmatik ekranda tek seferlik "telefonu dikey tut" önerisi (`#rotate-hint`, sessionStorage "ciftlik-dikey"), ilk dokunuşta `screen.orientation.lock("portrait")` denemesi (tam ekran yoksa sessizce geçilir). Mobil denetim: dikey 390x844 ve 360x740'ta tüm pencerelerin hedefleri taşmıyor, çakışmıyor (yalnız ana ekranda Ayarlar/Ses ile Ahır dünya hedefi 10 px kesişir, düğme önceliklidir).
 - Test: ui.js T106 ikinci blok.
 
+## T107 – Hedef zinciri arayüzü (#345)
+- `src/goalchain.js`: veri sözleşmesi `goalChainSteps(state)` -> `[{ id, name, desc, progress 0..1, done, reward }]` (K95 yazınca otomatik kullanılır); işlev yoksa gerçek sayaçlardan türeyen geçici 10 adımlık zincir (ödülsüz). `chainCurrent`, `chainTick(dt)` (core.js `update`).
+- HUD: rehber adımı yokken şerit (`goalRect`): dikeyde `Hedef: ad · ödül` + yüzde + ilerleme çubuğu (13 px, 9 px yazı), geniş düzende ağılın solunda 84x20 iki satırlık kutu (hayvanların tıklamasına binmesin diye). Dokununca Görevler sekmesi açılır. Bildirim varken geniş düzende şerit gizlenir (mevcut davranış).
+- Kutlama: tamamlanan adım şeritte 2,4 sn "tamam" (ses "quest", yüzen yazı); birden çok adım birden biterse tek kutlama; yeni hedef sağdan kayar. Hareketi azalt / düşük güçte kayma ve yüzen yazı yok. Yükleme sırasında önceki adımlar kutlanmaz.
+- Görevler sekmesi: alt bölümde zincir ("Hedef zinciri: x/N", geçerli adım, sonraki iki adım); panel yüksekliği `CHAIN_H` kadar artar.
+- Test: ui.js T107; regres "hedef-seridi" (listenin sonunda, rastgelelik dizisini kaydırmaz).
 ## T106b – Tüm pencerelerde kapatma dokunuşu (#344)
 - Görev rozeti (`questChipRect`) de artık açık pencerelerin (sipariş, başarım, çevrimdışı rapor, karşılama) üstünden dokunuş çalmaz (ayar/ses düğmeleriyle aynı koruma).
 - ui.js T106 genişledi: yedi pencere (sipariş, başarım, tüccar, ayarlar, ana pencere, Yeniden Doğuş onayı, çevrimdışı rapor) x merkez ve dört köşe noktası, 390x844 ve 360x740: gerçek dokunuş pencereyi kapatır, Ayarlar açılmaz.
