@@ -303,3 +303,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Tuval: `tabindex=0`, `role=application`, `aria-label` (kısa kullanım). Gizli `#live` (aria-live=polite): her `notify()` oraya da yazılır; aynı metin 4 sn tekrarlanmaz, kuyruk en çok 3. Odak değişince hedef adı okunur.
 - Kısayol değişikliği: ürün seçici Tab'dan I tuşuna taşındı (Tab artık odak gezintisi). 1-9, O, M, H, E/Boşluk, F, G, X, Q aynen.
 - Sınama: ui.js T78 bloğu (yalnız klavye ile tarla hedefleme/ekme, pencere, tuzak yok, canlı bölge). regres.js odak-halkasi.
+
+## T79: performans ve pil
+- `src/perf.js`: kare aralığı kayan ortalaması (120 kare). 22 ms üstü olursa `PERF.auto` kalıcı açılır ve bir kez "Yavaş cihaz: efektler azaltıldı" bildirilir. `perfLite()` açıkken parçacık bütçesi 1/3, hava parçacıkları 1/3, ortam ışıkları (drawAmbient) kapalı.
+- Ayarlar > "Düşük güç modu" (`settings.lowPower`, kayıtlı): çizim 30 kare/sn, güncelleme her karede sürer (oyun hızı değişmez). Ayar kutusu 12 satır: geniş satır aralığı 18, dikeyde kutu `446 - h` ile yukarı kayar.
+- Sekme gizliyken `frame()` yeniden `requestAnimationFrame` istemez; `visibilitychange` dönüşte `last` sıfırlanır, `catchUp()` geçen süreyi oynatır, döngü yeniden başlar (K65 saat güvenliği aynen).
+- Testler (ui.js T79): gizli sekmede rAF yok, otomatik azaltma eşiği, 30 kare/sn, 4x CPU kısıtında çizim maliyeti (normal <= 33 ms, düşük güç <= 20 ms), düşük güçte sahne okunur.
