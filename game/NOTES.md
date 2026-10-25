@@ -343,3 +343,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Dikey tuval artık ekranı doldurur: ölçek genişliğe göre sabit (272 mantıksal px), yükseklik `TALL_BASE (460) + tallExtra()` (en çok +170). Artan yer alttaki envanter ızgarasına satır olarak eklenir (8 sütun, 2 + n satır), kalan pikseller satır aralığına (`INV.vgap`) dağılır; dünya görünümü ve hotbar'a dokunulmadı.
 - Ekran yüksekliği değişince (adres çubuğu, döndürme) `resize` tuvali yeniden boyutlandırır. Kutular ve overlay `canvas.height` kullanır; sabit 446 yerine `canvas.height - 14` kullanan Ayarlar kutusu dahil.
 - 390x844, 360x740, 412x915'te boş şerit < 1 px. Tarla hücresi büyütme (>= 56 px) bu işte yapılmadı: dünyayı yakınlaştırmak ayrı bir tasarım kararı.
+
+## T86: sekme çubuğu (4 grup)
+- Pencerenin üstünde iki satırlı şerit: grup düğmeleri (Çiftlik: Çiftlik/Bahçe/Önlem, Üretim: Birleştir/Depo/Yardımcı, İlerleme: Yetenek/Görevler/İstatistik, Bilgi: Koleksiyon/Rehber; sağda kapat) ve etkin grubun sekmeleri (simge + tam ad). `OV_GROUPS`, `ovGroupRect`, `ovTabRect`, `ovVisibleTabs`, `ovSetTab`.
+- `overlay.tab` numaraları aynı kaldı; yalnızca yerleşim ve gezinme gruba göre. Gruba tıklayınca o grubun son açık sekmesi gelir (`overlay.lastTab`). Sol/sağ ok `OV_TAB_ORDER` sırasıyla sekmeler arası gezer (Rehber bölümleri artık `[` ve `]`).
+- Geniş düzende pencere y=34'e indi (şerit 34 px); mobilde şerit 74 px, her düğme >= 34 mantıksal px (en dar ekranda >= 44 CSS px), etiketler kısaltılmaz.
+- Yeni sekme eklerken `OV_TABS`, `OV_TAB_ICONS` ve `OV_GROUPS` üçünü de güncelle.

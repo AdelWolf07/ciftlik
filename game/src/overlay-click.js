@@ -2,8 +2,13 @@
 // Pencere açıkken tıklamayı o işler; true döner
 function overlayClick(x, y) {
   // dokunmatik için tıklama alanı en az 44 CSS px; komşular arasında en yakını seçilir (pickButton, main.js)
-  const top = pickButton(OV_TABS.map((_, t) => ({ ...ovTabRect(t), t })).concat([{ ...OV_CLOSE, close: true }]), x, y);
-  if (top) { if (top.close) overlay.open = false; else { overlay.tab = top.t; overlay.farmView = 0; overlay.helperView = 0; } return true; }
+  const top = pickButton(OV_GROUPS.map((_, g) => ({ ...ovGroupRect(g), g })).concat(ovVisibleTabs().map((t) => ({ ...ovTabRect(t), t })), [{ ...OV_CLOSE, close: true }]), x, y);
+  if (top) {
+    if (top.close) overlay.open = false;
+    else if (top.g !== undefined) { if (top.g !== ovGroupOf(overlay.tab)) ovSetTab(overlay.lastTab[top.g] ?? OV_GROUPS[top.g].tabs[0]); } // T86: gruba tıkla = son açık sekmesi
+    else if (top.t !== overlay.tab) ovSetTab(top.t);
+    return true;
+  }
   if (overlay.tab === 0) {
     const list = mergeList(), b = pickButton(list.map((rec, i) => ({ ...ovCraftBtn(i), rec, vis: mergeVisible(i) })).filter((r) => r.vis).concat([{ ...ovMergeFilter(), filter: true }]), x, y);
     if (b && b.filter) { overlay.mergeOnly = !overlay.mergeOnly; overlay.mergeScroll = 0; } else if (b) craft(state, b.rec);
@@ -66,7 +71,7 @@ function overlayClick(x, y) {
 
 // Dokunmatik denetimi için: açık pencerenin tıklanabilir görünür dikdörtgenleri ({ad, rect, en az CSS px}); hit alanı pickButton ile ayrıca 44 CSS px'e genişler
 function overlayTargets() {
-  const out = OV_TABS.map((n, t) => ({ name: "sekme " + n, rect: ovTabRect(t), min: 36 })).concat([{ name: "kapat", rect: OV_CLOSE, min: 36 }]);
+  const out = OV_GROUPS.map((g, i) => ({ name: "grup " + g.name, rect: ovGroupRect(i), min: 28 })).concat(ovVisibleTabs().map((t) => ({ name: "sekme " + OV_TABS[t], rect: ovTabRect(t), min: 28 })), [{ name: "kapat", rect: OV_CLOSE, min: 28 }]);
   const add = (name, rect, min = 28) => out.push({ name, rect, min });
   if (overlay.tab === 0) mergeList().forEach((rec, i) => { if (mergeVisible(i)) add("birleştir " + rec.output, ovCraftBtn(i)); });
   else if (overlay.tab === 1) add("yem al", ovBaitBtn(), 16);

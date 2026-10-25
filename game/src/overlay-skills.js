@@ -8,19 +8,18 @@ const SK_BUY = { x: SK_BAR.x + SK_BAR.w - 50, y: SK_BAR.y + 3, w: 46, h: 16 };
 
 // Düzen değişince (geniş / dikey) pencere ölçüleri yeniden hesaplanır
 function applyOverlayLayout(tall, canvasH) {
-  const n = OV_TABS.length;
-  if (tall) {
-    const rows = n > 6 ? 2 : 1, per = Math.ceil(n / rows), th = rows === 1 ? 33 : 33, strip = rows * (th + 2) + 2, w = Math.floor((268 - 4 - 32) / per) - 2;
+  if (tall) { // T86: iki satırlı şerit (grup düğmeleri + sekmeler); dokunma hedefi >= 33 mantıksal px (en dar ekranda 44 CSS px)
+    const th = 34, strip = 2 * (th + OV_TAB.gap) + 2;
     Object.assign(OV, { x: 2, y: 30 + strip, w: 268, h: Math.min(canvasH - 30 - strip - 14, 292) });
-    Object.assign(OV_TAB, { pitch: w + 2, w, font: 8, h: th, dy: 0, tall: true, rows, per, strip }); OV_WIDE.cell = 54; OV_WIDE.btn = 56;
+    Object.assign(OV_TAB, { font: 9, h: th, tall: true, strip }); OV_WIDE.cell = 54; OV_WIDE.btn = 56;
     SK_RX.splice(0, 3, 38, 76, 114); SK_RY.splice(0, 3, 33, 66, 99); SK_CY = 122; SK_NODE = 30; DEPO_PITCH = 36; DEPO_BTN = { h: 24, dy: 5 }; UP_PITCH = 34; UP_Y = 64; PERK_PITCH = 34; // T61: dokunma hedefi >= 44 CSS px
   } else {
-    Object.assign(OV, { x: 24, y: 20, w: 336, h: 236 });
-    const pitch = Math.floor((336 - 4 - 28) / n);
-    Object.assign(OV_TAB, { pitch, w: pitch - 2, font: 8, h: 16, dy: 6, tall: false, rows: 1, per: n, strip: 0 }); OV_WIDE.cell = 62; OV_WIDE.btn = 76;
+    const th = 14, strip = 2 * (th + OV_TAB.gap) + 2;
+    Object.assign(OV, { x: 24, y: strip, w: 336, h: 236 });
+    Object.assign(OV_TAB, { font: 8, h: th, tall: false, strip }); OV_WIDE.cell = 62; OV_WIDE.btn = 76;
     SK_RX.splice(0, 3, 42, 84, 126); SK_RY.splice(0, 3, 20, 40, 60); SK_CY = 100; SK_NODE = 18; DEPO_PITCH = 22; DEPO_BTN = { h: 14, dy: 3 }; UP_PITCH = 30; UP_Y = 62; PERK_PITCH = 25;
   }
-  Object.assign(OV_CLOSE, tall ? { x: OV.x + OV.w - 32, y: OV.y - OV_TAB.strip + 2, w: 30, h: Math.min(30, OV_TAB.h) } : { x: OV.x + OV.w - 22, y: OV.y + 6, w: 16, h: 16 });
+  Object.assign(OV_CLOSE, tall ? { x: OV.x + OV.w - 32, y: OV.y - OV_TAB.strip + 2, w: 30, h: OV_TAB.h } : { x: OV.x + OV.w - 20, y: OV.y - OV_TAB.strip + 2, w: 18, h: OV_TAB.h });
   Object.assign(SK_BAR, { x: OV.x + 8, y: OV.y + OV.h - 42, w: OV.w - 16 });
   Object.assign(SK_BUY, tall ? { x: SK_BAR.x + SK_BAR.w - 56, y: SK_BAR.y + 2, w: 52, h: 24 } : { x: SK_BAR.x + SK_BAR.w - 50, y: SK_BAR.y + 3, w: 46, h: 16 });
   DEPO_ROWS = Math.max(6, Math.floor((OV.h - 62) / DEPO_PITCH)); PERK_ROWS = Math.max(4, Math.floor((OV.h - 48) / PERK_PITCH));

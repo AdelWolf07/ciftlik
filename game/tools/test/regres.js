@@ -96,7 +96,7 @@ async function pass(browser, mode) {
 
     await shot("oyun");
     const tabs = await page.evaluate(() => OV_TABS.length); // son sekme: Görevler
-    for (let t = 0; t < tabs; t++) await shot(`sekme${t}`, (t) => { overlay.open = true; overlay.tab = t; overlay.farmView = 0; }, t);
+    for (let t = 0; t < tabs; t++) await shot(`sekme${t}`, (t) => { overlay.open = true; overlay.tab = t; overlay.farmView = 0; overlay.lastTab[ovGroupOf(t)] = t; }, t);
     await shot("hayvan-karti", () => { const n = Date.now() / 1000; animalCard = { kind: "hen", k: 1, until: n + 600 }; animalFx.hen1 = { t0: n - 0.2 }; }); // T72
     await shot("hayvan-baloncuk", () => { state.inventory = { milk: 3 }; state.henClock = COOP.layInterval; state.cowClock = BARN.milkInterval; state.cowFeed = 0; bubbleSeen.eggs = state.stats.eggs; bubbleSeen.milk = state.stats.milk; });
     const TR = () => { state.soldTotal = 3e6; state.inventory = { carrot: 40, tomato: 30, egg: 7, milk: 3 }; state.trader = { left: 120, offers: [{ type: "buy", give: { carrot: 10 }, pay: 250, done: false }, { type: "swap", give: { tomato: 5 }, get: { perch: 3 }, done: false }, { type: "recipe", give: { lavender: 5, melon: 1 }, get: { lavender_tea: 1 }, done: false }] }; }; // T55
