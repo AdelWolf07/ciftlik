@@ -674,6 +674,20 @@ function coordPick(state) {
   return m ? { crop: m, why: coordProjected(state, m) < COORD.satSkip ? "saturated" : "market" } : null;
 }
 
+// K97: Koordinatör tüccarın kârlı tekliflerini (kazanç > 0) kabul eder; sipariş için ayrılan stoğa dokunmaz
+function coordTrade(state, plan) {
+  if (!state.trader) return false;
+  const val = (m) => { let v = 0; for (const id in m) v += m[id] * itemPrice(state, id) * sellMult(state); return v; };
+  let best = -1, bestGain = 0;
+  state.trader.offers.forEach((o, i) => {
+    if (!canAcceptOffer(state, i)) return;
+    for (const id in o.give) if ((state.inventory[id] || 0) - o.give[id] < ((plan.reserve || {})[id] || 0)) return;
+    const g = o.type === "buy" ? o.pay - val(o.give) : val(o.get) - val(o.give);
+    if (g > bestGain) { best = i; bestGain = g; }
+  });
+  return best >= 0 && acceptOffer(state, best);
+}
+
 // K76: Yardımcı sekmesindeki "Plan" özeti: [{ kind: "order"|"plant"|"hold"|"avoid", id?, slot?, text, why }] (kayıt gerekmez, durumdan türetilir)
 function coordSummary(state) {
   if (!coordActive(state)) return [];
@@ -740,6 +754,7 @@ const HELPER_WORK = {
     if (!coordActive(state)) return false;
     for (let i = 0; i < state.orders.length; i++) if (canDeliver(state, i)) return deliverOrder(state, i);
     const plan = coordPlan(state); // yalnızca siparişin gerektirdiği ürünler üretilir; ara ürünler önce
+    if (coordTrade(state, plan)) return true;
     for (const id of plan.order.slice().reverse()) {
       const rec = RECIPES.find((r) => r.output === id);
       if (rec && plan.craft[id] > 0 && canCraft(state, rec)) return craft(state, rec);
