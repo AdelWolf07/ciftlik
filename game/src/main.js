@@ -72,7 +72,7 @@ function toggleFullscreen() {
     else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
   } catch (e) { /* tam ekran engelli: sessizce geç */ }
 }
-window.addEventListener("resize", () => { const l = chooseLayout(); if (l !== LAYOUT.mode) applyLayout(l); else fitCanvas(); });
+window.addEventListener("resize", () => { const l = chooseLayout(); if (l !== LAYOUT.mode || (l === "tall" && canvas.height !== TALL_BASE + tallExtra())) applyLayout(l); else fitCanvas(); }); // T82: dikeyde yükseklik değişince tuval yeniden boyutlanır
 applyLayout(chooseLayout());
 
 // Dokunmatik uyum: düğmelerin tıklama alanı ekranda en az 44 CSS px olur (görünüm değişmez); komşu düğmeler arasında en yakın seçilir
