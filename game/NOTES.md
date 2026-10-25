@@ -432,6 +432,12 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Satır sayıları ve yetenek çubuğu gibi yüksekliğe bağlı türevler `ovDerive` ile yeniden hesaplanır; `drawOverlay`, `overlayClick` ve `overlayTargets` başında `ovFit()` çağrılır.
 - Test: ui.js T100 (mobilde küçülme, uzun sekmeler tam, geniş düzende sabit, hedefler panel içinde).
 
+## T103 – Masaüstü panel üst boşluğu (#326)
+- Yetenek, Çiftlik, Bahçe, Görevler ve Önlem sekmelerinin gövdesi sekme çubuğunun altında ~30 px boş bırakıyordu. `OV_UP` / `ovUp()` / `ovShifted()` (overlay.js): geniş düzende bu sekmelerde gövde 22 px yukarı alınır (OV.y azalır, OV.h aynı kadar artar; alt kenar sabit). Çizim (`drawOverlay`), tıklama (`overlayClick` → `overlayClickBody`), hedefler (`overlayTargets`) ve Önlem ipuçları (`hintAreas`) aynı kaydırılmış çerçevede çalışır; dışarıdan bir satır dikdörtgeni lazımsa `ovShifted(() => ...)` kullanın.
+- Çiftlik sekmesinin güç/doğuş görünümlerinde (üstte Geri/Dağıt şeridi var) kaydırma yok.
+- Panel yüksekliği artık geniş düzende de içeriğe göre (`ovFit`, en az 120, en çok 236): Bahçe 4 satıra, Görevler/Önlem/Yetenek içeriğe kısalır; Bahçe sekmesi dikeyde de içeriğe göre boyutlanır. Uzun sekmeler (Koleksiyon, İstatistik, Rehber, Çiftlik) tam kalır.
+- Test: ui.js T103 (içerik üstte, hedefler panelde, tıklama doğru satıra düşer, OV.y geri yüklenir); T100 geniş düzen beklentisi güncellendi.
+
 ## T104 – Yetenek ağacı mobil okunurluğu (#327)
 - Seçili düğümün adı ve durumu (açık / alınabilir / N puan / kilitli) ağacın üstünde sabit satırda (`drawSkillTab`); dikeyde Puan satırının altında, geniş düzende Puan ile "Sonraki puan" arasında.
 - Düğüm durumları: alınabilir = altın parlayan çerçeve (hareketi azalt: sabit), alınmış = yeşil tik rozeti, kilitli = koyu gölge.

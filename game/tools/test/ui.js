@@ -225,6 +225,8 @@ function t63Check() {
       ok(await page.evaluate(() => state.settings.lang === "en" && LANG === "en" && ACHIEVEMENTS[0].name === "First harvest"), `${name}: dil düğmesi EN'e geçirir, oyun yeniden açılmadan metinler değişir`);
       const taşan = await page.evaluate(() => { const bad = []; ctx.font = "9px monospace"; SET_ROWS.forEach((r, i) => { const rr = setRowRect(i), avail = rr.w - (LAYOUT.mode === "tall" && r.stepper ? 84 : 66) - 14; if (ctx.measureText(r.name).width > avail) bad.push(r.name); const vw = 62; for (const v of [r.on, r.off]) if (v && ctx.measureText(v).width > vw) bad.push(v); }); ACHIEVEMENTS.forEach((a) => { if (ctx.measureText(a.name).width > 90) bad.push(a.name); }); return bad; });
       ok(taşan.length === 0, `${name}: EN metinler sığar (${taşan.join(", ")})`);
+      const taşan2 = await page.evaluate(() => { const bad = []; ctx.font = `${OV_TAB.font}px monospace`; OV_TABS.forEach((n, i) => { if (ctx.measureText(n).width > ovTabRect(i).w - 4) bad.push(n); }); state.trader = { left: TRADER.stay, offers: newTraderOffers(state) }; overlay.open = false; traderOpen = true; draw(); traderOpen = false; for (let i = 0; i < OV_TABS.length; i++) { overlay.open = true; overlay.tab = i; draw(); } overlay.open = false; return bad; }); // K87: EN sekme adları sığar, EN tüccar ve sekmeler hatasız çizilir
+      ok(taşan2.length === 0, `${name}: EN sekme adları sığar (${taşan2.join(", ")})`);
       await page.evaluate(() => { draw(); achOpen = true; draw(); achOpen = false; overlay.open = true; overlay.tab = 7; draw(); overlay.open = false; setOpen = true; draw(); });
       await page.mouse.click(row.x, row.y); await page.waitForTimeout(150);
       ok(await page.evaluate(() => state.settings.lang === "tr" && LANG === "tr" && ACHIEVEMENTS[0].name === "İlk hasat"), `${name}: dil düğmesi TR'ye döndürür`);
@@ -1153,8 +1155,8 @@ function t63Check() {
       const r = await page.evaluate(() => {
         welcomeOpen = false; state.guide = 99; state.weather = null; state.prestige = { seeds: 40, count: 3, soldAtLast: 0, base: 40 }; state.perks = {}; state.perkFee = 0; overlay.open = true; overlay.tab = 5; overlay.farmView = 1; overlay.perkScroll = 0; overlay.perkConfirm = false;
         const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); ctx.fillText = ft;
-        const rs = ovPerkRespec(), bk = ovPerkBack(), click = (b) => { const rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * k, y: rc.top + (b.y + b.h / 2) * k }; };
-        return { locked: texts.includes("Önce: Geniş arazi"), kilit: texts.includes("Kilitli"), apart: rs.x + rs.w <= bk.x, inside: rs.x >= OV.x && rs.y >= OV.y, rs: click(rs), plots: click(ovPerkBtn(perkRowOf("plots"))), yes: null };
+        const [rs, bk] = ovShifted(() => [ovPerkRespec(), ovPerkBack()]), click = (b) => { const rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * k, y: rc.top + (b.y + b.h / 2) * k }; };
+        return { locked: texts.includes("Önce: Geniş arazi"), kilit: texts.includes("Kilitli"), apart: rs.x + rs.w <= bk.x, inside: rs.x >= OV.x && rs.y >= OV.y - ovUp(), rs: click(rs), plots: click(ovShifted(() => ovPerkBtn(perkRowOf("plots")))), yes: null };
       });
       ok(r.locked && r.kilit, `${name}: ön koşulu olmayan güç kilitli ve "Önce: ..." yazar`);
       ok(r.apart && r.inside, `${name}: Dağıt düğmesi Geri ile çakışmaz ve pencere içinde`);
@@ -1162,7 +1164,7 @@ function t63Check() {
       ok(await page.evaluate(() => state.perks.plots === 1 && perkAvailable(state) === 38), `${name}: ön koşulsuz güç satın alınır`);
       await page.mouse.click(r.rs.x, r.rs.y);
       ok(await page.evaluate(() => overlay.perkConfirm === true && state.perks.plots === 1), `${name}: Dağıt dokununca yalnız onay penceresi açılır`);
-      const yes = await page.evaluate(() => { const b = ovPerkDlgBtn(true), rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * k, y: rc.top + (b.y + b.h / 2) * k }; });
+      const yes = await page.evaluate(() => { const b = ovShifted(() => ovPerkDlgBtn(true)), rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * k, y: rc.top + (b.y + b.h / 2) * k }; });
       await page.mouse.click(yes.x, yes.y);
       ok(await page.evaluate(() => !overlay.perkConfirm && !state.perks.plots && state.perkFee === 1 && perkAvailable(state) === 39), `${name}: onay penceresinde Dağıt dağıtır (bedel 1, iade 1)`);
       await page.close();
@@ -1409,10 +1411,29 @@ function t63Check() {
         ok(r.h[0] < r.max - 40 && r.h[0] >= 150, `${name}: kısa Birleştir listesinde panel küçülür (${r.h[0]}/${r.max})`);
         ok(r.h[7] < r.max && r.h[9] <= r.max && r.h[2] >= 150, `${name}: Görevler/Önlem/Depo içeriğe göre (${r.h[7]},${r.h[9]},${r.h[2]})`);
         ok(r.h[8] === r.max && r.h[10] === r.max, `${name}: uzun sekmeler (İstatistik, Rehber) tam yükseklik`);
-      } else ok(Object.values(r.h).every((v) => v === 236), `${name}: geniş düzende panel sabit (${Object.values(r.h).join(",")})`);
+      } else ok(r.h[1] === 236 && r.h[8] === 236 && r.h[10] === 236 && Object.values(r.h).every((v) => v <= 236), `${name}: geniş düzende uzun sekmeler tam, kısalar içeriğe göre (${Object.values(r.h).join(",")})`); // T103
       ok(r.inside, `${name}: hedefler panelin içinde`);
       await page.close();
     }
+  }
+  { // T103: masaüstünde Bahçe/Görevler/Önlem/Çiftlik/Yetenek gövdesi sekme çubuğunun hemen altından başlar; panel içeriğe göre kısalır; hedefler panelde, tıklama doğru satıra düşer
+    const page = await browser.newPage({ viewport: { width: 1152, height: 816 } });
+    page.on("pageerror", (e) => errors.push(`masaustu: ${e.message}`));
+    await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(500);
+    const r = await page.evaluate(() => {
+      welcomeOpen = false; state.guide = 99; setOpen = false; state.money = 1e7; state.soldTotal = 3e6; overlay.open = true;
+      const out = {}, base = OV.y;
+      for (const t of [3, 5, 6, 9]) {
+        overlay.tab = t; overlay.farmView = 0; drawOverlay(); const ts = overlayTargets().filter((x) => !/^(grup|sekme)/.test(x.name) && x.name !== "kapat");
+        out[t] = { h: OV.h, top: Math.min(...ts.map((x) => x.rect.y)) - base, inside: ts.every((x) => x.rect.y >= base - 1 && x.rect.y + x.rect.h <= base + OV.h + 1), y: OV.y };
+      }
+      overlay.tab = 6; drawOverlay(); const n0 = state.orchard.filter(Boolean).length, tr = overlayTargets().find((x) => x.name === "ağaç cherry"); overlayClick(tr.rect.x + tr.rect.w / 2, tr.rect.y + tr.rect.h / 2);
+      return { out, planted: state.orchard.filter(Boolean).length - n0, yAfter: OV.y, base };
+    });
+    for (const t of [3, 5, 6, 9]) ok(r.out[t].top <= 40 && r.out[t].inside, `masaüstü sekme ${t}: içerik üstte (ilk hedef +${Math.round(r.out[t].top)} px), panel içinde`);
+    ok(r.out[6].h < 236 && r.out[3].h < 236, `masaüstü: kısa sekmelerde panel içeriğe göre (${r.out[6].h},${r.out[3].h})`);
+    ok(r.planted === 1 && r.yAfter === r.base, "masaüstü Bahçe: tıklama kaydırılmış satıra düşer, OV.y geri yüklenir");
+    await page.close();
   }
   { // T104: Yetenek ağacı: seçili ad üstte sabit, alınabilir/alınmış/kilitli ayrımı, özet metni, yakınlaştırma düğmesi (dikey), düğüm dokunma alanı
     for (const [name, vp] of [["mobil", { width: 390, height: 844 }], ["masaustu", { width: 1152, height: 816 }]]) {
@@ -1476,7 +1497,7 @@ function t63Check() {
       page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
       await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
       await page.evaluate(() => { welcomeOpen = false; state.guide = 99; setOpen = false; state.helpers.coord = 1; state.settings.coordOn = true; state.money = 5000; overlay.open = true; overlay.tab = 4; overlay.helperView = 0; });
-      const cl = (fn) => page.evaluate((fn) => { const b = eval(fn)(), rc = canvas.getBoundingClientRect(), s = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * s, y: rc.top + (b.y + b.h / 2) * s }; }, fn);
+      const cl = (fn) => page.evaluate((fn) => { const b = ovShifted(eval(fn)), rc = canvas.getBoundingClientRect(), s = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * s, y: rc.top + (b.y + b.h / 2) * s }; }, fn);
       let c = await cl("ovPlanBtn"); await page.mouse.click(c.x, c.y); await page.waitForTimeout(150);
       const r = await page.evaluate(() => { const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); drawFx(); ctx.fillText = ft; return { v: overlay.helperView, texts, n: coordSummary(state).length, t: overlayTargets ? overlayTargets().map((t) => t.name) : [] }; });
       ok(r.v === 1 && r.texts.includes("Koordinatör planı") && r.texts.includes("Geri"), `${name}: Plan düğmesi Koordinatör planı görünümünü açar`);
@@ -1541,7 +1562,7 @@ function t63Check() {
       page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
       await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
       await page.evaluate(() => { welcomeOpen = false; state.guide = 99; setOpen = false; state.money = 5000; while (state.plots.length < 12) state.plots.push(null); state.soldTotal = 900000; state.records.tourTime = 1800; overlay.open = true; overlay.tab = 5; overlay.farmView = 0; });
-      const cl = (fn) => page.evaluate((fn) => { const b = eval(fn)(), rc = canvas.getBoundingClientRect(), s = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * s, y: rc.top + (b.y + b.h / 2) * s }; }, fn);
+      const cl = (fn) => page.evaluate((fn) => { const b = ovShifted(eval(fn)), rc = canvas.getBoundingClientRect(), s = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * s, y: rc.top + (b.y + b.h / 2) * s }; }, fn);
       let c = await cl("ovRebirthBtn"); await page.mouse.click(c.x, c.y); await page.waitForTimeout(150);
       const r = await page.evaluate(() => { const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); drawFx(); ctx.fillText = ft; const g = ovRebirthGo(); return { v: overlay.farmView, texts, prog: rebirthProgress(state), fit: g.y + g.h <= OV.y + OV.h && g.x >= OV.x && g.x + g.w <= OV.x + OV.w }; });
       ok(r.v === 2 && r.texts.includes("Yeniden Doğuş") && r.texts.includes("- Sıfırlanır") && r.texts.includes("+ Kalır"), `${name}: Doğuş durumu düğmesi doğuş kartını açar (iki sütun: sıfırlanır / kalır)`);

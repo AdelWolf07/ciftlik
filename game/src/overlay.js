@@ -9,6 +9,7 @@ const OV_GROUPS = [
   { name: "İlerleme", tabs: [3, 7, 8] },
   { name: "Bilgi", tabs: [1, 10] },
 ];
+yerelDizi(OV_TABS, "sekme."); OV_GROUPS.forEach((g, i) => yerel(g, "grup." + i, { name: "" })); // K87: sekme ve grup adları dil tablosundan
 const OV_TAB_ORDER = OV_GROUPS.flatMap((g) => g.tabs); // sol/sağ ok bu sırada gezer
 const OV_TAB = { font: 8, h: 14, gap: 2, tall: false, strip: 34 };
 const ovGroupOf = (t) => OV_GROUPS.findIndex((g) => g.tabs.includes(t));
@@ -129,6 +130,12 @@ function drawOverlayAnimated() {
   ctx.restore();
 }
 
+// T103: masaüstünde bazı sekmelerin içeriği sekme çubuğunun altında ~30 px boş bırakıyordu; bu sekmelerde gövde ovUp() kadar yukarı alınır
+// (OV.y azalır, OV.h aynı oranda artar: alt kenar sabit). Sekme çubuğu ve çerçeve kaydırılmaz; yalnız gövde çizimi/hedefleri kaydırılır.
+const OV_UP = { 3: 22, 5: 22, 6: 22, 7: 22, 9: 22 };
+const ovUp = () => (LAYOUT.mode === "wide" && !(overlay.tab === 5 && overlay.farmView) ? OV_UP[overlay.tab] || 0 : 0); // Çiftlik sekmesinin güç/doğuş görünümlerinde üst satır düğme şeridi: kaydırılmaz
+function ovShifted(fn) { const u = ovUp(); OV.y -= u; OV.h += u; try { return fn(); } finally { OV.y += u; OV.h -= u; } }
+
 function drawOverlay() {
   ovFixTab(); ovFit(); // T100: dikeyde panel içeriğe göre boyutlanır
   ctx.fillStyle = "rgba(0,0,0,0.55)";
@@ -158,6 +165,7 @@ function drawOverlay() {
   if (OV_TAB.tall) { ctx.textAlign = "center"; ctx.fillText("X", OV_CLOSE.x + OV_CLOSE.w / 2, OV_CLOSE.y + OV_CLOSE.h / 2 + 5); ctx.textAlign = "left"; } else ctx.fillText("X", OV_CLOSE.x + 5, OV_CLOSE.y + 12);
   ctx.font = "9px monospace";
 
+  ovShifted(() => {
   if (overlay.tab === 0) drawMergeTab();
   else if (overlay.tab === 1) drawCollectionTab();
   else if (overlay.tab === 2) drawDepoTab();
@@ -169,6 +177,7 @@ function drawOverlay() {
   else if (overlay.tab === 9) drawDefenseTab();
   else if (overlay.tab === 10) drawGuideTab();
   else drawFarmTab();
+  });
 }
 
 function drawMergeTab() {
