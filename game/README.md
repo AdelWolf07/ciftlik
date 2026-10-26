@@ -38,7 +38,7 @@ Ajanlar birbirini doğrudan çağırmaz; her şey dosyalar üzerinden akar. İst
 ## Testler nasıl çalışır (CI)
 `.github/workflows/test.yml` her PR'da ve `main`'e push'ta çalışır (K70, toplam ≤ 10 dk):
 - **mantik**: `smoke.js` ve `sim.js 3600 --turlar 8` (12 tohum, sim belirlenimli; tur süreleri hedefin ±%15 dışına çıkarsa ya da artmazsa kırmızı).
-- **tarayici**: Playwright 1.63.0 + Chromium kurulur (önbellekli), `ui.js`, `play.js`, `akis.js`. Hata olursa ekran görüntüleri artifact olarak yüklenir.
+- **tarayici**: Playwright 1.63.0 + Chromium kurulur (önbellekli), `ui.js`, `play.js`, `play-sistemler.js --hafif`, `uzun-bellek.js --hafif`, `akis.js`. Hata olursa ekran görüntüleri artifact olarak yüklenir.
 - **regres**: `regres.js` bilgi amaçlıdır (`continue-on-error`); fark görselleri `regres-fark` artifact'ı olarak yüklenir. Görsel değişiklik kasıtlıysa yerelde `--guncelle` ile temelleri yenile.
 - Hiçbir test atlanmaz ya da devre dışı bırakılmaz; yerelde aynı komutlar çalışır (aşağıya bak). Playwright için yerelde `cd game && npm install --no-save playwright@1.63.0`.
 
