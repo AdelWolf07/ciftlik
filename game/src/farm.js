@@ -1081,8 +1081,10 @@ function offlineHeld(state) {
 }
 function simulateOffline(state, now) {
   let secs = Math.min((now - state.savedAt) / 1000, offlineCap(state));
-  if (!(secs >= 10)) return null;
+  if (!(secs >= CONFIG.minOfflineSeconds)) return null; // 1 dk altı yokluk (sekme değiştirme gibi) kazanç/özet üretmez
   const capped = (now - state.savedAt) / 1000 > offlineCap(state);
+  const rawAway = (now - state.savedAt) / 1000;
+  state.savedAt = now; // süre tüketildi: kayıt yazılamasa bile (ör. ikinci sekme) aynı aralık yeniden oynatılmaz
   const before = { money: state.money, inv: { ...state.inventory } };
   const total = secs, rate = CONFIG.offlineRate;
   const secs0 = secs * rate;
@@ -1105,7 +1107,7 @@ function simulateOffline(state, now) {
   questSync(state);
   const stockGain = inventoryValue(state) - (worth0 - before.money), moneyDelta = state.money - before.money; // K55: para farkı ve satılmamış stok değeri ayrı; netValue = para farkı + stok değeri
   const held = offlineHeld(state), load1 = supplyLoadSum(state);
-  return { sold: state.soldTotal - sold0, heldCount: held.count, heldValue: held.value, satRelief: load0 > 0 ? Math.max(0, 1 - load1 / load0) : 0, defenses: Object.values(state.defenses).reduce((a, b) => a + b, 0), seconds: total, rate, cap: offlineCap(state), fill: Math.min(1, ((now - state.savedAt) / 1000) / offlineCap(state)), gained, moneyDelta, spent, seedSpent: spent, stockGain, netValue: moneyDelta + stockGain, worthDelta: state.money + inventoryValue(state) - worth0, capped };
+  return { sold: state.soldTotal - sold0, heldCount: held.count, heldValue: held.value, satRelief: load0 > 0 ? Math.max(0, 1 - load1 / load0) : 0, defenses: Object.values(state.defenses).reduce((a, b) => a + b, 0), seconds: total, rate, cap: offlineCap(state), fill: Math.min(1, rawAway / offlineCap(state)), gained, moneyDelta, spent, seedSpent: spent, stockGain, netValue: moneyDelta + stockGain, worthDelta: state.money + inventoryValue(state) - worth0, capped };
 }
 
 // K60: doğuşa bağlı ürün açık mı (yalnızca prestige.count'a bakar; kayıtta bayrak yok)
