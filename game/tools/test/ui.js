@@ -32,9 +32,9 @@ function t63Check() {
 (async () => {
   const browser = await chromium.launch();
   const errors = [];
-  { // T56: tüm görseller paletten (palet dışı renk yok)
+  { // T56: tüm görseller paletten (palet dışı renk yok); chars.png hariç: Pixellab karakterlerinin kendi renkleri var (tools/art/pixellab)
     const { execFileSync } = require("child_process");
-    const code = "import json,sys,glob\nfrom PIL import Image\npal={tuple(int(v[i:i+2],16) for i in (1,3,5)) for v in json.load(open(sys.argv[1])).values()}\nbad=[]\nfor f in sorted(glob.glob(sys.argv[2]+'/*.png')):\n    im=Image.open(f).convert('RGBA')\n    n=sum(1 for p in im.getdata() if p[3]>0 and p[:3] not in pal)\n    if n: bad.append(f.split('/')[-1]+':'+str(n))\nprint(','.join(bad))";
+    const code = "import json,sys,glob\nfrom PIL import Image\npal={tuple(int(v[i:i+2],16) for i in (1,3,5)) for v in json.load(open(sys.argv[1])).values()}\nbad=[]\nfor f in sorted(glob.glob(sys.argv[2]+'/*.png')):\n    if f.endswith('chars.png'): continue\n    im=Image.open(f).convert('RGBA')\n    n=sum(1 for p in im.getdata() if p[3]>0 and p[:3] not in pal)\n    if n: bad.append(f.split('/')[-1]+':'+str(n))\nprint(','.join(bad))";
     let bad = "?";
     try { bad = execFileSync("python3", ["-I", "-c", code, path.join(__dirname, "..", "..", "assets", "palette.json"), path.join(__dirname, "..", "..", "assets")]).toString().trim(); } catch (e) { bad = "python/PIL yok: " + e.message.split("\n")[0]; }
     ok(bad === "", `görseller yalnızca palet renklerini kullanır${bad ? " (" + bad + ")" : ""}`);
@@ -329,7 +329,7 @@ function t63Check() {
     {
       const r = await page.evaluate(async () => {
         const out = {};
-        out.dims = [images.chars.naturalWidth === CHAR_COLS.length * ART && images.chars.naturalHeight === CHAR_ROWS.length * ART, images.animals.naturalWidth === 4 * ART && images.animals.naturalHeight === 3 * ART];
+        out.dims = [images.chars.naturalWidth === CHAR_COLS.length * CHAR_ART && images.chars.naturalHeight === CHAR_ROWS.length * CHAR_ART, images.animals.naturalWidth === 4 * ART && images.animals.naturalHeight === 3 * ART];
         // hız-kare: her STRIDE_PX yolda tam bir kare ilerler; durunca yürüme dizisi ilerlemez
         delete motion.test; trackMotion("test", 0, 0); const seq = [];
         for (let k = 0; k < 9; k++) { const m = trackMotion("test", (k + 1) * STRIDE_PX, 0); seq.push(walkFrame(m)); }
@@ -838,7 +838,7 @@ function t63Check() {
         const chars = (cs) => cs.filter((q) => q.k === "d" && q.a[0] === images.chars).length;
         const c1 = spy(drawVillagers); o.villagers = chars(c1); state.settings.reduceMotion = true; o.villagersRm = chars(spy(drawVillagers)); state.settings.reduceMotion = false;
         // satışta biri tezgâha gelir: ziyaretin ortasında en yakın köylü tezgâhın solunda durur
-        plazaVisit(); plazaCall.t0 = Date.now() / 1000 - PLAZA.visit * 0.5; const xs = spy(drawVillagers).filter((q) => q.k === "d" && q.a[0] === images.chars).map((q) => q.a[5] !== undefined ? q.a[5] : 0); o.visit = o.wide ? Math.abs(Math.min(...xs.map((x) => Math.abs(x - (STALL_BOX.x - 8)))) ) < 1.5 : true; plazaCall.t0 = 0;
+        plazaVisit(); plazaCall.t0 = Date.now() / 1000 - PLAZA.visit * 0.5; const xs = spy(drawVillagers).filter((q) => q.k === "d" && q.a[0] === images.chars).map((q) => q.a[5] !== undefined ? q.a[5] : 0); o.visit = o.wide ? Math.abs(Math.min(...xs.map((x) => Math.abs(x - (STALL_BOX.x - 8 + CHAR_DX)))) ) < 1.5 : true; plazaCall.t0 = 0;
         // çeşme damlaları
         const drops = (rm) => { state.settings.reduceMotion = rm; return spy(drawFountain).filter((q) => q.k === "f" && q.w === 2 && q.h === 2).length; };
         o.drops = drops(false); o.dropsRm = drops(true); state.settings.reduceMotion = false;
@@ -1076,7 +1076,7 @@ function t63Check() {
         const drawn = []; const dr = ctx.drawImage.bind(ctx); ctx.drawImage = (img, ...a) => { drawn.push(a.length >= 8 ? a[0] + "," + a[1] : "x"); return dr(img, ...a); };
         draw(); ctx.drawImage = dr;
         const rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width;
-        return { camp: { x: rc.left + (TRADER_CAMP.x + 20) * k, y: rc.top + (TRADER_CAMP.y + 12) * k }, k, rows: ITEM_ROWS.length, art: images.items.naturalHeight / ART, crops: images.crops.naturalHeight / ART, cropRows: CROP_ORDER.length, cart: WORLD_ICONS.indexOf("trader_cart") * ART < images.world.naturalWidth, merch: UI_ICONS.indexOf("merchant") * ART < images.ui.naturalWidth, trow: CHAR_ROWS.indexOf("trader") * ART < images.chars.naturalHeight };
+        return { camp: { x: rc.left + (TRADER_CAMP.x + 20) * k, y: rc.top + (TRADER_CAMP.y + 12) * k }, k, rows: ITEM_ROWS.length, art: images.items.naturalHeight / ART, crops: images.crops.naturalHeight / ART, cropRows: CROP_ORDER.length, cart: WORLD_ICONS.indexOf("trader_cart") * ART < images.world.naturalWidth, merch: UI_ICONS.indexOf("merchant") * ART < images.ui.naturalWidth, trow: CHAR_ROWS.indexOf("trader") * CHAR_ART < images.chars.naturalHeight };
       });
       ok(r0.art <= r0.rows && r0.rows - r0.art <= 6 && r0.crops === r0.cropRows, `${name}: items.png ${r0.art}/${r0.rows} satır, crops.png ${r0.crops}/${r0.cropRows} satır (K66 ürünleri hariç görseller tam; sondaki en çok 6 satır renkli kare olabilir)`);
       ok(r0.cart && r0.merch && r0.trow, `${name}: tüccar arabası, simgesi ve karakter satırı sayfada`);

@@ -125,13 +125,16 @@ function trackMotion(key, x, y) {
   m.x = x; m.y = y;
   return m;
 }
-// Tek karakteri çizer: row rol, frame CHAR_COLS adı, face yön (±1), (x, y) sol üst
+// Tek karakteri çizer: row rol, frame CHAR_COLS adı, face yön (±1), (x, y) eski 16x16 kutunun sol üstü.
+// Kareler 32x32 (Pixellab); ayaklar kutunun altına, gövde kutunun ortasına oturur (CHAR_DX, CHAR_DY).
+const CHAR_ART = 32, CHAR_DX = -8, CHAR_DY = -15;
 function drawChar(row, frame, face, x, y) {
   const col = CHAR_COLS.indexOf(frame);
   if (col < 0 || row < 0) return;
+  const dx = x + CHAR_DX, dy = y + CHAR_DY;
   ctx.save();
-  if (face < 0) { ctx.translate(x + ART, 0); ctx.scale(-1, 1); ctx.drawImage(images.chars, col * ART, row * ART, ART, ART, 0, y, ART, ART); }
-  else ctx.drawImage(images.chars, col * ART, row * ART, ART, ART, x, y, ART, ART);
+  if (face < 0) { ctx.translate(dx + CHAR_ART, 0); ctx.scale(-1, 1); ctx.drawImage(images.chars, col * CHAR_ART, row * CHAR_ART, CHAR_ART, CHAR_ART, 0, dy, CHAR_ART, CHAR_ART); }
+  else ctx.drawImage(images.chars, col * CHAR_ART, row * CHAR_ART, CHAR_ART, CHAR_ART, dx, dy, CHAR_ART, CHAR_ART);
   ctx.restore();
 }
 const walkFrame = (m) => `${m.dir}${Math.floor(m.dist / STRIDE_PX) % 4}`;
@@ -255,7 +258,7 @@ function drawWorld(seasonCol) {
 
 // Balık vurunca karakterin başında "!" balonu
 function drawBiteBubble(pl) {
-  const x = Math.round(pl.x - 6), y = Math.round(pl.y - PLAYER_SIZE / 2 - 18 - (Math.floor(Date.now() / 120) % 2));
+  const x = Math.round(pl.x - 6), y = Math.round(pl.y - PLAYER_SIZE / 2 - 32 - (Math.floor(Date.now() / 120) % 2));
   ctx.fillStyle = "#2b1d14"; ctx.fillRect(x - 1, y - 1, 14, 16); ctx.fillRect(x + 3, y + 15, 4, 3);
   ctx.fillStyle = "#fff"; ctx.fillRect(x, y, 12, 14); ctx.fillRect(x + 4, y + 14, 2, 3);
   ctx.fillStyle = "#e53935"; ctx.fillRect(x + 5, y + 2, 2, 7); ctx.fillRect(x + 5, y + 10, 2, 2);
