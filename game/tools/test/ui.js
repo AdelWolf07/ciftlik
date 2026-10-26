@@ -1767,6 +1767,11 @@ function t63Check() {
       const r = await page.evaluate(() => { const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); drawFx(); ctx.fillText = ft; return { v: overlay.helperView, texts, n: coordSummary(state).length, t: overlayTargets ? overlayTargets().map((t) => t.name) : [] }; });
       ok(r.v === 1 && r.texts.includes("Koordinatör planı") && r.texts.includes("Geri"), `${name}: Plan düğmesi Koordinatör planı görünümünü açar`);
       ok(r.t.includes("plan geri"), `${name}: plan görünümünde klavye hedefi Geri (${r.t.join(",")})`);
+      ok(r.texts.includes("Son kararlar") && r.t.some((n) => n.startsWith("plan skip")), `${name}: plan görünümünde karar günlüğü ve Ekme düğmesi var (${r.t.join(",")})`);
+      { const tg = (await page.evaluate(() => planActs().map((a) => ({ act: a.act, id: a.id })))).find((a) => a.act === "skip");
+        const ac = await page.evaluate(() => { const a = planActs().find((q) => q.act === "skip"), b = ovShifted(() => a), rc = canvas.getBoundingClientRect(), s = rc.width / canvas.width; return { x: rc.left + (b.x + b.w / 2) * s, y: rc.top + (b.y + b.h / 2) * s }; });
+        await page.mouse.click(ac.x, ac.y); await page.waitForTimeout(100);
+        ok(await page.evaluate((id) => !!state.coordSkip[id] && coordDecisions()[0].text.startsWith("Ekme"), tg.id), `${name}: Ekme düğmesine dokununca ürün kapanır ve günlüğe yazılır`); }
       c = await cl("ovPlanBack"); await page.mouse.click(c.x, c.y); await page.waitForTimeout(100);
       ok(await page.evaluate(() => overlay.helperView === 0), `${name}: Geri listeye döner`);
       await page.close();

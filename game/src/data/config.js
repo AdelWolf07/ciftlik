@@ -1,7 +1,7 @@
 // Denge ve sistem ayarları. Kod değiştirmeden buradan ayarlanır.
 const CONFIG = {
   saveKey: "ciftlik-save",
-  saveVersion: 41,
+  saveVersion: 42,
   autosaveSeconds: 10,
   startMoney: 10,
   minOfflineSeconds: 60, // bundan kısa yokluk çevrimdışı sayılmaz

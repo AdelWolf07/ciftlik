@@ -37,6 +37,7 @@ const MIGRATIONS = {
   16: (s) => ({ ...s, version: 17, orders: [] }),
   28: (s) => ({ ...s, version: 29, supply: {} }), // K74: arz-talep doygunluk sayaçları
   32: (s) => ({ ...s, version: 33, perkFee: 0 }), // K63: Altın Tohum ağacı, yeniden dağıtım bedeli (eski güçler olduğu gibi kalır)
+  41: (s) => ({ ...s, version: 42, coordSkip: {} }), // T109: Koordinatörün ekmeyeceği ürünler
   40: (s) => ({ ...s, version: 41, factories: {}, factoryClock: {} }), // K103: işleme tesisleri
   39: (s) => ({ ...s, version: 40, daily: { last: 0, streak: 0, shards: 0 }, weekly: { week: 0, base: 0, done: 0, total: 0 } }), // K102: günlük giriş ve haftalık etkinlik
   38: (s) => ({ ...s, version: 39, hybrids: {} }), // K96: keşfedilen melezler
@@ -110,6 +111,7 @@ function newState() {
     hens: 0, // kümesteki tavuk sayısı
     henClock: 0,
     crafted: {}, // evrimleşmiş ürün -> kaç kez birleştirildi (>0 = keşfedildi)
+    coordSkip: {}, // T109: Koordinatör bu ekinleri piyasa için ekmez (elle)
     hold: {}, // ürün -> true ise "Hepsini sat" atlar
     skills: {}, // id -> true
     skillPoints: 0,
@@ -237,6 +239,8 @@ function sanitize(s) {
   }
   s.hold = known(s.hold, isItem);
   for (const id in s.hold) { if (s.hold[id] === true || s.hold[id] === 1) s.hold[id] = true; else delete s.hold[id]; } // saklanan ürün: true (eskiden sayıya çevrilip kayboluyordu)
+  s.coordSkip = known(s.coordSkip, (id) => !!CROPS[id]);
+  for (const id in s.coordSkip) s.coordSkip[id] = true;
   s.achievements = known(s.achievements, (id) => ACHIEVEMENTS.some((a) => a.id === id));
   s.treeRefund = Math.max(0, Math.floor(num(s.treeRefund, 0, 0, 1e6)));
   s.hybrids = known(s.hybrids, (id) => HYBRIDS.some((h) => h.id === id));
