@@ -14,7 +14,7 @@ const page_url = "file://" + path.join(__dirname, "..", "..", "index.html");
 const BASE = path.join(__dirname, "..", "..", "design", "ekran", "regres");
 const DIFF = path.join(__dirname, "out", "regres-fark");
 const LIMIT = 0.02; // varsayılan eşik: en çok %2 piksel farkı
-const LIMITS = {}; // ekrana özel eşik: { "mobil-ipucu-hotbar.png": 0.03 } (varsayılan LIMIT)
+const LIMITS = { "masaustu-sekme10.png": 0.03, "masaustu-rehber-urunler.png": 0.03 }; // ekrana özel eşik (varsayılan LIMIT); bu ikisi yazı yoğun: yerel ve CI yazı çizimi %2,7'ye kadar ayrışıyor (karakter 32 px geçişi, PR #375)
 const limitFor = (file) => LIMITS[file] || LIMIT;
 const repeat = process.argv.includes("--tekrar");
 const update = process.argv.includes("--guncelle");
