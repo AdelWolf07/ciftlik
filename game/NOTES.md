@@ -507,3 +507,9 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 - Yatayda 2x2 kart (düğme altta), dikeyde tek sütun 4 satır (düğme sağda, 32 mantıksal px). Kart: ad, seviye (Sv n/5), açıklama, tarifler (çıktı ikonu + girdiler; hazırsa yeşil), üretim çubuğu ve aralık (sn).
 - Düğme: Satın al / Seviye n: bedel; para yetmezse soluk, kilitliyse "Kilitli: eşik satış", azamide "Azami". Tesis kendiliğinden üretir.
 - Sekme rozeti: satın alınabilir yeni tesis sayısı. Yeni ürünlerin (Un, Ekmek...) sprite'ı yok, renkli kare.
+
+## T109: Koordinatör planı karar günlüğü ve geçersiz kılma
+- `coordDecisions()`: son 5 karar `[{ text, why }]` (ekim değişimi, tüccar teklifi, elle geçersiz kılma); yalnız oturumluk, kayda girmez.
+- `coordSummary` satırlarında `act`: `"skip"` (Ekiyor satırı: Ekme), `"unskip"` (elle kapatılmış ürün: Aç), `"sell"` (bekletilen ürün: Sat). `coordOverride(state, act, id)` uygular.
+- `state.coordSkip` { ekin: true }: Koordinatör bu ekinleri piyasa için ekmez (sipariş/yem gereği yine ekilebilir). Kayıt sürümü 42, yeniden doğuşta korunur.
+- Plan penceresi en çok 5 satır gösterir, altında "Son kararlar" listesi vardır; geçersiz kılma düğmeleri klavye hedefidir ("plan skip/unskip/sell <ürün>").

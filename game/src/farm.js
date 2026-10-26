@@ -735,6 +735,7 @@ function coordMarketCrop(state) {
   for (const id of CROP_ORDER) {
     const c = CROPS[id];
     if (!canPlant(state, id) || !canAffordSeed(state, id) || state.money < c.seedCost * BEST_CROP_RESERVE) continue;
+    if (state.coordSkip[id]) continue; // T109: oyuncu "Ekme" dedi
     const sat = coordProjected(state, id);
     const rate = (c.sellPrice * marketMult(state, id) * sat - c.seedCost) / (c.growSeconds / Math.max(0.01, seasonMultFor(state, id, season)));
     if (rate > anyRate) { anyRate = rate; bestAny = id; }
@@ -752,6 +753,22 @@ function coordPick(state) {
   return m ? { crop: m, why: coordProjected(state, m) < COORD.satSkip ? "saturated" : "market" } : null;
 }
 
+// T109: karar günlüğü (son 5 karar, oturumluk) ve plan satırlarının gerekçe metni
+const COORD_LOG = 5;
+let coordLog = [], coordLogLast = "";
+function coordNote(text, why) { coordLog.unshift({ text, why }); if (coordLog.length > COORD_LOG) coordLog.length = COORD_LOG; }
+const coordDecisions = () => coordLog.slice();
+function coordPickWhy(state, pick) {
+  const mult = Math.round(coordProjected(state, pick.crop) * 100) / 100;
+  return pick.why === "feed" ? "hayvan yemi azaldı" : pick.why === "order" ? "siparişte eksik" : pick.why === "saturated" ? `tüm ürünler doygun, en iyisi (x${mult})` : `piyasada kârlı (arz-talep x${mult})`;
+}
+function coordLogPick(state, pick) {
+  const key = pick.crop + pick.why;
+  if (key === coordLogLast) return;
+  coordLogLast = key;
+  coordNote(`Ekiliyor: ${(itemInfo(pick.crop) || { name: pick.crop }).name}`, coordPickWhy(state, pick));
+}
+
 // K97: Koordinatör tüccarın kârlı tekliflerini (kazanç > 0) kabul eder; sipariş için ayrılan stoğa dokunmaz
 function coordTrade(state, plan) {
   if (!state.trader) return false;
@@ -763,7 +780,9 @@ function coordTrade(state, plan) {
     const g = o.type === "buy" ? o.pay - val(o.give) : val(o.get) - val(o.give);
     if (g > bestGain) { best = i; bestGain = g; }
   });
-  return best >= 0 && acceptOffer(state, best);
+  const ok = best >= 0 && acceptOffer(state, best);
+  if (ok) coordNote("Tüccar teklifi kabul edildi", `kazanç ~${Math.floor(bestGain)}`);
+  return ok;
 }
 
 // K76: Yardımcı sekmesindeki "Plan" özeti: [{ kind: "order"|"plant"|"hold"|"avoid", id?, slot?, text, why }] (kayıt gerekmez, durumdan türetilir)
@@ -775,22 +794,32 @@ function coordSummary(state) {
     out.push({ kind: "order", slot: r.slot, left: Math.ceil(o.left), text: `Sipariş ${r.slot + 1}: ${items}`, why: ready ? "teslime hazır" : r.feasible ? `~${Math.ceil(r.eta / 60)} dk'da hazır olur, ${Math.ceil(o.left / 60)} dk kaldı` : "süresinde yetişmez, sona bırakıldı" });
   }
   const pick = coordPick(state);
-  if (pick) {
-    const mult = Math.round(coordProjected(state, pick.crop) * 100) / 100;
-    out.push({ kind: "plant", id: pick.crop, text: `Ekiyor: ${name(pick.crop)}`, why: pick.why === "feed" ? "hayvan yemi azaldı" : pick.why === "order" ? "siparişte eksik" : pick.why === "saturated" ? `tüm ürünler doygun, en iyisi (x${mult})` : `piyasada kârlı (arz-talep x${mult})` });
-  }
+  if (pick) out.push({ kind: "plant", id: pick.crop, text: `Ekiyor: ${name(pick.crop)}`, why: coordPickWhy(state, pick), act: "skip" });
+  for (const id of CROP_ORDER) if (state.coordSkip[id]) out.push({ kind: "avoid", id, text: `Ekmiyor: ${CROPS[id].name}`, why: "elle kapatıldı", act: "unskip" });
   for (const id of CROP_ORDER) {
     const c = CROPS[id], sat = coordProjected(state, id);
-    if (canPlant(state, id) && sat < COORD.satSkip && pick && pick.crop !== id) out.push({ kind: "avoid", id, text: `Ekmiyor: ${c.name}`, why: `doygun (x${Math.round(sat * 100) / 100})` });
+    if (canPlant(state, id) && !state.coordSkip[id] && sat < COORD.satSkip && pick && pick.crop !== id) out.push({ kind: "avoid", id, text: `Ekmiyor: ${c.name}`, why: `doygun (x${Math.round(sat * 100) / 100})` });
   }
-  for (const id of Object.keys(state.inventory)) if (coordHolds(state, id)) out.push({ kind: "hold", id, text: `Satıcı bekletiyor: ${name(id)}`, why: `fiyat düşük (x${Math.round(satFactor(state, id) * 100) / 100}), toparlanınca satılır` });
+  for (const id of Object.keys(state.inventory)) if (coordHolds(state, id)) out.push({ kind: "hold", id, text: `Satıcı bekletiyor: ${name(id)}`, why: `fiyat düşük (x${Math.round(satFactor(state, id) * 100) / 100}), toparlanınca satılır`, act: "sell" });
   return out;
 }
 
+// T109: plan penceresindeki tek dokunuş geçersiz kılma: "skip"/"unskip" ekimi kapatır/açar, "sell" bekletilen ürünü hemen satar
+function coordOverride(state, act, id) {
+  if (act === "skip" || act === "unskip") {
+    if (!CROPS[id]) return false;
+    if (act === "skip") state.coordSkip[id] = true; else delete state.coordSkip[id];
+    coordLogLast = "";
+    coordNote(act === "skip" ? `Ekme: ${CROPS[id].name}` : `Ekmeye açıldı: ${CROPS[id].name}`, "elle");
+    return true;
+  }
+  if (act === "sell" && (state.inventory[id] || 0) > 0) { sellItem(state, id); coordNote(`Satıldı: ${(itemInfo(id) || { name: id }).name}`, "elle"); return true; }
+  return false;
+}
 function helperCrop(state, wanted) {
   if (coordActive(state)) {
     const pick = coordPick(state);
-    if (pick) return pick.crop;
+    if (pick) { coordLogPick(state, pick); return pick.crop; }
   }
   if (state.settings.feedFirst) { const c = feedCrop(state, 2); if (c) return c; }
   if (state.settings.plantMode !== "selected") { const c = feedCrop(state, 1); if (c) return c; } // "En kârlı" ve "Mevsimlik" modlar da yem eşiğini korur (K42)
@@ -1449,7 +1478,7 @@ function legendRebirth(state) {
   rec.tourTime = 0; rec.winT = 0; rec.winSold = state.soldTotal;
   const keep = {
     records: rec,
-    skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, hybrids: state.hybrids, goalsDone: state.goalsDone, daily: state.daily, weekly: state.weekly, crafted: state.crafted, hold: state.hold,
+    skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, hybrids: state.hybrids, goalsDone: state.goalsDone, daily: state.daily, weekly: state.weekly, crafted: state.crafted, hold: state.hold, coordSkip: state.coordSkip,
     harvests: state.harvests, soldTotal: state.soldTotal, harvestPointsGiven: state.harvestPointsGiven, sellPointsGiven: state.sellPointsGiven,
     stats: state.stats, caught: state.caught, bait: state.bait, settings: state.settings, tutorial: state.tutorial,
     legend: { seals: state.legend.seals + gain, count: state.legend.count + 1 }, prestige: { seeds: 0, count: 0, soldAtLast: state.soldTotal, base: 0 },
@@ -1467,7 +1496,7 @@ function rebirth(state) {
   rec.tourTime = 0; rec.winT = 0; rec.winSold = state.soldTotal;
   const keep = {
     records: rec,
-    skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, hybrids: state.hybrids, goalsDone: state.goalsDone, daily: state.daily, weekly: state.weekly, crafted: state.crafted, hold: state.hold,
+    skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, hybrids: state.hybrids, goalsDone: state.goalsDone, daily: state.daily, weekly: state.weekly, crafted: state.crafted, hold: state.hold, coordSkip: state.coordSkip,
     harvests: state.harvests, soldTotal: state.soldTotal, harvestPointsGiven: state.harvestPointsGiven, sellPointsGiven: state.sellPointsGiven,
     stats: state.stats, caught: state.caught, bait: state.bait, settings: state.settings, tutorial: state.tutorial, legend: state.legend, perks: state.perks, perkFee: state.perkFee, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal },
   };

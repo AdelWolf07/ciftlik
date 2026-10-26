@@ -27,23 +27,32 @@ const HELPER_ICON = {}; // özel simgesi olmayan yardımcı için ortak simge e�
 const ovPlanBtn = () => { const b = ovHelperBtn(HELPER_ORDER.indexOf("coord")); return { x: b.x - 44, y: b.y, w: 40, h: b.h }; };
 const ovPlanBack = () => ({ x: OV.x + OV.w - 62, y: OV.y + 4, w: 54, h: 18 });
 const PLAN_KIND = { order: ["S", "Sipariş", "#4f9ad6"], plant: ["E", "Ekim", "#4caf50"], avoid: ["K", "Kaçınır", "#d4572e"], hold: ["B", "Bekletir", "#e0b84a"] };
-const PLAN_ROW = 26, PLAN_MAX = 7;
+const PLAN_ROW = 26, PLAN_MAX = 5, PLAN_ACT = { skip: ["Ekme", "no"], unskip: ["Aç", "ok"], sell: ["Sat", "ok"] };
+const planRows = () => coordSummary(state).slice(0, PLAN_MAX);
+const ovPlanAct = (i) => ({ x: OV.x + OV.w - 48, y: OV.y + 27 + i * PLAN_ROW + 3, w: 36, h: PLAN_ROW - 8 });
+// T109: tek dokunuş geçersiz kılma düğmeleri (satır sırasıyla); geçersiz kılma yoksa boş
+const planActs = () => planRows().map((r, i) => (r.act ? { ...ovPlanAct(i), act: r.act, id: r.id } : null)).filter(Boolean);
 function drawPlanView() {
-  const rows = coordSummary(state), back = ovPlanBack();
+  const rows = planRows(), all = coordSummary(state).length, back = ovPlanBack();
   ctx.font = "10px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText("Koordinatör planı", OV.x + 10, OV.y + 17);
   ovBtn(back, "Geri", "plain");
   if (!rows.length) { ctx.font = "9px monospace"; ctx.fillStyle = "#cdbb9a"; ctx.fillText(helperCount(state, "coord") ? "Koordinatör kapalı. Alttaki ayardan aç." : "Koordinatör yok. Önce satın al.", OV.x + 12, OV.y + 47, OV.w - 24); return; }
-  rows.slice(0, PLAN_MAX).forEach((r, i) => {
-    const y = OV.y + 27 + i * PLAN_ROW, k = PLAN_KIND[r.kind] || ["?", r.kind, "#888"];
+  rows.forEach((r, i) => {
+    const y = OV.y + 27 + i * PLAN_ROW, k = PLAN_KIND[r.kind] || ["?", r.kind, "#888"], act = r.act ? PLAN_ACT[r.act] : null;
     ctx.fillStyle = "#4d3a25"; ctx.fillRect(OV.x + 8, y, OV.w - 16, PLAN_ROW - 2);
     ctx.fillStyle = k[2]; ctx.fillRect(OV.x + 8, y, 16, PLAN_ROW - 2);
     ctx.font = "10px monospace"; ctx.fillStyle = "#1c1208"; ctx.textAlign = "center"; ctx.fillText(k[0], OV.x + 16, y + 15); ctx.textAlign = "left";
     if (r.id) drawItemIcon(r.id, OV.x + 28, y + 3, 16);
-    const tx = OV.x + (r.id ? 48 : 30);
-    ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(r.text, tx, y + 10, OV.w - 16 - (tx - OV.x) - 4);
-    ctx.font = "8px monospace"; ctx.fillStyle = "#cdbb9a"; ctx.fillText(r.why, tx, y + 21, OV.w - 16 - (tx - OV.x) - 4);
+    const tx = OV.x + (r.id ? 48 : 30), tw = OV.w - 16 - (tx - OV.x) - 4 - (act ? 42 : 0);
+    ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(r.text, tx, y + 10, tw);
+    ctx.font = "8px monospace"; ctx.fillStyle = "#cdbb9a"; ctx.fillText(r.why, tx, y + 21, tw);
+    if (act) { ctx.font = "9px monospace"; ovBtn(ovPlanAct(i), act[0], act[1]); }
   });
-  if (rows.length > PLAN_MAX) { ctx.font = "8px monospace"; ctx.fillStyle = "#8a7d68"; ctx.fillText(`+${rows.length - PLAN_MAX} satır daha`, OV.x + 12, OV.y + OV.h - 4); }
+  const ly = OV.y + 27 + PLAN_MAX * PLAN_ROW + 8, log = coordDecisions();
+  ctx.font = "9px monospace"; ctx.fillStyle = "#ffe082"; ctx.fillText(all > PLAN_MAX ? `Son kararlar (+${all - PLAN_MAX} plan satırı gizli)` : "Son kararlar", OV.x + 12, ly);
+  ctx.font = "8px monospace";
+  if (!log.length) { ctx.fillStyle = "#8a7d68"; ctx.fillText("Henüz karar yok.", OV.x + 12, ly + 12); }
+  log.forEach((d, i) => { ctx.fillStyle = "#cdbb9a"; ctx.fillText(`${d.text} (${d.why})`, OV.x + 12, ly + 12 + i * 10, OV.w - 24); });
 }
 function drawHelperTab() {
   if (overlay.helperView === 1) { drawPlanView(); return; }

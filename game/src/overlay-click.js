@@ -30,6 +30,7 @@ function overlayClickBody(x, y) {
   }
   else if (overlay.tab === 4 && overlay.helperView === 1) {
     if (pickButton([ovPlanBack()], x, y)) overlay.helperView = 0;
+    else { const a = pickButton(planActs(), x, y); if (a) coordOverride(state, a.act, a.id); }
     return true;
   }
   else if (overlay.tab === 4) {
@@ -91,7 +92,7 @@ function overlayTargets() {
   else if (overlay.tab === 1) add("yem al", ovBaitBtn(), 16);
   else if (overlay.tab === 2) depoIds().forEach((id, i) => { if (depoVisible(i)) { add("sakla " + id, ovDepoHold(i)); add("sat " + id, ovDepoSell(i)); } });
   else if (overlay.tab === 3) { SKILLS.filter(skillVisible).forEach((sk) => add("yetenek " + sk.id, skillRect(sk), 32)); add("yetenek al", SK_BUY); for (let i = 0; i < SK_ROWCOUNT(); i++) add("dal " + i, skillChipRect(i), 24); }
-  else if (overlay.tab === 4 && overlay.helperView === 1) add("plan geri", ovPlanBack(), 18);
+  else if (overlay.tab === 4 && overlay.helperView === 1) { add("plan geri", ovPlanBack(), 18); planActs().forEach((a) => add("plan " + a.act + " " + a.id, a, 18)); }
   else if (overlay.tab === 4) { if (helperCount(state, "coord") > 0) add("koordinatör planı", ovPlanBtn(), 24); HELPER_ORDER.forEach((id, i) => add("yardımcı " + id, ovHelperBtn(i))); HELPER_SET_KEYS.forEach((key, i) => add("ayar " + key, ovHelperSetting(i))); }
   else if (overlay.tab === 8) { add("fotoğraf çek", ovStatsBtn(0), 24); add("çiftliğim kartı", ovStatsBtn(1), 24); }
   else if (overlay.tab === DEFTER_TAB) defterTargets().forEach((t) => add(t.name, t.rect, t.min));
