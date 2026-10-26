@@ -1,5 +1,7 @@
 # Farm Incremental: Ajan Takımı
 
+Ajanların çalışma kuralları: `game/AGENTS.md`.
+
 Üç ajan ortak bir klasör üzerinden birbirine bilgi aktarır. Ajan tanımları `.claude/agents/` altındadır.
 
 | Ajan | Görevi | Yazdığı yer | Okuduğu yer |
