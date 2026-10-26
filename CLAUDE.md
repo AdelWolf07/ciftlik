@@ -63,3 +63,20 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ---
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+
+---
+
+## Proje: Çiftlik
+
+Bu bölüm projeye özeldir; `.claude/agents/` altındaki ajanlar ve `game/README.md` bu dosyayı kaynak alır.
+
+- Dil: Belgeler, PR'lar ve kullanıcıya yanıtlar Türkçe yazılır.
+- Oyun `game/index.html` ile açılır, derleme adımı yoktur. Kod `game/src/`, denge verisi `game/src/data/` altındadır.
+- İş takibi GitHub Issues'ta yapılır; PR gövdesine `Closes #N` yazılır.
+- Kod değişikliğinden önce ve sonra çalıştır (ayrıntı ve diğer testler: `game/README.md`):
+  - `node game/tools/test/smoke.js`
+  - `node game/tools/balance/sim.js 3600 --turlar 8`
+  - Tarayıcı testleri (Playwright gerekir): `ui.js`, `play.js`, `akis.js` (`game/tools/test/`)
+- Hiçbir test atlanmaz veya devre dışı bırakılmaz. `regres.js` bilgi amaçlıdır; görsel değişiklik kasıtlıysa `--guncelle` ile temelleri yenile.
+- `CONFIG.saveVersion` artarsa `game/tools/test/fixtures/` altına yeni örnek kayıt ekle.
+- Ajanlar birbirini doğrudan çağırmaz; istek ve sorular `game/NOTES.md` üzerinden akar.
