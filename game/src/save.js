@@ -315,9 +315,9 @@ function rotateBackup(prev, now) {
 
 // Yazar ve true döner; başka sekme sahipse (saveStatus.readOnly) ya da yazılamazsa (saveStatus.failed, ör. depolama dolu) false
 function saveGame(state) {
+  state.savedAt = Date.now(); // kayıt yazılamasa da bellekteki son etkinlik zamanı güncel kalır (çevrimdışı hesabı bayat savedAt ile şişmesin)
   if (!tabClaim()) return false;
   const prev = lsGet(CONFIG.saveKey);
-  state.savedAt = Date.now();
   let json;
   try { json = JSON.stringify(state); } catch (e) { saveStatus.failed = true; return false; }
   let wrote = lsSet(CONFIG.saveKey, json);

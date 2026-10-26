@@ -4,6 +4,7 @@ const CONFIG = {
   saveVersion: 41,
   autosaveSeconds: 10,
   startMoney: 10,
+  minOfflineSeconds: 60, // bundan kısa yokluk çevrimdışı sayılmaz
   maxOfflineSeconds: 30 * 60, // çevrimdışı kazanç deposu (bar) tabanı: 30 dk; yetenek ve Uzun uyku ile uzar
   maxOfflineCap: 90 * 60, // deponun en çok ulaşabileceği süre: 90 dk
   offlineRate: 0.3, // çevrimdışı verim: geçen sürenin yalnızca %30'u oynatılır (ekim, hasat, yardımcılar, hayvanlar)

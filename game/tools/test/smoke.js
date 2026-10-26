@@ -171,6 +171,8 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, money:
   const away = g.simulateOffline(s, now0);
   ok(away && away.seconds === 1500 && s.harvests > 0, "çevrimdışı kazanç çiftçiyle çalışır");
   s.savedAt = Date.now() + 5000; eq(g.simulateOffline(s, Date.now()), null, "gelecek tarihli kayıt yok sayılır");
+  { const r = g.newState(); r.farmers = 1; r.plots[0] = { crop: "carrot", growth: 0 }; const m0 = r.money; r.savedAt = Date.now() - 1000; eq(g.simulateOffline(r, Date.now()), null, "1 sn yokluk çevrimdışı kazanç/özet üretmez"); r.savedAt = Date.now() - 30000; eq(g.simulateOffline(r, Date.now()), null, "1 dk altı yokluk kazanç üretmez"); eq(r.money, m0, "kısa yoklukta para değişmez");
+    const q = g.newState(); q.soldTotal = 1e7; q.savedAt = 1000; const t1 = 1000 + 20 * 60 * 1000; ok(g.simulateOffline(q, t1), "20 dk yokluk oynatılır"); eq(q.savedAt, t1, "oynatılan süre tüketilir (savedAt ilerler)"); eq(g.simulateOffline(q, t1 + 1000), null, "hemen ardından tekrar dönünce çifte kazanç yok"); }
   s.savedAt = Date.now() - 100 * 3600 * 1000; eq(g.simulateOffline(s, Date.now()).seconds, g.CONFIG.maxOfflineSeconds, "çevrimdışı üst sınır");
 }
 // --- karakter, çanta, depo
