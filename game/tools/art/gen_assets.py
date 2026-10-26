@@ -1873,7 +1873,7 @@ def main():
     pl = Image.new("RGBA", (S * 2, S), (0, 0, 0, 0))
     pl.paste(player_frame(0), (0, 0)); pl.paste(player_frame(1), (S, 0))
     pl.save(os.path.join(ASSETS, "player.png"))
-    chars = chars_sheet(); chars.save(os.path.join(ASSETS, "chars.png"))
+    chars = Image.open(os.path.join(ASSETS, "chars.png")).convert("RGBA")  # 32 px Pixellab sayfası: tools/art/build_chars32.py üretir, burada yeniden çizilmez
     animals_sheet().save(os.path.join(ASSETS, "animals.png"))
     world_names = ["depo", "coop", "pond", "tree", "tree_autumn", "tree_winter", "bush", "fence", "tuft", "flower", "stone", "path", "hen", "cobble", "brick", "furrow", "fence_v", "fence_post", "fountain", "lamp", "pot_flower", "hedge", "house", "greenhouse", "barn", "cow", "board", "stall", "tall_grass", "reed", "lily", "rocks", "flower_bed", "leaf_pile", "snow_mound", "dirt", "step"]
     # T59: bina aşamaları, depo doluluğu ve kış çatı karı (sona eklenir; sıra WORLD_ICONS ile aynı)
@@ -1908,8 +1908,8 @@ def main():
                    "description": "Yetenek düğümü simgeleri (8x8, açık renkli siluet): sütun sırası columns"},
         "player": {"file": "player.png", "frameSize": S, "frames": 2,
                    "description": "Karakter, sağa bakar: kare 0 duruş, kare 1 adım (sola bakarken oyun çevirir)"},
-        "chars": {"file": "chars.png", "frameSize": S, "frames": len(CHAR_FRAMES), "rows": list(CHAR_ROLES), "columns": CHAR_FRAMES,
-                  "description": "T56: satır = rol (rows), sütun = kare (columns): down/up/side 0-3 yürüme (0,2 adım, 1,3 geçiş), dig kazma, pull çekme, give uzatma, fish olta; sağa bakar"},
+        "chars": {"file": "chars.png", "frameSize": 32, "frames": len(CHAR_FRAMES), "rows": list(CHAR_ROLES), "columns": CHAR_FRAMES,
+                  "description": "T56/T118: 32 px Pixellab karakterleri (tools/art/build_chars32.py); satır = rol (rows), sütun = kare (columns): down/up/side 0-3 yürüme (0,2 adım, 1,3 geçiş), dig kazma, pull çekme, give uzatma, fish olta; sağa bakar"},
         "animals": {"file": "animals.png", "frameSize": S, "frames": 4, "rows": ["hen", "cow"], "columns": ["stand", "walk", "act0", "act1"],
                     "description": "T56: satır = hayvan (tavuk, inek); sütun: duruş, adım, 2 kare yemleme/otlama (inekte kuyruk savrulur); sağa bakar"},
         "world": {"file": "world.png", "frameSize": S, "frames": len(world_names), "columns": world_names,
