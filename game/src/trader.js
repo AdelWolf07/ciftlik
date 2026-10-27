@@ -108,6 +108,16 @@ function drawSeedOffer(o, i, r) {
   ctx.globalAlpha = 1; ctx.font = "9px monospace";
   TRADER.seedQtys.forEach((q, k) => { const b = trdQtyBtn(i, k), ok = !o.done && q <= max; ovBtn(b, String(q), ok ? "ok" : "no", o.done ? "" : formatNumber(o.unit * q)); });
 }
+// Hero kirala satırı (Boss 5): kira bedeli, kesim sayısı ve Kirala düğmesi
+function drawHeroOffer(o, r, bt) {
+  const fee = heroFee(state), can = canAcceptOffer(state, state.trader.offers.indexOf(o)), hired = state.boss.hero.hired || o.done;
+  ctx.fillStyle = hired ? "#2b2a24" : "#3a2f45"; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.fillStyle = hired ? "#6b6552" : "#b39ddb"; ctx.fillRect(r.x, r.y, 3, r.h);
+  ctx.font = "8px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText("Hero kirala", r.x + 8, r.y + 9);
+  ctx.globalAlpha = hired ? 0.45 : 1; drawIconSized("coin", r.x + 8, r.y + 15, 14); ctx.font = "9px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText(formatNumber(fee), r.x + 25, r.y + 27); ctx.globalAlpha = 1;
+  ctx.font = "8px monospace"; ctx.fillStyle = "#8a7d68"; ctx.fillText(hired ? "Hero hazır: yaratık saldırınca vuracak" : `${bossName(state)} için ${state.boss.hero.cuts + 1}. kesim`, r.x + 8, r.y + 43, r.w - 90);
+  ctx.font = "9px monospace"; trdChip(r, bt.x, hired ? t("tuccar.done") : can ? t("tuccar.canBuy") : t("tuccar.noMoney"), !hired && can);
+  if (hired) ovBtn(bt, t("tuccar.done"), "max"); else ovBtn(bt, "Kirala", can ? "ok" : "no");
+}
 function drawTrader() {
   if (!traderOpen) return;
   if (!traderPresent()) { traderOpen = false; return; } // tüccar gitti
@@ -124,6 +134,7 @@ function drawTrader() {
   trd.offers.forEach((o, i) => {
     const r = trdRow(i), can = canAcceptOffer(state, i), bt = trdBtn(i);
     if (trdIsSeed(o)) { drawSeedOffer(o, i, r); return; }
+    if (o.type === "hero") { drawHeroOffer(o, r, bt); return; }
     ctx.fillStyle = o.done ? "#2b2a24" : can ? "#3f4a25" : "#33261a"; ctx.fillRect(r.x, r.y, r.w, r.h);
     if (can) { ctx.fillStyle = "#8bc34a"; ctx.fillRect(r.x, r.y, 3, r.h); }
     ctx.font = "8px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText(TRD_TYPES[o.type] || t("tuccar.offer"), r.x + 8, r.y + 9);
@@ -149,6 +160,7 @@ function traderClick(x, y) {
   const bt = pickButton(list, x, y);
   if (bt && bt.close) traderOpen = false;
   else if (bt && bt.qty) { if (buySeeds(state, bt.i, bt.qty)) { sfx("order"); notify(t("tuccar.boughtSeed", { n: bt.qty, name: (cropInfo(state.trader.offers[bt.i].crop) || {}).name || t("tuccar.seedFallback") }), 1500); saveGame(state); } else notify(state.trader.offers[bt.i].done ? t("tuccar.outOfStock") : maxSeedBuy(state, bt.i) < 1 ? t("tuccar.noMoney") : t("tuccar.maxQty", { n: maxSeedBuy(state, bt.i) }), 1400); }
+  else if (bt && state.trader.offers[bt.i].type === "hero" && acceptOffer(state, bt.i)) { sfx("order"); notify("Hero kiralandı: yaratık saldırınca vuracak", 3000); saveGame(state); }
   else if (bt && acceptOffer(state, bt.i)) { sfx("order"); notify(t("tuccar.swapDone"), 1500); }
   else if (bt) notify(t("tuccar.missingItems"), 1200);
   else if (!hit(TRD_BOX, x, y)) traderOpen = false; // dışına basınca kapanır

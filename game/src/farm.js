@@ -1409,10 +1409,11 @@ function tickTrader(state, dt, rng = Math.random) {
     state.trader = null; state.traderClock = traderGap(rng);
     return "leave";
   }
-  if (state.soldTotal < TRADER.minSold) return null;
+  if (state.soldTotal < TRADER.minSold && !heroWanted(state)) return null;
   state.traderClock -= dt;
   if (state.traderClock > 0) return null;
-  const offers = newTraderOffers(state, rng);
+  const offers = state.soldTotal < TRADER.minSold ? [] : newTraderOffers(state, rng);
+  if (heroWanted(state)) offers.unshift(heroOffer());
   if (!offers.length) { state.traderClock = 60; return null; }
   state.trader = { left: TRADER.stay, offers };
   return "arrive";
@@ -1424,7 +1425,7 @@ const bossName = (state) => BOSS.names[Math.min(BOSS.names.length, state.boss.se
 const bossInterval = (count) => Math.max(BOSS.minInterval, BOSS.interval * Math.pow(BOSS.shrink, count));
 // warn: null = ilk karede zar atılır (newState rastgele sayı tüketmesin: sim belirlenimli kalır)
 function newBoss(session = 1) {
-  return { session, count: 0, phase: "wait", clock: BOSS.firstAppear, warn: null, req: null, broken: {} };
+  return { session, count: 0, phase: "wait", clock: BOSS.firstAppear, warn: null, req: null, broken: {}, hero: { on: false, clock: null, hired: false, cuts: 0 } };
 }
 // Savaş izleri: broken[tarlaIndeksi] = { t: 1 dağılmış | 2 yok olmuş | 3 yeniden kuruluyor, left }. Yeniden doğuşta temizlenir
 const plotBroken = (state, i) => state.boss.broken[i] || null;
@@ -1440,6 +1441,29 @@ function repairPlot(state, i) {
   state.money -= cost;
   if (b.t === 1) delete state.boss.broken[i]; else { b.t = 3; b.left = BOSS.rebuildSeconds; }
   return true;
+}
+// Hero kiralama: ilk çıkıştan 2-3 dk sonra (tickHero) tüccar gelir ve hero'dan bahseder (teklif satırı); kira para ile, her kesimde ayrıca ödenir
+const heroWanted = (state) => state.boss.hero.on && !state.boss.hero.hired;
+function heroFee(state) {
+  const b = state.boss;
+  return Math.ceil(Math.max(BOSS.heroBase, state.soldTotal * BOSS.heroRate) * (1 + BOSS.heroSession * (b.session - 1)) * (b.hero.cuts > 0 ? BOSS.heroCutMult : 1));
+}
+function hireHero(state) {
+  const fee = heroFee(state);
+  if (!heroWanted(state) || state.money < fee) return false;
+  state.money -= fee; state.boss.hero.hired = true;
+  if (state.trader) for (const o of state.trader.offers) if (o.type === "hero") o.done = true;
+  return true;
+}
+const heroOffer = () => ({ type: "hero", give: {}, get: {}, pay: 0, done: false });
+// Çevrimiçi her karede: hero sayacı bitince "hero" döndürür ve tüccarı getirir (zaten varsa teklifi ekler)
+function tickHero(state, dt, rng = Math.random) {
+  const h = state.boss.hero;
+  if (h.clock === null || (h.clock -= dt) > 0) return null;
+  h.clock = null; h.on = true;
+  if (state.trader) { if (!state.trader.offers.some((o) => o.type === "hero")) state.trader.offers.unshift(heroOffer()); }
+  else state.trader = { left: TRADER.stay, offers: [heroOffer(), ...newTraderOffers(state, rng)] };
+  return "hero";
 }
 let bossLast = null; // son saldırının özeti { scattered, lost, eaten }
 // Hazır olmayan teslimin cezası: eksik oranıyla ölçeklenir
@@ -1488,7 +1512,7 @@ function deliverBoss(state) {
   r.short = bossShortfall(state);
   return moved > 0;
 }
-// Her çevrimiçi karede: "warn" | "appear" | "satisfied" | "attack" | null. "attack": ceza uygulandı (bossLast)
+// Her çevrimiçi karede: "warn" | "appear" | "satisfied" | "repelled" (hero karşıladı) | "attack" | null. "attack": ceza uygulandı (bossLast)
 function tickBoss(state, dt, rng = Math.random) {
   const b = state.boss;
   for (const i in b.broken) if (b.broken[i].t === 3 && (b.broken[i].left -= dt) <= 0) delete b.broken[i]; // yeniden kuruldu
@@ -1498,19 +1522,22 @@ function tickBoss(state, dt, rng = Math.random) {
     if (b.warn > 0 && b.clock <= b.warn) { b.warn = 0; return "warn"; }
     if (b.clock > 0) return null;
     b.phase = "demand"; b.clock = BOSS.demandSeconds; b.warn = 0; b.req = newBossRequest(state, rng);
+    if (!b.hero.on && b.hero.clock === null) b.hero.clock = BOSS.heroDelay[0] + rng() * (BOSS.heroDelay[1] - BOSS.heroDelay[0]);
     return "appear";
   }
   if (b.clock > 0) return null;
   const ok = bossShortfall(state) === 0;
-  bossLast = ok ? null : bossPunish(state, rng);
+  const hero = !ok && b.hero.hired; // kiralık hero varsa saldırıyı o karşılar (kesim; savaş ayrıntısı Boss 6)
+  if (hero) { b.hero.hired = false; b.hero.cuts++; bossLast = null; } else bossLast = ok ? null : bossPunish(state, rng);
   b.count++; b.phase = "wait"; b.clock = bossInterval(b.count); b.req = null;
-  return ok ? "satisfied" : "attack";
+  return ok ? "satisfied" : hero ? "repelled" : "attack";
 }
 // K73: tüccara verilebilir adet: "sakla" işareti engellemez (oyuncu tam da teklif için saklamış olabilir); yem payı ayrılır
 const giveCount = (state, id) => Math.max(0, (state.inventory[id] || 0) - feedReserved(state, id));
 const hasItems = (state, give) => Object.keys(give).every((id) => giveCount(state, id) >= give[id]);
 function canAcceptOffer(state, i) {
   const o = state.trader && state.trader.offers[i];
+  if (o && o.type === "hero") return !o.done && heroWanted(state) && state.money >= heroFee(state);
   return !!o && o.type !== "seed" && !o.done && hasItems(state, o.give);
 }
 // K77: tüccardan adetli tohum: en çok alınabilir adet (stok ve paraya göre)
@@ -1532,6 +1559,7 @@ function buySeeds(state, i, qty) {
 function acceptOffer(state, i) {
   if (!canAcceptOffer(state, i)) return false;
   const o = state.trader.offers[i];
+  if (o.type === "hero") { state.stats.trades++; return hireHero(state); }
   for (const id in o.give) { state.inventory[id] -= o.give[id]; if (state.inventory[id] <= 0) delete state.inventory[id]; }
   if (o.type === "buy") { state.money += o.pay; state.soldTotal += o.pay; noteSrc(state, "other", o.pay); fxPush({ kind: "sell", amount: o.pay }); }
   else for (const id in o.get) {
