@@ -235,6 +235,13 @@ let walkClock = 0; // yürüyüş animasyonu için
 // Karakter hedefle etkileşir: tarlada hasat (çantaya) ya da ekim; depoda çantayı boşaltır
 function actOn(t) {
   if (t.kind === "plot") {
+    if (plotBroken(state, t.i)) { // savaş izi: onar / yeniden kur
+      const b = plotBroken(state, t.i), cost = plotRepairCost(state, t.i), lost = b.t === 2;
+      if (b.t === 3) notify(`Tarla yeniden kuruluyor: ${Math.ceil(b.left)} sn`, 1500);
+      else if (repairPlot(state, t.i)) { playerDo("dig"); notify(lost ? `Tarla yeniden kuruluyor (${BOSS.rebuildSeconds} sn)` : "Tarla onarıldı", 2000); }
+      else notify(`${lost ? "Yeniden kurma" : "Onarım"} için ${formatNumber(cost)} para gerek`, 2000);
+      return;
+    }
     if (clickGolden(state, t.i)) { playerDo("pull"); sfx("golden"); notify(`Altın Başak! ${GOLDEN.boostSeconds} sn büyüme x${GOLDEN.boostMult}`, 2500); return; }
     if (harvestPlot(state, t.i, true)) { playerDo("pull"); return; }
     if (state.plots[t.i] && plotProgress(state.plots[t.i]) >= 1 && carryCount(state) >= carryCap(state)) {
@@ -290,7 +297,7 @@ function update(dt) {
   if (bev === "warn") { notify("Denizde garip bir gölge görüldü...", 4000); sfx("season"); }
   else if (bev === "appear") { notify(`${bossName(state)} ortaya çıktı! ${BOSS.demandSeconds / 60} dk içinde istediği malları teslim et`, 5000); sfx("merchant"); if (!overlay.open && !traderOpen && !ordOpen && !achOpen && !setOpen) bossOpen = true; }
   else if (bev === "satisfied") { notify(`${bossName(state)} memnun, denize döndü`, 3000); bossOpen = false; }
-  else if (bev === "attack") { notify(`${bossName(state)} sinirlendi ve saldırıp çekildi`, 4000); bossOpen = false; }
+  else if (bev === "attack") { notify(`${bossName(state)} saldırdı! ${bossLast.scattered} tarla dağıldı, ${bossLast.lost} tarla yok oldu, ${bossLast.eaten} hayvan yendi`, 6000); bossOpen = false; }
   const wnew = tickWeather(state, dt);
   if (wnew) { notify(`${WEATHER.types[wnew].name} başladı`, 2500); defLogPush(state, wnew); }
   const sid = currentSeason(state).id;
