@@ -15,5 +15,10 @@ const BOSS = {
   animalShare: 0.25, // hayvanların bu kadarı yenir (eksik oranıyla ölçeklenir, en az 1)
   repairRate: 0.1, // dağılan tarlanın onarımı: tarla fiyatının %10'u (en az 10)
   rebuildSeconds: 60, // yok olan tarlanın yeniden kurulma süresi (normal fiyat + bu süre)
+  heroDelay: [120, 180], // ilk çıkıştan 2-3 dk sonra tüccar gelip hero'dan bahseder
+  heroBase: 400, // kira = en az bu, ya da toplam satışın heroRate'i; oturum başına heroSession kadar artar, 2. kesimde heroCutMult katı
+  heroRate: 0.03,
+  heroSession: 0.25,
+  heroCutMult: 1.5,
   names: ["Ahtapot", "Yengeç"], // oturuma göre; sonrası için son ad kullanılır
 };

@@ -297,7 +297,9 @@ function update(dt) {
   if (bev === "warn") { notify("Denizde garip bir gölge görüldü...", 4000); sfx("season"); }
   else if (bev === "appear") { notify(`${bossName(state)} ortaya çıktı! ${BOSS.demandSeconds / 60} dk içinde istediği malları teslim et`, 5000); sfx("merchant"); if (!overlay.open && !traderOpen && !ordOpen && !achOpen && !setOpen) bossOpen = true; }
   else if (bev === "satisfied") { notify(`${bossName(state)} memnun, denize döndü`, 3000); bossOpen = false; }
+  else if (bev === "repelled") { notify(`Hero ${bossName(state)} yaratığını püskürttü!`, 5000); bossOpen = false; }
   else if (bev === "attack") { notify(`${bossName(state)} saldırdı! ${bossLast.scattered} tarla dağıldı, ${bossLast.lost} tarla yok oldu, ${bossLast.eaten} hayvan yendi`, 6000); bossOpen = false; }
+  if (tickHero(state, dt) === "hero") { notify("Gezgin tüccar geldi: \"Yaratığa karşı bir hero kiralayabilirsin!\"", 6000); sfx("merchant"); }
   const wnew = tickWeather(state, dt);
   if (wnew) { notify(`${WEATHER.types[wnew].name} başladı`, 2500); defLogPush(state, wnew); }
   const sid = currentSeason(state).id;

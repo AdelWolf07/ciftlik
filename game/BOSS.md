@@ -11,7 +11,7 @@ Denizden bir yaratık çıkar, çiftlikten mal ister. Zamanında teslim edilmezs
 - **İstek:** Oyuncunun seviyesindeki (`ORDERS` açılma eşiği, `soldTotal`) mallardan karışık liste. Seviye üstü ürün istenmez. Miktar üretim hızına göre (tarla sayısı ve süre). Pencerede "Teslim et" düğmesi.
 - **Eksik teslim:** Eldeki malın tamamı alınır, yaratık sinirlenir; ceza eksik oranıyla ölçeklenir.
 - **Ceza (hazır değilse):** tarlaların 1/3'ü dağılır (az parayla onarılır); dağılanların 1/3'ü yok olur (normal fiyat + bekleme süresiyle yükseltme olarak geri alınır); hayvanların ~1/4'ü yenir (en az 1).
-- **Hero:** Birinci saldırıdan 2-3 dk sonra tüccar köye gelir, hero'dan bahseder, "Hero kirala" seçeneği açılır. Kira para iledir, her kesimde ayrıca ödenir, fiyat her oturumda biraz artar.
+- **Hero:** Yaratığın ilk çıkışından 2-3 dk sonra (teslim süresi dolmadan) tüccar köye gelir, hero'dan bahseder, "Hero kirala" seçeneği açılır (Boss penceresinden de kiralanır). Kira para iledir, her kesimde ayrıca ödenir, fiyat her oturumda biraz artar.
 
 ## Oturum akışı
 **Oturum 1 (ahtapot):** Yaratık iki kez saldırır.
