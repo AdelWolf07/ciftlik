@@ -1330,7 +1330,7 @@ function t63Check() {
       ok(r.hits.hive === 3 && r.hits.sheep === 3, `${name}: 3 kovan ve 3 koyun çizilir (${JSON.stringify(r.hits)})`);
       ok(r.sheepN === 3 && r.inside, `${name}: koyunlar ${r.wide ? "ağılın içinde" : "patikada"} dolaşır`);
       ok(/Yem: .*\+2 yün/.test(r.lines) && /Sonraki yün|Yem yok/.test(r.lines), `${name}: koyun kartı yem ve sonraki yün (${r.lines})`);
-      ok(!r.wide || (r.penX === 88 && r.penNoHive === 124), `${name}: kovan alınınca ağıl sola uzar`);
+      ok(!r.wide || (r.penX === r.penNoHive && r.penX >= 152), `${name}: ağıl kümes ve ahırın altında, kovan sayısından bağımsız`);
       await page.close();
     }
   }

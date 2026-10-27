@@ -2,8 +2,9 @@
 
 // Dünya süsü: mevsim başına bir kez çizilen sabit arka plan (çim, yol, çit, ağaç, çalı, gölge); her karede tek drawImage
 const bgCache = {};
-// Sefer isteği: wide düzende çiftlik üstündeki boş şeritte hayvanlar için çitli ağıl (hayvan varsa); hayvanlar içinde dolaşır. Dikey düzende yer yok, yol üstünde dolaşırlar
-const ANIMAL_PEN = { get x() { return state.hives > 0 ? 88 : 124; }, y: 4, get w() { return 236 - this.x; }, h: 34 }; // T98: kovan alınca ağıl sola uzar (kovanlar solda)
+// Sefer isteği (Boss 4): wide düzende hayvan ağılı kümes ve ahırın hemen altında (bitişik); üst şerit yaratık için deniz. Dikey düzende yer yok, yol üstünde dolaşırlar
+const ANIMAL_PEN = { x: 152, y: 94, w: 100, h: 24 };
+const SEA = { x: 0, y: 0, w: 254, h: 40 }; // üstteki deniz (yaratığın çıktığı yer); HUD yazıları üstüne biner
 const penOn = () => LAYOUT.mode === "wide" && (state.hens > 0 || !!state.barn);
 // T59: bina aşamaları durumdan türer (kayıtta ek alan yok): ev tarla sayısına ve doğuşa, sera seviyeye, kümes/ahır hayvan sayısına, depo doluluğa bağlı
 const houseStage = (st) => (st.plots.length >= EXPANSION.maxPlots || st.prestige.count > 0 ? 2 : st.plots.length >= 12 ? 1 : 0);
@@ -18,6 +19,16 @@ const worldSprite = (g, name, x, y, w = ART, h = ART) => g.drawImage(images.worl
 // T58: çim karosu varyasyonu: seasons.png satır 0 (düz) ile 2-4 (benek düzenleri); konumdan türer, her açılışta aynı
 const GRASS_ROWS = [0, 0, 2, 0, 3, 0, 4, 0, 2, 3];
 const grassRow = (tx, ty) => GRASS_ROWS[(tx * 7 + ty * 13 + tx * ty) % GRASS_ROWS.length];
+// Üst şerit: deniz (dalga çizgileri, altta kumsal ve köpük); kışın buzlu. Yaratık bu şeritten çıkar (BOSS.md)
+function buildSea(g, seasonId) {
+  const base = { spring: "#3b86b8", summer: "#2f7fb8", autumn: "#33729a", winter: "#7ea6bd" }[seasonId], light = seasonId === "winter" ? "#cfe3ee" : "#6fb4dc", deep = seasonId === "winter" ? "#6c93ab" : "#2a6a9c";
+  g.fillStyle = base; g.fillRect(SEA.x, SEA.y, SEA.w, SEA.h - 6);
+  let k = 5; const r = () => (k = (k * 1664525 + 1013904223) >>> 0) / 4294967296;
+  for (let n = 0; n < 60; n++) { const x = Math.floor(r() * SEA.w), y = Math.floor(r() * (SEA.h - 12)); g.fillStyle = r() < 0.5 ? light : deep; g.fillRect(x, y, 4 + Math.floor(r() * 4), 1); }
+  g.fillStyle = "#e6d79e"; g.fillRect(SEA.x, SEA.h - 6, SEA.w, 6); // kumsal
+  g.fillStyle = "#c9b878"; for (let x = 0; x < SEA.w; x += 7) g.fillRect(x + (x % 3), SEA.h - 3, 2, 1);
+  g.fillStyle = "#f4f8ff"; for (let x = 0; x < SEA.w; x += 4) g.fillRect(x, SEA.h - 7 - (Math.floor(x / 4) % 2), 3, 1); // köpük
+}
 function buildBackground(seasonCol, seasonId) {
   const c = document.createElement("canvas"); c.width = canvas.width; c.height = canvas.height;
   const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
@@ -61,10 +72,10 @@ function buildBackground(seasonCol, seasonId) {
   const yard = seasonId === "winter" ? "snow_mound" : seasonId === "autumn" ? "leaf_pile" : "flower_bed";
   worldSprite(g, yard, HOUSE.x + 2, HOUSE.y + HOUSE.h - 6); worldSprite(g, seasonId === "summer" ? "flower_bed" : yard, HOUSE.x + 34, HOUSE.y + HOUSE.h - 6);
   if (penOn()) { // hayvan ağılı: zemin, dört kenar çit, köşe direkleri
-    g.fillStyle = "rgba(150,110,60,0.35)"; g.fillRect(ANIMAL_PEN.x + 2, ANIMAL_PEN.y + 8, ANIMAL_PEN.w - 4, ANIMAL_PEN.h - 10);
-    g.fillStyle = "rgba(230,200,120,0.5)"; [[10, 18], [30, 24], [56, 16], [74, 26], [92, 20], [100, 14]].forEach(([dx, dy]) => g.fillRect(ANIMAL_PEN.x + dx, ANIMAL_PEN.y + dy, 2, 1)); // saman
-    for (let x = ANIMAL_PEN.x; x < ANIMAL_PEN.x + ANIMAL_PEN.w - 4; x += ART) { worldSprite(g, "fence", x, ANIMAL_PEN.y - 3); worldSprite(g, "fence", x, ANIMAL_PEN.y + ANIMAL_PEN.h - 13); }
-    for (let y = ANIMAL_PEN.y + 6; y < ANIMAL_PEN.y + ANIMAL_PEN.h - 14; y += ART) { worldSprite(g, "fence_v", ANIMAL_PEN.x - 4, y); worldSprite(g, "fence_v", ANIMAL_PEN.x + ANIMAL_PEN.w - 4, y); }
+    g.fillStyle = "rgba(150,110,60,0.35)"; g.fillRect(ANIMAL_PEN.x, ANIMAL_PEN.y, ANIMAL_PEN.w - 2, ANIMAL_PEN.h - 4);
+    g.fillStyle = "rgba(230,200,120,0.5)"; [[10, 8], [30, 14], [56, 6], [74, 15], [92, 10], [48, 12]].forEach(([dx, dy]) => g.fillRect(ANIMAL_PEN.x + dx, ANIMAL_PEN.y + dy, 2, 1)); // saman
+    for (let x = ANIMAL_PEN.x; x < ANIMAL_PEN.x + ANIMAL_PEN.w - 4; x += ART) worldSprite(g, "fence", x, ANIMAL_PEN.y + ANIMAL_PEN.h - 14); // üst kenar bina, alt kenar çit
+    worldSprite(g, "fence_v", ANIMAL_PEN.x - 4, ANIMAL_PEN.y + 2); worldSprite(g, "fence_v", ANIMAL_PEN.x + ANIMAL_PEN.w - 6, ANIMAL_PEN.y + 2);
   }
   // çit: parsellerin alt ve dış kenarı
   for (const r of [parcelA, parcelB]) for (let x = r.x; x < r.x + r.w - 4; x += ART) worldSprite(g, "fence", x, r.y + r.h - 12);
@@ -81,8 +92,7 @@ function buildBackground(seasonCol, seasonId) {
   // T58: ağaç dipleri (sağ şerit): ilkbahar çiçek, yaz kaya, sonbahar yaprak yığını, kış kar yığını
   const baseDeco = { spring: "flower_bed", summer: "rocks", autumn: "leaf_pile", winter: "snow_mound" }[seasonId];
   [[236, 134], [236, 162]].forEach(([x, y]) => { shade(x + 8, y + 14, 7, 2, 0.12); worldSprite(g, baseDeco, x, y); });
-  // üst şerit (HUD'un arkası): uzak çalı ve çiçek kümeleri; yüzey düz yeşil kalmasın
-  [["tall_grass", 120, 28], ["flower", 150, 30], ["tuft", 178, 26], ["tall_grass", 204, 29], ["flower", 226, 28]].forEach(([n, x, y]) => { if (seasonId !== "winter" || n !== "flower") worldSprite(g, n, x, y); });
+  buildSea(g, seasonId);
   // sabit rastgele serpiştirme (aynı yerde, her açılışta aynı)
   let seed = 7; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
   for (let n = 0; n < 50; n++) {
@@ -107,7 +117,7 @@ function buildBackground(seasonCol, seasonId) {
 
 function drawBackground(seasonCol, season) {
   if (!ready(images.seasons) || !ready(images.world)) return false;
-  const st = houseStage(state), pn = penOn() ? ANIMAL_PEN.x : 0, e = bgCache[season.id]; // ev aşaması değişince arka plan yeniden kurulur
+  const st = houseStage(state), pn = penOn() ? 1 : 0, e = bgCache[season.id]; // ev aşaması değişince arka plan yeniden kurulur
   if (!e || e.stage !== st || e.pen !== pn) bgCache[season.id] = { stage: st, pen: pn, c: buildBackground(seasonCol, season.id) };
   ctx.drawImage(bgCache[season.id].c, 0, 0);
   return true;
@@ -193,8 +203,8 @@ function drawRoamers(sprite, n, x0, x1, y0, y1, speed) {
 }
 function drawHens() { if (ready(images.animals)) drawRoamers("hen", Math.min(state.hens, 4), ROAMERS.hen.x0, ROAMERS.hen.x1, ROAMERS.hen.y0, ROAMERS.hen.y1, 0.35); }
 function drawSheep() { if (ready(images.animals) && state.sheep > 0) { const r = ROAMERS.sheep; drawRoamers("sheep", r.count(), r.x0, r.x1, r.y0, r.y1, r.speed); } }
-// T98: kovanlar (geniş: ağılın solunda, dar: patikanın üstünde) ve çevresinde dönen arılar; hareketi azalt/düşük güçte arı yok, kışın kovan sessiz
-const hiveXY = (k) => (LAYOUT.mode === "wide" ? { x: 92 + k * 14, y: 15 } : { x: 6 + k * 15, y: 88 });
+// T98: kovanlar (evin önünde, patikanın üstünde) ve çevresinde dönen arılar; hareketi azalt/düşük güçte arı yok, kışın kovan sessiz
+const hiveXY = (k) => ({ x: 6 + k * 15, y: 88 });
 function drawHives() {
   const n = Math.min(state.hives || 0, 3); if (!n || !ready(images.world)) return;
   const now = Date.now() / 1000, bees = !reducedMotion() && !perfLite() && (HIVE.rate[currentSeason(state).id] || 0) > 0;
