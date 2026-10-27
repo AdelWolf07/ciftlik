@@ -63,6 +63,8 @@ function draw() {
     else if (ready(images.tiles)) ctx.drawImage(images.tiles, 0, 0, ART, ART, r.x, r.y, r.w, r.h);
     else { ctx.fillStyle = "#8b5a2b"; ctx.fillRect(r.x, r.y, r.w, r.h); }
     drawGreenhouse(r);
+    const bk = plotBroken(state, i);
+    if (bk) { drawBrokenPlot(r, bk, i); return; }
     if (!plot) { drawPlotHint(r, plantBlockReason(state, i) ? 0.35 : 0.8); return; }
     const p = plotProgress(plot);
     if (isHybridCrop(plot.crop)) drawHybridGlow(r); // T108: melez ekin ışıltısı

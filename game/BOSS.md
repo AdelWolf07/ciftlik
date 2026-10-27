@@ -25,8 +25,11 @@ Denizden bir yaratık çıkar, çiftlikten mal ister. Zamanında teslim edilmezs
 ## Yerleşim
 Ekranın üstündeki boş alan deniz olur; yaratık oradan çıkar (ahtapot dokunaçla vurur). Hayvan ağılı ahıra bitişik yeniden konumlanır (kayıt uyumuna dikkat).
 
-## Açık soru
-Sonraki oturumda çiftlik sıfırlanır mı, kalıcı bonus mu kalır, yoksa devam mı? (sefer'e soruldu.) Adım 1 buna bağlı değildir; `state.boss.session` yeniden doğuşta korunur.
+## Oturum geçişi (sefer kararı)
+Oturum bitince çiftlik sıfırlanmaz, oyun devam eder. Yalnızca savaş izleri kalır: yıkık yapılar, yok olan tarlalar, yenen hayvanlar; hepsi para ve bekleme süresiyle yeniden alınır/yükseltilir. `state.boss.session` artar, yeni (daha güçlü) yaratık gelir.
+
+## Savaş izleri (uygulandı: Boss 2 ve 3)
+`state.boss.broken[tarlaIndeksi] = { t, left }`: t=1 dağılmış (tarla fiyatının %10'u ile onarılır), t=2 yok olmuş (normal fiyat, dokununca 60 sn yeniden kurulur), t=3 yeniden kuruluyor. Yıkık tarlaya ekilemez, ekici yardımcı onu atlar. Yeniden doğuşta temizlenir. Hayvanlar yenince sayı düşer; mevcut satın alma düğmeleriyle yeniden alınır.
 
 ## Uygulama adımları (her biri bir GitHub Issue)
 1. **Zamanlayıcı + geri sayım + istek/teslim penceresi** (`state.boss`, kayıt v43). Ceza yok; zaman dolunca yaratık istek karşılanmışsa gider, karşılanmamışsa yalnızca bildirim verir.

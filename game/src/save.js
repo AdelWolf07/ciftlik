@@ -280,7 +280,8 @@ function sanitize(s) {
   }
   const bs = s.boss && typeof s.boss === "object" ? s.boss : {}, bd = newBoss();
   const breq = bs.phase === "demand" && bs.req && typeof bs.req === "object" ? bs.req : null, bitems = breq ? cleanMap(breq.items) : {};
-  s.boss = { session: Math.floor(num(bs.session, 1, 1, 99)), count: Math.floor(num(bs.count, 0, 0, 9999)), phase: "wait", clock: num(bs.clock, bd.clock, 0, 36000), warn: bs.warn === null || bs.warn === undefined ? null : num(bs.warn, 0, 0, BOSS.firstAppear), req: null };
+  s.boss = { session: Math.floor(num(bs.session, 1, 1, 99)), count: Math.floor(num(bs.count, 0, 0, 9999)), phase: "wait", clock: num(bs.clock, bd.clock, 0, 36000), warn: bs.warn === null || bs.warn === undefined ? null : num(bs.warn, 0, 0, BOSS.firstAppear), req: null, broken: {} };
+  { const bk = bs.broken && typeof bs.broken === "object" ? bs.broken : {}; for (const i in bk) { const b = bk[i], k = Math.floor(+i), t = b && Math.floor(b.t); if (b && Number.isInteger(k) && k >= 0 && k < s.plots.length && !s.plots[k] && t >= 1 && t <= 3) s.boss.broken[k] = { t, left: t === 3 ? num(b.left, 0, 0, BOSS.rebuildSeconds) : 0 }; } }
   if (breq && Object.keys(bitems).length) s.boss = { ...s.boss, phase: "demand", clock: num(bs.clock, BOSS.demandSeconds, 0, BOSS.demandSeconds), warn: 0, req: { items: bitems, given: cleanMap(breq.given), short: 1 } };
   s.carry = known(s.carry, isItem);
   for (const id in s.carry) {

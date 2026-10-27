@@ -10,5 +10,10 @@ const BOSS = {
   qtyBase: 1.5, // miktar = sipariş miktarı x (qtyBase + qtyStep x çıkış sayısı) x (1 + 0,5 x (oturum-1))
   qtyStep: 0.25,
   qtyMaxMult: 4,
+  scatterShare: 1 / 3, // eksik teslimde tarlaların bu kadarı dağılır (eksik oranıyla ölçeklenir, en az 1)
+  lostShare: 1 / 3, // dağılanların bu kadarı yok olur
+  animalShare: 0.25, // hayvanların bu kadarı yenir (eksik oranıyla ölçeklenir, en az 1)
+  repairRate: 0.1, // dağılan tarlanın onarımı: tarla fiyatının %10'u (en az 10)
+  rebuildSeconds: 60, // yok olan tarlanın yeniden kurulma süresi (normal fiyat + bu süre)
   names: ["Ahtapot", "Yengeç"], // oturuma göre; sonrası için son ad kullanılır
 };

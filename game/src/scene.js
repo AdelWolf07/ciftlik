@@ -497,3 +497,14 @@ function drawFestivalHud() {
   const a = state.festival.left > FESTIVAL.duration - 5 ? 1 : 0; // açılış başlığı: ilk 5 sn
   if (a) { ctx.font = "12px monospace"; ctx.textAlign = "center"; const txt = "HASAT FESTİVALİ"; ctx.fillStyle = "rgba(20,12,6,0.8)"; ctx.fillRect(PLAY.w / 2 - 66, 105, 132, 16); ctx.fillStyle = "#ffe082"; ctx.fillText(txt, PLAY.w / 2, 117); ctx.textAlign = "left"; }
 }
+
+// Savaş izi tarla (BOSS): dağılmış = taş/kırık çit, yok olmuş = kara çukur, yeniden kuruluyor = kalan süre; altta onarım bedeli
+function drawBrokenPlot(r, bk, i) {
+  const cx = Math.round(r.x + r.w / 2), cy = Math.round(r.y + r.h / 2);
+  ctx.fillStyle = bk.t === 2 ? "rgba(15,8,4,0.85)" : "rgba(40,28,20,0.55)"; ctx.fillRect(r.x, r.y, r.w, r.h);
+  ctx.fillStyle = "#6e5a46"; if (bk.t === 1) { ctx.fillRect(cx - 8, cy - 4, 5, 3); ctx.fillRect(cx + 2, cy + 1, 6, 3); ctx.fillRect(cx - 3, cy + 5, 4, 2); }
+  ctx.font = "8px monospace"; ctx.textAlign = "center"; ctx.fillStyle = "#ffd54f";
+  ctx.fillText(bk.t === 3 ? `${Math.ceil(bk.left)} sn` : `${formatNumber(plotRepairCost(state, i))}`, cx, r.y + r.h - 3);
+  ctx.fillStyle = bk.t === 3 ? "#8bc34a" : "#ff8a65"; ctx.fillText(bk.t === 3 ? "kuruluyor" : bk.t === 2 ? "yok oldu" : "dağıldı", cx, cy - 1);
+  ctx.textAlign = "left";
+}
