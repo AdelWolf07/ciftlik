@@ -31,6 +31,9 @@ Oturum bitince çiftlik sıfırlanmaz, oyun devam eder. Yalnızca savaş izleri 
 ## Savaş izleri (uygulandı: Boss 2 ve 3)
 `state.boss.broken[tarlaIndeksi] = { t, left }`: t=1 dağılmış (tarla fiyatının %10'u ile onarılır), t=2 yok olmuş (normal fiyat, dokununca 60 sn yeniden kurulur), t=3 yeniden kuruluyor. Yıkık tarlaya ekilemez, ekici yardımcı onu atlar. Yeniden doğuşta temizlenir. Hayvanlar yenince sayı düşer; mevcut satın alma düğmeleriyle yeniden alınır.
 
+## Hero savaşı (uygulandı: Boss 6)
+Saldırı anında istek eksikse ve hero kiralıksa savaş olur (`tickBoss`). Oturum 1: 1. kesimde yaratık kaçar (hasar yarıya iner), tüccar hero'yu yeniden kiralatmaya gelir; 2. kesimde ölür. Oturum ≥2: önceki oturumdan kalan hero (seviye = o oturum) yaratığa yetmez, kaçar (tam ceza) ve daha güçlü hero teklifi çıkar (kira oturumla artar); güçlü hero tek kesimde öldürür. Ölünce `session` artar, yeni yaratık 10 dk sonra çıkar (aralık oturumla daha hızlı kısalır). Savaş izleri: en az 2 (ya da 1/6) tarla yok olur, sera/kovan seviyesi bir düşer, bir meyve ağacı gider, hayvanların ~%20'si yenir; hepsi mevcut satın alma ve onarım akışıyla geri alınır. Yalnızca bildirimler var, sahne Boss 7'de.
+
 ## Uygulama adımları (her biri bir GitHub Issue)
 1. **Zamanlayıcı + geri sayım + istek/teslim penceresi** (`state.boss`, kayıt v43). Ceza yok; zaman dolunca yaratık istek karşılanmışsa gider, karşılanmamışsa yalnızca bildirim verir.
 2. **Ceza:** tarla dağılma/yok olma, hayvan yenmesi, eksik teslimde öfke.

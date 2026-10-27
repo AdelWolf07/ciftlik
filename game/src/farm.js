@@ -1422,10 +1422,10 @@ function tickTrader(state, dt, rng = Math.random) {
 // wait: clock sn sonra çıkar (warn > 0 ise clock bu değere inince bir kez uyarı); demand: req = { items: {id: n}, given: {id: n}, short } ve clock teslim süresi.
 // Yalnızca çevrimiçi ilerler (advance/simulateOffline çağırmaz).
 const bossName = (state) => BOSS.names[Math.min(BOSS.names.length, state.boss.session) - 1];
-const bossInterval = (count) => Math.max(BOSS.minInterval, BOSS.interval * Math.pow(BOSS.shrink, count));
+const bossInterval = (count, session = 1) => Math.max(BOSS.minInterval, BOSS.interval * Math.pow(BOSS.shrink, count + session - 1)); // yaratık her oturumda daha agresif: aralık daha hızlı kısalır
 // warn: null = ilk karede zar atılır (newState rastgele sayı tüketmesin: sim belirlenimli kalır)
 function newBoss(session = 1) {
-  return { session, count: 0, phase: "wait", clock: BOSS.firstAppear, warn: null, req: null, broken: {}, hero: { on: false, clock: null, hired: false, cuts: 0 } };
+  return { session, count: 0, phase: "wait", clock: BOSS.firstAppear, warn: null, req: null, broken: {}, hero: { on: false, clock: null, hired: false, cuts: 0, tier: 0 } };
 }
 // Savaş izleri: broken[tarlaIndeksi] = { t: 1 dağılmış | 2 yok olmuş | 3 yeniden kuruluyor, left }. Yeniden doğuşta temizlenir
 const plotBroken = (state, i) => state.boss.broken[i] || null;
@@ -1451,7 +1451,7 @@ function heroFee(state) {
 function hireHero(state) {
   const fee = heroFee(state);
   if (!heroWanted(state) || state.money < fee) return false;
-  state.money -= fee; state.boss.hero.hired = true;
+  state.money -= fee; state.boss.hero.hired = true; state.boss.hero.tier = state.boss.session;
   if (state.trader) for (const o of state.trader.offers) if (o.type === "hero") o.done = true;
   return true;
 }
@@ -1467,8 +1467,17 @@ function tickHero(state, dt, rng = Math.random) {
 }
 let bossLast = null; // son saldırının özeti { scattered, lost, eaten }
 // Hazır olmayan teslimin cezası: eksik oranıyla ölçeklenir
-function bossPunish(state, rng = Math.random) {
-  const s = bossShortfall(state), res = { scattered: 0, lost: 0, eaten: 0 };
+function eatAnimals(state, n, rng) { // n hayvan yenir (türler sayıyla orantılı); yenen sayıyı döndürür
+  let eaten = 0;
+  for (let k = Math.min(n, state.hens + state.cows + state.sheep); k > 0; k--) {
+    const r = Math.floor(rng() * (state.hens + state.cows + state.sheep));
+    if (r < state.hens) state.hens--; else if (r < state.hens + state.cows) state.cows--; else state.sheep--;
+    eaten++;
+  }
+  return eaten;
+}
+function bossPunish(state, rng = Math.random, scale = 1) {
+  const s = bossShortfall(state) * scale, res = { scattered: 0, lost: 0, eaten: 0, structures: 0 };
   const free = state.plots.map((_, i) => i).filter((i) => !plotBroken(state, i));
   const nScatter = Math.min(free.length, free.length ? Math.max(1, Math.round(state.plots.length * BOSS.scatterShare * s)) : 0);
   const hit = [];
@@ -1477,12 +1486,26 @@ function bossPunish(state, rng = Math.random) {
   hit.forEach((i, k) => { state.plots[i] = null; state.boss.broken[i] = { t: k < nLost ? 2 : 1, left: 0 }; });
   res.scattered = hit.length - nLost; res.lost = nLost;
   const total = state.hens + state.cows + state.sheep;
-  for (let k = total ? Math.min(total, Math.max(1, Math.round(total * BOSS.animalShare * s))) : 0; k > 0; k--) {
-    const r = Math.floor(rng() * (state.hens + state.cows + state.sheep));
-    if (r < state.hens) state.hens--; else if (r < state.hens + state.cows) state.cows--; else state.sheep--;
-    res.eaten++;
-  }
+  res.eaten = eatAnimals(state, total ? Math.max(1, Math.round(total * BOSS.animalShare * s)) : 0, rng);
   return res;
+}
+// Yaratık ölünce oturum biter; savaş izleri kalır (çiftlik sıfırlanmaz): birkaç tarla yok olur, sera/kovan/meyve ağacı yıkılır, birkaç hayvan yenir. Hepsi mevcut satın alma akışıyla geri alınır
+function bossScars(state, rng = Math.random) {
+  const res = { scattered: 0, lost: 0, eaten: 0, structures: 0 };
+  const free = state.plots.map((_, i) => i).filter((i) => !plotBroken(state, i));
+  for (let k = Math.min(free.length, Math.max(BOSS.scarPlots[0], Math.round(state.plots.length * BOSS.scarPlots[1]))); k > 0; k--) { const i = free.splice(Math.floor(rng() * free.length), 1)[0]; state.plots[i] = null; state.boss.broken[i] = { t: 2, left: 0 }; res.lost++; }
+  if (state.greenhouse > 0) { state.greenhouse--; res.structures++; }
+  if (state.hives > 0) { state.hives--; res.structures++; }
+  const trees = state.orchard.map((t, i) => (t ? i : -1)).filter((i) => i >= 0);
+  if (trees.length) { state.orchard[trees[Math.floor(rng() * trees.length)]] = null; res.structures++; }
+  const total = state.hens + state.cows + state.sheep;
+  res.eaten = eatAnimals(state, total ? Math.max(1, Math.round(total * BOSS.scarAnimals)) : 0, rng);
+  return res;
+}
+function endBossSession(state) { // yeni oturum: yeni yaratık; hero kalır (artık güçsüz kalabilir)
+  const b = state.boss;
+  b.session++; b.count = 0; b.phase = "wait"; b.clock = BOSS.firstAppear; b.warn = null; b.req = null;
+  b.hero.cuts = 0; b.hero.hired = true; b.hero.clock = null;
 }
 // Seviyeye bağlı karışık istek: açılmış ürünlerden (seviye üstü yok), miktar sipariş miktarı x çıkış/oturum çarpanı
 function newBossRequest(state, rng = Math.random) {
@@ -1512,7 +1535,7 @@ function deliverBoss(state) {
   r.short = bossShortfall(state);
   return moved > 0;
 }
-// Her çevrimiçi karede: "warn" | "appear" | "satisfied" | "repelled" (hero karşıladı) | "attack" | null. "attack": ceza uygulandı (bossLast)
+// Her çevrimiçi karede: "warn" | "appear" | "satisfied" | "repelled" (hero vurdu, yaratık kaçtı) | "fled" (hero yetmedi, kaçtı) | "killed" (oturum bitti) | "attack" | null. "attack": ceza uygulandı (bossLast)
 function tickBoss(state, dt, rng = Math.random) {
   const b = state.boss;
   for (const i in b.broken) if (b.broken[i].t === 3 && (b.broken[i].left -= dt) <= 0) delete b.broken[i]; // yeniden kuruldu
@@ -1526,11 +1549,13 @@ function tickBoss(state, dt, rng = Math.random) {
     return "appear";
   }
   if (b.clock > 0) return null;
-  const ok = bossShortfall(state) === 0;
-  const hero = !ok && b.hero.hired; // kiralık hero varsa saldırıyı o karşılar (kesim; savaş ayrıntısı Boss 6)
-  if (hero) { b.hero.hired = false; b.hero.cuts++; bossLast = null; } else bossLast = ok ? null : bossPunish(state, rng);
-  b.count++; b.phase = "wait"; b.clock = bossInterval(b.count); b.req = null;
-  return ok ? "satisfied" : hero ? "repelled" : "attack";
+  const h = b.hero, next = () => { b.count++; b.phase = "wait"; b.clock = bossInterval(b.count, b.session); b.req = null; }, again = () => { h.clock = BOSS.heroDelay[0] + rng() * (BOSS.heroDelay[1] - BOSS.heroDelay[0]); }; // tüccar hero'yu yeniden kiralatmaya gelir
+  if (bossShortfall(state) === 0) { bossLast = null; next(); return "satisfied"; }
+  if (!h.hired) { bossLast = bossPunish(state, rng); next(); return "attack"; }
+  if (h.tier < b.session) { h.hired = false; h.tier = 0; again(); bossLast = bossPunish(state, rng); next(); return "fled"; } // eski hero yetmez: kaçar, daha güçlüsü kiralanır
+  h.hired = false; h.cuts++;
+  if (b.session === 1 && h.cuts === 1) { again(); bossLast = bossPunish(state, rng, BOSS.repelScale); next(); return "repelled"; } // ilk kesim: yaratık kaçar, hasar kalır; 2. kesim için tekrar kira
+  bossLast = bossScars(state, rng); endBossSession(state); return "killed";
 }
 // K73: tüccara verilebilir adet: "sakla" işareti engellemez (oyuncu tam da teklif için saklamış olabilir); yem payı ayrılır
 const giveCount = (state, id) => Math.max(0, (state.inventory[id] || 0) - feedReserved(state, id));

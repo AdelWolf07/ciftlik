@@ -20,5 +20,8 @@ const BOSS = {
   heroRate: 0.03,
   heroSession: 0.25,
   heroCutMult: 1.5,
+  repelScale: 0.5, // hero'nun ilk kesiminde (yaratık kaçarken) ceza ölçeği
+  scarPlots: [2, 1 / 6], // yaratık ölünce yok olan tarla: en az 2 ya da tarlaların 1/6'sı
+  scarAnimals: 0.2, // savaş izi: hayvanların bu kadarı yenir (en az 1)
   names: ["Ahtapot", "Yengeç"], // oturuma göre; sonrası için son ad kullanılır
 };
