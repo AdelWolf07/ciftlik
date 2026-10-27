@@ -81,3 +81,66 @@ function bossClick(x, y) {
   } else if (!hit(BOSS_BOX, x, y)) bossOpen = false;
   return true;
 }
+
+// Savaş sahnesi (Boss 7): denizde yaratık ve kumsalda hero, kod ile çizilen yer tutucu (görseller Boss 8'de Pixellab ile gelir).
+// bossFx yalnızca ekranda yaşar, kayda girmez: { kind, t0, session } ve oturum geçişi şeridi { text, t0 }
+const BOSSFX_MS = { attack: 1600, repelled: 3000, fled: 3000, killed: 3600 }, BOSS_BANNER_MS = 5000;
+let bossFx = null, bossBanner = null;
+function startBossFx(kind, session, now = Date.now()) {
+  bossFx = { kind, t0: now, session };
+  if (kind === "killed") bossBanner = { t0: now, text: `Oturum ${session} tamamlandı! Yeni yaratık: ${BOSS.names[Math.min(BOSS.names.length - 1, session)] || "bilinmeyen"}`, sub: "Savaşın izleri çiftlikte kaldı: yeniden kur ve yükselt" };
+}
+function bossCreature(session, x, y, wob, tint) { // session 0: ahtapot, 1: yengeç; (x,y) gövde merkezi
+  const g = ctx;
+  if (session === 0) {
+    g.fillStyle = tint || "#7b4a9e"; g.fillRect(x - 10, y - 12, 20, 14); g.fillRect(x - 7, y - 15, 14, 4);
+    g.fillStyle = "#fff"; g.fillRect(x - 6, y - 8, 4, 4); g.fillRect(x + 2, y - 8, 4, 4); g.fillStyle = "#222"; g.fillRect(x - 5, y - 7, 2, 2); g.fillRect(x + 3, y - 7, 2, 2);
+    g.fillStyle = tint || "#6a3d8a"; for (let k = 0; k < 5; k++) { const tx = x - 10 + k * 5, sw = Math.round(Math.sin(wob * 6 + k) * 2); g.fillRect(tx + sw, y + 2, 3, 6); g.fillRect(tx + sw * 2, y + 8, 3, 3); }
+  } else {
+    g.fillStyle = tint || "#c0392b"; g.fillRect(x - 11, y - 8, 22, 12); g.fillRect(x - 15, y - 12 + Math.round(Math.sin(wob * 5) * 2), 6, 6); g.fillRect(x + 9, y - 12 + Math.round(Math.cos(wob * 5) * 2), 6, 6);
+    g.fillStyle = "#fff"; g.fillRect(x - 5, y - 11, 3, 4); g.fillRect(x + 2, y - 11, 3, 4); g.fillStyle = "#222"; g.fillRect(x - 4, y - 10, 1, 2); g.fillRect(x + 3, y - 10, 1, 2);
+    g.fillStyle = tint || "#a93226"; for (let k = 0; k < 3; k++) { g.fillRect(x - 14 + k * 2, y + 4 + k, 2, 4); g.fillRect(x + 12 - k * 2, y + 4 + k, 2, 4); }
+  }
+}
+function bossHero(x, y, swing, tier) { // kumsaldaki hero; swing 0..1 kılıç darbesi
+  const g = ctx;
+  g.fillStyle = tier > 1 ? "#ffd54f" : "#90a4ae"; g.fillRect(x - 3, y - 12, 6, 6); g.fillStyle = "#e0b894"; g.fillRect(x - 2, y - 15, 4, 4);
+  g.fillStyle = tier > 1 ? "#b71c1c" : "#37474f"; g.fillRect(x - 3, y - 6, 6, 8); g.fillRect(x - 3, y + 2, 2, 4); g.fillRect(x + 1, y + 2, 2, 4);
+  g.fillStyle = "#eceff1"; const sx = x + 3 + Math.round(swing * 4), sy = y - 14 + Math.round(swing * 8); g.fillRect(sx, sy, 2, 9); g.fillRect(sx - 1, sy + 8, 4, 1);
+}
+function drawBossScene(now = Date.now()) {
+  if (overlay.open) return;
+  const bs = state.boss, g = ctx, cx = Math.round(PLAY.x + PLAY.w * 0.6), shore = SEA.h - 8, ses = Math.min(1, bs.session - 1);
+  let fx = bossFx;
+  if (fx && now - fx.t0 > BOSSFX_MS[fx.kind]) fx = bossFx = null;
+  const wob = now / 1000;
+  g.save(); g.beginPath(); g.rect(SEA.x, SEA.y, SEA.w, SEA.h); g.clip();
+  if (fx) {
+    const p = (now - fx.t0) / BOSSFX_MS[fx.kind], cs = Math.min(1, fx.kind === "killed" ? fx.session - 1 : ses), hit = [0.25, 0.5, 0.75];
+    const shake = fx.kind === "attack" ? 0 : Math.round(Math.sin(now / 40) * 2 * (hit.some((h) => Math.abs(p - h) < 0.06) ? 1 : 0));
+    if (fx.kind === "attack") { // yaratık öne atılır, ekran kızarır
+      bossCreature(cs, cx, shore - 4 + Math.round(p * 6), wob, p > 0.3 && p < 0.6 ? "#ff5252" : null); g.fillStyle = `rgba(200,30,30,${0.3 * Math.sin(p * Math.PI)})`; g.fillRect(SEA.x, SEA.y, SEA.w, SEA.h);
+    } else {
+      const tier = fx.kind === "fled" ? 1 : 1 + (fx.kind === "killed" && fx.session > 1 ? 1 : 0);
+      const heroX = fx.kind === "fled" && p > 0.6 ? cx - 40 - Math.round((p - 0.6) * 120) : cx - 40; // eski hero kaçar
+      bossHero(heroX, shore, hit.some((h) => p > h && p < h + 0.1) ? 1 : 0, tier);
+      let cy = shore - 4, alpha = 1;
+      if (fx.kind === "repelled" && p > 0.7) cy += Math.round((p - 0.7) * 80); // darbelerden sonra denize çekilir
+      if (fx.kind === "killed" && p > 0.7) { alpha = 1 - (p - 0.7) / 0.3; cy -= Math.round((p - 0.7) * 30); } // ölür, silinir
+      g.globalAlpha = Math.max(0, alpha);
+      bossCreature(cs, cx + shake, cy, wob, fx.kind === "fled" ? "#8e2a2a" : null);
+      g.globalAlpha = 1;
+      if (fx.kind !== "fled") for (const h of hit) if (p > h && p < h + 0.1) { g.fillStyle = "#fff"; for (let k = 0; k < 8; k++) g.fillRect(cx - 12 + k * 3, shore - 14 + k * 2, 3, 1); }
+    }
+  } else if (bossDemand()) bossCreature(ses, cx, shore - 4 + Math.round(Math.sin(wob * 2) * 1.5), wob); // istek aşamasında yaratık denizde bekler
+  g.restore();
+  if (bossBanner) { // oturum geçişi şeridi
+    const k = now - bossBanner.t0;
+    if (k > BOSS_BANNER_MS) bossBanner = null;
+    else {
+      const a = Math.min(1, k / 300, (BOSS_BANNER_MS - k) / 500), bw = 226, bx = Math.round(PLAY.x + (PLAY.w - bw) / 2), by = PLAY.y + 60;
+      g.globalAlpha = a; g.fillStyle = "rgba(20,12,6,0.88)"; g.fillRect(bx, by, bw, 34); g.fillStyle = "#ffd54f"; g.fillRect(bx, by, bw, 2);
+      g.font = "9px monospace"; g.textAlign = "center"; g.fillText(bossBanner.text, bx + bw / 2, by + 15, bw - 8); g.fillStyle = "#cdbf9d"; g.font = "8px monospace"; g.fillText(bossBanner.sub, bx + bw / 2, by + 27, bw - 8); g.textAlign = "left"; g.globalAlpha = 1;
+    }
+  }
+}
