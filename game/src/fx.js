@@ -201,7 +201,7 @@ function drawFx() {
   drawAchievements();
   drawOrders();
   drawTrader(); // T55
-  drawBossChip(); drawBoss();
+  drawBossScene(); drawBossChip(); drawBoss();
   drawAnimalCard(); drawTooltip(); // T72
   drawFocusRing(); // T78: klavye odağı
   if (awayReport) drawAwayReport();

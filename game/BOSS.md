@@ -34,6 +34,9 @@ Oturum bitince çiftlik sıfırlanmaz, oyun devam eder. Yalnızca savaş izleri 
 ## Hero savaşı (uygulandı: Boss 6)
 Saldırı anında istek eksikse ve hero kiralıksa savaş olur (`tickBoss`). Oturum 1: 1. kesimde yaratık kaçar (hasar yarıya iner), tüccar hero'yu yeniden kiralatmaya gelir; 2. kesimde ölür. Oturum ≥2: önceki oturumdan kalan hero (seviye = o oturum) yaratığa yetmez, kaçar (tam ceza) ve daha güçlü hero teklifi çıkar (kira oturumla artar); güçlü hero tek kesimde öldürür. Ölünce `session` artar, yeni yaratık 10 dk sonra çıkar (aralık oturumla daha hızlı kısalır). Savaş izleri: en az 2 (ya da 1/6) tarla yok olur, sera/kovan seviyesi bir düşer, bir meyve ağacı gider, hayvanların ~%20'si yenir; hepsi mevcut satın alma ve onarım akışıyla geri alınır. Yalnızca bildirimler var, sahne Boss 7'de.
 
+## Savaş sahnesi (uygulandı: Boss 7)
+`drawBossScene` (boss.js) deniz şeridinde çizer: istek aşamasında yaratık denizde bekler; saldırı, kesim ve ölüm anlarında kısa bir animasyon oynar (saldırı: yaratık öne atılır, ekran kızarır; kesim: hero kılıç vurur, yaratık denize çekilir; eski hero yetmezse hero kaçar; ölümde yaratık silinir). Oturum bitince "Oturum N tamamlandı, yeni yaratık" şeridi 5 sn görünür. Animasyon yalnızca ekranda yaşar, kayda girmez. Görseller şimdilik kodla çizilen yer tutucudur; Boss 8'de Pixellab ile değişir.
+
 ## Uygulama adımları (her biri bir GitHub Issue)
 1. **Zamanlayıcı + geri sayım + istek/teslim penceresi** (`state.boss`, kayıt v43). Ceza yok; zaman dolunca yaratık istek karşılanmışsa gider, karşılanmamışsa yalnızca bildirim verir.
 2. **Ceza:** tarla dağılma/yok olma, hayvan yenmesi, eksik teslimde öfke.

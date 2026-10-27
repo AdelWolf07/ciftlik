@@ -297,10 +297,10 @@ function update(dt) {
   if (bev === "warn") { notify("Denizde garip bir gölge görüldü...", 4000); sfx("season"); }
   else if (bev === "appear") { notify(`${bossName(state)} ortaya çıktı! ${BOSS.demandSeconds / 60} dk içinde istediği malları teslim et`, 5000); sfx("merchant"); if (!overlay.open && !traderOpen && !ordOpen && !achOpen && !setOpen) bossOpen = true; }
   else if (bev === "satisfied") { notify(`${bossName(state)} memnun, denize döndü`, 3000); bossOpen = false; }
-  else if (bev === "repelled") { notify(`Hero birkaç darbe vurdu, ${bossName(state)} kaçtı! Çiftlik zarar gördü: ${bossLast.scattered + bossLast.lost} tarla, ${bossLast.eaten} hayvan`, 7000); bossOpen = false; }
-  else if (bev === "fled") { notify(`${bossName(state)} hero'yu yendi, hero kaçtı! Daha güçlü bir hero kiralamak gerek`, 7000); bossOpen = false; }
-  else if (bev === "killed") { notify(`Hero ${["Ahtapot", "Yengeç"][Math.min(1, state.boss.session - 2)]} yaratığını öldürdü! Oturum ${state.boss.session - 1} tamamlandı. Savaş izleri: ${bossLast.lost} tarla yok oldu, ${bossLast.structures} yapı yıkıldı, ${bossLast.eaten} hayvan yenildi`, 9000); bossOpen = false; sfx("achievement"); }
-  else if (bev === "attack") { notify(`${bossName(state)} saldırdı! ${bossLast.scattered} tarla dağıldı, ${bossLast.lost} tarla yok oldu, ${bossLast.eaten} hayvan yendi`, 6000); bossOpen = false; }
+  else if (bev === "repelled") { startBossFx("repelled", state.boss.session); notify(`Hero birkaç darbe vurdu, ${bossName(state)} kaçtı! Çiftlik zarar gördü: ${bossLast.scattered + bossLast.lost} tarla, ${bossLast.eaten} hayvan`, 7000); bossOpen = false; }
+  else if (bev === "fled") { startBossFx("fled", state.boss.session); notify(`${bossName(state)} hero'yu yendi, hero kaçtı! Daha güçlü bir hero kiralamak gerek`, 7000); bossOpen = false; }
+  else if (bev === "killed") { startBossFx("killed", state.boss.session - 1); notify(`Hero ${["Ahtapot", "Yengeç"][Math.min(1, state.boss.session - 2)]} yaratığını öldürdü! Oturum ${state.boss.session - 1} tamamlandı. Savaş izleri: ${bossLast.lost} tarla yok oldu, ${bossLast.structures} yapı yıkıldı, ${bossLast.eaten} hayvan yenildi`, 9000); bossOpen = false; sfx("achievement"); }
+  else if (bev === "attack") { startBossFx("attack", state.boss.session); notify(`${bossName(state)} saldırdı! ${bossLast.scattered} tarla dağıldı, ${bossLast.lost} tarla yok oldu, ${bossLast.eaten} hayvan yendi`, 6000); bossOpen = false; }
   if (tickHero(state, dt) === "hero") { notify("Gezgin tüccar geldi: \"Yaratığa karşı bir hero kiralayabilirsin!\"", 6000); sfx("merchant"); }
   const wnew = tickWeather(state, dt);
   if (wnew) { notify(`${WEATHER.types[wnew].name} başladı`, 2500); defLogPush(state, wnew); }
