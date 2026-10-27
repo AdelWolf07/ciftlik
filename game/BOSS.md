@@ -37,6 +37,9 @@ Saldırı anında istek eksikse ve hero kiralıksa savaş olur (`tickBoss`). Otu
 ## Savaş sahnesi (uygulandı: Boss 7)
 `drawBossScene` (boss.js) deniz şeridinde çizer: istek aşamasında yaratık denizde bekler; saldırı, kesim ve ölüm anlarında kısa bir animasyon oynar (saldırı: yaratık öne atılır, ekran kızarır; kesim: hero kılıç vurur, yaratık denize çekilir; eski hero yetmezse hero kaçar; ölümde yaratık silinir). Oturum bitince "Oturum N tamamlandı, yeni yaratık" şeridi 5 sn görünür. Animasyon yalnızca ekranda yaşar, kayda girmez. Görseller şimdilik kodla çizilen yer tutucudur; Boss 8'de Pixellab ile değişir.
 
+## Denge (Boss 9)
+`node game/tools/balance/boss.js` tablo verir. Bulgular: istek değeri ilerlemeyle büyür ama kira oransal daha yavaş artar; ileri aşamada kira istek değerinin ~%10-20'sidir, yani hero kiralamak teslim etmekten ucuzdur (amaç: para karşılığı döngüyü bitirmek). Erken aşamada (satış < 400) kira isteği aşar, ama hero ilk çıkıştan sonra gelir ve oyuncu o zamana kadar teslim edebilir. Aralık 12 dk'dan 8 dk'ya iner, oturum başına daha hızlı kısalır. Tuş sayıları `data/boss.js`'tedir.
+
 ## Uygulama adımları (her biri bir GitHub Issue)
 1. **Zamanlayıcı + geri sayım + istek/teslim penceresi** (`state.boss`, kayıt v43). Ceza yok; zaman dolunca yaratık istek karşılanmışsa gider, karşılanmamışsa yalnızca bildirim verir.
 2. **Ceza:** tarla dağılma/yok olma, hayvan yenmesi, eksik teslimde öfke.
