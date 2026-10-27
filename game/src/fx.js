@@ -201,6 +201,7 @@ function drawFx() {
   drawAchievements();
   drawOrders();
   drawTrader(); // T55
+  drawBossChip(); drawBoss();
   drawAnimalCard(); drawTooltip(); // T72
   drawFocusRing(); // T78: klavye odağı
   if (awayReport) drawAwayReport();
@@ -443,6 +444,7 @@ function fxClick(x, y) {
   if (tutorialClick(x, y)) return true;
   { const qc = !traderOpen && !ordOpen && !achOpen && !awayReport && !welcomeShown() && questChipRect(); if (qc && pickButton([qc], x, y)) { overlay.open = true; overlay.tab = 7; return true; } }
   if (!overlay.open && !hudBtnsHidden() && !ordOpen && !achOpen && !traderOpen && !awayReport && !welcomeShown()) { const bt = pickButton([{ ...gearBtn(), g: true }, { ...soundBtn(), g: false }], x, y); if (bt) { if (bt.g) setOpen = true; else toggleSound(); return true; } }
+  { const bc = !overlay.open && !selOpen && !ordOpen && !achOpen && !awayReport && !welcomeShown() && bossChipRect(); if (bc && hit(bc, x, y)) { bossOpen = true; return true; } } // rozet: yalnızca görünür alanı (komşu düğmelerle çakışmasın)
   if (!achOpen && !ordOpen) { const gr = goalRect(); if (gr && gr.chain && pickButton([gr], x, y)) { overlay.open = true; overlay.tab = 7; return true; } if (gr && gr.guide && hit(gr, x, y)) { skipGuide(state); notify("Rehber adımı atlandı", 1200); return true; } } // T107: zincir şeridi Görevler sekmesini açar // pill'e tıklamak adımı atlar
   if (!awayReport && welcomeShown()) { // T99: Başla kapatır; Nasıl oynanır Rehber sekmesini açar
     const wb = welcomeBox(), pb = pickButton([{ ...wb.btn, how: false }, { ...wb.how, how: true }], x, y);
@@ -451,6 +453,7 @@ function fxClick(x, y) {
   if (awayReport && pickButton([AWAY_CLOSE], x, y)) { awayReport = null; return true; } // T106: dokunmatik vuruş alanı
   if (achOpen) return achClick(x, y);
   if (traderOpen) return traderClick(x, y); // T55
+  if (bossOpen) return bossClick(x, y);
   if (ordOpen) {
     layoutOrders();
     const list = [{ ...ORD_CLOSE, close: true }]; for (let i = 0; i < ORDERS.slots; i++) list.push({ ...ordBtn(i), i });
