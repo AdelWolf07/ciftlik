@@ -183,7 +183,7 @@ canvas.addEventListener("touchmove", (e) => {
 // K31: basılı sürükleme: üzerinden geçilen her tarlada tek eylem (olgunsa hasat çantaya, boşsa ekim). Menzil aranmaz; çanta dolunca durur.
 // Tek tıklama davranışı aynı kalır: sürükleme başlamadıysa click olayı yürüme/eylem yapar.
 const drag = { down: false, on: false, first: -1, visited: new Set(), stopped: false, warned: false, count: 0, suppress: false };
-const dragBlocked = () => overlay.open || achOpen || ordOpen || traderOpen || setOpen || rebirthAsk;
+const dragBlocked = () => overlay.open || achOpen || ordOpen || traderOpen || bossOpen || setOpen || rebirthAsk;
 function canvasXY(cx, cy) { const b = canvas.getBoundingClientRect(); return { x: (cx - b.left) * canvas.width / b.width, y: (cy - b.top) * canvas.height / b.height }; }
 function plotIndexAt(x, y) { if (!hit(PLAY, x, y)) return -1; const t = targetAt(state, x, y); return t && t.kind === "plot" ? t.i : -1; }
 function dragStart(x, y) {
@@ -301,7 +301,7 @@ window.addEventListener("keydown", (e) => {
   if (achOpen && (k === "arrowleft" || k === "arrowright")) { achSetTab(achTab + (k === "arrowright" ? 1 : -1)); return; } // T70: kategori sekmesi
   if (!overlay.open) keysDown.add(k);
   if (k === "m") overlay.open = !overlay.open;
-  else if (k === "escape") { overlay.open = false; selOpen = false; invSel = null; setOpen = false; traderOpen = false; rebirthAsk = false; overlay.perkConfirm = false; }
+  else if (k === "escape") { overlay.open = false; selOpen = false; invSel = null; setOpen = false; traderOpen = false; bossOpen = false; rebirthAsk = false; overlay.perkConfirm = false; }
   else if (k === "?" || k === "z") { if (overlay.open && overlay.tab === 10) overlay.open = false; else { overlay.open = true; overlay.tab = 10; overlay.farmView = 0; overlay.helperView = 0; } } // T84: Rehber (K dışa aktarma, H eğitim adımını atlar)
   else if (overlay.open && overlay.tab === 10 && (k === "arrowup" || k === "arrowdown")) guideScrollBy(k === "arrowdown" ? 1 : -1);
   else if (overlay.open && overlay.tab === 10 && (k === "[" || k === "]")) guideSetSec(overlay.guideSec + (k === "]" ? 1 : -1)); // Rehber bölümleri

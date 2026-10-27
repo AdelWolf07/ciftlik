@@ -1416,6 +1416,59 @@ function tickTrader(state, dt, rng = Math.random) {
   state.trader = { left: TRADER.stay, offers };
   return "arrive";
 }
+// Yaratık (BOSS, game/BOSS.md). state.boss = { session, count, phase: "wait" | "demand", clock, warn, req }
+// wait: clock sn sonra çıkar (warn > 0 ise clock bu değere inince bir kez uyarı); demand: req = { items: {id: n}, given: {id: n}, short } ve clock teslim süresi.
+// Yalnızca çevrimiçi ilerler (advance/simulateOffline çağırmaz).
+const bossName = (state) => BOSS.names[Math.min(BOSS.names.length, state.boss.session) - 1];
+const bossInterval = (count) => Math.max(BOSS.minInterval, BOSS.interval * Math.pow(BOSS.shrink, count));
+// warn: null = ilk karede zar atılır (newState rastgele sayı tüketmesin: sim belirlenimli kalır)
+function newBoss(session = 1) {
+  return { session, count: 0, phase: "wait", clock: BOSS.firstAppear, warn: null, req: null };
+}
+// Seviyeye bağlı karışık istek: açılmış ürünlerden (seviye üstü yok), miktar sipariş miktarı x çıkış/oturum çarpanı
+function newBossRequest(state, rng = Math.random) {
+  const b = state.boss, ids = Object.keys(ORDERS.crops).filter((id) => ORDERS.crops[id][1] <= state.soldTotal && cropUnlocked(state, id));
+  const n = Math.min(ids.length, BOSS.items[0] + Math.floor(rng() * (BOSS.items[1] - BOSS.items[0] + 1)) + (b.session > 1 ? 1 : 0)), items = {};
+  const mult = Math.min(BOSS.qtyMaxMult, (BOSS.qtyBase + BOSS.qtyStep * b.count) * (1 + 0.5 * (b.session - 1)));
+  for (let i = 0; i < n; i++) { const id = ids.splice(Math.floor(rng() * ids.length), 1)[0]; items[id] = Math.max(2, Math.round(ORDERS.crops[id][0] * mult / n * 1.5)); }
+  return { items, given: {}, short: 1 };
+}
+// Eksik oran 0 (tamam) .. 1 (hiç verilmedi): ceza bununla ölçeklenir
+function bossShortfall(state) {
+  const r = state.boss.req; if (!r) return 0;
+  let need = 0, got = 0;
+  for (const id in r.items) { need += r.items[id]; got += Math.min(r.items[id], r.given[id] || 0); }
+  return need ? 1 - got / need : 0;
+}
+// Elde bulunanı alır (eksikse de); bir şey verildiyse true
+function deliverBoss(state) {
+  const r = state.boss.phase === "demand" && state.boss.req; if (!r) return false;
+  let moved = 0;
+  for (const id in r.items) {
+    const n = Math.min(r.items[id] - (r.given[id] || 0), orderStock(state, id));
+    if (n <= 0) continue;
+    state.inventory[id] -= n; if (state.inventory[id] <= 0) delete state.inventory[id];
+    r.given[id] = (r.given[id] || 0) + n; moved += n;
+  }
+  r.short = bossShortfall(state);
+  return moved > 0;
+}
+// Her çevrimiçi karede: "warn" | "appear" | "satisfied" | "attack" | null. Ceza Boss 2'de eklenir; şimdilik "attack" yalnız bildirim
+function tickBoss(state, dt, rng = Math.random) {
+  const b = state.boss;
+  b.clock -= dt;
+  if (b.phase === "wait") {
+    if (b.warn === null) b.warn = BOSS.firstAppear - (BOSS.warnAt[0] + rng() * (BOSS.warnAt[1] - BOSS.warnAt[0]));
+    if (b.warn > 0 && b.clock <= b.warn) { b.warn = 0; return "warn"; }
+    if (b.clock > 0) return null;
+    b.phase = "demand"; b.clock = BOSS.demandSeconds; b.warn = 0; b.req = newBossRequest(state, rng);
+    return "appear";
+  }
+  if (b.clock > 0) return null;
+  const ok = bossShortfall(state) === 0;
+  b.count++; b.phase = "wait"; b.clock = bossInterval(b.count); b.req = null;
+  return ok ? "satisfied" : "attack";
+}
 // K73: tüccara verilebilir adet: "sakla" işareti engellemez (oyuncu tam da teklif için saklamış olabilir); yem payı ayrılır
 const giveCount = (state, id) => Math.max(0, (state.inventory[id] || 0) - feedReserved(state, id));
 const hasItems = (state, give) => Object.keys(give).every((id) => giveCount(state, id) >= give[id]);
@@ -1480,7 +1533,7 @@ function legendRebirth(state) {
     records: rec,
     skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, hybrids: state.hybrids, goalsDone: state.goalsDone, daily: state.daily, weekly: state.weekly, crafted: state.crafted, hold: state.hold, coordSkip: state.coordSkip,
     harvests: state.harvests, soldTotal: state.soldTotal, harvestPointsGiven: state.harvestPointsGiven, sellPointsGiven: state.sellPointsGiven,
-    stats: state.stats, caught: state.caught, bait: state.bait, settings: state.settings, tutorial: state.tutorial,
+    stats: state.stats, caught: state.caught, bait: state.bait, settings: state.settings, tutorial: state.tutorial, boss: state.boss,
     legend: { seals: state.legend.seals + gain, count: state.legend.count + 1 }, prestige: { seeds: 0, count: 0, soldAtLast: state.soldTotal, base: 0 },
   };
   Object.assign(state, newState(), keep);
@@ -1498,7 +1551,7 @@ function rebirth(state) {
     records: rec,
     skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, hybrids: state.hybrids, goalsDone: state.goalsDone, daily: state.daily, weekly: state.weekly, crafted: state.crafted, hold: state.hold, coordSkip: state.coordSkip,
     harvests: state.harvests, soldTotal: state.soldTotal, harvestPointsGiven: state.harvestPointsGiven, sellPointsGiven: state.sellPointsGiven,
-    stats: state.stats, caught: state.caught, bait: state.bait, settings: state.settings, tutorial: state.tutorial, legend: state.legend, perks: state.perks, perkFee: state.perkFee, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal },
+    stats: state.stats, caught: state.caught, bait: state.bait, settings: state.settings, tutorial: state.tutorial, boss: state.boss, legend: state.legend, perks: state.perks, perkFee: state.perkFee, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal },
   };
   Object.assign(state, newState(), keep);
   state.money = Math.max(state.money, perkValue(state, "startMoney"));

@@ -286,6 +286,11 @@ function update(dt) {
   const tr = tickTrader(state, dt);
   if (tr === "arrive") { notify(`Gezgin tüccar geldi! ${TRADER.stay / 60} dk kalır, ${state.trader.offers.length} teklif`, 4000); sfx("merchant"); }
   else if (tr === "leave") { notify("Gezgin tüccar ayrıldı", 2500); sfx("leave"); }
+  const bev = tickBoss(state, dt);
+  if (bev === "warn") { notify("Denizde garip bir gölge görüldü...", 4000); sfx("season"); }
+  else if (bev === "appear") { notify(`${bossName(state)} ortaya çıktı! ${BOSS.demandSeconds / 60} dk içinde istediği malları teslim et`, 5000); sfx("merchant"); if (!overlay.open && !traderOpen && !ordOpen && !achOpen && !setOpen) bossOpen = true; }
+  else if (bev === "satisfied") { notify(`${bossName(state)} memnun, denize döndü`, 3000); bossOpen = false; }
+  else if (bev === "attack") { notify(`${bossName(state)} sinirlendi ve saldırıp çekildi`, 4000); bossOpen = false; }
   const wnew = tickWeather(state, dt);
   if (wnew) { notify(`${WEATHER.types[wnew].name} başladı`, 2500); defLogPush(state, wnew); }
   const sid = currentSeason(state).id;
