@@ -138,13 +138,14 @@ function trackMotion(key, x, y) {
 // Tek karakteri çizer: row rol, frame CHAR_COLS adı, face yön (±1), (x, y) eski 16x16 kutunun sol üstü.
 // Kareler 32x32 (Pixellab); ayaklar kutunun altına, gövde kutunun ortasına oturur (CHAR_DX, CHAR_DY).
 const CHAR_ART = 32, CHAR_DX = -8, CHAR_DY = -15;
+const CHAR_SCALE = { coord: 0.82 }; // koordinatör karesi hücreyi tam doldurur (geniş şapka, defter); diğer rollerle aynı boyda görünsün diye ayak ucundan küçültülür
 function drawChar(row, frame, face, x, y) {
   const col = CHAR_COLS.indexOf(frame);
   if (col < 0 || row < 0) return;
-  const dx = x + CHAR_DX, dy = y + CHAR_DY;
+  const sc = CHAR_SCALE[CHAR_ROWS[row]] || 1, sz = CHAR_ART * sc, dx = x + CHAR_DX + (CHAR_ART - sz) / 2, dy = y + CHAR_DY + CHAR_ART - sz;
   ctx.save();
-  if (face < 0) { ctx.translate(dx + CHAR_ART, 0); ctx.scale(-1, 1); ctx.drawImage(images.chars, col * CHAR_ART, row * CHAR_ART, CHAR_ART, CHAR_ART, 0, dy, CHAR_ART, CHAR_ART); }
-  else ctx.drawImage(images.chars, col * CHAR_ART, row * CHAR_ART, CHAR_ART, CHAR_ART, dx, dy, CHAR_ART, CHAR_ART);
+  if (face < 0) { ctx.translate(dx + sz, 0); ctx.scale(-1, 1); ctx.drawImage(images.chars, col * CHAR_ART, row * CHAR_ART, CHAR_ART, CHAR_ART, 0, dy, sz, sz); }
+  else ctx.drawImage(images.chars, col * CHAR_ART, row * CHAR_ART, CHAR_ART, CHAR_ART, dx, dy, sz, sz);
   ctx.restore();
 }
 const walkFrame = (m) => `${m.dir}${Math.floor(m.dist / STRIDE_PX) % 4}`;

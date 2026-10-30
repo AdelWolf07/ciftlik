@@ -1304,6 +1304,12 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
   s.boss.clock = 0.5; eq(g.tickBoss(s, 1, rng), "attack", "eksik teslimde saldırı"); eq(s.boss.phase, "wait", "saldırıdan sonra bekleme"); eq(s.boss.count, 1, "çıkış sayısı artar");
   s.boss.clock = 0.5; g.tickBoss(s, 1, rng); eq(s.boss.phase, "demand", "ikinci çıkış");
   for (const id in s.boss.req.items) s.inventory[id] = 999; g.deliverBoss(s); eq(g.bossShortfall(s), 0, "tam teslim"); s.boss.clock = 0.5; eq(g.tickBoss(s, 1, rng), "satisfied", "tam teslimde yaratık memnun");
+  { // koordinatör yaratığın isteğine odaklanır: ürünü satmaz, ektirir, eldekini teslim eder
+    const c = g.newState(); c.boss = g.newBoss(); c.helpers.coord = 1; c.money = 1e6; c.soldTotal = 1e6; c.plots = new Array(9).fill(null);
+    c.boss.phase = "demand"; c.boss.req = { items: { tomato: 12 }, given: {}, short: 1 }; c.inventory = { tomato: 5 };
+    eq(g.sellableCount(c, "tomato"), 0, "yaratığın istediği ürün satılmaz"); eq(g.coordPick(c).crop, "tomato", "yaratığın ürünü ekilir"); eq(g.coordPick(c).why, "boss", "ekim gerekçesi yaratık");
+    c.boss.req.given.tomato = 12; ok(g.coordPick(c).why !== "boss", "istek tamamlanınca yaratık önceliği biter");
+  }
   { // Boss 2/3: ceza ve onarım
     const r2 = (() => { let x = 5; return () => (x = (x * 1664525 + 1013904223) % 4294967296) / 4294967296; })();
     const p = g.newState(); p.boss = g.newBoss(); p.soldTotal = 400; p.hens = 4; p.barn = true; p.cows = 2; p.sheep = 0; p.money = 1e6;

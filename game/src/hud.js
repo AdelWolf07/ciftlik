@@ -125,12 +125,17 @@ function draw() {
     ctx.fillStyle = "#fff";
     const held = Object.values(state.inventory).reduce((a, b) => a + b, 0);
     ctx.font = "9px monospace";
-    ctx.fillText(t("hud.depot", { n: formatNumber(held) }), D.x + 3, D.y + 9);
-    ctx.fillText(t("hud.value", { n: formatNumber(inventoryValue(state)) }), D.x + 3, D.y + 18);
     const full = carryCount(state) >= carryCap(state);
-    if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf("bag") * ART, 0, ART, ART, D.x + 3, D.y + 20, 10, 10);
-    ctx.fillStyle = full ? "#ff8a80" : "#fff";
-    ctx.fillText(t("hud.bag", { a: carryCount(state), b: carryCap(state) }), D.x + 16, D.y + 28);
+    if (LAYOUT.mode === "tall") { // tek satır: depo, değer ve çanta (şeride dokununca Depo penceresi açılır)
+      ctx.fillText(t("hud.depot", { n: formatNumber(held) }) + "  " + t("hud.value", { n: formatNumber(inventoryValue(state)) }), D.x + 4, D.y + D.h / 2 + 3, D.w - 84);
+      ctx.fillStyle = full ? "#ff8a80" : "#fff"; ctx.textAlign = "right"; ctx.fillText(t("hud.bag", { a: carryCount(state), b: carryCap(state) }), D.x + D.w - 4, D.y + D.h / 2 + 3, 78); ctx.textAlign = "left";
+    } else {
+      ctx.fillText(t("hud.depot", { n: formatNumber(held) }), D.x + 3, D.y + 9);
+      ctx.fillText(t("hud.value", { n: formatNumber(inventoryValue(state)) }), D.x + 3, D.y + 18);
+      if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf("bag") * ART, 0, ART, ART, D.x + 3, D.y + 20, 10, 10);
+      ctx.fillStyle = full ? "#ff8a80" : "#fff";
+      ctx.fillText(t("hud.bag", { a: carryCount(state), b: carryCap(state) }), D.x + 16, D.y + 28);
+    }
   } else drawInvActions();
   ctx.font = "10px monospace";
   ctx.font = UI.menuFont;
@@ -146,16 +151,11 @@ function draw() {
   ctx.fillStyle = "#b8860b";
   ctx.fillRect(SELL_BTN.x, SELL_BTN.y, SELL_BTN.w, SELL_BTN.h);
   ctx.fillStyle = "#fff";
-  drawIconSized("bag", SELL_BTN.x + 2, SELL_BTN.y + (SELL_BTN.h - 16) / 2, 16);
   ctx.font = "9px monospace";
-  ctx.fillText(t("hud.sellAll"), SELL_BTN.x + 21, SELL_BTN.y + SELL_BTN.h / 2 + 3, SELL_BTN.w - 22);
+  if (SELL_BTN.w > 100) { drawIconSized("bag", SELL_BTN.x + 2, SELL_BTN.y + (SELL_BTN.h - 16) / 2, 16); ctx.fillText(t("hud.sellAll"), SELL_BTN.x + 21, SELL_BTN.y + SELL_BTN.h / 2 + 3, SELL_BTN.w - 22); }
+  else { ctx.textAlign = "center"; ctx.fillText(t("hud.sellAll"), SELL_BTN.x + SELL_BTN.w / 2, SELL_BTN.y + SELL_BTN.h / 2 + 3, SELL_BTN.w - 4); ctx.textAlign = "left"; } // dar düğme: yalnız yazı
   ctx.font = "10px monospace";
-  ctx.fillStyle = achOpen ? "#2e7d32" : "#8a5a2b";
-  ctx.fillRect(ACH_BTN.x, ACH_BTN.y, ACH_BTN.w, ACH_BTN.h);
-  drawIconSized("trophy", ACH_BTN.x + 3, ACH_BTN.y + (ACH_BTN.h - 12) / 2, 12);
-  ctx.fillStyle = "#fff"; ctx.fillText("B", ACH_BTN.x + 21, ACH_BTN.y + ACH_BTN.h / 2 + 3);
   MENU_BTNS.forEach((mb) => drawBadge(mb, badgeForTab(mb.tab)));
-  drawBadge(ACH_BTN, achNewCount());
   const fc = farmerCost(state), ec = expansionCost(state);
   ctx.fillStyle = state.money >= fc ? "#2e7d32" : "#444";
   ctx.fillRect(FARMER_BTN.x, FARMER_BTN.y, FARMER_BTN.w, FARMER_BTN.h);
@@ -177,26 +177,19 @@ function draw() {
   if (selOpen) drawSelector(); // seçici penceresi düğmelerin üstünde
   ctx.font = "10px monospace";
   pumpNotices();
-  if (noticeActive()) {
-    ctx.font = "9px monospace";
-    const wide = LAYOUT.mode === "wide", nw = wide ? 232 : canvas.width - 12;
-    let lines = [notice.text];
-    if (wide) { // geniş düzende rehber çubuğunun yerinde, en çok 2 satır; rehber ve uyku deposu çipi bu sürede gizlenir
-      const words = notice.text.split(" "); lines = [""];
+  if (LAYOUT.mode === "tall") drawLogBox(LOG_BOX, 3);
+  else {
+    if (noticeActive()) { // geniş düzende rehber çubuğunun yerinde, en çok 2 satır; rehber ve uyku deposu çipi bu sürede gizlenir
+      ctx.font = "9px monospace";
+      const nw = 232, words = notice.text.split(" ");
+      let lines = [""];
       for (const w of words) { const cand = lines[lines.length - 1] ? lines[lines.length - 1] + " " + w : w; if (ctx.measureText(cand).width <= nw - 8 || !lines[lines.length - 1]) lines[lines.length - 1] = cand; else lines.push(w); }
       if (lines.length > 2) { lines = lines.slice(0, 2); while (lines[1].length > 4 && ctx.measureText(lines[1] + "…").width > nw - 8) lines[1] = lines[1].slice(0, -1); lines[1] += "…"; }
-    } else { let nt = lines[0]; while (nt.length > 4 && ctx.measureText(nt).width > nw) nt = nt.slice(0, -2).replace(/[,\s]+$/, "") + "…"; lines = [nt]; }
-    const ny = wide ? HUD.goal.y : canvas.height - 14, nh = wide ? 4 + lines.length * 10 : 14, nx = wide ? HUD.goal.x : 0, bw = wide ? nw : canvas.width;
-    ctx.fillStyle = "rgba(0,0,0,0.75)"; ctx.fillRect(nx, ny, bw, nh);
-    ctx.fillStyle = "#ffd54f";
-    lines.forEach((ln, i) => ctx.fillText(ln, nx + (wide ? 4 : 6), ny + 10 + i * 10));
-  } else if (UI.hint) {
-    ctx.fillStyle = "rgba(0,0,0,0.5)";
-    ctx.fillRect(0, canvas.height - 14, canvas.width, 14);
-    ctx.fillStyle = "#fff";
-    ctx.font = "9px monospace";
-    const hintText = UI.hint;
-    ctx.fillText(hintText, 6, canvas.height - 6, canvas.width - 12); // maxWidth: taşarsa sıkıştırır
+      ctx.fillStyle = "rgba(0,0,0,0.75)"; ctx.fillRect(HUD.goal.x, HUD.goal.y, nw, 4 + lines.length * 10);
+      ctx.fillStyle = "#ffd54f";
+      lines.forEach((ln, i) => ctx.fillText(ln, HUD.goal.x + 4, HUD.goal.y + 10 + i * 10));
+    }
+    if (logOpen && !overlay.open) drawLogBox(logRect(), 11, true);
   }
   drawOverlayAnimated(); // T71: açılış/kapanış 120 ms
 }
@@ -548,7 +541,9 @@ const hotbarHidden = () => Math.max(0, SELECTABLE_CROPS.length - hotbarEntries()
 // Envanter ızgarası (Y5, yalnız geniş düzen): depodaki ürünlerden 12 yuva; yuvaya basınca Sat / Sakla düğmeleri; fazlası "+N" yuvasıyla Depo penceresi
 const invIds = () => { const ids = depoIds(); return ids.length > INV.cols * INV.rows ? ids.slice(0, INV.cols * INV.rows - 1) : ids; };
 const invRects = () => Array.from({ length: INV.cols * INV.rows }, (_, i) => ({ x: INV.x + (i % INV.cols) * (INV.w + INV.gap), y: INV.y + Math.floor(i / INV.cols) * (INV.h + (INV.vgap ?? INV.gap)), w: INV.w, h: INV.h }));
-const invActionRects = () => ({ sell: { x: UI.depo.x + 2, y: UI.depo.y + 13, w: 58, h: 16 }, hold: { x: UI.depo.x + 62, y: UI.depo.y + 13, w: 58, h: 16 } });
+const invActionRects = () => (LAYOUT.mode === "tall"
+  ? { sell: { x: UI.depo.x + UI.depo.w - 126, y: UI.depo.y + 2, w: 62, h: UI.depo.h - 4 }, hold: { x: UI.depo.x + UI.depo.w - 62, y: UI.depo.y + 2, w: 60, h: UI.depo.h - 4 } } // dikeyde tek satır: ad solda, düğmeler sağda
+  : { sell: { x: UI.depo.x + 2, y: UI.depo.y + 13, w: 58, h: 16 }, hold: { x: UI.depo.x + 62, y: UI.depo.y + 13, w: 58, h: 16 } });
 function drawInventoryGrid() {
   ctx.fillStyle = "rgba(20,12,6,0.55)"; ctx.fillRect(INV.x - 2, INV.y - 2, INV.cols * (INV.w + INV.gap) + 2, INV.rows * (INV.h + (INV.vgap ?? INV.gap)) + 2);
   const rects = invRects(), ids = invIds(), all = depoIds(), best = bestToSell();
@@ -564,15 +559,50 @@ function drawInventoryGrid() {
     } else if (more) { ctx.font = "8px monospace"; ctx.fillStyle = "#ffd54f"; ctx.textAlign = "center"; ctx.fillText("+" + (all.length - ids.length), r.x + r.w / 2, r.y + r.h / 2 + 3); ctx.textAlign = "left"; }
   });
 }
+// Bildirim geçmişi: kutuya sığan son satırlar, en yeni altta; tekerlek ya da parmakla eskiye kaydırılır (logScroll)
+let logCache = { key: "", lines: [] };
+function logLines(w) {
+  const key = noticeLog.length + "|" + noticeLog[noticeLog.length - 1] + "|" + w;
+  if (logCache.key === key) return logCache.lines;
+  ctx.font = "8px monospace";
+  const lines = [];
+  noticeLog.forEach((text, n) => {
+    let cur = "";
+    const flush = () => { lines.push({ s: cur, first: !lines.length || lines[lines.length - 1].n !== n, n }); cur = ""; };
+    for (const word of text.split(" ")) { const cand = cur ? cur + " " + word : word; if (ctx.measureText(cand).width <= w - 12 || !cur) cur = cand; else { flush(); cur = word; } }
+    flush();
+  });
+  logCache = { key, lines };
+  return lines;
+}
+const logRect = () => (LAYOUT.mode === "tall" ? LOG_BOX : logOpen && !overlay.open ? { x: 8, y: 40, w: 236, h: 124 } : null);
+function drawLogBox(r, rows, popup) {
+  ctx.fillStyle = popup ? "rgba(20,12,6,0.94)" : "rgba(0,0,0,0.55)"; ctx.fillRect(r.x, r.y, r.w, r.h);
+  if (popup) { ctx.strokeStyle = "#c9955a"; ctx.lineWidth = 1; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1); }
+  ctx.font = "8px monospace";
+  const lines = logLines(r.w), top = popup ? 12 : 0, rowsShown = rows;
+  if (popup) { ctx.fillStyle = "#c9955a"; ctx.fillText("Bildirim geçmişi (J: kapat)", r.x + 5, r.y + 9); }
+  if (!lines.length) { ctx.fillStyle = "#8a7d68"; ctx.fillText(UI.hint || "Henüz bildirim yok", r.x + 6, r.y + top + 10, r.w - 12); return; }
+  logScroll = clamp(logScroll, 0, Math.max(0, lines.length - rowsShown));
+  const end = lines.length - logScroll, start = Math.max(0, end - rowsShown), lastN = lines[lines.length - 1].n;
+  for (let i = start; i < end; i++) {
+    const ln = lines[i], y = r.y + top + 10 + (i - start + (rowsShown - (end - start))) * 10 - (popup ? 0 : 1);
+    ctx.fillStyle = ln.n === lastN ? "#ffd54f" : "#cdbfa8";
+    ctx.fillText((ln.first ? "• " : "  ") + ln.s, r.x + 4, y, r.w - 8);
+  }
+  if (start > 0) { ctx.fillStyle = "#c9955a"; ctx.fillText("▲", r.x + r.w - 9, r.y + top + 9); }
+  if (logScroll > 0) { ctx.fillStyle = "#c9955a"; ctx.fillText("▼", r.x + r.w - 9, r.y + r.h - 3); }
+}
 function drawInvActions() {
   const D = UI.depo, a = invActionRects(), id = invSel;
   ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(D.x, D.y, D.w, D.h);
-  ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(`${itemInfo(id).name} x${formatNumber(state.inventory[id] || 0)}`, D.x + 3, D.y + 9, D.w - 6);
+  const tall = LAYOUT.mode === "tall";
+  ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(`${itemInfo(id).name} x${formatNumber(state.inventory[id] || 0)}`, D.x + 3, tall ? D.y + D.h / 2 + 3 : D.y + 9, tall ? D.w - 134 : D.w - 6);
   const can = (state.inventory[id] || 0) > feedReserved(state, id);
   ctx.fillStyle = can ? "#2e7d32" : "#444"; ctx.fillRect(a.sell.x, a.sell.y, a.sell.w, a.sell.h);
   ctx.fillStyle = state.hold[id] ? "#1f5f99" : "#6b5a40"; ctx.fillRect(a.hold.x, a.hold.y, a.hold.w, a.hold.h);
-  ctx.fillStyle = can ? "#fff" : "#888"; ctx.textAlign = "center"; ctx.fillText(t("hud.sell"), a.sell.x + a.sell.w / 2, a.sell.y + 11);
-  ctx.fillStyle = "#fff"; ctx.fillText(state.hold[id] ? "SAKLI" : "Sakla", a.hold.x + a.hold.w / 2, a.hold.y + 11); ctx.textAlign = "left";
+  ctx.fillStyle = can ? "#fff" : "#888"; ctx.textAlign = "center"; ctx.fillText(t("hud.sell"), a.sell.x + a.sell.w / 2, a.sell.y + a.sell.h / 2 + 3);
+  ctx.fillStyle = "#fff"; ctx.fillText(state.hold[id] ? "SAKLI" : "Sakla", a.hold.x + a.hold.w / 2, a.hold.y + a.hold.h / 2 + 3); ctx.textAlign = "left";
 }
 
 function drawSelector() {
