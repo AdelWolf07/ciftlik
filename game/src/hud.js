@@ -43,6 +43,15 @@ function draw() {
   ctx.fillStyle = "rgba(0,0,0,0.5)";
   const sb = HUD.season;
   ctx.fillRect(sb.x, sb.y, sb.w, sb.h);
+  const compact = LAYOUT.mode === "tall"; // dikeyde küçük mevsim kutusu: küçük simge, ad, ince çubuk, geri sayım
+  if (compact) {
+    drawIconSized(season.id, sb.x + 2, sb.y + 4, 14);
+    ctx.fillStyle = "#000"; ctx.fillRect(sb.x + 18, sb.y + 12, sb.w - 56, 5);
+    ctx.fillStyle = season.color; ctx.globalAlpha = 0.9;
+    ctx.fillRect(sb.x + 19, sb.y + 13, (sb.w - 58) * seasonProgress(state), 3);
+    ctx.globalAlpha = 1;
+    ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(season.name, sb.x + 18, sb.y + 9);
+  } else {
   drawIcon(season.id, sb.x + 3, sb.y + 2);
   ctx.fillStyle = "#000"; ctx.fillRect(sb.x + 22, sb.y + 15, sb.w - 38, 6);
   ctx.fillStyle = season.color; ctx.globalAlpha = 0.9;
@@ -50,10 +59,11 @@ function draw() {
   ctx.globalAlpha = 1;
   ctx.fillStyle = "#fff";
   ctx.fillText(season.name, sb.x + 24, sb.y + 11);
+  }
   // sonraki mevsime geri sayım ("Yaz'a 0:42"): çubuğun altında kendi satırında
   const nextS = SEASONS[(SEASONS.indexOf(season) + 1) % SEASONS.length], left = Math.ceil((1 - seasonProgress(state)) * CONFIG.seasonSeconds);
   ctx.font = "8px monospace"; ctx.fillStyle = "#e8e0c8";
-  ctx.fillText(`${SEASON_TO[nextS.id]} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, sb.x + 24, sb.y + 29);
+  ctx.fillText(`${SEASON_TO[nextS.id]} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, compact ? sb.x + 18 : sb.x + 24, compact ? sb.y + 22 : sb.y + 29);
   ctx.font = "10px monospace";
   }
 
