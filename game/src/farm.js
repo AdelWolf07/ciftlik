@@ -882,7 +882,7 @@ const HELPER_WORK = {
     } finally { sellerHolding = false; }
   },
   planter(state) {
-    const i = state.plots.findIndex((p) => !p);
+    const i = state.plots.findIndex((p, k) => !p && !plotBroken(state, k));
     const crop = i < 0 ? null : helperCrop(state, state.selectedCrop);
     if (!crop) return false;
     payForSeed(state, crop);
@@ -1173,6 +1173,7 @@ function offlineFits(state, id) {
 function plantBlockReason(state, i) {
   const c = cropInfo(state.selectedCrop);
   if (!c || state.plots[i]) return null;
+  if (plotBroken(state, i)) return "Tarla yıkık: önce onar";
   if (!cropUnlocked(state, state.selectedCrop)) return `${c.name}: ${c.unlockRebirth}. yeniden doğuştan sonra açılır`;
   if (!canPlant(state, state.selectedCrop)) {
     const names = c.plantSeasons.map((id) => SEASONS.find((x) => x.id === id).name).join(" / ");
@@ -1185,7 +1186,7 @@ function plantBlockReason(state, i) {
 
 function plantPlot(state, i) {
   const crop = cropInfo(state.selectedCrop);
-  if (!crop || state.plots[i] || !canAffordSeed(state, state.selectedCrop) || !canPlant(state, state.selectedCrop)) return false;
+  if (!crop || state.plots[i] || plotBroken(state, i) || !canAffordSeed(state, state.selectedCrop) || !canPlant(state, state.selectedCrop)) return false;
   payForSeed(state, state.selectedCrop);
   state.plots[i] = { crop: state.selectedCrop, growth: 0 };
   return true;
@@ -1408,19 +1409,160 @@ function tickTrader(state, dt, rng = Math.random) {
     state.trader = null; state.traderClock = traderGap(rng);
     return "leave";
   }
-  if (state.soldTotal < TRADER.minSold) return null;
+  if (state.soldTotal < TRADER.minSold && !heroWanted(state)) return null;
   state.traderClock -= dt;
   if (state.traderClock > 0) return null;
-  const offers = newTraderOffers(state, rng);
+  const offers = state.soldTotal < TRADER.minSold ? [] : newTraderOffers(state, rng);
+  if (heroWanted(state)) offers.unshift(heroOffer());
   if (!offers.length) { state.traderClock = 60; return null; }
   state.trader = { left: TRADER.stay, offers };
   return "arrive";
+}
+// Yaratık (BOSS, game/BOSS.md). state.boss = { session, count, phase: "wait" | "demand", clock, warn, req }
+// wait: clock sn sonra çıkar (warn > 0 ise clock bu değere inince bir kez uyarı); demand: req = { items: {id: n}, given: {id: n}, short } ve clock teslim süresi.
+// Yalnızca çevrimiçi ilerler (advance/simulateOffline çağırmaz).
+const bossName = (state) => BOSS.names[Math.min(BOSS.names.length, state.boss.session) - 1];
+const bossInterval = (count, session = 1) => Math.max(BOSS.minInterval, BOSS.interval * Math.pow(BOSS.shrink, count + session - 1)); // yaratık her oturumda daha agresif: aralık daha hızlı kısalır
+// warn: null = ilk karede zar atılır (newState rastgele sayı tüketmesin: sim belirlenimli kalır)
+function newBoss(session = 1) {
+  return { session, count: 0, phase: "wait", clock: BOSS.firstAppear, warn: null, req: null, broken: {}, hero: { on: false, clock: null, hired: false, cuts: 0, tier: 0 } };
+}
+// Savaş izleri: broken[tarlaIndeksi] = { t: 1 dağılmış | 2 yok olmuş | 3 yeniden kuruluyor, left }. Yeniden doğuşta temizlenir
+const plotBroken = (state, i) => state.boss.broken[i] || null;
+function plotPrice(state) { // en son alınan tarlanın fiyatı (onarım ve yeniden kurma buna göre)
+  const base = EXPANSION.baseCost * Math.pow(EXPANSION.costGrowth, Math.max(0, state.plots.length - 1 - EXPANSION.startPlots - perkValue(state, "plots")));
+  return Math.ceil(base * Math.max(0.1, 1 - skillSum(state, "plotCost")));
+}
+const plotRepairCost = (state, i) => { const b = plotBroken(state, i); return !b || b.t === 3 ? 0 : b.t === 1 ? Math.max(10, Math.ceil(plotPrice(state) * BOSS.repairRate)) : plotPrice(state); };
+// Dokununca: dağılmış tarla az parayla onarılır; yok olan normal fiyatla yeniden kurulur (BOSS.rebuildSeconds bekler)
+function repairPlot(state, i) {
+  const b = plotBroken(state, i), cost = plotRepairCost(state, i);
+  if (!b || b.t === 3 || state.money < cost) return false;
+  state.money -= cost;
+  if (b.t === 1) delete state.boss.broken[i]; else { b.t = 3; b.left = BOSS.rebuildSeconds; }
+  return true;
+}
+// Hero kiralama: ilk çıkıştan 2-3 dk sonra (tickHero) tüccar gelir ve hero'dan bahseder (teklif satırı); kira para ile, her kesimde ayrıca ödenir
+const heroWanted = (state) => state.boss.hero.on && !state.boss.hero.hired;
+function heroFee(state) {
+  const b = state.boss;
+  return Math.ceil(Math.max(BOSS.heroBase, state.soldTotal * BOSS.heroRate) * (1 + BOSS.heroSession * (b.session - 1)) * (b.hero.cuts > 0 ? BOSS.heroCutMult : 1));
+}
+function hireHero(state) {
+  const fee = heroFee(state);
+  if (!heroWanted(state) || state.money < fee) return false;
+  state.money -= fee; state.boss.hero.hired = true; state.boss.hero.tier = state.boss.session;
+  if (state.trader) for (const o of state.trader.offers) if (o.type === "hero") o.done = true;
+  return true;
+}
+const heroOffer = () => ({ type: "hero", give: {}, get: {}, pay: 0, done: false });
+// Çevrimiçi her karede: hero sayacı bitince "hero" döndürür ve tüccarı getirir (zaten varsa teklifi ekler)
+function tickHero(state, dt, rng = Math.random) {
+  const h = state.boss.hero;
+  if (h.clock === null || (h.clock -= dt) > 0) return null;
+  h.clock = null; h.on = true;
+  if (state.trader) { if (!state.trader.offers.some((o) => o.type === "hero")) state.trader.offers.unshift(heroOffer()); }
+  else state.trader = { left: TRADER.stay, offers: [heroOffer(), ...newTraderOffers(state, rng)] };
+  return "hero";
+}
+let bossLast = null; // son saldırının özeti { scattered, lost, eaten }
+// Hazır olmayan teslimin cezası: eksik oranıyla ölçeklenir
+function eatAnimals(state, n, rng) { // n hayvan yenir (türler sayıyla orantılı); yenen sayıyı döndürür
+  let eaten = 0;
+  for (let k = Math.min(n, state.hens + state.cows + state.sheep); k > 0; k--) {
+    const r = Math.floor(rng() * (state.hens + state.cows + state.sheep));
+    if (r < state.hens) state.hens--; else if (r < state.hens + state.cows) state.cows--; else state.sheep--;
+    eaten++;
+  }
+  return eaten;
+}
+function bossPunish(state, rng = Math.random, scale = 1) {
+  const s = bossShortfall(state) * scale, res = { scattered: 0, lost: 0, eaten: 0, structures: 0 };
+  const free = state.plots.map((_, i) => i).filter((i) => !plotBroken(state, i));
+  const nScatter = Math.min(free.length, free.length ? Math.max(1, Math.round(state.plots.length * BOSS.scatterShare * s)) : 0);
+  const hit = [];
+  for (let k = 0; k < nScatter; k++) hit.push(free.splice(Math.floor(rng() * free.length), 1)[0]);
+  const nLost = Math.round(hit.length * BOSS.lostShare);
+  hit.forEach((i, k) => { state.plots[i] = null; state.boss.broken[i] = { t: k < nLost ? 2 : 1, left: 0 }; });
+  res.scattered = hit.length - nLost; res.lost = nLost;
+  const total = state.hens + state.cows + state.sheep;
+  res.eaten = eatAnimals(state, total ? Math.max(1, Math.round(total * BOSS.animalShare * s)) : 0, rng);
+  return res;
+}
+// Yaratık ölünce oturum biter; savaş izleri kalır (çiftlik sıfırlanmaz): birkaç tarla yok olur, sera/kovan/meyve ağacı yıkılır, birkaç hayvan yenir. Hepsi mevcut satın alma akışıyla geri alınır
+function bossScars(state, rng = Math.random) {
+  const res = { scattered: 0, lost: 0, eaten: 0, structures: 0 };
+  const free = state.plots.map((_, i) => i).filter((i) => !plotBroken(state, i));
+  for (let k = Math.min(free.length, Math.max(BOSS.scarPlots[0], Math.round(state.plots.length * BOSS.scarPlots[1]))); k > 0; k--) { const i = free.splice(Math.floor(rng() * free.length), 1)[0]; state.plots[i] = null; state.boss.broken[i] = { t: 2, left: 0 }; res.lost++; }
+  if (state.greenhouse > 0) { state.greenhouse--; res.structures++; }
+  if (state.hives > 0) { state.hives--; res.structures++; }
+  const trees = state.orchard.map((t, i) => (t ? i : -1)).filter((i) => i >= 0);
+  if (trees.length) { state.orchard[trees[Math.floor(rng() * trees.length)]] = null; res.structures++; }
+  const total = state.hens + state.cows + state.sheep;
+  res.eaten = eatAnimals(state, total ? Math.max(1, Math.round(total * BOSS.scarAnimals)) : 0, rng);
+  return res;
+}
+function endBossSession(state) { // yeni oturum: yeni yaratık; hero kalır (artık güçsüz kalabilir)
+  const b = state.boss;
+  b.session++; b.count = 0; b.phase = "wait"; b.clock = BOSS.firstAppear; b.warn = null; b.req = null;
+  b.hero.cuts = 0; b.hero.hired = true; b.hero.clock = null;
+}
+// Seviyeye bağlı karışık istek: açılmış ürünlerden (seviye üstü yok), miktar sipariş miktarı x çıkış/oturum çarpanı
+function newBossRequest(state, rng = Math.random) {
+  const b = state.boss, ids = Object.keys(ORDERS.crops).filter((id) => ORDERS.crops[id][1] <= state.soldTotal && cropUnlocked(state, id));
+  const n = Math.min(ids.length, BOSS.items[0] + Math.floor(rng() * (BOSS.items[1] - BOSS.items[0] + 1)) + (b.session > 1 ? 1 : 0)), items = {};
+  const mult = Math.min(BOSS.qtyMaxMult, (BOSS.qtyBase + BOSS.qtyStep * b.count) * (1 + 0.5 * (b.session - 1)));
+  for (let i = 0; i < n; i++) { const id = ids.splice(Math.floor(rng() * ids.length), 1)[0]; items[id] = Math.max(2, Math.round(ORDERS.crops[id][0] * mult / n * 1.5)); }
+  return { items, given: {}, short: 1 };
+}
+// Eksik oran 0 (tamam) .. 1 (hiç verilmedi): ceza bununla ölçeklenir
+function bossShortfall(state) {
+  const r = state.boss.req; if (!r) return 0;
+  let need = 0, got = 0;
+  for (const id in r.items) { need += r.items[id]; got += Math.min(r.items[id], r.given[id] || 0); }
+  return need ? 1 - got / need : 0;
+}
+// Elde bulunanı alır (eksikse de); bir şey verildiyse true
+function deliverBoss(state) {
+  const r = state.boss.phase === "demand" && state.boss.req; if (!r) return false;
+  let moved = 0;
+  for (const id in r.items) {
+    const n = Math.min(r.items[id] - (r.given[id] || 0), orderStock(state, id));
+    if (n <= 0) continue;
+    state.inventory[id] -= n; if (state.inventory[id] <= 0) delete state.inventory[id];
+    r.given[id] = (r.given[id] || 0) + n; moved += n;
+  }
+  r.short = bossShortfall(state);
+  return moved > 0;
+}
+// Her çevrimiçi karede: "warn" | "appear" | "satisfied" | "repelled" (hero vurdu, yaratık kaçtı) | "fled" (hero yetmedi, kaçtı) | "killed" (oturum bitti) | "attack" | null. "attack": ceza uygulandı (bossLast)
+function tickBoss(state, dt, rng = Math.random) {
+  const b = state.boss;
+  for (const i in b.broken) if (b.broken[i].t === 3 && (b.broken[i].left -= dt) <= 0) delete b.broken[i]; // yeniden kuruldu
+  b.clock -= dt;
+  if (b.phase === "wait") {
+    if (b.warn === null) b.warn = BOSS.firstAppear - (BOSS.warnAt[0] + rng() * (BOSS.warnAt[1] - BOSS.warnAt[0]));
+    if (b.warn > 0 && b.clock <= b.warn) { b.warn = 0; return "warn"; }
+    if (b.clock > 0) return null;
+    b.phase = "demand"; b.clock = BOSS.demandSeconds; b.warn = 0; b.req = newBossRequest(state, rng);
+    if (!b.hero.on && b.hero.clock === null) b.hero.clock = BOSS.heroDelay[0] + rng() * (BOSS.heroDelay[1] - BOSS.heroDelay[0]);
+    return "appear";
+  }
+  if (b.clock > 0) return null;
+  const h = b.hero, next = () => { b.count++; b.phase = "wait"; b.clock = bossInterval(b.count, b.session); b.req = null; }, again = () => { h.clock = BOSS.heroDelay[0] + rng() * (BOSS.heroDelay[1] - BOSS.heroDelay[0]); }; // tüccar hero'yu yeniden kiralatmaya gelir
+  if (bossShortfall(state) === 0) { bossLast = null; next(); return "satisfied"; }
+  if (!h.hired) { bossLast = bossPunish(state, rng); next(); return "attack"; }
+  if (h.tier < b.session) { h.hired = false; h.tier = 0; again(); bossLast = bossPunish(state, rng); next(); return "fled"; } // eski hero yetmez: kaçar, daha güçlüsü kiralanır
+  h.hired = false; h.cuts++;
+  if (b.session === 1 && h.cuts === 1) { again(); bossLast = bossPunish(state, rng, BOSS.repelScale); next(); return "repelled"; } // ilk kesim: yaratık kaçar, hasar kalır; 2. kesim için tekrar kira
+  bossLast = bossScars(state, rng); endBossSession(state); return "killed";
 }
 // K73: tüccara verilebilir adet: "sakla" işareti engellemez (oyuncu tam da teklif için saklamış olabilir); yem payı ayrılır
 const giveCount = (state, id) => Math.max(0, (state.inventory[id] || 0) - feedReserved(state, id));
 const hasItems = (state, give) => Object.keys(give).every((id) => giveCount(state, id) >= give[id]);
 function canAcceptOffer(state, i) {
   const o = state.trader && state.trader.offers[i];
+  if (o && o.type === "hero") return !o.done && heroWanted(state) && state.money >= heroFee(state);
   return !!o && o.type !== "seed" && !o.done && hasItems(state, o.give);
 }
 // K77: tüccardan adetli tohum: en çok alınabilir adet (stok ve paraya göre)
@@ -1442,6 +1584,7 @@ function buySeeds(state, i, qty) {
 function acceptOffer(state, i) {
   if (!canAcceptOffer(state, i)) return false;
   const o = state.trader.offers[i];
+  if (o.type === "hero") { state.stats.trades++; return hireHero(state); }
   for (const id in o.give) { state.inventory[id] -= o.give[id]; if (state.inventory[id] <= 0) delete state.inventory[id]; }
   if (o.type === "buy") { state.money += o.pay; state.soldTotal += o.pay; noteSrc(state, "other", o.pay); fxPush({ kind: "sell", amount: o.pay }); }
   else for (const id in o.get) {
@@ -1480,7 +1623,7 @@ function legendRebirth(state) {
     records: rec,
     skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, hybrids: state.hybrids, goalsDone: state.goalsDone, daily: state.daily, weekly: state.weekly, crafted: state.crafted, hold: state.hold, coordSkip: state.coordSkip,
     harvests: state.harvests, soldTotal: state.soldTotal, harvestPointsGiven: state.harvestPointsGiven, sellPointsGiven: state.sellPointsGiven,
-    stats: state.stats, caught: state.caught, bait: state.bait, settings: state.settings, tutorial: state.tutorial,
+    stats: state.stats, caught: state.caught, bait: state.bait, settings: state.settings, tutorial: state.tutorial, boss: { ...state.boss, broken: {} },
     legend: { seals: state.legend.seals + gain, count: state.legend.count + 1 }, prestige: { seeds: 0, count: 0, soldAtLast: state.soldTotal, base: 0 },
   };
   Object.assign(state, newState(), keep);
@@ -1498,7 +1641,7 @@ function rebirth(state) {
     records: rec,
     skills: state.skills, skillPoints: state.skillPoints, achievements: state.achievements, hybrids: state.hybrids, goalsDone: state.goalsDone, daily: state.daily, weekly: state.weekly, crafted: state.crafted, hold: state.hold, coordSkip: state.coordSkip,
     harvests: state.harvests, soldTotal: state.soldTotal, harvestPointsGiven: state.harvestPointsGiven, sellPointsGiven: state.sellPointsGiven,
-    stats: state.stats, caught: state.caught, bait: state.bait, settings: state.settings, tutorial: state.tutorial, legend: state.legend, perks: state.perks, perkFee: state.perkFee, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal },
+    stats: state.stats, caught: state.caught, bait: state.bait, settings: state.settings, tutorial: state.tutorial, boss: { ...state.boss, broken: {} }, legend: state.legend, perks: state.perks, perkFee: state.perkFee, prestige: { seeds: state.prestige.seeds + gain, count: state.prestige.count + 1, soldAtLast: state.soldTotal },
   };
   Object.assign(state, newState(), keep);
   state.money = Math.max(state.money, perkValue(state, "startMoney"));

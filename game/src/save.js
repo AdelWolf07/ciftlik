@@ -37,6 +37,7 @@ const MIGRATIONS = {
   16: (s) => ({ ...s, version: 17, orders: [] }),
   28: (s) => ({ ...s, version: 29, supply: {} }), // K74: arz-talep doygunluk sayaçları
   32: (s) => ({ ...s, version: 33, perkFee: 0 }), // K63: Altın Tohum ağacı, yeniden dağıtım bedeli (eski güçler olduğu gibi kalır)
+  42: (s) => ({ ...s, version: 43, boss: newBoss() }), // Boss 1: yaratık zamanlayıcısı
   41: (s) => ({ ...s, version: 42, coordSkip: {} }), // T109: Koordinatörün ekmeyeceği ürünler
   40: (s) => ({ ...s, version: 41, factories: {}, factoryClock: {} }), // K103: işleme tesisleri
   39: (s) => ({ ...s, version: 40, daily: { last: 0, streak: 0, shards: 0 }, weekly: { week: 0, base: 0, done: 0, total: 0 } }), // K102: günlük giriş ve haftalık etkinlik
@@ -130,6 +131,7 @@ function newState() {
     marketClock: 60, // geçici: sonraki talep değişimine kalan süre
     weather: null, // geçici: { type, left }, kaydedilmez
     weatherClock: 240, // geçici: sonraki olaya kalan süre
+    boss: newBoss(), // yaratık (BOSS): { session, count, phase, clock, warn, req }; kaydedilir, çevrimdışı ilerlemez
     festival: null, // geçici: Hasat Festivali { left }, kaydedilmez
     trader: null, // gezgin tüccar (TRADER): { left, offers } ya da null; çevrimdışı ilerlemez
     traderClock: TRADER.minGap + 60,
@@ -265,7 +267,8 @@ function sanitize(s) {
   const tr = s.trader && typeof s.trader === "object" ? s.trader : null; s.trader = null;
   if (tr && Array.isArray(tr.offers) && num(tr.left, 0, 0, TRADER.stay) > 0) {
     const offers = tr.offers.slice(0, 4).map((o) => {
-      if (!o || typeof o !== "object" || !["swap", "buy", "recipe", "seed"].includes(o.type)) return null;
+      if (!o || typeof o !== "object" || !["swap", "buy", "recipe", "seed", "hero"].includes(o.type)) return null;
+      if (o.type === "hero") return { type: "hero", give: {}, get: {}, pay: 0, done: o.done === true };
       if (o.type === "seed") {
         const stock = Math.floor(num(o.stock, 0, 0, 1e4)), unit = Math.floor(num(o.unit, 0, 0, 1e12));
         return CROPS[o.crop] && CROPS[o.crop].unlockRebirth && unit > 0 ? { type: "seed", crop: o.crop, unit, stock, give: {}, get: {}, pay: 0, done: o.done === true || stock <= 0 } : null;
@@ -276,6 +279,12 @@ function sanitize(s) {
     }).filter(Boolean);
     if (offers.length) s.trader = { left: num(tr.left, 0, 0, TRADER.stay), offers };
   }
+  const bs = s.boss && typeof s.boss === "object" ? s.boss : {}, bd = newBoss();
+  const breq = bs.phase === "demand" && bs.req && typeof bs.req === "object" ? bs.req : null, bitems = breq ? cleanMap(breq.items) : {};
+  s.boss = { session: Math.floor(num(bs.session, 1, 1, 99)), count: Math.floor(num(bs.count, 0, 0, 9999)), phase: "wait", clock: num(bs.clock, bd.clock, 0, 36000), warn: bs.warn === null || bs.warn === undefined ? null : num(bs.warn, 0, 0, BOSS.firstAppear), req: null, broken: {}, hero: { on: false, clock: null, hired: false, cuts: 0, tier: 0 } };
+  { const hs = bs.hero && typeof bs.hero === "object" ? bs.hero : {}, on = hs.on === true; s.boss.hero = { on, clock: !on && hs.clock !== null && Number.isFinite(hs.clock) ? num(hs.clock, 0, 0, BOSS.heroDelay[1]) : null, hired: on && hs.hired === true, cuts: Math.floor(num(hs.cuts, 0, 0, 99)), tier: on && hs.hired === true ? Math.floor(num(hs.tier, 1, 1, 99)) : 0 }; }
+  { const bk = bs.broken && typeof bs.broken === "object" ? bs.broken : {}; for (const i in bk) { const b = bk[i], k = Math.floor(+i), t = b && Math.floor(b.t); if (b && Number.isInteger(k) && k >= 0 && k < s.plots.length && !s.plots[k] && t >= 1 && t <= 3) s.boss.broken[k] = { t, left: t === 3 ? num(b.left, 0, 0, BOSS.rebuildSeconds) : 0 }; } }
+  if (breq && Object.keys(bitems).length) s.boss = { ...s.boss, phase: "demand", clock: num(bs.clock, BOSS.demandSeconds, 0, BOSS.demandSeconds), warn: 0, req: { items: bitems, given: cleanMap(breq.given), short: 1 } };
   s.carry = known(s.carry, isItem);
   for (const id in s.carry) {
     s.carry[id] = Math.floor(num(s.carry[id], 0));

@@ -1330,7 +1330,7 @@ function t63Check() {
       ok(r.hits.hive === 3 && r.hits.sheep === 3, `${name}: 3 kovan ve 3 koyun çizilir (${JSON.stringify(r.hits)})`);
       ok(r.sheepN === 3 && r.inside, `${name}: koyunlar ${r.wide ? "ağılın içinde" : "patikada"} dolaşır`);
       ok(/Yem: .*\+2 yün/.test(r.lines) && /Sonraki yün|Yem yok/.test(r.lines), `${name}: koyun kartı yem ve sonraki yün (${r.lines})`);
-      ok(!r.wide || (r.penX === 88 && r.penNoHive === 124), `${name}: kovan alınınca ağıl sola uzar`);
+      ok(!r.wide || (r.penX === r.penNoHive && r.penX >= 152), `${name}: ağıl kümes ve ahırın altında, kovan sayısından bağımsız`);
       await page.close();
     }
   }
@@ -2067,6 +2067,31 @@ function t63Check() {
   { // T61: index.html güvenli alan ve viewport-fit desteği
     const html = fs.readFileSync(path.join(__dirname, "..", "..", "index.html"), "utf8");
     ok(/viewport-fit=cover/.test(html) && /env\(safe-area-inset-top/.test(html) && /env\(safe-area-inset-bottom/.test(html), "index.html: viewport-fit=cover ve safe-area-inset dolgusu var");
+  }
+  { // Boss 7: savaş sahnesi her tür için hatasız çizilir, deniz değişir, oturum geçişi şeridi çıkar
+    const page = await browser.newPage({ viewport: { width: 1152, height: 816 } });
+    page.on("pageerror", (e) => errors.push(`boss sahne: ${e.message}`));
+    await page.addInitScript(() => { localStorage.removeItem("ciftlik-save"); });
+    await page.goto(page_url); await page.waitForTimeout(400);
+    const r = await page.evaluate(() => {
+      welcomeOpen = false; overlay.open = false; state.guide = 99;
+      let n = 0; const real = ctx.fillRect.bind(ctx); ctx.fillRect = (...a) => { n++; return real(...a); }; // tuval dosya:// görselleriyle kirli: piksel yerine çizim sayısı
+      const snap = () => { const c = n; n = 0; return c; };
+      const out = {}, t0 = 1e9;
+      bossFx = null; bossBanner = null; ctx.save(); n = 0; drawBossScene(t0); const base = snap(); ctx.restore();
+      for (const k of ["attack", "repelled", "fled", "killed"]) {
+        out[k] = [];
+        for (const f of [0.1, 0.3, 0.6, 0.9]) { startBossFx(k, 1, t0); ctx.save(); n = 0; drawBossScene(t0 + BOSSFX_MS[k] * f); out[k].push(snap() > base); ctx.restore(); }
+      }
+      out.banner = !!bossBanner && /Oturum 1 tamamlandı/.test(bossBanner.text);
+      drawBossScene(t0 + BOSSFX_MS.killed + 1e4); out.bannerGone = bossBanner === null && bossFx === null;
+      state.boss.phase = "demand"; state.boss.req = { items: { carrot: 5 }, given: {}, short: 1 }; ctx.save(); n = 0; drawBossScene(t0); out.demand = snap() > base; ctx.restore(); ctx.fillRect = real;
+      return out;
+    });
+    ok(["attack", "repelled", "fled", "killed"].every((k) => r[k].every(Boolean)), "savaş sahnesi: her tür denizde bir şey çizer (" + JSON.stringify(r) + ")");
+    ok(r.banner && r.bannerGone, "oturum geçişi şeridi çıkar ve kaybolur");
+    ok(r.demand, "istek aşamasında yaratık denizde görünür");
+    await page.close();
   }
   { // K65: iki sekme, devralma, depolama dolu uyarısı
     const ctx = await browser.newContext({ viewport: { width: 1152, height: 816 } });

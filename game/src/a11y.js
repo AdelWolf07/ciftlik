@@ -28,6 +28,7 @@ function kbTargets() {
   if (awayReport) return [{ name: "kapat", rect: AWAY_CLOSE }];
   if (achOpen) { const g = achGeo(); return g.tabs.map((t) => ({ name: "başarım sekmesi " + ACH_CATS[t.i][1], rect: t })).concat([{ name: "kapat", rect: g.close }]); }
   if (traderOpen || setOpen || rebirthAsk) return mainTargets();
+  if (bossOpen) { layoutBoss(); return [{ name: "yaratık penceresini kapat", rect: BOSS_CLOSE }, { name: "yaratığa teslim et", rect: BOSS_DELIVER }].concat(state.boss.hero.on ? [{ name: "hero kirala", rect: BOSS_HIRE }] : []); }
   if (ordOpen) { layoutOrders(); const out = [{ name: "siparişleri kapat", rect: ORD_CLOSE }]; for (let i = 0; i < ORDERS.slots; i++) out.push({ name: "sipariş teslim " + (i + 1), rect: ordBtn(i) }); return out; }
   if (overlay.open) return overlayTargets();
   const out = mainTargets().filter((t) => !/^hotbar |^envanter /.test(t.name) || /^hotbar /.test(t.name));
@@ -81,7 +82,7 @@ window.addEventListener("keydown", (e) => {
     kbSet(nx, list); e.preventDefault(); e.stopImmediatePropagation(); return;
   }
   if (!kb.on) return;
-  if (k === "escape") { if (!(overlay.open || setOpen || ordOpen || achOpen || traderOpen)) { kbLeave(); e.stopImmediatePropagation(); } return; }
+  if (k === "escape") { if (!(overlay.open || setOpen || ordOpen || achOpen || traderOpen || bossOpen)) { kbLeave(); e.stopImmediatePropagation(); } return; }
   if ((k === "enter" || k === " ") && document.activeElement === canvas) { kbActivate(); e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (k.startsWith("arrow") && !e.shiftKey && !(achOpen)) { kbMove(k === "arrowright" ? 1 : k === "arrowleft" ? -1 : 0, k === "arrowdown" ? 1 : k === "arrowup" ? -1 : 0); e.preventDefault(); e.stopImmediatePropagation(); }
 });

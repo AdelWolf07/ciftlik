@@ -23,6 +23,8 @@ jobs:
         run: node game/tools/test/smoke.js
       - name: sim tur süreleri (hedef tutmazsa kırmızı)
         run: node game/tools/balance/sim.js 3600 --turlar 8
+      - name: Yaratık denge tablosu
+        run: node game/tools/balance/boss.js
 
   tarayici:
     name: ui + play + akış (tarayıcı)
