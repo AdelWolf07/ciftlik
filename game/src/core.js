@@ -29,6 +29,8 @@ let state = loadGame();
 let last = performance.now();
 let sinceSave = 0;
 let notice = null; // { text, until }
+const noticeLog = [], LOG_MAX = 60; // bildirim geçmişi (yalnız ekranda yaşar); logScroll: en yeniden kaç satır geriye kaydırıldı
+let logScroll = 0, logOpen = false; // logOpen: geniş düzende geçmiş penceresi
 
 function formatDuration(sec) {
   const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
@@ -41,6 +43,8 @@ const noticeActive = () => !!notice && Date.now() < notice.until;
 function notify(text, ms = 3000) {
   if (typeof announce === "function") announce(text); // T78: ekran okuyucu canlı bölgesi
   const now = Date.now();
+  if (noticeLog[noticeLog.length - 1] !== text) { noticeLog.push(text); if (noticeLog.length > LOG_MAX) noticeLog.shift(); }
+  logScroll = 0;
   if (noticeActive()) {
     if (notice.text === text) { notice.until = Math.max(notice.until, now + ms); return; }
     if (noticeQueue.some((q) => q.text === text)) return;
@@ -122,12 +126,11 @@ const MENU_BTNS = [
   { name: "Birleştir", tab: 0, icon: "merge", x: 0, y: 0, w: 58, h: 15 },
   { name: "Yetenek", tab: 3, icon: "star", x: 0, y: 0, w: 58, h: 15 },
   { name: "Yardımcı", tab: 4, icon: "farmer", x: 0, y: 0, w: 58, h: 15 },
-  { name: "Depo", tab: 2, icon: "bag", x: 0, y: 0, w: 58, h: 15 },
 ];
 MENU_BTNS.forEach((mb) => yerel(mb, "menu." + mb.tab, { name: "" }));
 const BOARD_BOX = { x: 264, y: 60, w: 32, h: 40 }, STALL_BOX = { x: 344, y: 60, w: 32, h: 40 }; // meydandaki sipariş panosu ve satış tezgâhı (yalnız geniş düzende; dokununca düğme gibi çalışır)
 const SELL_BTN = { x: 0, y: 0, w: 82, h: 20 };
-const ACH_BTN = { x: 0, y: 0, w: 34, h: 20 };
+const LOG_BOX = { x: 0, y: 0, w: 0, h: 0 }; // dikey düzende alttaki kaydırılabilir bildirim geçmişi
 const MONEY_BOX = { x: 4, y: 2, w: 88, h: 18 }; // para sayacı: geniş düzende sağ üstte (mevsim kutusunun altı), dikeyde sol üstte
 let selOpen = false; // ürün seçici penceresi ("daha fazla" yuvası ya da Tab); hotbar altta her zaman görünür
 let hbScroll = 0; // hotbar'ın ilk görünen ekini (11 ekin, 8 yuva)
@@ -180,7 +183,7 @@ function selectCrop(id) {
 
 // Geniş (masaüstü 384x272) ya da dikey (mobil 272xH) yerleşim; dünya koordinatları aynı kalır, yalnızca HUD ve panel taşınır
 const LAYOUT = { mode: "wide" };
-const TALL_BASE = 460, TALL_MAX_EXTRA = 170; // dikey düzenin en az yüksekliği ve ekranı doldurmak için eklenebilecek en çok mantıksal piksel
+const TALL_BASE = 462, TALL_MAX_EXTRA = 170; // dikey düzenin en az yüksekliği ve ekranı doldurmak için eklenebilecek en çok mantıksal piksel
 function tallExtra() {
   const sa = safeArea(), aw = window.innerWidth - sa.l - sa.r, ah = window.innerHeight - sa.t - sa.b;
   return clamp(Math.floor(ah / (aw / 272)) - TALL_BASE, 0, TALL_MAX_EXTRA);
@@ -196,8 +199,8 @@ function applyLayout(mode) {
     Object.assign(MONEY_BOX, { x: 262, y: 37, w: 118, h: 16 });
     Object.assign(UI.list, { x: 8, y: 132, w: 236 }); UI.rowsVisible = 4; UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
     Object.assign(UI.depo, { x: 258, y: 192, w: 124, h: 31 });
-    MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 262 + i * 30, y: 251, w: 28, h: 20 }));
-    Object.assign(SELL_BTN, { x: 262, y: 229, w: 82, h: 19 }); Object.assign(ACH_BTN, { x: 348, y: 229, w: 32, h: 19 });
+    MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 262 + i * 40, y: 251, w: 38, h: 20 }));
+    Object.assign(SELL_BTN, { x: 262, y: 229, w: 118, h: 19 }); Object.assign(LOG_BOX, { x: 0, y: 0, w: 0, h: 0 });
     UI.panelBack = null; UI.hint = "";
     Object.assign(INV, { x: 260, y: 126, w: 28, h: 20, gap: 2, vgap: 2, cols: 4, rows: 3 }); // T54: görev rozeti kendi satırında (y112-124); ızgara onun altında
   } else {
@@ -210,11 +213,12 @@ function applyLayout(mode) {
     // T82: ekran uzunsa tuval de uzar (ölçek genişliğe göre sabit); artan yükseklik ızgaraya satır olarak eklenir, kalan piksel aralığa dağılır
     const extra = tallExtra(), addRows = Math.floor(extra / 33.5), rows = 2 + addRows, rem = extra - addRows * 33.5;
     Object.assign(INV, { x: 2, y: 299, w: 32, h: 32, gap: 1.5, vgap: 1.5 + rem / rows, cols: 8, rows }); // dikeyde 8 sütun, hotbar'ın altında
-    const yD = 369 + extra, yM = yD + 37;
-    Object.assign(UI.depo, { x: 4, y: yD, w: 130, h: 34 });
-    Object.assign(SELL_BTN, { x: 138, y: yD, w: 86, h: 34 }); Object.assign(ACH_BTN, { x: 226, y: yD, w: 42, h: 34 });
-    MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 4 + i * 67, y: yM, w: 64, h: 34 }));
-    canvas.width = 272; canvas.height = yM + 34 + 6 + 14;
+    const yD = 369 + extra, yM = yD + 27; // depo şeridi tek satır, menü 30 px; son satır Hepsini sat (Depo penceresi şeride dokununca açılır)
+    Object.assign(UI.depo, { x: 4, y: yD, w: 264, h: 24 });
+    MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 4 + i * 67, y: yM, w: 64, h: 30 }));
+    Object.assign(SELL_BTN, { x: 4 + MENU_BTNS.length * 67, y: yM, w: 64, h: 30 });
+    Object.assign(LOG_BOX, { x: 4, y: yM + 32, w: 264, h: 34 });
+    canvas.width = 272; canvas.height = yM + 32 + 34;
     UI.panelBack = { y: 228 }; UI.hint = "Dokun: tarla, düğme ve menüler";
   }
   ctx.imageSmoothingEnabled = false;

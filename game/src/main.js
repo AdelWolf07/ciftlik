@@ -127,7 +127,7 @@ function mainTargets() {
   MENU_BTNS.forEach((mb) => out.push({ name: "menü " + mb.name, rect: mb }));
   if (!hudBtnsHidden()) out.push({ name: "ayarlar", rect: gearBtn() });
   { const qc = questChipRect(); if (qc) out.push({ name: "görev rozeti", rect: qc }); }
-  out.push({ name: "hepsini sat", rect: SELL_BTN }, { name: "başarım", rect: ACH_BTN }, { name: "çiftçi al", rect: FARMER_BTN }, { name: "tarla al", rect: EXPAND_BTN }, { name: "sipariş", rect: ORDER_BTN }, { name: "ses", rect: soundBtn() });
+  out.push({ name: "hepsini sat", rect: SELL_BTN }, { name: "depo", rect: UI.depo }, { name: "çiftçi al", rect: FARMER_BTN }, { name: "tarla al", rect: EXPAND_BTN }, { name: "sipariş", rect: ORDER_BTN }, { name: "ses", rect: soundBtn() });
   return out;
 }
 const mouse = { x: -1, y: -1 }; // mantıksal tuval koordinatı (gezinme ipuçları için)
@@ -138,6 +138,7 @@ canvas.addEventListener("mousemove", (e) => {
 canvas.addEventListener("wheel", (e) => {
   const d = e.deltaY > 0 ? 1 : -1;
   if (achOpen) { scrollAch(d * 2); e.preventDefault(); return; }
+  { const lr = logRect(); if (lr && hit(lr, mouse.x, mouse.y)) { logScroll -= d; e.preventDefault(); return; } }
   if (!overlay.open && selOpen && LAYOUT.mode === "wide" && mouse.x >= UI.list.x && mouse.y >= UI.list.y && mouse.y < UI.list.y + 13 + UI.rowsVisible * SEL_ROW) { cropScroll += d; e.preventDefault(); return; }
   if (!overlay.open && mouse.y >= hotbarRects()[0].y - 2 && mouse.x < hbMoreRect().x + hbMoreRect().w) { hbScroll += d; e.preventDefault(); return; }
   if (overlay.open && overlayScrolls()) { scrollOverlay(d); e.preventDefault(); }
@@ -149,7 +150,7 @@ canvas.addEventListener("touchstart", (e) => {
   ovDown = true; // T71
   haptic.touch = true; // T61: dokunmatik cihaz: titreşim açılır
   touchY = e.touches[0].clientY;
-  { const p = canvasXY(e.touches[0].clientX, e.touches[0].clientY); dragStart(p.x, p.y); hotbarSwipe(e.touches[0].clientX, e.touches[0].clientY, "start"); }
+  { const p = canvasXY(e.touches[0].clientX, e.touches[0].clientY), lr = logRect(); logSwipe = lr && hit(lr, p.x, p.y) ? { y: p.y } : null; dragStart(p.x, p.y); hotbarSwipe(e.touches[0].clientX, e.touches[0].clientY, "start"); }
   const b = canvas.getBoundingClientRect(), tx = (e.touches[0].clientX - b.left) * canvas.width / b.width, ty = (e.touches[0].clientY - b.top) * canvas.height / b.height;
   clearTimeout(pressTimer);
   pressTimer = setTimeout(() => { if (hintAreas().some((r) => hit(r, tx, ty))) { mouse.x = tx; mouse.y = ty; hintTouch.until = Date.now() + 3500; } }, 450); // uzun basış: ipucu
@@ -157,7 +158,7 @@ canvas.addEventListener("touchstart", (e) => {
 canvas.addEventListener("touchend", () => { ovDown = false; clearTimeout(pressTimer); dragEnd(); if (hbSwipe && hbSwipe.moved) { drag.suppress = true; setTimeout(() => { drag.suppress = false; }, 80); } hbSwipe = null; }, { passive: true });
 canvas.addEventListener("touchcancel", dragEnd, { passive: true });
 // T54: hotbar'da yana sürükleme ekin penceresini kaydırır (her hotbar adımında bir ürün)
-let hbSwipe = null;
+let hbSwipe = null, logSwipe = null; // logSwipe: geçmiş kutusunda parmakla kaydırma
 function hotbarSwipe(clientX, clientY, phase) {
   const p = canvasXY(clientX, clientY), r0 = hotbarRects()[0], r8 = hbMoreRect();
   if (phase === "start") { hbSwipe = !overlay.open && !setOpen && p.y >= r0.y && p.y < r0.y + r0.h && p.x >= r0.x && p.x < r8.x + r8.w ? { x: p.x, moved: false } : null; return false; }
@@ -167,6 +168,7 @@ function hotbarSwipe(clientX, clientY, phase) {
   return hbSwipe.moved;
 }
 canvas.addEventListener("touchmove", (e) => {
+  if (logSwipe) { const p = canvasXY(e.touches[0].clientX, e.touches[0].clientY); if (Math.abs(p.y - logSwipe.y) >= 10) { logScroll += p.y > logSwipe.y ? 1 : -1; logSwipe.y = p.y; } e.preventDefault(); clearTimeout(pressTimer); return; }
   if (hotbarSwipe(e.touches[0].clientX, e.touches[0].clientY, "move")) { e.preventDefault(); clearTimeout(pressTimer); return; }
   if (drag.down) { const p = canvasXY(e.touches[0].clientX, e.touches[0].clientY); dragMove(p.x, p.y); if (drag.on) { e.preventDefault(); clearTimeout(pressTimer); return; } }
   if (achOpen && touchY !== null) { // K58: başarım listesini parmakla kaydır
@@ -274,9 +276,11 @@ canvas.addEventListener("click", (e) => {
   }
   const lot = nextLot();
   if (lot) buttons.push({ ...lot, run: () => { if (!buyPlot(state)) notify(`Arsa için ${formatNumber(expansionCost(state))} para gerek`, 1500); } });
+  if (wide && logOpen) { logOpen = false; return; } // geçmiş penceresi: dokununca kapanır
+  if (wide && noticeActive()) buttons.push({ x: HUD.goal.x, y: HUD.goal.y, w: 232, h: 24, run: () => { logOpen = true; } }); // geniş düzende bildirime dokununca geçmiş açılır
   if (wide) buttons.push({ ...BOARD_BOX, run: toggleOrders }, { ...STALL_BOX, run: () => sellAll(state) });
   buttons.push(...MENU_BTNS.map((mb) => ({ ...mb, run: () => { overlay.open = true; overlay.tab = mb.tab; } })),
-    { ...SELL_BTN, run: () => sellAll(state) }, { ...ACH_BTN, run: toggleAchievements }, { ...FARMER_BTN, run: () => buyFarmer(state) }, { ...EXPAND_BTN, run: () => buyPlot(state) }, { ...ORDER_BTN, run: toggleOrders });
+    { ...SELL_BTN, run: () => sellAll(state) }, ...(invSel ? [] : [{ ...UI.depo, run: () => { overlay.open = true; overlay.tab = 2; } }]), { ...FARMER_BTN, run: () => buyFarmer(state) }, { ...EXPAND_BTN, run: () => buyPlot(state) }, { ...ORDER_BTN, run: toggleOrders });
   const pressed = pickButton(buttons, x, y);
   if (pressed) { pressed.run(); return; }
   if (hit(PLAY, x, y) && traderCampHit(x, y)) { toggleTrader(); return; } // T55: tüccara tıkla (K86: gezen hayvandan önce)
@@ -314,6 +318,7 @@ window.addEventListener("keydown", (e) => {
   }
   else if (k === "x") sellAll(state);
   else if (k === "b") toggleAchievements();
+  else if (k === "j" && LAYOUT.mode === "wide") logOpen = !logOpen; // bildirim geçmişi (geniş düzen)
   else if (k === "o") toggleOrders();
   else if (k === "q") harvestAllInReach();
   else if (k === "h") { skipGuide(state); notify("Rehber adımı atlandı", 1200); }

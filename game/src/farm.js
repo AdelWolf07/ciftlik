@@ -652,9 +652,12 @@ function coordPlan(state) {
     add(craftN, id, missing); if (!order.includes(id)) order.push(id);
     for (const m in rec.inputs) walk(m, recipeNeed(state, rec, m) * missing, depth + 1);
   };
+  const br = state.boss && state.boss.phase === "demand" && state.boss.req; // yaratığın isteği her siparişten önce: stok ayrılır, eksik ekilir
+  if (br) for (const id in br.items) { const n = br.items[id] - (br.given[id] || 0); if (n > 0) walk(id, n, 0); }
+  const bossGrow = { ...grow };
   const ranked = coordRank(state);
   for (const r of ranked) for (const id in r.order.items) walk(id, r.order.items[id], 0);
-  return { reserve, grow, craft: craftN, order, ranked: ranked.map((r) => ({ slot: r.slot, eta: r.eta, feasible: r.feasible, left: r.order.left })) };
+  return { reserve, grow, bossGrow, craft: craftN, order, ranked: ranked.map((r) => ({ slot: r.slot, eta: r.eta, feasible: r.feasible, left: r.order.left })) };
 }
 // K76: siparişleri sıraya koyar: süresinde yetişebilenler önce, bunların içinde teslim süresi en az kalan; yetişemeyenler sona
 // eta: eksik ürünün tahmini hazır olma süresi (sn); stoktaki, balık/süt/yumurta gibi ekilmeyen ürünler 0 sayılır
@@ -683,8 +686,7 @@ function coordNeeds(state) { // toplam talep (ayrılan + eksik) ürün başına
   return t;
 }
 // Siparişe göre ekilecek ürün: en büyük açık (depo + çanta + büyüyenler sayıldıktan sonra); yoksa null
-function coordCrop(state) {
-  const grow = coordPlan(state).grow;
+function coordCrop(state, grow = coordPlan(state).grow) {
   let best = null, bd = 0;
   for (const id in grow) {
     if (!CROPS[id] || !canPlant(state, id) || !canAffordSeed(state, id)) continue;
@@ -747,6 +749,8 @@ function coordMarketCrop(state) {
 function coordPick(state) {
   const f = state.settings.coordFocus, o = coordCrop(state), crit = feedCrop(state, 1);
   const feed = (m) => feedCrop(state, m);
+  const bc = coordCrop(state, coordPlan(state).bossGrow); // yaratık istiyorsa her şeyden önce onun ürünü ekilir
+  if (bc) return { crop: bc, why: "boss" };
   const order = f === "animals" ? [[crit, "feed"], [feed(3), "feed"], [o, "order"]] : f === "balanced" ? [[crit, "feed"], [o, "order"], [feed(2), "feed"]] : [[crit, "feed"], [o, "order"], [feed(2), "feed"]];
   for (const [c, why] of order) if (c) return { crop: c, why };
   const m = coordMarketCrop(state);
@@ -760,7 +764,7 @@ function coordNote(text, why) { coordLog.unshift({ text, why }); if (coordLog.le
 const coordDecisions = () => coordLog.slice();
 function coordPickWhy(state, pick) {
   const mult = Math.round(coordProjected(state, pick.crop) * 100) / 100;
-  return pick.why === "feed" ? "hayvan yemi azaldı" : pick.why === "order" ? "siparişte eksik" : pick.why === "saturated" ? `tüm ürünler doygun, en iyisi (x${mult})` : `piyasada kârlı (arz-talep x${mult})`;
+  return pick.why === "boss" ? "yaratığın isteği" : pick.why === "feed" ? "hayvan yemi azaldı" : pick.why === "order" ? "siparişte eksik" : pick.why === "saturated" ? `tüm ürünler doygun, en iyisi (x${mult})` : `piyasada kârlı (arz-talep x${mult})`;
 }
 function coordLogPick(state, pick) {
   const key = pick.crop + pick.why;
@@ -859,6 +863,7 @@ const HELPER_WORK = {
   // Koordinatör: karşılanabilen siparişi teslim eder, değilse siparişteki eksik evrimleşmiş ürünü tarifle üretir
   coord(state) {
     if (!coordActive(state)) return false;
+    if (state.boss.phase === "demand" && deliverBoss(state)) return true; // yaratığın isteği: eldeki mal hemen teslim
     for (let i = 0; i < state.orders.length; i++) if (canDeliver(state, i)) return deliverOrder(state, i);
     if (coordFactory(state)) return true;
     const plan = coordPlan(state); // yalnızca siparişin gerektirdiği ürünler üretilir; ara ürünler önce
