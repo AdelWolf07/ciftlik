@@ -14,16 +14,16 @@ Denizden bir yaratık çıkar, çiftlikten mal ister. Zamanında teslim edilmezs
 - **Hero:** Yaratığın ilk çıkışından 2-3 dk sonra (teslim süresi dolmadan) tüccar köye gelir, hero'dan bahseder, "Hero kirala" seçeneği açılır (Boss penceresinden de kiralanır). Kira para iledir, her kesimde ayrıca ödenir, fiyat her oturumda biraz artar.
 
 ## Oturum akışı
-**Oturum 1 (ahtapot):** Yaratık iki kez saldırır.
-1. Saldırı: hero birkaç darbe vurur, ahtapot geri çekilir ("kaçtı" bildirimi). Çiftlik hasar görür.
-2. Saldırı: hero öldürür, ahtapot kaybolur, oturum biter.
+**Oturum 1 (kraken):** Yaratık iki kez saldırır.
+1. Saldırı: hero birkaç darbe vurur, kraken geri çekilir ("kaçtı" bildirimi). Çiftlik hasar görür.
+2. Saldırı: hero öldürür, kraken kaybolur, oturum biter.
 
 **Oturum 2 (yengeç):** Savaşın izleri kalır: birkaç yapı yıkık, birkaç tarla yok. Hepsi para ve bekleme süresiyle yeniden alınır/yükseltilir. Yengeç ilk saldırıda eski hero'ya üstün gelir, hero kaçar; daha güçlü hero kiralama teklifi çıkar (kira daha yüksek). İkinci saldırıda yengeç ölür.
 
 **Oturum 3:** yaratık henüz belirlenmedi. Her oturumda yaratık daha güçlü ve agresif (kısa aralık, büyük istek, ağır ceza).
 
 ## Yerleşim
-Ekranın üstündeki boş alan deniz olur; yaratık oradan çıkar (ahtapot dokunaçla vurur). Hayvan ağılı ahıra bitişik yeniden konumlanır (kayıt uyumuna dikkat).
+Ekranın üstündeki boş alan deniz olur; yaratık oradan çıkar (kraken dokunaçla vurur). Hayvan ağılı ahıra bitişik yeniden konumlanır (kayıt uyumuna dikkat).
 
 ## Oturum geçişi (sefer kararı)
 Oturum bitince çiftlik sıfırlanmaz, oyun devam eder. Yalnızca savaş izleri kalır: yıkık yapılar, yok olan tarlalar, yenen hayvanlar; hepsi para ve bekleme süresiyle yeniden alınır/yükseltilir. `state.boss.session` artar, yeni (daha güçlü) yaratık gelir.
@@ -48,5 +48,5 @@ Saldırı anında istek eksikse ve hero kiralıksa savaş olur (`tickBoss`). Otu
 5. **Tüccar ve hero kiralama:** tüccar zorunlu gelişi, kira, oturum başına zam.
 6. **Hero savaşı:** 1. saldırıda geri çekilme, 2.de ölüm, oturum sonu, savaş izleri (yıkık yapı/yok tarla), güçlü hero teklifi.
 7. **Savaş sahnesi/animasyonu** ve oturum geçişi ekranı.
-8. **Görseller (Pixellab):** ahtapot, yengeç, hero (iki seviye), deniz karoları. Günlük hak kıt, parça parça.
+8. **Görseller (Pixellab):** kraken (yapıldı, PR #397), yengeç, hero (iki seviye), deniz karoları. Günlük hak kıt, parça parça.
 9. **Denge ve testler:** `sim.js` boss modeli, fixture, ui/play testleri.
