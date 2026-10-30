@@ -32,9 +32,9 @@ function t63Check() {
 (async () => {
   const browser = await chromium.launch();
   const errors = [];
-  { // T56: tüm görseller paletten (palet dışı renk yok); chars.png hariç: Pixellab karakterlerinin kendi renkleri var (tools/art/pixellab)
+  { // T56: tüm görseller paletten (palet dışı renk yok); chars.png ve kraken.png hariç: Pixellab görsellerinin kendi renkleri var (tools/art/pixellab)
     const { execFileSync } = require("child_process");
-    const code = "import json,sys,glob\nfrom PIL import Image\npal={tuple(int(v[i:i+2],16) for i in (1,3,5)) for v in json.load(open(sys.argv[1])).values()}\nbad=[]\nfor f in sorted(glob.glob(sys.argv[2]+'/*.png')):\n    if f.endswith('chars.png'): continue\n    im=Image.open(f).convert('RGBA')\n    n=sum(1 for p in im.getdata() if p[3]>0 and p[:3] not in pal)\n    if n: bad.append(f.split('/')[-1]+':'+str(n))\nprint(','.join(bad))";
+    const code = "import json,sys,glob\nfrom PIL import Image\npal={tuple(int(v[i:i+2],16) for i in (1,3,5)) for v in json.load(open(sys.argv[1])).values()}\nbad=[]\nfor f in sorted(glob.glob(sys.argv[2]+'/*.png')):\n    if f.endswith(('chars.png','kraken.png')): continue\n    im=Image.open(f).convert('RGBA')\n    n=sum(1 for p in im.getdata() if p[3]>0 and p[:3] not in pal)\n    if n: bad.append(f.split('/')[-1]+':'+str(n))\nprint(','.join(bad))";
     let bad = "?";
     try { bad = execFileSync("python3", ["-I", "-c", code, path.join(__dirname, "..", "..", "assets", "palette.json"), path.join(__dirname, "..", "..", "assets")]).toString().trim(); } catch (e) { bad = "python/PIL yok: " + e.message.split("\n")[0]; }
     ok(bad === "", `görseller yalnızca palet renklerini kullanır${bad ? " (" + bad + ")" : ""}`);
@@ -2075,7 +2075,7 @@ function t63Check() {
     await page.goto(page_url); await page.waitForTimeout(400);
     const r = await page.evaluate(() => {
       welcomeOpen = false; overlay.open = false; state.guide = 99;
-      let n = 0; const real = ctx.fillRect.bind(ctx); ctx.fillRect = (...a) => { n++; return real(...a); }; // tuval dosya:// görselleriyle kirli: piksel yerine çizim sayısı
+      let n = 0; const real = ctx.fillRect.bind(ctx), realImg = ctx.drawImage.bind(ctx); ctx.fillRect = (...a) => { n++; return real(...a); }; ctx.drawImage = (...a) => { n++; return realImg(...a); }; // tuval dosya:// görselleriyle kirli: piksel yerine çizim sayısı
       const snap = () => { const c = n; n = 0; return c; };
       const out = {}, t0 = 1e9;
       bossFx = null; bossBanner = null; ctx.save(); n = 0; drawBossScene(t0); const base = snap(); ctx.restore();
@@ -2085,7 +2085,7 @@ function t63Check() {
       }
       out.banner = !!bossBanner && /Oturum 1 tamamlandı/.test(bossBanner.text);
       drawBossScene(t0 + BOSSFX_MS.killed + 1e4); out.bannerGone = bossBanner === null && bossFx === null;
-      state.boss.phase = "demand"; state.boss.req = { items: { carrot: 5 }, given: {}, short: 1 }; ctx.save(); n = 0; drawBossScene(t0); out.demand = snap() > base; ctx.restore(); ctx.fillRect = real;
+      state.boss.phase = "demand"; state.boss.req = { items: { carrot: 5 }, given: {}, short: 1 }; ctx.save(); n = 0; drawBossScene(t0); out.demand = snap() > base; ctx.restore(); ctx.fillRect = real; ctx.drawImage = realImg;
       return out;
     });
     ok(["attack", "repelled", "fled", "killed"].every((k) => r[k].every(Boolean)), "savaş sahnesi: her tür denizde bir şey çizer (" + JSON.stringify(r) + ")");
