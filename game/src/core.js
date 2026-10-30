@@ -195,7 +195,7 @@ function applyLayout(mode) {
   if (!tall) {
     canvas.width = 384; canvas.height = 272; PANEL_X = 262;
     Object.assign(FARMER_BTN, { y: 229, h: 19 }); Object.assign(EXPAND_BTN, { y: 229, h: 19 }); Object.assign(ORDER_BTN, { x: 180, y: 229, w: 72, h: 19 });
-    Object.assign(HUD.goal, { x: 4, y: 22, w: 232 }); Object.assign(HUD.boost, { x: 208, y: 3, w: 34 }); Object.assign(HUD.season, { x: 262, y: 1 });
+    Object.assign(HUD.goal, { x: 4, y: 22, w: 232 }); Object.assign(HUD.boost, { x: 208, y: 3, w: 34 }); Object.assign(HUD.season, { x: 262, y: 1, w: 118, h: 33 });
     Object.assign(MONEY_BOX, { x: 262, y: 37, w: 118, h: 16 });
     Object.assign(UI.list, { x: 8, y: 132, w: 236 }); UI.rowsVisible = 4; UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
     Object.assign(UI.depo, { x: 258, y: 192, w: 124, h: 31 });
@@ -207,7 +207,7 @@ function applyLayout(mode) {
     // T61: dikey düzende her dokunma hedefi en dar ekranda (360 px => ölçek 1,32) en az 44 CSS px = 33,3 mantıksal px
     Object.assign(FARMER_BTN, { y: 229, h: 32 }); Object.assign(EXPAND_BTN, { y: 229, h: 32 }); Object.assign(ORDER_BTN, { x: 178, y: 229, w: 90, h: 32 });
     PANEL_X = 10000; // dünya arka planı panel için yer ayırmasın
-    Object.assign(HUD.goal, { x: 4, y: 33, w: 242 }); Object.assign(HUD.boost, { x: 100, y: 20, w: 46 }); Object.assign(HUD.season, { x: 150, y: 1 }); // T47/T51: rehber çubuğu çatılara inmesin (y33-44), puan satırı üstte
+    Object.assign(HUD.goal, { x: 4, y: 33, w: 242 }); Object.assign(HUD.boost, { x: 100, y: 20, w: 46 }); Object.assign(HUD.season, { x: 164, y: 1, w: 104, h: 24 }); // T47/T51: rehber çubuğu çatılara inmesin (y33-44), puan satırı üstte
     Object.assign(MONEY_BOX, { x: 4, y: 2, w: 88, h: 16 });
     Object.assign(UI.list, { x: 4, y: 40, w: 264 }); UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
     // T82: ekran uzunsa tuval de uzar (ölçek genişliğe göre sabit); artan yükseklik ızgaraya satır olarak eklenir, kalan piksel aralığa dağılır
