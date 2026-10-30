@@ -90,9 +90,13 @@ function startBossFx(kind, session, now = Date.now()) {
   bossFx = { kind, t0: now, session };
   if (kind === "killed") bossBanner = { t0: now, text: `Oturum ${session} tamamlandı! Yeni yaratık: ${BOSS.names[Math.min(BOSS.names.length - 1, session)] || "bilinmeyen"}`, sub: "Savaşın izleri çiftlikte kaldı: yeniden kur ve yükselt" };
 }
-function bossCreature(session, x, y, wob, tint) { // session 0: ahtapot, 1: yengeç; (x,y) gövde merkezi
+const KRAKEN = { w: 192, h: 96, water: 86 }; // kraken.png: boyut ve su çizgisi satırı
+function bossCreature(session, x, y, wob, tint, scale = 0.6) { // session 0: kraken (Pixellab), 1: yengeç; (x,y) gövde merkezi; scale yalnız kraken
   const g = ctx;
-  if (session === 0) {
+  if (session === 0 && ready(images.kraken)) { // dev kraken: yer tutucudan büyük, dokunaçlar kumsala ve çiftliğin üst kenarına taşar
+    const w = Math.round(KRAKEN.w * scale), h = Math.round(KRAKEN.h * scale);
+    g.drawImage(images.kraken, 0, 0, KRAKEN.w, KRAKEN.h, x - (w >> 1), y + 14 - Math.round(KRAKEN.water * scale) + Math.round(Math.sin(wob * 2) * 1.5), w, h);
+  } else if (session === 0) {
     g.fillStyle = tint || "#7b4a9e"; g.fillRect(x - 10, y - 12, 20, 14); g.fillRect(x - 7, y - 15, 14, 4);
     g.fillStyle = "#fff"; g.fillRect(x - 6, y - 8, 4, 4); g.fillRect(x + 2, y - 8, 4, 4); g.fillStyle = "#222"; g.fillRect(x - 5, y - 7, 2, 2); g.fillRect(x + 3, y - 7, 2, 2);
     g.fillStyle = tint || "#6a3d8a"; for (let k = 0; k < 5; k++) { const tx = x - 10 + k * 5, sw = Math.round(Math.sin(wob * 6 + k) * 2); g.fillRect(tx + sw, y + 2, 3, 6); g.fillRect(tx + sw * 2, y + 8, 3, 3); }
@@ -114,12 +118,12 @@ function drawBossScene(now = Date.now()) {
   let fx = bossFx;
   if (fx && now - fx.t0 > BOSSFX_MS[fx.kind]) fx = bossFx = null;
   const wob = now / 1000;
-  g.save(); g.beginPath(); g.rect(SEA.x, SEA.y, SEA.w, SEA.h); g.clip();
+  g.save(); g.beginPath(); g.rect(SEA.x, SEA.y, SEA.w, SEA.h + ((fx ? Math.min(1, fx.kind === "killed" ? fx.session - 1 : ses) : ses) === 0 ? 56 : 0)); g.clip(); // kraken kumsalın altına taşar
   if (fx) {
     const p = (now - fx.t0) / BOSSFX_MS[fx.kind], cs = Math.min(1, fx.kind === "killed" ? fx.session - 1 : ses), hit = [0.25, 0.5, 0.75];
     const shake = fx.kind === "attack" ? 0 : Math.round(Math.sin(now / 40) * 2 * (hit.some((h) => Math.abs(p - h) < 0.06) ? 1 : 0));
     if (fx.kind === "attack") { // yaratık öne atılır, ekran kızarır
-      bossCreature(cs, cx, shore - 4 + Math.round(p * 6), wob, p > 0.3 && p < 0.6 ? "#ff5252" : null); g.fillStyle = `rgba(200,30,30,${0.3 * Math.sin(p * Math.PI)})`; g.fillRect(SEA.x, SEA.y, SEA.w, SEA.h);
+      bossCreature(cs, cx, shore - 4 + Math.round(p * 6), wob, p > 0.3 && p < 0.6 ? "#ff5252" : null, 0.6 + 0.3 * Math.sin(p * Math.PI)); // saldırıda kraken öne atılır, büyür g.fillStyle = `rgba(200,30,30,${0.3 * Math.sin(p * Math.PI)})`; g.fillRect(SEA.x, SEA.y, SEA.w, SEA.h);
     } else {
       const tier = fx.kind === "fled" ? 1 : 1 + (fx.kind === "killed" && fx.session > 1 ? 1 : 0);
       const heroX = fx.kind === "fled" && p > 0.6 ? cx - 40 - Math.round((p - 0.6) * 120) : cx - 40; // eski hero kaçar
