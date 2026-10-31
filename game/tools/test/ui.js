@@ -1841,6 +1841,9 @@ function t63Check() {
       ok(await page.evaluate(() => !rebirthAsk && state.prestige.count === 0), `${name}: hazır değilken düğme onay penceresi açmaz`);
       await page.evaluate(() => { while (state.plots.length < EXPANSION.maxPlots) state.plots.push(null); state.soldTotal = 4e6; });
       c = await cl("ovRebirthGo"); await page.mouse.click(c.x, c.y); await page.waitForTimeout(100);
+      ok(await page.evaluate(() => !rebirthAsk && !canRebirth(state) && rebirthProgress(state).kraken === 0), `${name}: Kraken yenilmeden tarla ve satış yetse de onay penceresi açılmaz`);
+      await page.evaluate(() => { state.boss.session = 2; });
+      c = await cl("ovRebirthGo"); await page.mouse.click(c.x, c.y); await page.waitForTimeout(100);
       ok(await page.evaluate(() => rebirthAsk && state.prestige.count === 0), `${name}: hazırken düğme onay penceresini açar, doğuş henüz olmaz`);
       await page.keyboard.press("Enter"); ok(await page.evaluate(() => rebirthAsk && state.prestige.count === 0), `${name}: Enter onaylamaz (yalnız düğme)`);
       c = await cl("() => RB_NO"); await page.mouse.click(c.x, c.y); await page.waitForTimeout(80);

@@ -99,7 +99,7 @@ function badNumbers() {
     if (t === REBIRTH_AT) {
       rebirthRes = await page.evaluate(() => {
         while (state.plots.length < EXPANSION.maxPlots) state.plots.push(null);
-        state.soldTotal = Math.max(state.soldTotal, rebirthMinSold(state) + 1e6); const seeds0 = state.prestige.seeds, gain = rebirth(state);
+        state.boss.session = Math.max(2, state.boss.session); state.soldTotal = Math.max(state.soldTotal, rebirthMinSold(state) + 1e6); const seeds0 = state.prestige.seeds, gain = rebirth(state);
         return { gain, seeds0, seeds: state.prestige.seeds, count: state.prestige.count, plots: state.plots.length };
       });
       rebirthRes.bad = await page.evaluate(badNumbers);

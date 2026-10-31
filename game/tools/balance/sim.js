@@ -237,6 +237,7 @@ function buyPerks() { // harcanabilir tohumları öncelik sırasıyla yükseltme
 
 // Yeniden doğuş karşılaştırması: node sim.js 10800 prestige -> 1. tur total sn, sonra 2. turun ilk saati (yetenekler kalıcı)
 if (process.argv[3] === "prestige") {
+  s.boss.session = Math.max(2, s.boss.session); // sim yaratığı oynamaz: Kraken yenilmiş sayılır
   const gain = api.rebirth(s);
   if (gain === null) { console.log("\nyeniden doğuş henüz yapılamıyor"); process.exit(0); }
   console.log(`\n--- yeniden doğuş: Altın Tohum +${gain}, gelir çarpanı x${api.prestigeMult(s).toFixed(2)} ---`);
@@ -261,7 +262,7 @@ if (ti > 0) {
     for (;;) {
       step(true);
       if (tick - startTick > 12 * 3600) break;
-      if (tick % 60 === 0 && api.canRebirth(s)) break; // K50: oyuncu eşik dolar dolmaz yeniden doğar (tur süresi PRESTIGE.minSoldScale ile belirlenir)
+      if (tick % 60 === 0 && (s.boss.session = Math.max(2, s.boss.session), api.canRebirth(s))) break; // K50: oyuncu eşik dolar dolmaz yeniden doğar (tur süresi PRESTIGE.minSoldScale ile belirlenir)
     }
     const mins = (tick - startTick) / 60, gain = api.rebirth(s);
     const goal = goals[r] !== undefined ? goals[r] : lastMins, okTime = gain !== null && mins <= goal * 1.1 && mins <= lastMins * 1.05;

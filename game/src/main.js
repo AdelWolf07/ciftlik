@@ -13,6 +13,7 @@ function frame(now) {
 
 // Yeniden doğuş: onay penceresinde kazanılacak tohum gösterilir
 function rebirthUI() { // T83: onay tuval içi pencerede (rebirthAsk); window.confirm yok
+  if (!krakenDefeated(state)) { notify("Yeniden doğuş için önce Kraken'i yenmelisin", 3500); return; }
   if (!canRebirth(state)) { notify(`Yeniden doğuş için ${EXPANSION.maxPlots} tarla ve ${formatNumber(rebirthMinSold(state))} satış gerek (bu tur ${formatNumber(tourSold(state))})`, 3500); return; }
   rebirthAsk = true; sfx("ask");
 }

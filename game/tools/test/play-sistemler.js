@@ -124,7 +124,7 @@ function setup() {
   await wait(Math.round(TOTAL * 0.25) - t);
   await page.evaluate(() => { overlay.open = true; overlay.tab = 5; overlay.farmView = 0; });
   const count0 = await page.evaluate(() => state.prestige.count);
-  const gate = await page.evaluate(() => canRebirth(state));
+  const gate = await page.evaluate(() => { state.boss.session = Math.max(2, state.boss.session); return canRebirth(state); }); // Kraken yenilmiş say
   ok(gate, "doğuş: koşullar sağlandı (16 tarla, yeterli satış)");
   if (gate && await clickName(/^yeniden doğ$/, "Çiftlik sekmesi doğuş düğmesi")) {
     if (await clickName(/^yeniden doğ$/, "doğuş kartındaki düğme") && await clickName(/^doğuş onayla$/, "doğuş onay düğmesi")) {

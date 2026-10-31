@@ -274,7 +274,7 @@ function drawFarmTab() {
   ctx.fillText(`Yeniden Doğuş: ${seeds} Altın Tohum (gelir x${seedMult(seeds).toFixed(2)})`, p.x + 24, p.y + 14, p.w - 28);
   ctx.fillStyle = "#e6c36a";
   const soldNow = tourSold(state), soldNeed = rebirthMinSold(state);
-  ctx.fillText(can ? `Şimdi: +${gain} tohum, gelir x${seedMult(seeds + gain).toFixed(2)}` : `Gerek: ${state.plots.length}/${EXPANSION.maxPlots} tarla, satış ${formatNumber(Math.min(soldNow, soldNeed))}/${formatNumber(soldNeed)}`, p.x + 6, p.y + 27, p.w - 12);
+  ctx.fillText(can ? `Şimdi: +${gain} tohum, gelir x${seedMult(seeds + gain).toFixed(2)}` : !krakenDefeated(state) ? "Gerek: önce Kraken'i yen" : `Gerek: ${state.plots.length}/${EXPANSION.maxPlots} tarla, satış ${formatNumber(Math.min(soldNow, soldNeed))}/${formatNumber(soldNeed)}`, p.x + 6, p.y + 27, p.w - 12);
   const f = rebirthProgress(state); // T83: iki ilerleme çizgisi (tarla, satış); ayrıntı kartı düğmeden açılır
   for (const [k, v] of [[0, f.plots], [1, f.sold]]) { const y = p.y + 33 + k * 8; ctx.fillStyle = "#2a1f14"; ctx.fillRect(p.x + 6, y, p.w - 12, 5); ctx.fillStyle = v >= 1 ? "#8bc34a" : "#e6c36a"; ctx.fillRect(p.x + 6, y, Math.round((p.w - 12) * v), 5); }
   const glow = can && !reducedMotion() ? 0.5 + 0.5 * Math.sin(Date.now() / 300) : can ? 1 : 0;
@@ -292,12 +292,12 @@ function drawFarmTab() {
 function rebirthProgress(state) {
   const need = rebirthMinSold(state), sold = tourSold(state), t = state.records.tourTime;
   const rate = t > 30 ? sold / t : 0, left = Math.max(0, need - sold);
-  return { plots: Math.min(1, state.plots.length / EXPANSION.maxPlots), sold: Math.min(1, sold / need), need, soldNow: sold, eta: left <= 0 ? 0 : rate > 0 ? left / rate : null };
+  return { kraken: krakenDefeated(state) ? 1 : 0, plots: Math.min(1, state.plots.length / EXPANSION.maxPlots), sold: Math.min(1, sold / need), need, soldNow: sold, eta: left <= 0 ? 0 : rate > 0 ? left / rate : null };
 }
 const ovLegendBtn = () => ({ x: OV.x + OV.w - 96, y: OV.y + 26, w: 88, h: 14 }); // K71: yalnız 10+ doğuştan sonra görünür
 const ovRebirthGo = () => ({ x: OV.x + 8, y: OV.y + OV.h - 30, w: OV.w - 16, h: 24 });
-const REBIRTH_LOSE = [["coin", "Para"], [null, "Tarlalar"], ["farmer", "Çiftçi, yardımcılar"], [null, "Tavuk, inek"], ["greenhouse", "Sera, yatırımlar"]];
-const REBIRTH_KEEP = [["star", "Yetenekler"], ["trophy", "Başarımlar"], ["bag", "Koleksiyon"], ["seed", "Altın Tohum"], [null, "Ayarlar, kayıt"]];
+const REBIRTH_LOSE = [["coin", "Para"], [null, "Tarlalar, savaş izleri"], ["farmer", "Çiftçi, yardımcılar"], [null, "Tavuk, inek"], ["greenhouse", "Sera, yatırımlar"]];
+const REBIRTH_KEEP = [["star", "Yetenekler"], ["trophy", "Başarımlar"], ["bag", "Koleksiyon"], ["seed", "Altın Tohum"], [null, "Ayarlar, Kraken zaferi"]];
 function drawRebirthCard() {
   const bk = ovPerkBack(), f = rebirthProgress(state), can = canRebirth(state), gain = rebirthGain(state), seeds = state.prestige.seeds, X = OV.x + 8, W = OV.w - 16;
   ctx.fillStyle = "#ffd54f"; ctx.fillText("Yeniden Doğuş", X, OV.y + 38);
@@ -307,11 +307,12 @@ function drawRebirthCard() {
     ctx.fillStyle = "#fff"; ctx.fillText(label, X, y + 7); ctx.textAlign = "right"; ctx.fillStyle = v >= 1 ? "#8bc34a" : "#e6c36a"; ctx.fillText(text + (v >= 1 ? " tamam" : ""), X + W, y + 7); ctx.textAlign = "left";
     ctx.fillStyle = "#2a1f14"; ctx.fillRect(X, y + 11, W, 7); ctx.fillStyle = v >= 1 ? "#8bc34a" : "#e6c36a"; ctx.fillRect(X, y + 11, Math.round(W * v), 7);
   };
-  bar(OV.y + 46, "Tarla", f.plots, `${state.plots.length}/${EXPANSION.maxPlots}`);
-  bar(OV.y + 72, "Satış (bu tur)", f.sold, `${formatNumber(Math.min(f.soldNow, f.need))}/${formatNumber(f.need)}`);
+  bar(OV.y + 44, "Kraken", f.kraken, f.kraken ? "yenildi" : "yenilmedi");
+  bar(OV.y + 62, "Tarla", f.plots, `${state.plots.length}/${EXPANSION.maxPlots}`);
+  bar(OV.y + 80, "Satış (bu tur)", f.sold, `${formatNumber(Math.min(f.soldNow, f.need))}/${formatNumber(f.need)}`);
   ctx.fillStyle = "#cdbb9a";
-  const eta = f.plots < 1 ? "Önce tarlaları aç" : f.eta === 0 ? "Satış hedefi tamam" : f.eta === null ? "Süre tahmini için biraz oyna" : `Satış hedefine yaklaşık ${f.eta < 90 ? "1 dk" : Math.round(f.eta / 60) + " dk"}`;
-  ctx.fillText(eta, X, OV.y + 108, W);
+  const eta = !f.kraken ? "Önce Kraken'i yen" : f.plots < 1 ? "Önce tarlaları aç" : f.eta === 0 ? "Satış hedefi tamam" : f.eta === null ? "Süre tahmini için biraz oyna" : `Satış hedefine yaklaşık ${f.eta < 90 ? "1 dk" : Math.round(f.eta / 60) + " dk"}`;
+  ctx.fillText(eta, X, OV.y + 111, W);
   ctx.fillStyle = "#e6c36a";
   ctx.fillText(gain >= 1 ? `${can ? "Şimdi" : "Şu an"}: +${gain} Altın Tohum, gelir x${seedMult(seeds).toFixed(2)} > x${seedMult(seeds + gain).toFixed(2)}` : `Altın Tohum: ${seeds} (gelir x${seedMult(seeds).toFixed(2)})`, X, OV.y + 120, W);
   const colW = Math.floor((W - 6) / 2), y0 = OV.y + 128;

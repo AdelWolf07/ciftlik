@@ -99,7 +99,7 @@ const fmt = (s) => (s === null ? "yok" : s < 120 ? s + " sn" : (s / 60).toFixed(
   const rb = await page.evaluate(() => {
     overlay.open = false; achOpen = false; ordOpen = false;
     while (state.plots.length < EXPANSION.maxPlots) state.plots.push(null);
-    state.soldTotal = Math.max(state.soldTotal, rebirthMinSold(state) + 1e6); const gain = rebirth(state); window.__akis = null;
+    state.boss.session = Math.max(2, state.boss.session); state.soldTotal = Math.max(state.soldTotal, rebirthMinSold(state) + 1e6); const gain = rebirth(state); window.__akis = null;
     return { gain, count: state.prestige.count, plots: state.plots.length, money: state.money };
   });
   ok(rb.gain > 0 && rb.count === 1, `yeniden doğuş yapıldı (+${rb.gain} tohum)`);

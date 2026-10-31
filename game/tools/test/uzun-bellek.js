@@ -44,7 +44,7 @@ function oyna(secs) {
   for (let i = 0; i < secs; i++) {
     update(1);
     if (i % 10 === 0) bot();
-    if (i % 600 === 599) { state.soldTotal = Math.max(state.soldTotal, rebirthMinSold(state) + 1e6); if (canRebirth(state)) rebirth(state); } // 10 dk'da bir doğuş: tur geçmişi ve kayıt alanları büyür
+    if (i % 600 === 599) { state.boss.session = Math.max(2, state.boss.session); state.soldTotal = Math.max(state.soldTotal, rebirthMinSold(state) + 1e6); if (canRebirth(state)) rebirth(state); } // 10 dk'da bir doğuş: tur geçmişi ve kayıt alanları büyür
   }
   return (performance.now() - t0) / secs;
 }

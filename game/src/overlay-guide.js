@@ -59,6 +59,7 @@ function guideSource(sec) {
     line(`Kapalıyken ${GUIDE_PCT(CONFIG.offlineRate)} verimle çalışır; depo en çok ${Math.round(CONFIG.maxOfflineCap / 60)} dk dolar.`);
   } else {
     head("Yeniden doğuş");
+    line("Kraken yenilmeden yeniden doğulamaz: önce yaratığı alt et.");
     line(`İlk doğuş için ${formatNumber(PRESTIGE.minSold)} para satış gerekir; her tur eşik büyür.`);
     line("Tüm tarlalar açık olmalı. Kazanç: Altın Tohum, her biri kalıcı +" + GUIDE_PCT(PRESTIGE.bonusPerSeed) + " gelir.");
     line(`Tohum = √(satış / ${formatNumber(PRESTIGE.divisor)}) x (1 + ${GUIDE_NUM(PRESTIGE.tourBonus)} x tur).`);

@@ -1612,8 +1612,10 @@ function rebirthGain(state) {
   return Math.max(0, Math.floor(base * (1 + perkValue(state, "gain"))));
 }
 
+// Kraken (oturum 1) yenilince oturum 2'ye geçilir; yeniden doğuş bundan sonra açılır
+function krakenDefeated(state) { return state.boss.session > 1; }
 function canRebirth(state) {
-  return state.plots.length >= EXPANSION.maxPlots && tourSold(state) >= rebirthMinSold(state) && rebirthGain(state) >= 1;
+  return krakenDefeated(state) && state.plots.length >= EXPANSION.maxPlots && tourSold(state) >= rebirthMinSold(state) && rebirthGain(state) >= 1;
 }
 
 // Efsane Çiftlik (K71): kazanılacak mühür = floor(Altın Tohum / seedsPerSeal); 10+ doğuş ve en az 1 mühür gerekir
