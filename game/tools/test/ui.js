@@ -1859,6 +1859,7 @@ function t63Check() {
       page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
       await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
       await page.evaluate(() => { welcomeOpen = false; state.guide = 99; setOpen = false; });
+      await page.evaluate(() => { state.boss.session = 2; }); // Doğuş bölümü Kraken yenildikten sonra görünür
       await page.keyboard.press("z"); await page.waitForTimeout(100);
       const texts = () => page.evaluate(() => { const out = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { out.push(String(t)); return ft(t, ...a); }; draw(); drawFx(); ctx.fillText = ft; return out; });
       ok(await page.evaluate(() => overlay.open && OV_TABS[overlay.tab] === "Rehber"), `${name}: Z Rehber sekmesini açar`);
@@ -1897,6 +1898,9 @@ function t63Check() {
         ok(name === "masaustu" ? all[1].cols === 2 && all[3].cols === 1 : all[1].cols === 1, `${name}: sütun düzeni (${all.map((r) => r.cols).join("")})`);
         ok(name === "masaustu" || all.every((r) => r.minFont >= 11), `${name}: yazılar >= 11 CSS px (${all.map((r) => r.minFont.toFixed(1)).join(" ")})`);
         await page.evaluate(() => guideSetSec(0));
+        await page.evaluate(() => { state.boss.session = 1; guideSetSec(4); });
+        ok(await page.evaluate(() => overlay.guideSec === 3 && !kbTargets().some((x) => x.name === "rehber Doğuş")), `${name}: Kraken yenilmeden Doğuş bölümü gizli`);
+        await page.evaluate(() => { state.boss.session = 2; });
       }
       await page.keyboard.press("?"); await page.waitForTimeout(50);
       ok(await page.evaluate(() => !overlay.open), `${name}: ? ikinci basışta kapatır`);

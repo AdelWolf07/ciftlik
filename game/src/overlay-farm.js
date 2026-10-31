@@ -296,8 +296,8 @@ function rebirthProgress(state) {
 }
 const ovLegendBtn = () => ({ x: OV.x + OV.w - 96, y: OV.y + 26, w: 88, h: 14 }); // K71: yalnız 10+ doğuştan sonra görünür
 const ovRebirthGo = () => ({ x: OV.x + 8, y: OV.y + OV.h - 30, w: OV.w - 16, h: 24 });
-const REBIRTH_LOSE = [["coin", "Para"], [null, "Tarlalar"], ["farmer", "Çiftçi, yardımcılar"], [null, "Tavuk, inek"], ["greenhouse", "Sera, yatırımlar"]];
-const REBIRTH_KEEP = [["star", "Yetenekler"], ["trophy", "Başarımlar"], ["bag", "Koleksiyon"], ["seed", "Altın Tohum"], [null, "Ayarlar, kayıt"]];
+const REBIRTH_LOSE = [["coin", "Para, depo"], [null, "Tarlalar, meyve ağaçları"], ["farmer", "Çiftçi, yardımcılar"], [null, "Tavuk, inek, ahır"], ["greenhouse", "Sera, savaş izleri"]];
+const REBIRTH_KEEP = [["star", "Yetenekler"], ["trophy", "Başarımlar, koleksiyon"], ["seed", "Altın Tohum"], [null, "Yaratık oturumu, hero"], [null, "Rekorlar, ayarlar"]];
 function drawRebirthCard() {
   const bk = ovPerkBack(), f = rebirthProgress(state), can = canRebirth(state), gain = rebirthGain(state), seeds = state.prestige.seeds, X = OV.x + 8, W = OV.w - 16;
   ctx.fillStyle = "#ffd54f"; ctx.fillText("Yeniden Doğuş", X, OV.y + 38);

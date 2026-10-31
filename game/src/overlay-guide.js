@@ -1,9 +1,10 @@
 // Rehber sekmesi (T84): ürünler, tarifler, yardımcılar, pazar (doygunluk) ve yeniden doğuş; metinler src/data'dan üretilir, bölüm sekmeleri + kaydırma.
 const GUIDE_SECTIONS = ["Ürünler", "Tarifler", "Yardımcı", "Pazar", "Doğuş"];
+const guideSecCount = () => (state.boss.session >= 2 ? GUIDE_SECTIONS.length : GUIDE_SECTIONS.length - 1); // Doğuş bölümü Kraken yenilince açılır (oturum 2)
 Object.assign(overlay, { guideSec: 0, guideScroll: 0 });
 const guideTall = () => LAYOUT.mode === "tall";
 const guideTabRect = (i) => {
-  const gap = 2, n = GUIDE_SECTIONS.length, w = Math.floor((OV.w - 16 - gap * (n - 1)) / n), tall = guideTall();
+  const gap = 2, n = guideSecCount(), w = Math.floor((OV.w - 16 - gap * (n - 1)) / n), tall = guideTall();
   return { x: OV.x + 8 + i * (w + gap), y: OV.y + 4, w, h: tall ? 24 : 15 };
 };
 const guideTop = () => { const r = guideTabRect(0); return r.y + r.h + 4; }; // sekmelerin hemen altı, boş şerit yok
@@ -108,7 +109,7 @@ function guideSnap(s, dir) {
   return s;
 }
 function guideScrollBy(d) { overlay.guideScroll = guideSnap(overlay.guideScroll + d, d); }
-function guideSetSec(i) { overlay.guideSec = clamp(i, 0, GUIDE_SECTIONS.length - 1); overlay.guideScroll = 0; }
+function guideSetSec(i) { overlay.guideSec = clamp(i, 0, guideSecCount() - 1); overlay.guideScroll = 0; }
 
 const guideHexA = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
 const guideMultCol = (m) => (m >= 1.2 ? "#81c784" : m <= 0.6 ? "#e57373" : "#cdbb9a");
@@ -158,7 +159,7 @@ function guideGraph(x, y, cw, n) {
   ctx.textAlign = "left";
 }
 function drawGuideTab() {
-  GUIDE_SECTIONS.forEach((name, i) => ovBtn(guideTabRect(i), name, overlay.guideSec === i ? "ok" : "plain"));
+  GUIDE_SECTIONS.slice(0, guideSecCount()).forEach((name, i) => ovBtn(guideTabRect(i), name, overlay.guideSec === i ? "ok" : "plain"));
   const sec = overlay.guideSec, lines = guideLines(sec), rows = guideRows(), cols = guideCols(sec), cw = guideColW(sec), top = guideTop(), pitch = guideLinePitch();
   overlay.guideScroll = guideSnap(overlay.guideScroll, 0);
   ctx.textAlign = "left"; ctx.font = "9px monospace";

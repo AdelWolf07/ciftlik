@@ -25,7 +25,7 @@ function overlayClickBody(x, y) {
     if (b && b.photo) photoDownload(); else if (b) cardDownload();
   }
   else if (overlay.tab === 10) {
-    const b = pickButton(GUIDE_SECTIONS.map((_, i) => ({ ...guideTabRect(i), i })), x, y);
+    const b = pickButton(GUIDE_SECTIONS.slice(0, guideSecCount()).map((_, i) => ({ ...guideTabRect(i), i })), x, y);
     if (b) guideSetSec(b.i);
   }
   else if (overlay.tab === 4 && overlay.helperView === 1) {
@@ -97,7 +97,7 @@ function overlayTargets() {
   else if (overlay.tab === 8) { add("fotoğraf çek", ovStatsBtn(0), 24); add("çiftliğim kartı", ovStatsBtn(1), 24); }
   else if (overlay.tab === DEFTER_TAB) defterTargets().forEach((t) => add(t.name, t.rect, t.min));
   else if (overlay.tab === TESIS_TAB) tesisTargets().forEach((t) => add(t.name, t.rect, t.min));
-  else if (overlay.tab === 10) GUIDE_SECTIONS.forEach((n, i) => add("rehber " + n, guideTabRect(i), 24));
+  else if (overlay.tab === 10) GUIDE_SECTIONS.slice(0, guideSecCount()).forEach((n, i) => add("rehber " + n, guideTabRect(i), 24));
   else if (overlay.tab === 9) DEFENSE_ORDER.forEach((id, i) => add("önlem " + id, ovDefenseBtn(i)));
   else if (overlay.tab === 6) ORCHARD.trees.forEach((t, i) => add("ağaç " + t.id, ovTreeBtn(i)));
   else if (overlay.tab === 5) {
