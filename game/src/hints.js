@@ -1,4 +1,4 @@
-// T99: ilk 10 dakika: sistemler açıldıkça tek seferlik kısa ipucu (tüccar, hava/önlem, doygunluk, bahçe ağacı). Yalnız arayüz; kayda yazılmaz.
+// T99: ilk 10 dakika: sistemler açıldıkça tek seferlik kısa ipucu (tüccar, hava/önlem, doygunluk, ilk çiftçi, bahçe ağacı). Yalnız arayüz; kayda yazılmaz.
 // Görülenler ayrı localStorage anahtarında tutulur (oyun kaydı göç sürümü artmaz). Otomasyon tarayıcılarında (navigator.webdriver) çıkmaz: ekran karşılaştırmaları
 // ve testler sabit kalsın; testler HINTS.force ile açar.
 const HINTS = {
@@ -7,6 +7,7 @@ const HINTS = {
     { id: "tuccar", when: () => traderPresent(), text: "Gezgin tüccar geldi! Kampına dokun: ürün sat, tohum al" },
     { id: "hava", when: () => !!state.weather, text: "Hava olayı! Önlem sekmesinden ürünlerini koruyabilirsin" },
     { id: "doygunluk", when: () => depoIds().some((id) => (state.inventory[id] || 0) > 0 && satTier(id) >= 2), text: "Bir ürün doydu: fiyatı düşer. Depoda beklet ya da başka ürün sat" },
+    { id: "yardimci", when: () => helperCount(state, "farmer") === 0 && state.money >= helperCost(state, "farmer"), text: "Yardımcı sekmesinde çiftçi tutabilirsin: tarlayı senin yerine toplar ve eker" },
     { id: "agac", when: () => state.money >= ORCHARD.trees[0].cost, text: "Bahçe sekmesinde meyve ağacı alabilirsin: yıllarca ürün verir" },
   ],
 };
