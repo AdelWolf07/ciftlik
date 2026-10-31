@@ -169,7 +169,7 @@ function stepFx(dt) {
       sfx("sell");
     } else if (e.kind === "collect") collectFx(e);
   }
-  fxWatch(); stepParts(dt); stepMoney(dt); stepCine(dt);
+  fxWatch(); stepStar(dt); stepParts(dt); stepMoney(dt); stepCine(dt);
   for (const f of floaters) f.age += dt;
   for (let i = floaters.length - 1; i >= 0; i--) if (floaters[i].age >= FX.life) floaters.splice(i, 1);
   moneyGlow = Math.max(0, moneyGlow - dt);
@@ -192,6 +192,7 @@ function drawFx() {
   ctx.textAlign = "left";
   drawStamp();
   drawGolden();
+  drawStar();
   drawGoal();
   drawSoundIcon();
   drawGear();
@@ -442,6 +443,7 @@ function fxClick(x, y) {
     return true;
   }
   if (tutorialClick(x, y)) return true;
+  if (starClick(x, y)) return true;
   { const qc = !traderOpen && !ordOpen && !achOpen && !awayReport && !welcomeShown() && questChipRect(); if (qc && pickButton([qc], x, y)) { overlay.open = true; overlay.tab = 7; return true; } }
   if (!overlay.open && !hudBtnsHidden() && !ordOpen && !achOpen && !traderOpen && !awayReport && !welcomeShown()) { const bt = pickButton([{ ...gearBtn(), g: true }, { ...soundBtn(), g: false }], x, y); if (bt) { if (bt.g) setOpen = true; else toggleSound(); return true; } }
   { const bc = !overlay.open && !selOpen && !ordOpen && !achOpen && !awayReport && !welcomeShown() && bossChipRect(); if (bc && hit(bc, x, y)) { bossOpen = true; return true; } } // rozet: yalnızca görünür alanı (komşu düğmelerle çakışmasın)
@@ -516,6 +518,38 @@ function drawGolden() {
     ctx.font = "9px monospace"; ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(HUD.boost.x, HUD.boost.y, HUD.boost.w, 13);
     ctx.fillStyle = "#ffd54f"; ctx.fillText(`x${GOLDEN.boostMult} ${Math.ceil(state.boostLeft)}sn`, HUD.boost.x + 4, HUD.boost.y + 10, HUD.boost.w - 6);
   }
+}
+
+// Kayan yıldız: gece ara sıra gökte kayar, tıklayana kısa büyüme hızlandırması verir (yalnız görsel durum, kaydedilmez)
+const STAR = { minGap: 90, maxGap: 180, life: 1.8, boostSeconds: 10, hitR: 16 };
+let star = null, starClock = 60;
+const starFree = () => !overlay.open && !setOpen && !achOpen && !ordOpen && !traderOpen && !bossOpen && !awayReport && !rebirthAsk && !welcomeShown();
+const starAt = () => { const k = star.age / STAR.life; return { x: star.x0 + (star.x1 - star.x0) * k, y: star.y0 + (star.y1 - star.y0) * k, k }; };
+function stepStar(dt) {
+  if (star) { star.age += dt; if (star.age >= STAR.life) star = null; return; }
+  if (reducedMotion() || nightFactor(dayPhase(state)) < 0.5) return;
+  starClock -= dt;
+  if (starClock > 0) return;
+  starClock = STAR.minGap + Math.random() * (STAR.maxGap - STAR.minGap);
+  const y0 = PLAY.y + 6 + Math.random() * 20;
+  star = { age: 0, x0: PLAY.w - 20 - Math.random() * 40, y0, x1: 30 + Math.random() * 60, y1: y0 + 30 + Math.random() * 14 };
+}
+function starClick(x, y) {
+  if (!star || !starFree()) return false;
+  const p = starAt();
+  if (Math.hypot(x - p.x, y - p.y) > STAR.hitR) return false;
+  star = null; state.boostLeft = Math.max(state.boostLeft, STAR.boostSeconds);
+  sfx("golden"); notify(`Kayan yıldız! ${STAR.boostSeconds} sn büyüme x${GOLDEN.boostMult}`, 2000);
+  return true;
+}
+function drawStar() {
+  if (!star || !starFree()) return;
+  const p = starAt(), a = p.k > 0.8 ? (1 - p.k) / 0.2 : 1, dx = (star.x1 - star.x0) / STAR.life, dy = (star.y1 - star.y0) / STAR.life, n = Math.hypot(dx, dy);
+  ctx.save();
+  for (let i = 1; i <= 8; i++) { ctx.globalAlpha = a * (1 - i / 9) * 0.8; ctx.fillStyle = i < 4 ? "#fff59d" : "#ffd54f"; ctx.fillRect(Math.round(p.x - dx / n * i * 3), Math.round(p.y - dy / n * i * 3), 2, 2); }
+  ctx.globalAlpha = a; ctx.fillStyle = "#fff"; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, 3, 3);
+  ctx.fillRect(Math.round(p.x) - 3, Math.round(p.y), 7, 1); ctx.fillRect(Math.round(p.x), Math.round(p.y) - 3, 1, 7);
+  ctx.restore();
 }
 
 // Başarımlar penceresi (B tuşu): kapatmak için tekrar B ya da X
