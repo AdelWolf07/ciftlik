@@ -50,6 +50,22 @@ function t63Check() {
     const box = await page.evaluate(() => { const r = document.getElementById("game").getBoundingClientRect(); return [r.width, r.height]; });
     ok(box[0] > 100 && box[1] > 100, `${name}: tuval görünür (${box.map(Math.round)})`);
 
+    // kayan yıldız: gece belirir, tıklayınca kısa büyüme hızlandırması verir, pencere açıkken tıklanmaz
+    {
+      const r = await page.evaluate(() => {
+        welcomeOpen = false; state.guide = 99; state.boostLeft = 0; state.seasonClock = CONFIG.seasonSeconds * 0.9; star = null; starClock = 0; state.settings.reduceMotion = false;
+        stepStar(0.1); const spawned = !!star; star.age = 0.5; const p = starAt(), c = document.getElementById("game").getBoundingClientRect();
+        return { spawned, x: c.left + p.x * c.width / canvas.width, y: c.top + p.y * c.height / canvas.height };
+      });
+      ok(r.spawned, `${name}: kayan yıldız geceleyin çıkar`);
+      await page.mouse.click(r.x, r.y);
+      const got = await page.evaluate(() => ({ boost: state.boostLeft, gone: star === null }));
+      ok(got.gone && got.boost > 5, `${name}: yıldıza tıklayınca büyüme hızlanır (${got.boost.toFixed(1)} sn)`);
+      await page.evaluate(() => { state.seasonClock = CONFIG.seasonSeconds * 0.3; star = null; starClock = 0; stepStar(0.1); });
+      ok(await page.evaluate(() => star === null), `${name}: gündüz yıldız çıkmaz`);
+      await page.evaluate(() => { state.boostLeft = 0; });
+    }
+
     // sekmeleri gez (M ile aç, sekme tıkla)
     await page.keyboard.press("m");
     const nTabs = await page.evaluate(() => OV_TABS.length);
