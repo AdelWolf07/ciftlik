@@ -56,7 +56,7 @@ function importSaveUI() {
   const text = window.prompt("Yedek kayıt metnini yapıştır (mevcut kayıt değişir):");
   if (!text) return;
   const s = importSave(text);
-  if (!s) { notify("Kayıt metni geçersiz, hiçbir şey değişmedi", 3500); return; }
+  if (!s) { notify(text.trim().startsWith("CIFTLIK1:") ? "Kayıt metni eksik ya da bozuk (kopyalarken kesilmiş olabilir), hiçbir şey değişmedi" : "Bu bir Çiftlik yedeği değil (metin CIFTLIK1: ile başlamalı), hiçbir şey değişmedi", 4500); return; }
   state = s; saveGame(state); overlay.open = false; notify("Kayıt yüklendi", 2500);
 }
 
