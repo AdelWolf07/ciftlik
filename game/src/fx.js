@@ -119,7 +119,7 @@ function drawCine() {
   ctx.globalAlpha = a * (rm ? 1 : Math.max(0, Math.min(1, (t - 0.3) / 0.15))); ctx.textAlign = "center";
   ctx.font = "14px monospace"; ctx.fillStyle = "#ffe082"; ctx.fillText("YENİ DÖNGÜ", cx, cy + 40, W - 16);
   ctx.font = "10px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(`+${cine.gain} Altın Tohum`, cx, cy + 56, W - 16);
-  ctx.font = "8px monospace"; ctx.fillStyle = "#c9955a"; ctx.fillText("Geçmek için dokun", cx, H - 14, W - 16);
+  ctx.font = "8px monospace"; ctx.fillStyle = "#c9955a"; ctx.fillText(`Geçmek için ${tapWord()}`, cx, H - 14, W - 16);
   ctx.restore();
 }
 function stepParts(dt) {
@@ -251,7 +251,7 @@ function drawGoal() {
 }
 
 // Karşılama kartı (T31): yeni oyunda ilk açılışta bir kez; ilk ekimle ya da "Başla" ile kapanır. Çıkış raporuyla birlikte çıkmaz.
-const WELCOME_LINES = ["Boş tarlaya dokun: tohum ekilir", "Olgun ürünü topla, depoya bırak", "Parayla çiftçi, tavuk, tarla al", "M menü · O sipariş · H ipucunu atla"];
+const WELCOME_LINES = [() => `Boş tarlaya ${tapWord()}: tohum ekilir`, "Olgun ürünü topla, depoya bırak", "Parayla çiftçi, tavuk, tarla al", "M menü · O sipariş · H ipucunu atla"];
 function welcomeBox() {
   const w = 232, h = 118;
   return { x: Math.round((canvas.width - w) / 2), y: LAYOUT.mode === "tall" ? 96 : 70, w, h, btn: { x: Math.round(canvas.width / 2 - 78), y: (LAYOUT.mode === "tall" ? 96 : 70) + h - 26, w: 72, h: 18 }, how: { x: Math.round(canvas.width / 2 + 6), y: (LAYOUT.mode === "tall" ? 96 : 70) + h - 26, w: 72, h: 18 } };
@@ -268,7 +268,7 @@ function drawWelcome() {
   ctx.strokeStyle = "#c9955a"; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
   ctx.font = "11px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText("Çiftliğe hoş geldin!", b.x + 10, b.y + 17);
   ctx.font = "9px monospace"; ctx.fillStyle = "#e6d9bd";
-  WELCOME_LINES.forEach((t, i) => { ctx.fillStyle = i === 3 ? "#a89878" : "#e6d9bd"; ctx.fillText(i < 3 ? `${i + 1}. ${t}` : t, b.x + 10, b.y + 36 + i * 14, b.w - 20); });
+  WELCOME_LINES.forEach((satir, i) => { ctx.fillStyle = i === 3 ? "#a89878" : "#e6d9bd"; ctx.fillText(i < 3 ? `${i + 1}. ${typeof satir === "function" ? satir() : satir}` : satir, b.x + 10, b.y + 36 + i * 14, b.w - 20); });
   ctx.fillStyle = "#2e7d32"; ctx.fillRect(b.btn.x, b.btn.y, b.btn.w, b.btn.h);
   ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("Başla", b.btn.x + b.btn.w / 2, b.btn.y + 13);
   ctx.fillStyle = "#37474f"; ctx.fillRect(b.how.x, b.how.y, b.how.w, b.how.h); ctx.strokeStyle = "#90a4ae"; ctx.strokeRect(b.how.x + 0.5, b.how.y + 0.5, b.how.w - 1, b.how.h - 1); // T99: atlanabilir "Nasıl oynanır" bağlantısı (Rehber sekmesi)
