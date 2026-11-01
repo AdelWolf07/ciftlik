@@ -6,10 +6,10 @@ const sellableCountSingle = (id) => Math.max(0, (state.inventory[id] || 0) - fee
 const HELPER_PITCH = () => (OV_TAB.tall ? 36 : 32); // T92: üstteki boş bant kalktı, liste OV.y+4'ten başlar
 const ovHelperRow = (i) => ({ x: OV.x + 8, y: OV.y + 4 + i * HELPER_PITCH(), w: OV.w - 16, h: HELPER_PITCH() - 3 });
 const ovHelperBtn = (i) => { const r = ovHelperRow(i); return { x: r.x + r.w - OV_WIDE.btn - 6, y: r.y + (OV_TAB.tall ? 4 : 3), w: OV_WIDE.btn, h: OV_TAB.tall ? 24 : 22 }; };
-const HELPER_SET_KEYS = ["plantMode", "harvestOrder", "sellerOn", "sellMin", "feedFirst", "coordOn", "coordFocus"];
-const HELPER_SET_LABEL = { plantMode: "Ekici modu", harvestOrder: "Çiftçi sırası", sellerOn: "Satıcı", sellMin: "Satıcı eşiği", feedFirst: "Yem önce", coordOn: "Koordinatör", coordFocus: "Öncelik" };
-// T92: ayarlar iki grupta: "Genel" (5) ve "Koordinatör" (2). Geniş düzende grup adı solda, dikeyde düğmelerin üstünde; dikeyde düğme >= 34 mantıksal px
-const HELPER_GROUPS = [{ name: "Genel", keys: ["plantMode", "harvestOrder", "sellerOn", "sellMin", "feedFirst"] }, { name: "Koordinatör", keys: ["coordOn", "coordFocus"] }];
+const HELPER_SET_KEYS = ["plantMode", "harvestOrder", "sellMin", "feedFirst", "coordOn", "coordFocus"];
+const HELPER_SET_LABEL = { plantMode: "Ekici modu", harvestOrder: "Çiftçi sırası", sellMin: "Satıcı eşiği", feedFirst: "Yem önce", coordOn: "Koordinatör", coordFocus: "Öncelik" };
+// T92: ayarlar iki grupta: "Genel" (4) ve "Koordinatör" (2). Geniş düzende grup adı solda, dikeyde düğmelerin üstünde; dikeyde düğme >= 34 mantıksal px
+const HELPER_GROUPS = [{ name: "Genel", keys: ["plantMode", "harvestOrder", "sellMin", "feedFirst"] }, { name: "Koordinatör", keys: ["coordOn", "coordFocus"] }];
 const HELPER_SET_COLOR = ["#7fb069", "#e0b84a", "#d4572e"]; // ayarın seçili değerine göre alt çizgi rengi
 function helperGroupGeo(g) {
   const tall = OV_TAB.tall, n = HELPER_GROUPS[g].keys.length, top = OV.y + 4 + HELPER_ORDER.length * HELPER_PITCH() + 2, bh = tall ? 34 : 28, lab = tall ? 12 : 0;
@@ -198,7 +198,7 @@ function drawChainSection() {
   if (st.reward) { ctx.fillStyle = "#ffe082"; ctx.fillText(st.reward, r.x + r.w - 6, r.y + 24, 70); }
   ctx.textAlign = "left";
   ctx.fillStyle = "#2a1f14"; ctx.fillRect(r.x + 3, r.y + r.h - 4, r.w - 3, 4); ctx.fillStyle = "#e6c36a"; ctx.fillRect(r.x + 3, r.y + r.h - 4, Math.round((r.w - 3) * st.progress), 4);
-  list.filter((x, k) => !x.done && k !== cur.index).slice(0, 2).forEach((n, i) => { ctx.fillStyle = "#8a7d68"; ctx.fillText(`Sonra: ${n.name}${n.desc ? " · " + n.desc : ""}`, X + 2, r.y + r.h + 11 + i * 12, W - 4); });
+  list.slice(cur.index + 1, cur.index + 3).forEach((n, i) => { ctx.fillStyle = "#8a7d68"; ctx.fillText(`Sonra: ${n.name}${n.desc ? " · " + n.desc : ""}`, X + 2, r.y + r.h + 11 + i * 12, W - 4); });
 }
 
 // Çiftlik sekmesi: sera, kalıcı yatırımlar ve Yeniden Doğuş paneli
