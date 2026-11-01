@@ -769,7 +769,7 @@ function drawOrders() {
     }
     ctx.font = "9px monospace";
     drawIconSized("coin", r.x + 8, r.y + 27, 12);
-    ctx.fillStyle = "#ffd54f"; ctx.fillText(`${formatNumber(orderReward(state, o))}${o.points ? `  +${o.points} puan` : ""}`, r.x + 22, r.y + 37);
+    ctx.fillStyle = "#ffd54f"; ctx.fillText(`${formatNumber(orderReward(state, o))}${o.points ? `  +${o.points} yetenek puanı` : ""}`, r.x + 22, r.y + 37);
     const frac = clamp(o.left / 360, 0, 1), col = o.left < 60 ? "#e53935" : o.left < 120 ? "#ffb300" : "#7cb342";
     ctx.fillStyle = "#2a1f14"; ctx.fillRect(r.x + 8, r.y + 41, r.w - 88, 4);
     ctx.fillStyle = col; ctx.fillRect(r.x + 8, r.y + 41, (r.w - 88) * frac, 4);
