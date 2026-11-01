@@ -275,7 +275,7 @@ function sanitize(s) {
       }
       const give = cleanMap(o.give), get = o.type === "buy" ? {} : cleanMap(o.get);
       if (!Object.keys(give).length || (o.type !== "buy" && !Object.keys(get).length)) return null;
-      return { type: o.type, give, get, pay: o.type === "buy" ? Math.floor(num(o.pay, 0, 0, 1e12)) : 0, done: o.done === true };
+      return { type: o.type, give, get, pay: o.type === "buy" ? Math.floor(num(o.pay, 0, 0, 1e12)) : 0, done: o.done === true, ...(o.req === true && o.done !== true ? { req: true } : {}) };
     }).filter(Boolean);
     if (offers.length) s.trader = { left: num(tr.left, 0, 0, TRADER.stay), offers };
   }

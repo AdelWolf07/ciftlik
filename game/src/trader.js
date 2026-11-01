@@ -148,8 +148,9 @@ function drawTrader() {
     const note = o.type === "recipe" ? t("tuccar.noteRecipe") : o.type === "buy" ? t("tuccar.noteBuy", { x: Math.round(o.pay / Math.max(1, Object.keys(o.give).reduce((s, id) => s + o.give[id] * unitValue(state, id), 0)) * 10) / 10 }) : t("tuccar.noteSwap");
     ctx.fillText(note, r.x + 8, r.y + 43, r.w - 90);
     ctx.font = "9px monospace";
-    trdChip(r, bt.x, o.done ? t("tuccar.done") : can ? t("tuccar.ok") : t("tuccar.missing"), !o.done && can);
-    if (o.done) ovBtn(bt, t("tuccar.done"), "max"); else ovBtn(bt, t("tuccar.accept"), can ? "ok" : "no");
+    const rq = offerRequested(state, i), canRq = canRequestOffer(state, i);
+    trdChip(r, bt.x, o.done ? t("tuccar.done") : rq ? t("tuccar.reqChip") : can ? t("tuccar.ok") : t("tuccar.missing"), !o.done && (can || rq));
+    if (o.done) ovBtn(bt, t("tuccar.done"), "max"); else if (rq) ovBtn(bt, t("tuccar.reqOn"), "max"); else if (!can && canRq) ovBtn(bt, t("tuccar.request"), "ok"); else ovBtn(bt, t("tuccar.accept"), can ? "ok" : "no");
   });
   if (!trd.offers.length) { ctx.fillStyle = "#8a7d68"; ctx.fillText(t("tuccar.none"), b.x + 12, b.y + 50); }
 }
@@ -162,6 +163,7 @@ function traderClick(x, y) {
   else if (bt && bt.qty) { if (buySeeds(state, bt.i, bt.qty)) { sfx("order"); notify(t("tuccar.boughtSeed", { n: bt.qty, name: (cropInfo(state.trader.offers[bt.i].crop) || {}).name || t("tuccar.seedFallback") }), 1500); saveGame(state); } else notify(state.trader.offers[bt.i].done ? t("tuccar.outOfStock") : maxSeedBuy(state, bt.i) < 1 ? t("tuccar.noMoney") : t("tuccar.maxQty", { n: maxSeedBuy(state, bt.i) }), 1400); }
   else if (bt && state.trader.offers[bt.i].type === "hero" && acceptOffer(state, bt.i)) { sfx("order"); notify("Hero kiralandı: yaratık saldırınca vuracak", 3000); saveGame(state); }
   else if (bt && acceptOffer(state, bt.i)) { sfx("order"); notify(t("tuccar.swapDone"), 1500); }
+  else if (bt && (offerRequested(state, bt.i) || canRequestOffer(state, bt.i))) { const was = offerRequested(state, bt.i); toggleRequest(state, bt.i); sfx("order"); notify(t(was ? "tuccar.reqOff" : "tuccar.reqNote"), 2200); saveGame(state); }
   else if (bt) notify(t("tuccar.missingItems"), 1200);
   else if (!hit(TRD_BOX, x, y)) traderOpen = false; // dışına basınca kapanır
   return true;
