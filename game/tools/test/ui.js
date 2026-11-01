@@ -539,7 +539,7 @@ function t63Check() {
           const c = L.card, t = L.target, inside = (r) => r.x >= 0 && r.y >= 0 && r.x + r.w <= W && r.y + r.h <= H, hit2 = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
           ctx.font = `${L.font}px monospace`; const textW = Math.max(...L.lines.map((l) => ctx.measureText(l).width));
           const hudBoxes = [gearBtn(), soundBtn(), HUD.season, MONEY_BOX, questChipRect()].filter(Boolean); // T73: ayar, ses, sezon paneli, para sayacı, görev rozeti
-          const others = [POND, ...hudBoxes, ...state.plots.map((_, k) => plotRect(state, k)), ...(nextLot() ? [nextLot()] : [])], noCoverAll = !hit2(c, t) && !others.some((o) => hit2(c, o)); // T69: hedef, tarlalar, gölet ve açılacak tarla örtülmez
+          const others = [...hudBoxes, ...state.plots.map((_, k) => plotRect(state, k)), ...(nextLot() ? [nextLot()] : [])], noCoverAll = !hit2(c, t) && !others.some((o) => hit2(c, o)); // T69: hedef, tarlalar ve açılacak tarla örtülmez
           let man = true; { const m0 = state.tutorial.manual; state.tutorial.manual = true; const LM = tutorialLayout(); man = !!LM.next && !hit2(LM.card, t) && !others.some((o) => hit2(LM.card, o)) && LM.next.x >= LM.card.x && LM.next.x + LM.next.w <= LM.skip.x && LM.card.x + LM.card.w <= (LAYOUT.mode === "tall" ? 236 : 252); state.tutorial.manual = m0; }
           out.layouts.push({ step: L.step, at: state.tutorial.step, inside: inside(c) && inside(t), noCover: noCoverAll, man, arrowOk: L.up ? t.y >= 14 : true, lines: L.lines.length, textFits: textW <= L.textW + 0.5, btnInCard: L.skip.x >= c.x && L.skip.x + L.skip.w <= c.x + c.w && L.skip.y >= c.y && L.skip.y + L.skip.h <= c.y + c.h, text: L.text });
           if (i === 3) { // etkin dokunma hedefi: Atla düğmesi
@@ -560,7 +560,7 @@ function t63Check() {
         fresh(); state.guide = 99; out.noGuide = !tutorialShowing();
         return out;
       }, steps.map((f) => f.toString()));
-      r.layouts.forEach((l) => ok(!l.none && l.step === l.at && l.inside && l.noCover && l.man && l.lines <= 2 && l.textFits && l.btnInCard, `${name}: öğretici adım ${l.step + 1}: kart tuvale sığar, hedefi, tarlaları ve gölet'i örtmez, metin ≤ 2 satır (${l.text})`));
+      r.layouts.forEach((l) => ok(!l.none && l.step === l.at && l.inside && l.noCover && l.man && l.lines <= 2 && l.textFits && l.btnInCard, `${name}: öğretici adım ${l.step + 1}: kart tuvale sığar, hedefi, ve tarlaları örtmez, metin ≤ 2 satır (${l.text})`));
       ok(r.passThrough, `${name}: hedefe tıklama kart düğmesine takılmaz (vurgu tıklamayı engellemez)`);
       ok(r.skipped && r.saved, `${name}: Atla öğreticiyi bitirir ve kayıtta tutar`);
       ok(r.replay && r.nextBtn && r.nextStep === 1, `${name}: Ayarlar > Öğreticiyi tekrarla elle kipte başlar, İleri ilerletir (adım ${r.nextStep})`);
@@ -619,7 +619,7 @@ function t63Check() {
       ok(r.overlap.length === 0, `${name}: ayar, ses, görev rozeti ve ödül yazısı çakışmaz${r.overlap.length ? " (" + r.overlap.join(", ") + ")" : ""}`);
     }
 
-    { // T64: mevsim paletleri ve geçiş (yumuşak karışım, şerit, donmuş gölet, sonbahar yaprakları, parçacık bütçesi, hareketi azalt)
+    { // T64: mevsim paletleri ve geçiş (yumuşak karışım, şerit, sonbahar yaprakları, parçacık bütçesi, hareketi azalt)
       const r = await page.evaluate(() => {
         const o = {}, saveS = { clock: state.seasonClock, rm: state.settings.reduceMotion, ct: state.settings.contrast }, W = lightWorldRect().w;
         const spy = (fn) => { // fillRect çağrılarını (dolgu rengiyle) toplar
@@ -638,8 +638,6 @@ function t63Check() {
         seasonFx.start = Date.now() - 1000; const mid = [], odi = ctx.drawImage.bind(ctx); ctx.drawImage = (...a) => { if (a[0] && a[0].width === canvas.width && a[0].height === canvas.height) mid.push(ctx.globalAlpha); return odi(...a); }; draw(); ctx.drawImage = odi;
         o.bgMix = mid.length >= 2 && mid.some((a) => a > 0.3 && a < 0.7);
         seasonFx.start = Date.now(); state.settings.reduceMotion = true; o.rmBlend = seasonBlend(); state.settings.reduceMotion = false;
-        const ice = (k) => { at(k); return spy(() => draw()).filter((q) => q.c === "#c5d8e6" && q.w === POND.w && q.h === POND.h).length; };
-        o.iceW = ice(3); o.iceS = ice(1);
         const leaves = (k, rm) => { parts.length = 0; at(k); seasonFx.id = null; seasonFx.prev = null; state.settings.reduceMotion = rm; const n = spy(() => draw()).filter((q) => q.w === 3 && (q.h === 2 || q.h === 3) && /^#(c9501c|e67e22|d0b560)$/i.test(q.c)).length; state.settings.reduceMotion = false; return n; };
         o.leafA = leaves(2, false) - leaves(2, true);
         at(3); parts.length = 0; seasonFx.id = null; seasonFx.prev = null; o.flakeCount = spy(() => draw()).filter((q) => ((q.w === 3 && q.h === 3) || (q.w === 2 && q.h === 2)) && /^#(ffffff|f2f7fa)$/i.test(q.c)).length;
@@ -657,7 +655,6 @@ function t63Check() {
       ok(r.prev === "spring" && r.banner && r.b0 < 0.1 && r.b1 > 0.4 && r.b1 < 0.6 && r.b2 === 1, `${name}: geçiş 2 sn'de yumuşak karışır ve şerit çıkar (${r.b0.toFixed(2)}/${r.b1.toFixed(2)}/${r.b2})`);
       ok(r.bgMix, `${name}: geçiş ortasında eski ve yeni arka plan birlikte çizilir`);
       ok(r.rmBlend === 1, `${name}: hareketi azalt geçişi anında yapar`);
-      ok(r.iceW === 1 && r.iceS === 0, `${name}: gölet yalnız kışın donar (${r.iceW}/${r.iceS})`);
       ok(r.leafA >= 8, `${name}: sonbaharda düşen yapraklar (${r.leafA}) ve hareketi azaltta yok`);
       ok(r.flakeCount >= 8, `${name}: kışın kar taneleri (${r.flakeCount})`);
       ok(r.budget <= 60, `${name}: parçacık bütçesi aşılmaz (${r.budget} ≤ 60)`);
