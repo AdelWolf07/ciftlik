@@ -9,6 +9,7 @@ const HINTS = {
     { id: "doygunluk", when: () => depoIds().some((id) => (state.inventory[id] || 0) > 0 && satTier(id) >= 2), text: "Bir ürün doydu: fiyatı düşer. Depoda beklet ya da başka ürün sat" },
     { id: "yardimci", when: () => helperCount(state, "farmer") === 0 && state.money >= helperCost(state, "farmer"), text: "Yardımcı sekmesinde çiftçi tutabilirsin: tarlayı senin yerine toplar ve eker" },
     { id: "kovan", when: () => state.hives === 0 && henCost(state) === Infinity && state.money >= hiveCost(state), text: () => `Kümes doldu! Kümese ${tapWord()}: kovan alabilirsin, ilkbahar ve yazın bal verir` },
+    { id: "koordinator", when: () => helperCount(state, "coord") === 0 && state.money >= helperCost(state, "coord"), text: "Yardımcı sekmesinde Koordinatör tutabilirsin: sipariş, yem ve teslimleri senin yerine yönetir" },
     { id: "agac", when: () => state.money >= ORCHARD.trees[0].cost, text: "Bahçe sekmesinde meyve ağacı alabilirsin: yıllarca ürün verir" },
   ],
 };
