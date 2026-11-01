@@ -5,6 +5,7 @@ const ORDERS = {
   minSeconds: 240, // bir siparişin süresi 4-6 dk
   maxSeconds: 360,
   refillSeconds: 30, // teslimden sonra yeni sipariş gelene kadar
+  warnSeconds: 30, // teslim edilebilir sipariş (ve kabul edilebilir tüccar teklifi) bitmeden bu kadar önce bir kez uyarı
   rewardMin: 1.8, // ödül = güncel satış değeri x 1,8-2,1 (evrimleşmiş istenirse x2,4)
   rewardMax: 2.1,
   evolvedReward: 2.4,
