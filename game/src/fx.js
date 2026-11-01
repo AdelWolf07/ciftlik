@@ -582,7 +582,7 @@ function drawAchievements() {
     ctx.font = `${fs}px monospace`; ctx.fillStyle = p.got ? "#fff" : "#a89878"; ctx.fillText(mask ? "???" : a.name, x + 20, y + 13, g.cw - 24);
     const ty = y + (tall ? 28 : 25);
     ctx.font = `${tall ? 8 : 7}px monospace`; ctx.fillStyle = p.got ? "#8bc34a" : "#8a7d68";
-    ctx.fillText(p.got ? "Tamam" : mask ? "Gizli hedef" : p.cur === null ? "Tamamla" : `${formatNumber(p.cur)}/${formatNumber(p.target)}`, x + 3, ty, g.cw - 34);
+    ctx.fillText(p.got ? "Tamam" : mask ? "Gizli hedef" : p.cur === null ? a.hint || "Tamamla" : `${formatNumber(p.cur)}/${formatNumber(p.target)}`, x + 3, ty, g.cw - 34);
     ctx.textAlign = "right"; ctx.fillStyle = p.got ? "#ffd54f" : "#8a7d68"; ctx.fillText(`+${a.reward}`, x + g.cw - 13, ty); ctx.textAlign = "left"; drawIconSized("star", x + g.cw - 12, ty - 8, 10);
     ctx.fillStyle = "#1f160d"; ctx.fillRect(x + 3, y + g.ch - 7, g.cw - 6, 4); ctx.fillStyle = p.got ? "#8bc34a" : "#ffc107"; ctx.fillRect(x + 3, y + g.ch - 7, Math.round((g.cw - 6) * p.pct), 4);
     if (achShown.has(a.id)) { ctx.fillStyle = "#2b1d14"; ctx.fillRect(x + g.cw - 8, y + 1, 7, 7); ctx.fillStyle = "#ffc107"; ctx.fillRect(x + g.cw - 7, y + 2, 5, 5); } // yeni
