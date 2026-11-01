@@ -17,6 +17,25 @@ const HYBRID_RECIPES = [ // [id, a, b, ad, ingilizce ad]
   ["h_lavgrape", "lavender", "grape", "Lavanta Üzümü", "Lavender Grape"],
   ["h_saffpepper", "saffron", "pepper", "Safranlı Biber", "Saffron Pepper"],
   ["h_dragonmelon", "dragonfruit", "melon", "Ejder Karpuzu", "Dragon Melon"],
+  // Genişletme: her mevsime (kış dahil) uygun seçenek olsun diye 18 tarif daha; yeni tarifler hep sona eklenir (sıra arayüz testlerinde sabit)
+  ["h_carrotpepper", "carrot", "pepper", "Acı Havuç", "Spicy Carrot"],
+  ["h_cabcarrot", "cabbage", "carrot", "Havuçlu Lahana", "Carrot Cabbage"],
+  ["h_tomcabbage", "tomato", "cabbage", "Domatesli Lahana", "Tomato Cabbage"],
+  ["h_cabspud", "cabbage", "potato", "Lahanalı Patates", "Cabbage Spud"],
+  ["h_strawpepper", "strawberry", "pepper", "Çilekli Biber", "Berry Pepper"],
+  ["h_applestraw", "apple", "strawberry", "Çilekli Elma", "Berry Apple"],
+  ["h_cornmelon", "corn", "melon", "Karpuz Mısırı", "Melon Corn"],
+  ["h_pumpgrape", "pumpkin", "grape", "Kabaklı Üzüm", "Pumpkin Grape"],
+  ["h_applekin", "apple", "pumpkin", "Elmalı Kabak", "Apple Squash"],
+  ["h_cabgrape", "cabbage", "grape", "Üzümlü Lahana", "Grape Cabbage"],
+  ["h_saffcabbage", "saffron", "cabbage", "Safranlı Lahana", "Saffron Cabbage"],
+  ["h_saffspud", "saffron", "potato", "Safranlı Patates", "Saffron Spud"],
+  ["h_saffpump", "saffron", "pumpkin", "Safranlı Kabak", "Saffron Squash"],
+  ["h_saffgrape", "saffron", "grape", "Safranlı Üzüm", "Saffron Grape"],
+  ["h_lavstraw", "lavender", "strawberry", "Lavantalı Çilek", "Lavender Berry"],
+  ["h_lavpepper", "lavender", "pepper", "Lavanta Biberi", "Lavender Pepper"],
+  ["h_dragoncorn", "dragonfruit", "corn", "Ejder Mısırı", "Dragon Corn"],
+  ["h_dragonpepper", "dragonfruit", "pepper", "Ejder Biberi", "Dragon Pepper"],
 ];
 const HYBRIDS = [];
 const hybridMix = (a, b) => { const n = (h) => parseInt(h, 16); const m = (i) => Math.round((n(a.slice(i, i + 2)) + n(b.slice(i, i + 2))) / 2).toString(16).padStart(2, "0"); return "#" + m(1) + m(3) + m(5); };

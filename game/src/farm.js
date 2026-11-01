@@ -710,7 +710,7 @@ function coordFishLow(state) {
 function coordReserved(state, id) {
   if (!coordActive(state)) return 0;
   const p = coordPlan(state);
-  return Math.max(p.reserve[id] || 0, Math.min(state.inventory[id] || 0, coordStockTarget(state, id)));
+  return Math.max(p.reserve[id] || 0, Math.min(state.inventory[id] || 0, coordStockTarget(state, id)), coordSeedKeep(state, id));
 }
 
 // K76: arz-talep takibi. Depodaki, çantadaki ve tarlada büyüyen ürün de satılacak sayılır: bunlarla birlikte fiyat çarpanı
@@ -747,6 +747,36 @@ function coordMarketCrop(state) {
   }
   return best || bestAny;
 }
+// Mevsimlik melez: Koordinatör başka önceliği yokken, şu mevsimde en iyi büyüyen melezi (ebeveynleri açık, ekilebilir, doygun değil) seçer;
+// tohumu yoksa Melezlik'te üretir (coordHybridMake), varsa piyasa ekimi yerine tarlaların en çok yarısına eker. Satıcı bu tohumun HYBRID_QTY adedini satmaz.
+function coordHybridTarget(state) {
+  if (!coordActive(state) || !hybridLabOn(state)) return null;
+  const season = currentSeason(state).id;
+  let best = null, bs = 0;
+  for (const h of HYBRIDS) {
+    if (state.coordSkip[h.crop] || !cropUnlocked(state, h.a) || !cropUnlocked(state, h.b) || !canPlant(state, h.crop)) continue;
+    const sat = coordProjected(state, h.crop);
+    if (sat < COORD.satSkip) continue;
+    const sc = EVOLVED[h.crop].sellPrice * seasonMultFor(state, h.crop, season) * sat / cropInfo(h.crop).growSeconds;
+    if (sc > bs) { bs = sc; best = h; }
+  }
+  return best;
+}
+const coordSeedKeep = (state, id) => (EVOLVED[id] && EVOLVED[id].hybrid && state.inventory[id] > 0 && coordActive(state) && (coordHybridTarget(state) || {}).crop === id ? Math.min(state.inventory[id], HYBRID_QTY) : 0);
+function coordHybridCrop(state) {
+  const h = coordHybridTarget(state);
+  return h && (state.inventory[h.crop] || 0) >= 1 && plantedCount(state, h.crop) < Math.max(1, Math.ceil(state.plots.length / 2)) ? h.crop : null;
+}
+// Hedef melezin tohumu azsa (depoda en çok 1) Melezlik'te üretir; bedel paranın dörtte birini aşmaz
+function coordHybridMake(state) {
+  const pk = coordPick(state);
+  if (pk && pk.why !== "market" && pk.why !== "saturated" && pk.why !== "hybrid") return false; // yaratık, yem ve sipariş önce
+  const h = coordHybridTarget(state);
+  if (!h || (state.inventory[h.crop] || 0) > 1 || h.cost > state.money * 0.25 || !canHybridize(state, h.a, h.b)) return false;
+  if (!hybridize(state, h.a, h.b)) return false;
+  coordNote(`Melezlendi: ${h.name}`, "mevsime uygun");
+  return true;
+}
 // Koordinatörün ekim kararı { crop, why }: yem > sipariş > piyasa; why = Plan özetindeki gerekçe
 function coordPick(state) {
   const f = state.settings.coordFocus, o = coordCrop(state), crit = feedCrop(state, 1);
@@ -755,6 +785,8 @@ function coordPick(state) {
   if (bc) return { crop: bc, why: "boss" };
   const order = f === "animals" ? [[crit, "feed"], [feed(3), "feed"], [o, "order"]] : f === "balanced" ? [[crit, "feed"], [o, "order"], [feed(2), "feed"]] : [[crit, "feed"], [o, "order"], [feed(2), "feed"]];
   for (const [c, why] of order) if (c) return { crop: c, why };
+  const hy = coordHybridCrop(state);
+  if (hy) return { crop: hy, why: "hybrid" };
   const m = coordMarketCrop(state);
   return m ? { crop: m, why: coordProjected(state, m) < COORD.satSkip ? "saturated" : "market" } : null;
 }
@@ -766,7 +798,7 @@ function coordNote(text, why) { coordLog.unshift({ text, why }); if (coordLog.le
 const coordDecisions = () => coordLog.slice();
 function coordPickWhy(state, pick) {
   const mult = Math.round(coordProjected(state, pick.crop) * 100) / 100;
-  return pick.why === "boss" ? "yaratığın isteği" : pick.why === "feed" ? "hayvan yemi azaldı" : pick.why === "order" ? "siparişte eksik" : pick.why === "saturated" ? `tüm ürünler doygun, en iyisi (x${mult})` : `piyasada kârlı (arz-talep x${mult})`;
+  return pick.why === "boss" ? "yaratığın isteği" : pick.why === "feed" ? "hayvan yemi azaldı" : pick.why === "order" ? "siparişte eksik" : pick.why === "hybrid" ? "mevsime uygun melez" : pick.why === "saturated" ? `tüm ürünler doygun, en iyisi (x${mult})` : `piyasada kârlı (arz-talep x${mult})`;
 }
 function coordLogPick(state, pick) {
   const key = pick.crop + pick.why;
@@ -868,7 +900,8 @@ function farmerDo(state, i) {
   if (!p || p.growth < 1) return false;
   const prev = p.crop;
   harvestPlot(state, i);
-  const crop = helperCrop(state, prev);
+  if (helperCount(state, "planter") > 0) return true; // ekimi Ekici yapar; Çiftçi yalnız toplar
+  const crop = helperCrop(state, prev); // Ekici yoksa (erken oyun) Çiftçi eskisi gibi yeniden eker
   if (crop) {
     payForSeed(state, crop);
     state.plots[i] = { crop, growth: 0 };
@@ -940,7 +973,7 @@ const HELPER_WORK = {
       const rec = RECIPES.find((r) => r.output === id);
       if (rec && plan.craft[id] > 0 && canCraft(state, rec)) return craft(state, rec);
     }
-    return false;
+    return coordHybridMake(state);
   },
   fisher(state) {
     catchFish(state, pickFish(Math.random, skillSum(state, "luck") + perkValue(state, "fishLuck"), state));
