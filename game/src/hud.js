@@ -558,6 +558,7 @@ function drawInventoryGrid() {
       ctx.fillStyle = "#2b1d14"; ctx.fillText(n, r.x + r.w - 1, r.y + r.h - 1, r.w - 2); ctx.fillStyle = "#fff"; ctx.fillText(n, r.x + r.w - 2, r.y + r.h - 2, r.w - 2); ctx.textAlign = "left";
     } else if (more) { ctx.font = "8px monospace"; ctx.fillStyle = "#ffd54f"; ctx.textAlign = "center"; ctx.fillText("+" + (all.length - ids.length), r.x + r.w / 2, r.y + r.h / 2 + 3); ctx.textAlign = "left"; }
   });
+  if (!all.length) { const f = rects[0], l = rects[rects.length - 1]; ctx.font = "7px monospace"; ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.textAlign = "center"; ctx.fillText("Boş: ürün topla", (f.x + l.x + l.w) / 2, (f.y + l.y + l.h) / 2 + 3, l.x + l.w - f.x - 4); ctx.textAlign = "left"; } // boş çantada ipucu
 }
 // Bildirim geçmişi: kutuya sığan son satırlar, en yeni altta; tekerlek ya da parmakla eskiye kaydırılır (logScroll)
 let logCache = { key: "", lines: [] };
