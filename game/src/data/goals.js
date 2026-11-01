@@ -33,6 +33,7 @@ const GOALS = [
   { id: "g_sheep", name: "Koyun sürüsü", desc: "Bir koyun al", f: (s) => pr(s.sheep, 1), reward: { money: 60000 } },
   { id: "g_order10", name: "Sipariş ustası", desc: "10 sipariş teslim et", f: (s) => pr(s.stats.orders, 10), reward: { money: 10000 } },
   { id: "g_defense", name: "Hazırlıklı çiftlik", desc: "Bir hava önlemi al", f: (s) => pr(s.defenses.cover + s.defenses.scarecrow + s.defenses.well, 1), reward: { money: 25000 } },
+  { id: "g_fish30", name: "Balık avcısı", desc: "Toplam 30 balık tut", f: (s) => pr(s.stats.fish, 30), reward: { money: 12000 } },
   { id: "g_craft3", name: "Usta aşçı", desc: "3 farklı ürün birleştirerek keşfet", f: (s) => pr(Object.keys(s.crafted).filter((k) => s.crafted[k] > 0).length, 3), reward: { money: 8000 } },
   { id: "g_hybrid1", name: "İlk melez", desc: "İki tohumu melezle", f: (s) => pr(Object.keys(s.hybrids).length, 1), reward: { points: 1 } },
   { id: "g_rebirth3", name: "3 yeniden doğuş", desc: "Üç kez yeniden doğ", f: (s) => pr(s.prestige.count, 3), reward: { money: 20000 } },
