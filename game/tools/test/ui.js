@@ -1541,6 +1541,8 @@ function t63Check() {
       });
       ok(r.chain0 && /İlk hasat/.test(r.name0), `${name}: zincir şeridi geçerli hedefi gösterir (${r.name0})`);
       ok(r.flash && /İlk satış/.test(r.after) && r.slide && r.slideEnd, `${name}: tamamlanınca kutlama, yeni hedef kayarak gelir (${r.after})`);
+      { const c = await page.evaluate(() => { const l = chainSteps(state).filter((x) => !x.done), cur = chainCurrent(state); return { cur: cur.step.progress, max: Math.max(...l.map((x) => x.progress)), first: l[0].progress }; });
+        ok(c.cur === c.max, `${name}: zincir şeridi bitmemişler arasında en yakın hedefi gösterir (${c.cur} / ${c.max})`); }
       await page.evaluate(() => { ACHIEVEMENTS.forEach((a) => { state.achievements[a.id] = true; }); notice = null; noticeQueue.length = 0; }); // başarım bildirimi şeridi gizlemesin
       await page.mouse.click(r.rect.x, r.rect.y); await page.waitForTimeout(80);
       ok(await page.evaluate(() => overlay.open && overlay.tab === 7), `${name}: şeride dokununca Görevler sekmesi açılır`);

@@ -198,7 +198,7 @@ function drawChainSection() {
   if (st.reward) { ctx.fillStyle = "#ffe082"; ctx.fillText(st.reward, r.x + r.w - 6, r.y + 24, 70); }
   ctx.textAlign = "left";
   ctx.fillStyle = "#2a1f14"; ctx.fillRect(r.x + 3, r.y + r.h - 4, r.w - 3, 4); ctx.fillStyle = "#e6c36a"; ctx.fillRect(r.x + 3, r.y + r.h - 4, Math.round((r.w - 3) * st.progress), 4);
-  list.slice(cur.index + 1, cur.index + 3).forEach((n, i) => { ctx.fillStyle = "#8a7d68"; ctx.fillText(`Sonra: ${n.name}${n.desc ? " · " + n.desc : ""}`, X + 2, r.y + r.h + 11 + i * 12, W - 4); });
+  list.filter((x, k) => !x.done && k !== cur.index).slice(0, 2).forEach((n, i) => { ctx.fillStyle = "#8a7d68"; ctx.fillText(`Sonra: ${n.name}${n.desc ? " · " + n.desc : ""}`, X + 2, r.y + r.h + 11 + i * 12, W - 4); });
 }
 
 // Çiftlik sekmesi: sera, kalıcı yatırımlar ve Yeniden Doğuş paneli

@@ -16,7 +16,12 @@ function chainSteps(st) {
   if (typeof goalChainSteps === "function") return goalChainSteps(st);
   return CHAIN_PLACEHOLDER.map((c) => { const p = Math.max(0, Math.min(1, c.f(st))); return { id: c.id, name: c.name, desc: c.desc, progress: p, done: p >= 1, reward: "" }; });
 }
-const chainCurrent = (st) => { const list = chainSteps(st), i = list.findIndex((x) => !x.done); return i < 0 ? null : { step: list[i], index: i, total: list.length, done: i }; };
+// Geçerli hedef: bitmemişler arasında ilerlemesi en yüksek olan (eşitse listede önce gelen). Liste zamansal sıralı olmadığından "ilk bitmemiş" tek zor hedefe (ör. sipariş) takılıp şeridi dakikalarca değiştirmiyordu.
+const chainCurrent = (st) => {
+  const list = chainSteps(st); let i = -1;
+  list.forEach((x, k) => { if (!x.done && (i < 0 || x.progress > list[i].progress)) i = k; });
+  return i < 0 ? null : { step: list[i], index: i, total: list.length, done: i };
+};
 // kutlama: yeni tamamlanan adım şeritte 2,4 sn "tamam" gösterir, sonra yeni hedef sağdan kayarak gelir (hareketi azalt / düşük güç: kayma yok)
 const chainFx = { seen: null, flash: null, slide: 0 };
 function chainTick(dt) {
