@@ -57,7 +57,7 @@ function overlayClickBody(x, y) {
       return true;
     }
     const b = pickButton(UPGRADE_ORDER.map((id, i) => ({ ...ovUpgradeBtn(i), up: id })).concat([{ ...ovFarmGHBtn(), gh: true }, { ...ovRebirthBtn(), rb: true }, { ...ovPerkOpenBtn(), perks: true }]), x, y);
-    if (b && b.up) buyUpgrade(state, b.up); else if (b && b.gh) buyGreenhouse(state); else if (b && b.rb) overlay.farmView = 2; else if (b && b.perks) { overlay.farmView = 1; overlay.perkConfirm = false; }
+    if (b && b.up) { if (buyUpgrade(state, b.up)) sfx("buy", performance.now()); } else if (b && b.gh) { if (buyGreenhouse(state)) sfx("buy", performance.now()); } else if (b && b.rb) overlay.farmView = 2; else if (b && b.perks) { overlay.farmView = 1; overlay.perkConfirm = false; }
   }
   else if (overlay.tab === DEFTER_TAB) defterClick(x, y);
   else if (overlay.tab === TESIS_TAB) tesisClick(x, y);
@@ -77,7 +77,7 @@ function overlayClickBody(x, y) {
   else if (overlay.tab === 3) {
     const chips = Array.from({ length: SK_ROWCOUNT() }, (_, i) => ({ ...skillChipRect(i), chip: i }));
     const n = pickButton(SKILLS.filter(skillVisible).map((sk) => ({ ...skillRect(sk), sk })).concat([{ ...SK_BUY, buy: true }], chips), x, y);
-    if (n && n.buy) buySkill(state, skillById(overlay.skillSel)); else if (n && n.chip !== undefined) skillChipPick(n.chip); else if (n) overlay.skillSel = n.sk.id;
+    if (n && n.buy) { if (buySkill(state, skillById(overlay.skillSel))) sfx("defense", performance.now()); } else if (n && n.chip !== undefined) skillChipPick(n.chip); else if (n) overlay.skillSel = n.sk.id;
   }
   return true;
 }
