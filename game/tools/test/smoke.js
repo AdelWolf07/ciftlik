@@ -1088,6 +1088,7 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
     const h = mk(); h.supply.tomato = 3; h.inventory.tomato = 10; ok(g.coordSummary(h).find((r) => r.kind === "hold").act === "sell", "bekletilen ürün Sat düğmesi sunar");
     ok(g.coordOverride(h, "sell", "tomato") && !h.inventory.tomato, "Sat düğmesi bekletilen ürünü satar");
   }
+  { const a = g.newState(); a.helpers.seller = 1; a.inventory.carrot = 5; a.settings.sellerOn = false; g.advance(a, 25); eq(a.inventory.carrot, 5, "satıcı kapalıyken satmaz"); a.settings.sellerOn = true; g.advance(a, 25); ok((a.inventory.carrot || 0) === 0, "satıcı açıkken satar"); }
   eq(g.coordSummary(Object.assign(mk(), { settings: { ...mk().settings, coordOn: false } })).length, 0, "koordinatör kapalıyken özet boş");
   // arz-talep: doygun ürün ekilmez, taze ürüne geçilir
   const b = mk(); b.seasonClock = 0; const free = g.coordMarketCrop(b); ok(free && g.CROPS[free], `siparişsiz piyasa ürünü seçilir (${free})`);

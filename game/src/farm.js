@@ -879,6 +879,7 @@ const HELPER_WORK = {
     return true;
   },
   seller(state) {
+    if (state.settings.sellerOn === false) return false;
     sellerHolding = true;
     try {
       let n = 0;
