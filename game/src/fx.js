@@ -346,6 +346,13 @@ function tutorialTarget(s) {
   if (st === 2) return carryCount(s) > 0 ? { rect: DEPO, text: T("ogr.deposit") } : { rect: SELL_BTN, text: T("ogr.sellall") };
   if (st === 3) return { rect: FARMER_BTN, text: s.money >= farmerCost(s) ? T("ogr.farmer") : T("ogr.farmerSave", { n: formatNumber(farmerCost(s)) }) };
   if (st === 4) { const lot = nextLot(); return { rect: EXPAND_BTN, text: lot ? T("ogr.plotBuy", { n: formatNumber(expansionCost(s)) }) : T("ogr.plotNew") }; }
+  // Teslim edilebilir sipariş yoksa: ürünü satmadan biriktirmesi gerektiğini söyle (öğretici "Hepsini sat" öğrettiği için stok çoğu kez boştur)
+  if (!s.orders.some((o, i) => canDeliver(s, i))) {
+    const open = s.orders.filter((o) => o && o.wait === undefined && Object.keys(o.items).length === 1);
+    const ratio = (o) => { const id = Object.keys(o.items)[0]; return orderStock(s, id) / o.items[id]; };
+    const o = open.sort((a, b) => ratio(b) - ratio(a))[0];
+    if (o) { const id = Object.keys(o.items)[0]; return { rect: ORDER_BTN, text: T("ogr.orderStock", { n: o.items[id], item: itemInfo(id).name, have: orderStock(s, id) }) }; }
+  }
   return { rect: ORDER_BTN, text: T("ogr.order") };
 }
 // Kart, ok ve düğmelerin yerleşimi (T69): kart yalnız kenar şeritlerinde durur (geniş: üst bant, mobil: bina şeridi ya da envanter şeridi) ve

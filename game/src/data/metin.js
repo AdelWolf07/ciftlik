@@ -31,6 +31,7 @@ const METIN_SATIRLARI = [
   ["ogr.plotBuy", "Tarla aç ({n}): daha çok ürün", "Open a plot ({n}): more crops"],
   ["ogr.plotNew", "Yeni tarla aç: daha çok ürün", "Open a new plot: more crops"],
   ["ogr.order", "Siparişe {tap}: teslim et, bonus kazan", "{tap} an order: deliver it for a bonus"],
+  ["ogr.orderStock", "Sipariş {n} {item} istiyor (depoda {have}): satma, biriktir", "An order wants {n} {item} ({have} in barn): don't sell, stockpile"],
   ["ogr.tapWide", "tıkla", "Click"], ["ogr.tapTall", "dokun", "Tap"],
   ["ogr.step.plant", "Ekim", "Planting"], ["ogr.step.harvest", "Hasat", "Harvest"], ["ogr.step.sell", "Satış", "Selling"],
   ["ogr.step.farmer", "Çiftçi", "Farmer"], ["ogr.step.plot", "Tarla", "Plot"], ["ogr.step.order", "Sipariş", "Order"],
