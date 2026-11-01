@@ -285,11 +285,15 @@ function actOn(t) {
 }
 
 let feedWarnClock = 0;
+const expiryWarned = new WeakSet();
 function update(dt) {
   setHelperWalk(true); // çiftçi ve ekici işi tarlaya varınca yapar (canlı oyun)
   advance(state, dt);
   tickGolden(state, dt);
+  const ordersBefore = state.orders.slice();
   tickOrders(state, dt);
+  ordersBefore.forEach((o, i) => { if (o && o.wait === undefined && state.orders[i] !== o) notify(`Sipariş ${i + 1} süresi doldu: ${Object.keys(o.items).map((id) => `${o.items[id]} ${itemInfo(id).name.toLowerCase()}`).join(" + ")}`, 2500); }); // süre dolunca sessizce yenilenmesin
+  for (const msg of expiryWarnings(state, expiryWarned)) { notify(msg, 3500); sfx("order"); }
   const qdone = tickQuests(state, dt);
   if (qdone.length) { questFlash = { t: Date.now(), text: `+${formatNumber(questReward(state))}` }; notify(`Görev tamam: ${qdone.join(", ")} (+${formatNumber(questReward(state))} para)`, 3000); sfx("quest"); }
   if (tutorialTick(state)) { sfx("quest"); saveGame(state); } // T66: öğretici adımı bitti

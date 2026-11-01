@@ -1140,6 +1140,21 @@ function tickOrders(state, dt, rng = Math.random) {
   return changed;
 }
 
+// Süre dolmadan uyarı: stoğu tamam bir sipariş ya da kabul edilebilir tüccar teklifi varken bitmesine warnSeconds kala bir kez mesaj döner (warned: WeakSet, kayda yazılmaz)
+function expiryWarnings(state, warned) {
+  const out = [];
+  state.orders.forEach((o, i) => {
+    if (o && o.wait === undefined && o.left <= ORDERS.warnSeconds && !warned.has(o) && canDeliver(state, i)) { warned.add(o); out.push(`Sipariş ${i + 1} ${Math.ceil(o.left)} sn sonra bitiyor, teslim et!`); }
+  });
+  const tr = state.trader;
+  if (tr && tr.left <= ORDERS.warnSeconds && !warned.has(tr)) {
+    const n = tr.offers.filter((o, i) => canAcceptOffer(state, i)).length;
+    warned.add(tr);
+    if (n) out.push(`Gezgin tüccar ${Math.ceil(tr.left)} sn sonra ayrılıyor, ${n} teklif hazır!`);
+  }
+  return out;
+}
+
 // Teslim edilebilir adet: tavuk yemi ayrılır, elle saklama (hold) teslimi engellemez
 function orderStock(state, id) {
   return Math.max(0, (state.inventory[id] || 0) - feedReserved(state, id));
