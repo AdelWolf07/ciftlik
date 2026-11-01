@@ -36,7 +36,7 @@ let harvestFxLeft = 0; // bu karede tam efekt alabilecek hasat sayısı (toplu h
 function harvestFx(e) {
   const r = plotRect(state, e.i), cx = r.x + r.w / 2, cy = r.y + r.h / 2;
   const full = harvestFxLeft-- > 0, flying = parts.filter((p) => p.kind === "fly").length;
-  if (full) { const lc = LEAF_COLORS[currentSeason(state).id]; for (let k = 0; k < 3; k++) addPart({ kind: "dot", x: cx + rnd(-8, 8), y: cy - 2, vx: rnd(-26, 26), vy: -rnd(20, 50), g: 95, life: rnd(0.6, 0.9), size: 2, color: lc[k % 3] }); }
+  if (full) { addPart({ kind: "mound", x: cx, y: cy + 6, life: 0.35, color: "#c9955a" }); /* sökülen toprak tozu */ const lc = LEAF_COLORS[currentSeason(state).id]; for (let k = 0; k < 3; k++) addPart({ kind: "dot", x: cx + rnd(-8, 8), y: cy - 2, vx: rnd(-26, 26), vy: -rnd(20, 50), g: 95, life: rnd(0.6, 0.9), size: 2, color: lc[k % 3] }); }
   if (flying < 8) { // ürün çantaya (oyuncuya) ya da depoya uçar
     const tx = e.carry ? state.player.x : DEPO.x + DEPO.w / 2, ty = e.carry ? state.player.y - 6 : DEPO.y + DEPO.h - 6;
     addPart({ kind: "fly", x: cx, y: cy, tx, ty, life: 0.55, id: e.id, size: 8 });
