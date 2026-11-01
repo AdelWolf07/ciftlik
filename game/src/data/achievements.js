@@ -15,7 +15,7 @@ const ACHIEVEMENTS = [
   { id: "fish1", name: "İlk balık", reward: 1, cat: "balik", goal: [(s) => s.stats.fish, () => 1], check: (s) => s.stats.fish >= 1 },
   { id: "goldfish", name: "Altın balık", reward: 3, cat: "balik", goal: [(s) => s.stats.goldenFish, () => 1], check: (s) => s.stats.goldenFish >= 1 },
   { id: "rarefish1", name: "Nadir av", reward: 1, hint: "Nadir balık tut", cat: "balik", check: (s) => FISHING.fish.some((f) => f.rare && s.caught[f.id] > 0) },
-  { id: "rarefish", name: "Göletin sırrı", reward: 2, hint: "Tüm nadir balık", cat: "balik", check: (s) => FISHING.fish.filter((f) => f.rare).every((f) => s.caught[f.id] > 0) },
+  { id: "rarefish", name: "Denizin sırrı", reward: 2, hint: "Tüm nadir balık", cat: "balik", check: (s) => FISHING.fish.filter((f) => f.rare).every((f) => s.caught[f.id] > 0) },
   { id: "bait3", name: "Yem ustası", reward: 2, cat: "balik", goal: [(s) => s.bait, () => FISHING.bait.length - 1], check: (s) => s.bait >= FISHING.bait.length - 1 },
   { id: "golden1", name: "Altın Başak", reward: 1, cat: "hasat", goal: [(s) => s.stats.golden, () => 1], check: (s) => s.stats.golden >= 1 },
   { id: "orders10", name: "10 sipariş", reward: 2, cat: "siparis", goal: [(s) => s.stats.orders, () => 10], check: (s) => s.stats.orders >= 10 },

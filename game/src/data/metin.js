@@ -47,7 +47,7 @@ const METIN_SATIRLARI = [
   ["basarim.plots16", "16 tarla", "16 plots"], ["basarim.helpers4", "Tüm yardımcılar", "All helpers"], ["basarim.egg1", "İlk yumurta", "First egg"],
   ["basarim.egg100", "100 yumurta", "100 eggs"], ["basarim.orchard1", "Bahçıvan", "Gardener"], ["basarim.fruit100", "100 meyve", "100 fruit"],
   ["basarim.fish1", "İlk balık", "First fish"], ["basarim.goldfish", "Altın balık", "Goldfish"], ["basarim.rarefish1", "Nadir av", "Rare catch"],
-  ["basarim.rarefish", "Göletin sırrı", "Pond secret"], ["basarim.bait3", "Yem ustası", "Bait master"], ["basarim.golden1", "Altın Başak", "Golden Ear"],
+  ["basarim.rarefish", "Denizin sırrı", "Sea secret"], ["basarim.bait3", "Yem ustası", "Bait master"], ["basarim.golden1", "Altın Başak", "Golden Ear"],
   ["basarim.orders10", "10 sipariş", "10 orders"], ["basarim.recipes5", "5 tarif", "5 recipes"], ["basarim.wine", "Şarapçı", "Winemaker"],
   ["basarim.recipes", "Tüm tarifler", "All recipes"], ["basarim.harvest10k", "10K hasat", "10K harvests"], ["basarim.harvest100k", "100K hasat", "100K harvests"],
   ["basarim.sell1m", "1M satış", "1M sales"], ["basarim.sell100m", "100M satış", "100M sales"], ["basarim.sell10b", "10B satış", "10B sales"],

@@ -33,7 +33,7 @@ function kbTargets() {
   if (overlay.open) return overlayTargets();
   const out = mainTargets().filter((t) => !/^hotbar |^envanter /.test(t.name) || /^hotbar /.test(t.name));
   state.plots.forEach((p, i) => out.push({ name: plotName(i), rect: plotRect(state, i) }));
-  out.push({ name: "depo", rect: DEPO }, { name: "gölet, balık tut", rect: POND }, { name: "kümes", rect: COOP_BOX }, { name: "ahır", rect: BARN_BOX });
+  out.push({ name: "depo", rect: DEPO }, { name: "iskele, balık tut", rect: PIER }, { name: "kümes", rect: COOP_BOX }, { name: "ahır", rect: BARN_BOX });
   if (traderPresent()) out.push({ name: "gezgin tüccar", rect: TRADER_CAMP });
   return out.filter((t) => t.rect && t.rect.w > 0);
 }

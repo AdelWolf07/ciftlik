@@ -176,8 +176,10 @@ function drawHelpers() {
     } else if (id === "coord") { // depo ile kümes arasındaki patikada gezer, uçlarda durup kâğıdına bakar
       const s = (Math.sin(now * 0.4) + 1) / 2;
       x = 114; y = PLOT.y + 4 + s * 60;
-    } else { x = POND.x + POND.w + 2; y = POND.y + 6; }
-    const m = trackMotion(id + seen[id] + k, x, y), row = CHAR_ROWS.indexOf(id), work = HELPER_POSE[id];
+    } else if (state.boss.phase === "demand") { // Kraken çıkınca balıkçı iskeleyi bırakır, sipariş panosu yanındaki havuzda bekler
+      if (LAYOUT.mode === "wide") { x = 298; y = 96; } else { x = PLAY.x + PLAY.w - 18; y = PLAY.y + 4; }
+    } else { x = PIER.x + 16; y = PIER.y - 2; }
+    const m = trackMotion(id + seen[id] + k, x, y), row = CHAR_ROWS.indexOf(id), work = id === "fisher" && state.boss.phase === "demand" ? null : HELPER_POSE[id];
     // seller ve coord kenarlarda yavaşlar: çok yavaşken "durdu" sayılıp işine geçer
     const frame = m.moving ? walkFrame(m) : (w ? w.working : work) ? actFrame(work, now, k) : idleFrame(m);
     ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(Math.round(x) + 3, Math.round(y) + 14, 10, 2);
@@ -263,7 +265,7 @@ function drawWorld(seasonCol) {
   buildingLabel(DEPO, "DEPO");
   drawCoop();
   drawBarn();
-  drawPond();
+  drawPier();
 }
 
 // Balık vurunca karakterin başında "!" balonu
@@ -274,30 +276,17 @@ function drawBiteBubble(pl) {
   ctx.fillStyle = "#e53935"; ctx.fillRect(x + 5, y + 2, 2, 7); ctx.fillRect(x + 5, y + 10, 2, 2);
 }
 
-function drawPond() {
-  const p = POND;
-  ctx.fillStyle = "#b89b5e"; ctx.fillRect(p.x - 4, p.y - 2, p.w + 8, p.h + 4); // kumlu kıyı (T46): su kenarlı bir parça gibi görünür
-  ctx.fillStyle = "#d9c38c"; ctx.fillRect(p.x - 3, p.y - 1, p.w + 6, p.h + 2);
-  ctx.fillStyle = "#8a5a2b"; ctx.fillRect(p.x + p.w - 2, p.y + 11, 20, 10); // balıkçı iskelesi
-  ctx.fillStyle = "#a97a45"; for (let k = 0; k < 5; k++) ctx.fillRect(p.x + p.w - 1 + k * 4, p.y + 12, 3, 8);
-  ctx.fillStyle = "#4a2f17"; ctx.fillRect(p.x + p.w + 15, p.y + 9, 2, 2); ctx.fillRect(p.x + p.w + 15, p.y + 21, 2, 2);
-  if (ready(images.world)) ctx.drawImage(images.world, WORLD_ICONS.indexOf("pond") * ART, 0, ART, ART, p.x, p.y, p.w, p.h);
-  else { ctx.fillStyle = "#2f6fa8"; ctx.fillRect(p.x, p.y, p.w, p.h); }
-  if (currentSeason(state).id === "winter") { // T64: kışın gölet donar: buz tabakası, parlak çizgiler ve çatlaklar (balık tutmak yine de çalışır)
-    ctx.fillStyle = "#c5d8e6"; ctx.fillRect(p.x, p.y, p.w, p.h);
-    ctx.fillStyle = "#8fc1e3"; ctx.fillRect(p.x, p.y, p.w, 2); ctx.fillRect(p.x, p.y + p.h - 2, p.w, 2); ctx.fillRect(p.x, p.y, 2, p.h); ctx.fillRect(p.x + p.w - 2, p.y, 2, p.h);
-    ctx.fillStyle = "#f2f7fa"; for (let k = 0; k < 4; k++) { ctx.fillRect(p.x + 8 + k * 14, p.y + 6 + (k % 2) * 8, 8, 2); ctx.fillRect(p.x + 12 + k * 14, p.y + 22 - (k % 2) * 8, 5, 2); }
-    ctx.fillStyle = "#8fc1e3"; [[14, 12, 10], [34, 20, 12], [48, 8, 7]].forEach(([dx, dy, n]) => { for (let q = 0; q < n; q += 2) ctx.fillRect(p.x + dx + q, p.y + dy + (q % 4 ? 1 : 0), 2, 1); });
-  }
-  if (ready(images.world)) { // T58: kıyıda kamış, suda nilüfer (kışın buz: nilüfer yok); nilüferler hafifçe sallanır
-    const now = Date.now() / 1000, wi = (n) => WORLD_ICONS.indexOf(n) * ART;
-    ctx.drawImage(images.world, wi("reed"), 0, ART, ART, p.x - 2, p.y + 4, ART, ART); ctx.drawImage(images.world, wi("reed"), 0, ART, ART, p.x + 5, p.y + 13, ART, ART); ctx.drawImage(images.world, wi("reed"), 0, ART, ART, p.x + p.w - 18, p.y - 2, ART, ART);
-    if (currentSeason(state).id !== "winter") [[8, 6], [46, 3], [50, 17]].forEach(([dx, dy], k) => ctx.drawImage(images.world, wi("lily"), 0, ART, ART, p.x + dx, p.y + dy + Math.round(Math.sin(now * 0.9 + k * 2) * 0.6), ART, ART));
-  }
+function drawPier() {
+  const p = PIER;
+  ctx.fillStyle = "#4a2f17"; ctx.fillRect(p.x + 14, p.y, 20, 10); // iskele gölgesi ve çerçevesi
+  ctx.fillStyle = "#8a5a2b"; ctx.fillRect(p.x + 15, p.y, 18, 9); ctx.fillRect(p.x, p.y + 9, p.w, 11); // uzun sal ve kumsala bakan geniş güverte
+  ctx.fillStyle = "#a97a45"; for (let k = 0; k < 4; k++) ctx.fillRect(p.x + 16 + k * 4, p.y + 1, 3, 7);
+  for (let k = 0; k < 11; k++) ctx.fillRect(p.x + 1 + k * 4, p.y + 10, 3, 9);
+  ctx.fillStyle = "#4a2f17"; ctx.fillRect(p.x + 13, p.y + 1, 2, 3); ctx.fillRect(p.x + 33, p.y + 1, 2, 3); ctx.fillRect(p.x + 13, p.y + 7, 2, 3); ctx.fillRect(p.x + 33, p.y + 7, 2, 3); // direkler
   const f = state.fishing;
   if (f) {
     const bite = f.phase === "bite", bob = bite ? Math.floor(Date.now() / 80) % 2 * 2 : Math.floor(Date.now() / 700) % 2;
-    const pl = state.player, bx = p.x + 34, by = p.y + 16 + bob, tip = { x: pl.x + pl.facing * 11, y: pl.y - 10 };
+    const pl = state.player, bx = p.x + 24, by = p.y - 6 + bob, tip = { x: pl.x + pl.facing * 11, y: pl.y - 10 };
     // olta: elden çıkan kamış, ucundan şamandıraya ince çizgi
     ctx.strokeStyle = "#6b4220"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(pl.x + pl.facing * 3, pl.y); ctx.lineTo(tip.x, tip.y); ctx.stroke();
     ctx.strokeStyle = "#f4f1de"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(tip.x, tip.y); ctx.quadraticCurveTo((tip.x + bx) / 2, Math.max(tip.y, by) + 8, bx + 1, by); ctx.stroke();
@@ -308,10 +297,8 @@ function drawPond() {
     ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.fillRect(bx - 3, by + 5, 10, 1);
     if (bite) { ctx.fillRect(bx - 6, by + 6, 16, 1); drawBiteBubble(pl); }
   }
-  ctx.font = "9px monospace";
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#1f4f7f"; ctx.fillText("GÖLET", p.x + p.w / 2 + 1, p.y + p.h - 7);
-  ctx.fillStyle = "#fff"; ctx.fillText("GÖLET", p.x + p.w / 2, p.y + p.h - 8);
+  ctx.font = "8px monospace"; ctx.textAlign = "center";
+  ctx.fillStyle = "#1f2b36"; ctx.fillText("İSKELE", p.x + p.w / 2 + 1, p.y + p.h + 1); ctx.fillStyle = "#fff"; ctx.fillText("İSKELE", p.x + p.w / 2, p.y + p.h);
   ctx.textAlign = "left";
 }
 

@@ -349,7 +349,7 @@ function tutorialTarget(s) {
   return { rect: ORDER_BTN, text: T("ogr.order") };
 }
 // Kart, ok ve düğmelerin yerleşimi (T69): kart yalnız kenar şeritlerinde durur (geniş: üst bant, mobil: bina şeridi ya da envanter şeridi) ve
-// hedefi, tarlaları ve göleti hiçbir adımda örtmez; metin en çok 2 satır, ok hedefe bakar, "Atla" kartta her zaman var.
+// hedefi ve tarlaları hiçbir adımda örtmez; metin en çok 2 satır, ok hedefe bakar, "Atla" kartta her zaman var.
 function tutorialSlots() { return LAYOUT.mode === "tall" ? [{ x: 4, y: 48 }, { x: 4, y: 300 }] : [{ x: 4, y: 18 }, { x: 4, y: 104 }]; }
 const rectsHit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 function tutorialLayout() {
@@ -364,7 +364,7 @@ function tutorialLayout() {
     if (lines.length <= 2) break;
   }
   if (lines.length > 2) lines = [lines[0], lines.slice(1).join(" ")]; // son çare: ikinci satır fillText ile sıkıştırılır
-  const avoid = [{ x: r.x - 3, y: r.y - 3, w: r.w + 6, h: r.h + 6 }, POND];
+  const avoid = [{ x: r.x - 3, y: r.y - 3, w: r.w + 6, h: r.h + 6 }];
   for (let i = 0; i < state.plots.length; i++) avoid.push(plotRect(state, i));
   const lot = typeof nextLot === "function" ? nextLot() : null; if (lot) avoid.push(lot);
   const slots = tutorialSlots().map((s) => ({ x: s.x, y: s.y, w: cw, h: ch })), card = slots.find((s) => !avoid.some((a) => rectsHit(s, a))) || slots[slots.length - 1];

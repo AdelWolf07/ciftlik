@@ -261,7 +261,7 @@ function actOn(t) {
       const why = plantBlockReason(state, t.i);
       if (why) notify(why);
     }
-  } else if (t.kind === "pond") {
+  } else if (t.kind === "pier") {
     playerDo("fish"); notify(fishingAction(state), 1500);
   } else if (t.kind === "coop") {
     if (henCost(state) === Infinity) { // K66: kümes dolunca kovan satın alınır
@@ -322,7 +322,7 @@ function update(dt) {
   soundWatch(state);
   const fmsg = tickFishing(state, dt);
   if (fmsg) notify(fmsg, 1500);
-  if (state.fishing && !inReach(state, { rect: POND })) { state.fishing = null; notify("Olta toplandı", 1200); }
+  if (state.fishing && !inReach(state, { rect: PIER })) { state.fishing = null; notify("Olta toplandı", 1200); }
   if (!overlay.open) stepPlayer(dt);
   if (carryCount(state) && inReach(state, { rect: DEPO })) { const n = depositCarry(state); if (n) { playerDo("give"); notify(`Depoya ${n} ürün bırakıldı`, 1500); } }
   feedWarnClock -= dt;

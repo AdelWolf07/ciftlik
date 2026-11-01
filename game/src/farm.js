@@ -983,7 +983,7 @@ const GUIDE = [
   { done: (s) => s.soldTotal > 0 || inventoryValue(s) > 0, text: (s) => (carryCount(s) > 0 ? "Çantadakini depoya bırak" : s.plots.some((p) => p && p.growth >= 1) ? "Olgun tarlayı topla" : "Ürün büyüyor, bekle") },
   { done: (s) => s.farmers >= 1, text: (s) => (s.money >= farmerCost(s) ? "Çiftçi al (F)" : inventoryValue(s) > 0 ? "Ürünü sat (X)" : `Çiftçi için ${formatNumber(farmerCost(s))} para biriktir`) },
   { done: (s) => s.hens >= 1, text: (s) => (s.money >= henCost(s) ? "Kümese git: tavuk al" : `Tavuk için ${formatNumber(henCost(s))} para biriktir`) },
-  { done: (s) => s.stats.fish >= 1, text: () => "Gölete git: E ile olta at, yem gelince tekrar E" },
+  { done: (s) => s.stats.fish >= 1, text: () => "İskeleye git: E ile olta at, yem gelince tekrar E" },
   { done: (s) => s.stats.orders >= 1, text: (s) => (s.orders.some((o, i) => canDeliver(s, i)) ? "Siparişi teslim et (O)" : "Siparişlere bak (O), ürünü topla ve teslim et") },
   { done: (s) => Object.keys(s.crafted).some((id) => s.crafted[id] > 0), text: () => `Birleştir (M): ${Object.keys(RECIPES[0].inputs).map((id) => `${RECIPES[0].inputs[id]} ${itemInfo(id).name.toLowerCase()}`).join(" + ")}` },
   { done: (s) => Object.keys(s.skills).length >= 1, text: (s) => (s.skillPoints > 0 ? "Yetenek puanı harca (M > Yetenek)" : "Yetenek puanı için hasat et ve sat") },
