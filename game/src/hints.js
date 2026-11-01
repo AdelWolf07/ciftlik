@@ -4,11 +4,11 @@
 const HINTS = {
   key: "ciftlik-ipuclari", force: false, seen: null,
   list: [
-    { id: "tuccar", when: () => traderPresent(), text: "Gezgin tüccar geldi! Kampına dokun: ürün sat, tohum al" },
+    { id: "tuccar", when: () => traderPresent(), text: () => `Gezgin tüccar geldi! Kampına ${tapWord()}: ürün sat, tohum al` },
     { id: "hava", when: () => !!state.weather, text: "Hava olayı! Önlem sekmesinden ürünlerini koruyabilirsin" },
     { id: "doygunluk", when: () => depoIds().some((id) => (state.inventory[id] || 0) > 0 && satTier(id) >= 2), text: "Bir ürün doydu: fiyatı düşer. Depoda beklet ya da başka ürün sat" },
     { id: "yardimci", when: () => helperCount(state, "farmer") === 0 && state.money >= helperCost(state, "farmer"), text: "Yardımcı sekmesinde çiftçi tutabilirsin: tarlayı senin yerine toplar ve eker" },
-    { id: "kovan", when: () => state.hives === 0 && henCost(state) === Infinity && state.money >= hiveCost(state), text: "Kümes doldu! Kümese dokunarak kovan alabilirsin: ilkbahar ve yazın bal verir" },
+    { id: "kovan", when: () => state.hives === 0 && henCost(state) === Infinity && state.money >= hiveCost(state), text: () => `Kümes doldu! Kümese ${tapWord()}: kovan alabilirsin, ilkbahar ve yazın bal verir` },
     { id: "agac", when: () => state.money >= ORCHARD.trees[0].cost, text: "Bahçe sekmesinde meyve ağacı alabilirsin: yıllarca ürün verir" },
   ],
 };
@@ -25,7 +25,7 @@ function hintsTick() {
   const seen = hintsLoad();
   for (const h of HINTS.list) {
     if (seen.has(h.id) || !h.when()) continue;
-    seen.add(h.id); hintsSave(); notify(h.text, 5000); return h.id;
+    seen.add(h.id); hintsSave(); notify(typeof h.text === "function" ? h.text() : h.text, 5000); return h.id;
   }
   return null;
 }
