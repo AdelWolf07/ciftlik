@@ -1345,10 +1345,12 @@ function t63Check() {
         overlay.open = false; welcomeOpen = false; state.guide = 99; state.tutorial = { step: 0, done: true }; notice = null; noticeQueue.length = 0; HINTS.force = true; HINTS.seen = null; localStorage.removeItem("ciftlik-ipuclari");
         const out = {}; state.trader = { left: 100, stay: 180 }; out.first = hintsTick(); notice = null; out.again = hintsTick();
         state.trader = null; notice = null; state.weather = { type: "rain", left: 30 }; out.second = hintsTick(); state.weather = null; notice = null;
+        state.farmers = 1; state.money = helperCost(state, "coord"); out.koord = hintsTick(); state.money = 0; notice = null;
         HINTS.seen = null; out.persist = JSON.parse(localStorage.getItem("ciftlik-ipuclari") || "[]").join(); return out;
       });
       ok(h.first === "tuccar" && h.again === null && h.second === "hava", `${name}: ipuçları tek seferlik ve sırayla (${h.first},${h.again},${h.second})`);
-      ok(h.persist === "tuccar,hava", `${name}: görülen ipuçları kalıcı (${h.persist})`);
+      ok(h.koord === "koordinator", `${name}: Koordinatör ipucu parası yetince çıkar (${h.koord})`);
+      ok(h.persist === "tuccar,hava,koordinator", `${name}: görülen ipuçları kalıcı (${h.persist})`);
       await page.close();
     }
   }
