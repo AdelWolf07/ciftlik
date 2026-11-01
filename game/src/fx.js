@@ -682,7 +682,7 @@ function drawSettings() {
   ctx.font = "11px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText(t("ayar.title"), b.x + 10, b.y + 19);
   ctx.fillStyle = "#a33"; ctx.fillRect(c.x, c.y, c.w, c.h); ctx.fillStyle = "#fff"; ctx.font = "10px monospace"; ctx.textAlign = "center"; ctx.fillText("X", c.x + c.w / 2, c.y + 13); ctx.textAlign = "left";
   SET_ROWS.forEach((r, i) => {
-    const rr = setRowRect(i), on = !!state.settings[r.key], vw = 66, tallSet = LAYOUT.mode === "tall", ty = rr.y + rr.h / 2 + 3; // ty: metin tabanı (satır ortası)
+    const rr = setRowRect(i), on = r.key === "daylight" ? daylightOn() : !!state.settings[r.key], vw = 66, tallSet = LAYOUT.mode === "tall", ty = rr.y + rr.h / 2 + 3; // ty: metin tabanı (satır ortası); gün ışığı: yüksek kontrast açıkken fiilen kapalı, satır da "Kapalı" gösterir
     ctx.fillStyle = "#4d3a25"; ctx.fillRect(rr.x, rr.y, rr.w, rr.h);
     ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(r.name, rr.x + 6, ty, rr.w - (tallSet && r.stepper ? 84 : vw) - 14);
     if (r.stepper) { // ses seviyesi: [−] %70 [+]
