@@ -60,6 +60,7 @@ const METIN_SATIRLARI = [
   ["basarim.festival10", "10 festival", "10 festivals"], ["basarim.golden10", "10 Altın Başak", "10 Golden Ears"], ["basarim.golden100", "100 Altın Başak", "100 Golden Ears"],
   ["basarim.rebirth1", "İlk doğuş", "First rebirth"], ["basarim.rebirth5", "5 doğuş", "5 rebirths"], ["basarim.rebirth10", "10 doğuş", "10 rebirths"],
   ["basarim.greenhouse3", "Cam saray", "Glass palace"], ["basarim.recipes10", "10 tarif", "10 recipes"], ["basarim.miser", "Cimri", "Miser"],
+  ["basarim.hybrid1", "Melezci", "Crossbreeder"], ["basarim.hybridall", "Tüm melezler", "All hybrids"],
   ["basarim.allfish", "Balık ustası", "Fish master"], ["basarim.seeds500", "Tohum bolluğu", "Seed abundance"],
   ["sekme.0", "Birleştir", "Craft"], ["sekme.1", "Koleksiyon", "Collection"], ["sekme.2", "Depo", "Storage"], ["sekme.3", "Yetenek", "Skills"], ["sekme.4", "Yardımcı", "Helpers"], ["sekme.5", "Çiftlik", "Farm"],
   ["sekme.6", "Bahçe", "Orchard"], ["sekme.7", "Görevler", "Quests"], ["sekme.8", "İstatistik", "Stats"], ["sekme.9", "Önlem", "Defense"], ["sekme.10", "Rehber", "Guide"], ["sekme.11", "Defter", "Journal"], ["sekme.12", "Tesis", "Factory"],

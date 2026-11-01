@@ -54,6 +54,8 @@ const ACHIEVEMENTS = [
   { id: "rebirth10", name: "10 doğuş", reward: 5, cat: "dogus", goal: [(s) => s.prestige.count, () => 10], check: (s) => s.prestige.count >= 10 },
   { id: "greenhouse3", name: "Cam saray", reward: 2, cat: "hasat", goal: [(s) => s.greenhouse, () => 3], check: (s) => s.greenhouse >= 3 },
   { id: "recipes10", name: "10 tarif", reward: 3, cat: "siparis", check: (s) => EVOLVED_ORDER.filter((id) => s.crafted[id] > 0).length >= 10 },
+  { id: "hybrid1", name: "Melezci", reward: 1, cat: "hasat", goal: [(s) => Object.keys(s.hybrids).length, () => 1], check: (s) => Object.keys(s.hybrids).length >= 1 },
+  { id: "hybridall", name: "Tüm melezler", reward: 2, cat: "hasat", goal: [(s) => Object.keys(s.hybrids).length, () => HYBRIDS.length], check: (s) => Object.keys(s.hybrids).length >= HYBRIDS.length },
   // gizli: kazanılana kadar adı görünmez
   { id: "miser", name: "Cimri", reward: 2, hidden: true, cat: "gizli", goal: [(s) => s.money, () => 1e6], check: (s) => s.money >= 1e6 },
   { id: "allfish", name: "Balık ustası", reward: 3, hidden: true, cat: "gizli", check: (s) => FISHING.fish.every((f) => s.caught[f.id] > 0) },
