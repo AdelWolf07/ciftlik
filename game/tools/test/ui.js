@@ -1554,26 +1554,32 @@ function t63Check() {
       await page.close();
     }
   }
-  { // T108: ürün seçicide "Melez" sekmesi (K96 verisi hazırsa görünür): iki tohum yuvası, sonuç önizlemesi, maliyet/süre, Melezle düğmesi
+  { // T108: Melezlik tesisi: alınınca Üretim grubunda "Melezlik" sekmesi; iki tohum yuvası, sonuç önizlemesi, maliyet/süre, Melezle düğmesi; üzerine gelince ürün adı
     for (const [name, vp] of [["mobil", { width: 390, height: 844 }], ["masaustu", { width: 1152, height: 816 }]]) {
       const page = await browser.newPage({ viewport: vp });
       page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
       await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(500);
       const pt = (p) => page.evaluate((p) => { const k = canvas.getBoundingClientRect(); return { x: k.left + (p.x + p.w / 2) * k.width / canvas.width, y: k.top + (p.y + p.h / 2) * k.height / canvas.height }; }, p);
-      const none = await page.evaluate(() => { welcomeOpen = false; state.guide = 99; setOpen = false; overlay.open = false; selOpen = true; return selectorTabs().length; });
-      if (await page.evaluate(() => typeof HYBRIDS === "undefined")) {
-        ok(none === 2, `${name}: melez verisi yokken Melez sekmesi görünmez`);
-        await page.evaluate(() => { CROPS.melezdeneme = { name: "Melez Deneme", seedCost: 5, growSeconds: 90, sellPrice: 50, color: "#b05ad8", seasonMult: { spring: 1, summer: 1, autumn: 1, winter: 1 } }; window.HYBRIDS = [{ id: "h1", a: "carrot", b: "tomato", crop: "melezdeneme", name: "Melez Deneme" }]; window.canHybridize = (st, a, b) => st.money >= 12; window.hybridize = (st, a, b) => { st.money -= 12; st.hybrids = Object.assign(st.hybrids || {}, { h1: true }); return true; }; });
-      }
-      await page.evaluate(() => { state.money = 500; state.hybrids = {}; selOpen = true; selGroup = 0; });
-      const tabs = await page.evaluate(() => selectorTabs());
-      ok(tabs.length === 3 && tabs[2].name === "Melez", `${name}: seçicide üçüncü sekme Melez`);
-      await page.mouse.click(...Object.values(await pt(tabs[2]))); await page.waitForTimeout(80);
-      ok(await page.evaluate(() => selGroup === 2), `${name}: Melez sekmesine dokununca açılır`);
-      const R = await page.evaluate(() => { draw(); const R = hybridRects(); const L = UI.list, H = selectorRects([]).height; return { a: R.a, b: R.b, res: R.res, btn: R.btn, seeds: R.seeds.filter(Boolean), inside: [R.a, R.b, R.res, R.btn].concat(R.seeds.filter(Boolean)).every((r) => r.x >= L.x && r.x + r.w <= L.x + L.w && r.y + r.h <= L.y + H), big: Math.min(R.a.w, R.a.h) }; });
-      ok(R.inside, `${name}: Melez penceresi seçici çerçevesine sığar`);
+      const none = await page.evaluate(() => { welcomeOpen = false; state.guide = 99; setOpen = false; selOpen = true; state.hybrids = {}; state.factories = {}; overlay.open = true; overlay.tab = 0; ovFit(); return { sel: selectorTabs().length, tab: ovVisibleTabs().includes(MELEZ_TAB), can: canHybridize(state, "carrot", "tomato") }; });
+      ok(none.sel === 2 && !none.tab && !none.can, `${name}: Melezlik alınmadan sekme yok, seçicide Melez sekmesi yok, melezlenmez`);
+      await page.evaluate(() => { selOpen = false; state.money = 1e7; state.soldTotal = 1e6; });
+      ok(await page.evaluate(() => { const i = factoryInfo(state, "lab"); return i.lab && i.canBuy && tesisBadge() > 0; }), `${name}: Melezlik satın alınabilir görünür`);
+      await page.evaluate(() => { overlay.tab = TESIS_TAB; draw(); });
+      const lab = await page.evaluate(() => tesisGeo().find((g) => g.lab));
+      await page.mouse.click(...Object.values(await pt(lab.btn))); await page.waitForTimeout(80);
+      ok(await page.evaluate(() => state.factories.lab === 1 && OV_GROUPS[ovGroupOf(MELEZ_TAB)].name === "Üretim" && OV_GROUPS[ovGroupOf(MELEZ_TAB)].tabs.filter(ovTabOn).includes(MELEZ_TAB)), `${name}: Melezlik alınınca Üretim grubunda sekme çıkar`);
+      await page.evaluate(() => { state.money = 500; state.hybrids = {}; overlay.tab = 0; draw(); });
+      const tr = await page.evaluate(() => ovTabRect(MELEZ_TAB));
+      await page.mouse.click(...Object.values(await pt(tr))); await page.waitForTimeout(80);
+      ok(await page.evaluate(() => overlay.open && overlay.tab === MELEZ_TAB && OV_TABS[overlay.tab] === "Melezlik"), `${name}: Melezlik sekmesine dokununca açılır`);
+      const R = await page.evaluate(() => { draw(); const R = hybridRects(); const O = OV; return { a: R.a, b: R.b, res: R.res, btn: R.btn, seeds: R.seeds.filter(Boolean), n: R.ids.length, shown: R.seeds.filter(Boolean).length, inside: [R.a, R.b, R.res, R.btn].concat(R.seeds.filter(Boolean)).every((r) => r.x >= O.x && r.x + r.w <= O.x + O.w && r.y >= O.y && r.y + r.h <= O.y + O.h), big: Math.min(R.a.w, R.a.h) }; });
+      ok(R.inside, `${name}: Melezlik penceresi panele sığar`);
+      ok(R.shown === R.n, `${name}: açık tüm tohumlar ızgarada görünür (${R.shown}/${R.n})`);
       ok(R.big * (await page.evaluate(() => canvas.getBoundingClientRect().width / canvas.width)) >= 30, `${name}: yuvalar dokunmaya yetecek büyüklükte (${R.big})`);
       const car = R.seeds.find((r) => r.id === "carrot"), tom = R.seeds.find((r) => r.id === "tomato");
+      const hov = await pt(car);
+      await page.mouse.move(hov.x, hov.y); await page.waitForTimeout(60);
+      ok(await page.evaluate(() => { draw(); const a = hintAreas().find((r) => hit(r, mouse.x, mouse.y)); return !!a && a.text === cropInfo("carrot").name; }), `${name}: tohumun üzerine gelince adı yazar`);
       await page.mouse.click(...Object.values(await pt(car))); await page.waitForTimeout(60);
       await page.mouse.click(...Object.values(await pt(tom))); await page.waitForTimeout(60);
       ok(await page.evaluate(() => meSel[0] === "carrot" && meSel[1] === "tomato"), `${name}: tohumlar sırayla yuvalara dolar`);
@@ -1589,6 +1595,11 @@ function t63Check() {
       ok(await page.evaluate(() => meSel[0] === null && meSel[1] === "carrot"), `${name}: dolu yuvaya dokunmak boşaltır`);
       await page.evaluate(() => { meSel[0] = "carrot"; meSel[1] = "carrot"; });
       ok(await page.evaluate(() => hybridInfo().kind === "none"), `${name}: tarifi olmayan çift "Tarif yok" der`);
+      // birleştirme ekranı: malzeme kutusunun üzerine gelince ürün adı
+      await page.evaluate(() => { for (const id in RECIPES[0].inputs) state.inventory[id] = 99; overlay.tab = 0; overlay.mergeOnly = false; overlay.mergeScroll = 0; draw(); });
+      const chip = await page.evaluate(() => { const l = mergeList(), i = l.findIndex((r) => !r.lockedRow && r.output === RECIPES[0].output); const c = ovMergeChips(i, l[i])[0]; return { c, name: itemInfo(c.id).name }; });
+      const mp = await pt(chip.c); await page.mouse.move(mp.x, mp.y); await page.waitForTimeout(60);
+      ok(await page.evaluate((n) => { draw(); const a = hintAreas().find((r) => hit(r, mouse.x, mouse.y)); return !!a && a.text.startsWith(n + ":"); }, chip.name), `${name}: birleştirmede malzemenin üzerine gelince adı yazar (${chip.name})`);
       await page.close();
     }
   }
@@ -1630,17 +1641,17 @@ function t63Check() {
         const k = canvas.getBoundingClientRect().width / canvas.width; o.k = k;
         selOpen = true; selGroup = 0; draw();
         const tabs = selectorTabs(); o.tabs = tabs.length;
-        selGroup = 2; draw(); const R = hybridRects(); o.slot = Math.min(R.a.w, R.a.h, R.b.w, R.b.h, R.res.w, R.res.h) * k;
+        selOpen = false; state.factories.lab = 1; overlay.open = true; overlay.tab = MELEZ_TAB; draw(); const R = hybridRects(); o.slot = Math.min(R.a.w, R.a.h, R.b.w, R.b.h, R.res.w, R.res.h) * k; overlay.open = false; state.factories = {}; selOpen = true; selGroup = 0; draw();
         o.targets = mainTargets().map((t) => t.name);
         const last = tabs[tabs.length - 1], c = canvas.getBoundingClientRect(); o.tabPt = { x: c.left + (last.x + last.w - 2) * k, y: c.top + (last.y + last.h / 2) * k }; o.sound = soundOn();
         return o;
       });
       ok(r.free, `${name}: hedef şeridi dişli, ses ve görev rozetiyle çakışmaz`);
-      ok(r.tabs === 3 && r.slot >= 44, `${name}: Melez sekmesi var, yuvalar en az 44 CSS px (${Math.round(r.slot)})`);
+      ok(r.tabs === 2 && r.slot >= 44, `${name}: seçicide yalnız Ekin/Evrim, Melezlik sekmesinde yuvalar en az 44 CSS px (${Math.round(r.slot)})`);
       if (r.tall) {
         ok(!r.targets.includes("ayarlar"), `${name}: seçici açıkken dişli dokunma hedefi değil`);
         await page.mouse.click(r.tabPt.x, r.tabPt.y); await page.waitForTimeout(80);
-        ok(await page.evaluate((s) => selOpen && selGroup === 2 && soundOn() === s, r.sound), `${name}: Melez sekmesinin ucuna dokunmak sesi kapatmaz`);
+        ok(await page.evaluate((s) => selOpen && selGroup === 1 && soundOn() === s, r.sound), `${name}: seçici sekmesinin ucuna dokunmak sesi kapatmaz`);
       }
       const lp = await page.evaluate(() => {
         selOpen = false; state.settings.reduceMotion = false; state.settings.lowPower = true; chainFx.flash = null; chainFx.slide = 0.4; notice = null; noticeQueue.length = 0;
@@ -1700,7 +1711,7 @@ function t63Check() {
       await page.close();
     }
   }
-  { // T115: Tesisler sekmesi: 4 kart (ad, seviye, tarif, üretim çubuğu), satın alma / seviye atlatma, kilitli kart; eşik aşılmadan sekme yok
+  { // T115: Tesisler sekmesi: 4 kart + Melezlik şeridi (ad, seviye, tarif, üretim çubuğu), satın alma / seviye atlatma, kilitli kart; eşik aşılmadan sekme yok
     for (const [name, vp] of [["mobil", { width: 390, height: 844 }], ["mobil-dar", { width: 360, height: 740 }], ["masaustu", { width: 1152, height: 816 }]]) {
       const page = await browser.newPage({ viewport: vp });
       page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
@@ -1715,7 +1726,7 @@ function t63Check() {
         const mid = (g) => ({ x: c.left + (g.btn.x + g.btn.w / 2) * k, y: c.top + (g.btn.y + g.btn.h / 2) * k }); o.mill = mid(gs[0]); o.bakery = mid(gs[1]);
         const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); ctx.fillText = ft; o.texts = texts; return o;
       });
-      ok(r.tab && r.n === 4 && r.inside && r.targets === 4 && r.btnPx >= 24, `${name}: 4 tesis kartı panele sığar, düğme ${Math.round(r.btnPx)} CSS px`);
+      ok(r.tab && r.n === 5 && r.inside && r.targets === 5 && r.btnPx >= 24, `${name}: 4 tesis kartı ve Melezlik şeridi panele sığar, düğme ${Math.round(r.btnPx)} CSS px`);
       ok(r.texts.includes("Değirmen") && r.texts.includes("Fırın") && r.texts.some((t) => /^Un: 3 /.test(t)) && r.texts.includes("kilitli") && r.texts.some((t) => /^Kilitli/.test(t)), `${name}: ad, tarif girdileri ve kilitli kart yazılı`);
       await page.mouse.click(r.bakery.x, r.bakery.y); await page.waitForTimeout(60);
       ok(await page.evaluate(() => !state.factories.bakery), `${name}: kilitli tesis satın alınmaz`);

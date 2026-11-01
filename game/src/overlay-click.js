@@ -61,6 +61,7 @@ function overlayClickBody(x, y) {
   }
   else if (overlay.tab === DEFTER_TAB) defterClick(x, y);
   else if (overlay.tab === TESIS_TAB) tesisClick(x, y);
+  else if (overlay.tab === MELEZ_TAB) { const b = pickButton(hybridButtons(), x, y); if (b) b.run(); }
   else if (overlay.tab === 9) {
     const b = pickButton(DEFENSE_ORDER.map((id, i) => ({ ...ovDefenseBtn(i), id })), x, y);
     if (b && buyDefense(state, b.id)) { sfx("defense", performance.now()); notify(`${DEFENSES[b.id].name} alındı`, 1500); }
@@ -97,6 +98,7 @@ function overlayTargets() {
   else if (overlay.tab === 8) { add("fotoğraf çek", ovStatsBtn(0), 24); add("çiftliğim kartı", ovStatsBtn(1), 24); }
   else if (overlay.tab === DEFTER_TAB) defterTargets().forEach((t) => add(t.name, t.rect, t.min));
   else if (overlay.tab === TESIS_TAB) tesisTargets().forEach((t) => add(t.name, t.rect, t.min));
+  else if (overlay.tab === MELEZ_TAB) hybridButtons().forEach((hb) => add(hb.name, hb, 24));
   else if (overlay.tab === 10) GUIDE_SECTIONS.slice(0, guideSecCount()).forEach((n, i) => add("rehber " + n, guideTabRect(i), 24));
   else if (overlay.tab === 9) DEFENSE_ORDER.forEach((id, i) => add("önlem " + id, ovDefenseBtn(i)));
   else if (overlay.tab === 6) ORCHARD.trees.forEach((t, i) => add("ağaç " + t.id, ovTreeBtn(i)));

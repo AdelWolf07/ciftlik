@@ -149,6 +149,10 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, money:
     ok(g.HYBRIDS.every((x) => g.EVOLVED[x.crop].sellPrice > Math.min(g.CROPS[x.a].sellPrice, g.CROPS[x.b].sellPrice)), "melez ürün en az zayıf ebeveyni geçer");
     ok(!g.canHybridize(t, h.a, h.b), "para yetmezse melezlenmez"); ok(!g.canHybridize(t, h.a, h.a), "aynı iki tohumdan melez olmaz"); ok(!g.canHybridize(t, "carrot", "grape"), "tarifsiz çift melezlenmez");
     t.money = h.cost; const n0 = g.SELECTABLE_CROPS.length;
+    ok(!g.canHybridize(t, h.b, h.a), "Melezlik tesisi yokken melezlenmez");
+    t.soldTotal = 3e5; t.money = 1e9; const fi = g.factoryInfo(t, "lab"); ok(fi.lab && fi.maxLevel === 1 && fi.recipes.length === 0 && fi.canBuy, "Melezlik tek seviyeli, tarifsiz bina");
+    ok(g.buyFactory(t, "lab") && t.factories.lab === 1 && !g.buyFactory(t, "lab"), "Melezlik alınır, ikinci kez alınmaz"); g.runFactories(t, 1000);
+    t.money = h.cost;
     ok(g.canHybridize(t, h.b, h.a), "sıra fark etmez"); ok(g.hybridize(t, h.a, h.b), "melezleme yapılır");
     eq(t.money, 0, "bedel düşer"); eq(t.inventory[h.crop], g.HYBRID_QTY, "melez tohum depoya girer"); ok(t.hybrids[h.id], "melez keşfedildi"); eq(g.SELECTABLE_CROPS.length, n0 + 1, "keşfedilen melez seçici listesine girer");
     t.selectedCrop = h.crop; t.seasonClock = 0; t.plots = [null]; t.plots.length = 9; t.plots.fill(null);
@@ -156,6 +160,8 @@ store[g.CONFIG.saveKey] = JSON.stringify({ version: g.CONFIG.saveVersion, money:
     for (let k = 0; k < 6 && !g.plantPlot(t, 0); k++) t.seasonClock += g.CONFIG.seasonLength || 600;
     eq(t.inventory[h.crop], g.HYBRID_QTY - 1, "ekim depodan 1 melez tohum harcar");
     g.saveGame(t); const l = g.loadGame(); ok(l.hybrids[h.id] && l.inventory[h.crop] === g.HYBRID_QTY - 1, "melezler ve tohumlar kayıttan döner"); ok(g.SELECTABLE_CROPS.includes(h.crop), "yüklenince melez seçilebilir");
+    ok(l.factories.lab === 1, "Melezlik kayıttan döner");
+    { const o = g.newState(); o.hybrids = { [h.id]: true }; ok(g.canHybridize(Object.assign(o, { money: 1e9 }), h.a, h.b), "eski kayıtta melez keşfedilmişse tesis aranmaz"); }
     const f = g.loadGame(); f.hybrids = {}; g.syncHybridCrops(f); eq(g.SELECTABLE_CROPS.length, n0, "keşfedilmemiş melez listede yok"); g.syncHybridCrops(l); }
   // yeni etkiler: hayvan hızı/fiyatı, meyve, Altın Başak, sipariş ödülü
   { const t = g.newState(); t.skills = {}; const base = g.itemPrice(t, "egg"), fruit0 = g.itemPrice(t, "fruit_apple");

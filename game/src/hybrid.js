@@ -1,25 +1,27 @@
-// T108: tohum melezleme penceresi (ürün seçicinin "Melez" sekmesi). Veri sözleşmesi (K96, NOTES.md T108):
+// T108: tohum melezleme penceresi (Melezlik tesisi alınınca Üretim grubunda "Melezlik" sekmesi; tesis: data/factory.js "lab"). Veri sözleşmesi (K96, NOTES.md T108):
 // HYBRIDS = [{ id, a, b, crop, name }], state.hybrids = { id: true } (keşfedilenler), canHybridize(state, a, b), hybridize(state, a, b).
 // Bunlar tanımlı değilse sekme hiç görünmez; seçenek alanlar: recipe.cost (tohum bedeli), recipe.seconds (büyüme süresi).
 const hybridsOn = () => typeof HYBRIDS !== "undefined" && Array.isArray(HYBRIDS) && typeof hybridize === "function";
 const hybridRecipe = (a, b) => (hybridsOn() && a && b ? HYBRIDS.find((h) => (h.a === a && h.b === b) || (h.a === b && h.b === a)) || null : null);
 const isHybridCrop = (id) => hybridsOn() && HYBRIDS.some((h) => h.crop === id);
 const hybridKnown = (h) => !!(state.hybrids && state.hybrids[h.id]);
+const MELEZ_TAB = 13;
+const melezlikOn = () => hybridsOn() && typeof hybridLabOn === "function" && hybridLabOn(state); // tesis alınmış (ya da eski kayıtta melez keşfedilmiş)
+const hybridBox = () => ({ x: OV.x + 4, y: OV.y + 4, w: OV.w - 8 }); // Melezlik sekmesinin gövdesi
 const meSel = [null, null]; // iki tohum yuvası
 let meMsg = "", meMsgAt = 0;
 
-// Ürün seçici penceresinin içi: yuvalar (A + B -> sonuç), bilgi satırları, Melezle düğmesi ve tohum ızgarası
+// Sekme gövdesi: yuvalar (A + B -> sonuç), bilgi satırları, Melezle düğmesi ve tohum ızgarası
 function hybridRects() {
-  const L = UI.list, tall = LAYOUT.mode === "tall", top = L.y + (tall ? 28 : 15), n = tall ? 5 : 9, rows = tall ? 3 : 2, gw = (L.w - 2) / n, ch = 24;
+  const L = hybridBox(), tall = LAYOUT.mode === "tall", top = L.y + (tall ? 28 : 15), n = tall ? 5 : 9, rows = tall ? 3 : 2, gw = (L.w - 2) / n, ch = 24;
   const sw = tall ? 46 : 32, gap = tall ? 30 : 10, x0 = tall ? L.x + (L.w - (3 * sw + 2 * gap)) / 2 : L.x + 6, sy = top;
   const slot = (i) => ({ x: x0 + i * (sw + gap), y: sy, w: sw, h: sw });
   const res = slot(2), gy = sy + sw + (tall ? 50 : 4); // dikey: slotların altında bilgi + düğme; yatay: sonuç yuvasının sağında bilgi + düğme
   const infoX = tall ? L.x + L.w / 2 : res.x + res.w + 8, infoW = tall ? L.w - 4 : L.x + L.w - infoX - 3;
   const btn = tall ? { x: L.x + 2, y: sy + sw + 22, w: L.w - 4, h: 24 } : { x: infoX, y: sy + 20, w: infoW, h: 14 };
   const ids = hybridSeeds();
-  cropScroll = clamp(cropScroll, 0, Math.max(0, Math.ceil(ids.length / n) - rows));
   return { a: slot(0), b: slot(1), res, sw, infoX, infoW, infoY: tall ? sy + sw + 11 : sy + 9, btn, rows, cols: n, gy, ch, gw, ids,
-    seeds: ids.map((id, i) => { const r = Math.floor(i / n) - cropScroll; return r >= 0 && r < rows ? { x: L.x + (i % n) * gw, y: gy + r * (ch + 2), w: gw - 2, h: ch, id } : null; }) };
+    seeds: ids.map((id, i) => { const r = Math.floor(i / n); return r >= 0 && r < rows ? { x: L.x + (i % n) * gw, y: gy + r * (ch + 2), w: gw - 2, h: ch, id } : null; }) };
 }
 const hybridSeeds = () => CROP_ORDER.filter((id) => cropUnlocked(state, id));
 function hybridInfo() { // sonuç yuvası ve bilgi satırlarının metni
@@ -61,7 +63,7 @@ function hybridCropIcon(id, x, y, s) {
   else { ctx.fillStyle = c.color; ctx.fillRect(x + s * 0.2, y + s * 0.2, s * 0.6, s * 0.6); }
 }
 function drawHybridPanel() {
-  const R = hybridRects(), L = UI.list, tall = LAYOUT.mode === "tall", info = hybridInfo(), can = hybridCan();
+  const R = hybridRects(), tall = LAYOUT.mode === "tall", info = hybridInfo(), can = hybridCan();
   const box = (r, fill, line) => { ctx.fillStyle = fill; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1); };
   const fs = tall ? "9px monospace" : "8px monospace";
   [R.a, R.b].forEach((r, i) => {
@@ -89,6 +91,12 @@ function drawHybridPanel() {
     ctx.font = tall ? "8px monospace" : "7px monospace"; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(cropInfo(r.id).name, r.x + r.w / 2, r.y + r.h - 2, r.w - 2); ctx.textAlign = "left";
     if (isHybridCrop(r.id)) drawHybridBadge(r.x + r.w - 8, r.y + 1, 7);
   });
-  const rows = Math.ceil(R.ids.length / R.cols);
-  if (rows > R.rows) { const h = R.rows * (R.ch + 2), bh = Math.max(8, h * R.rows / rows); ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(L.x + L.w - 3, R.gy, 3, h); ctx.fillStyle = "#ffd54f"; ctx.fillRect(L.x + L.w - 3, R.gy + (h - bh) * cropScroll / (rows - R.rows), 3, bh); }
+}
+
+function hybridHintAreas() { // üzerine gelince (fare) ya da uzun basınca (dokunmatik) ürün adı
+  const R = hybridRects(), info = hybridInfo(), out = [];
+  [R.a, R.b].forEach((r, i) => { if (meSel[i]) out.push({ x: r.x, y: r.y, w: r.w, h: r.h, text: cropInfo(meSel[i]).name }); });
+  if (info.kind === "known") out.push({ x: R.res.x, y: R.res.y, w: R.res.w, h: R.res.h, text: info.l1 });
+  R.seeds.forEach((r) => { if (r) out.push({ x: r.x, y: r.y, w: r.w, h: r.h, text: cropInfo(r.id).name }); });
+  return out;
 }
