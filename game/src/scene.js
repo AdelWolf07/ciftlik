@@ -155,22 +155,21 @@ const actFrame = (kind, now, k = 0) => `${kind}${Math.floor(now * 3 + k) % 2}`;
 // Yardımcılar dünyada görünür: sayısı kadar küçük figür (en çok 5); konum zamandan hesaplanır, durum saklanmaz.
 // Önce her türden bir tane, kalan yer fazladan çiftçilere gider. Hareket ederken yürür, durunca işine göre çalışır (ekici kazar, çiftçi çeker, satıcı uzatır, balıkçı olta atar).
 const HELPER_POSE = { farmer: "pull", planter: "dig", seller: "give", fisher: "fish", coord: null };
+// Çiftçi (en çok 2) ve ekici (en çok 1) farm.js'deki walkers konumunda çizilir: iş açılınca o tarlaya yürür, varınca çalışır, ekin o anda toplanır / ekilir.
+const walkerAt = (role, idx) => walkers[role + idx] || walkerHome(role, idx);
 function drawHelpers() {
   if (!ready(images.chars)) return;
   const kinds = [];
-  if (state.farmers > 0) kinds.push("farmer");
+  const nf = Math.min(state.farmers, WALKERS.farmer);
+  if (nf > 0) kinds.push("farmer");
   for (const id of ["planter", "seller", "fisher", "coord"]) if (state.helpers[id] > 0) kinds.push(id);
-  for (let n = 1; n < state.farmers; n++) kinds.push("farmer");
+  for (let n = 1; n < nf; n++) kinds.push("farmer");
   const now = Date.now() / 1000, seen = {};
-  kinds.slice(0, 5).forEach((id, k) => {
+  kinds.forEach((id, k) => {
     seen[id] = (seen[id] || 0) + 1;
-    const np = state.plots.length;
-    let x, y;
+    let x, y, w = null;
     if (id === "farmer" || id === "planter") {
-      // plotlar arasında gezer: 3 sn'de bir sıradaki tarlaya 1 sn'de yürür, sonra durup çalışır
-      const step = Math.floor(now / 3 + k * 2.3), f = Math.min(1, (now / 3 + k * 2.3 - step) * 3);
-      const a = plotRect(state, (step * 5 + k * 3) % np), b = plotRect(state, (step * 5 + 5 + k * 3) % np);
-      x = a.x + a.w / 2 + (b.x - a.x) * f - 8; y = a.y + a.h * 0.55 + (b.y - a.y) * f - 8;
+      w = walkerAt(id, seen[id] - 1); x = w.x; y = w.y;
     } else if (id === "seller") {
       const s = (Math.sin(now * 0.5) + 1) / 2;
       x = DEPO.x - 8 + s * 30; y = DEPO.y + DEPO.h + 12;
@@ -180,7 +179,7 @@ function drawHelpers() {
     } else { x = POND.x + POND.w + 2; y = POND.y + 6; }
     const m = trackMotion(id + seen[id] + k, x, y), row = CHAR_ROWS.indexOf(id), work = HELPER_POSE[id];
     // seller ve coord kenarlarda yavaşlar: çok yavaşken "durdu" sayılıp işine geçer
-    const frame = m.moving ? walkFrame(m) : work ? actFrame(work, now, k) : idleFrame(m);
+    const frame = m.moving ? walkFrame(m) : (w ? w.working : work) ? actFrame(work, now, k) : idleFrame(m);
     ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(Math.round(x) + 3, Math.round(y) + 14, 10, 2);
     drawChar(row, frame, m.face, Math.round(x), Math.round(y));
   });

@@ -286,6 +286,7 @@ function actOn(t) {
 
 let feedWarnClock = 0;
 function update(dt) {
+  setHelperWalk(true); // çiftçi ve ekici işi tarlaya varınca yapar (canlı oyun)
   advance(state, dt);
   tickGolden(state, dt);
   tickOrders(state, dt);

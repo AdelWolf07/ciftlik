@@ -564,6 +564,7 @@ function setHelperClock(state, id, v) {
 }
 
 function runHelpers(state, dt) {
+  if (helperWalk) { tickWalkers(state, dt); tickHelperJobs(state, dt); }
   for (const id of HELPER_ORDER) {
     const n = helperCount(state, id);
     if (n <= 0) continue;
@@ -841,25 +842,91 @@ function cycleHelperSetting(state, key) {
 }
 function helperSettingName(state, key) { const d = HELPER_SETTINGS[key]; return d.names[d.values.indexOf(state.settings[key])]; }
 
+// Yürüyen yardımcılar (yalnızca canlı oyun, core.js açar): çiftçi ve ekici işi hemen yapmaz, bir iş kaydı açar;
+// sahnedeki figür tarlaya varınca finishHelperJob çağrılır. Sim, çevrimdışı ve testlerde kapalıdır (iş anında yapılır).
+// Ekranda en çok WALKERS[rol] figür görünür; figürlerin yetişemediği iş JOB_TIMEOUT sn sonra yerinde tamamlanır (denge bozulmaz).
+const WALKERS = { farmer: 2, planter: 1 };
+const JOB_TIMEOUT = 8;
+const helperJobs = [];
+let helperWalk = false;
+function setHelperWalk(on) { helperWalk = on; if (!on) helperJobs.length = 0; }
+const plotFree = (k) => !helperWalk || !helperJobs.some((j) => j.plot === k); // başka bir figürün yolda olduğu tarla seçilmez
+
+function farmerPick(state) {
+  const ok = (p, k) => p && p.growth >= 1 && plotFree(k);
+  const need = coordActive(state) ? coordNeeds(state) : null;
+  let i = need ? state.plots.findIndex((p, k) => ok(p, k) && need[p.crop]) : -1; // koordinatör: ihtiyaç duyulan ürün önce
+  if (i < 0 && state.settings.harvestOrder === "value") { // K64: "Değerli önce": olgun tarlalar arasında birim satış fiyatı en yüksek ürün
+    let bp = -1;
+    state.plots.forEach((p, k) => { if (ok(p, k) && cropInfo(p.crop).sellPrice > bp) { bp = cropInfo(p.crop).sellPrice; i = k; } });
+  }
+  return i < 0 ? state.plots.findIndex(ok) : i;
+}
+function farmerDo(state, i) {
+  const p = state.plots[i];
+  if (!p || p.growth < 1) return false;
+  const prev = p.crop;
+  harvestPlot(state, i);
+  const crop = helperCrop(state, prev);
+  if (crop) {
+    payForSeed(state, crop);
+    state.plots[i] = { crop, growth: 0 };
+  }
+  return true;
+}
+function planterPick(state) {
+  const i = state.plots.findIndex((p, k) => !p && !plotBroken(state, k) && plotFree(k));
+  return i < 0 || !helperCrop(state, state.selectedCrop) ? -1 : i;
+}
+function planterDo(state, i) {
+  if (state.plots[i] || plotBroken(state, i)) return false;
+  const crop = helperCrop(state, state.selectedCrop);
+  if (!crop) return false;
+  payForSeed(state, crop);
+  state.plots[i] = { crop, growth: 0 };
+  return true;
+}
+const JOB_DO = { farmer: farmerDo, planter: planterDo };
+function finishHelperJob(state, job) {
+  const k = helperJobs.indexOf(job);
+  if (k >= 0) helperJobs.splice(k, 1);
+  return JOB_DO[job.role](state, job.plot);
+}
+function tickHelperJobs(state, dt) {
+  for (const j of helperJobs.slice()) { j.age += dt; if (j.age > JOB_TIMEOUT) finishHelperJob(state, j); }
+}
+// Figürler oyun saatiyle ilerler (çizimden bağımsız): boştayken yol kenarında bekler, işi alır, tarlaya yürür, WORK_SECS çalışır ve işi bitirir
+const WALK_SPEED = 80, WORK_SECS = 0.6; // px/sn
+const walkers = {}; // rol+sıra -> { x, y, job, work, working }
+const walkerHome = (role, idx) => ({ x: 116, y: PLOT.y + 76 + (role === "planter" ? 0 : (idx + 1) * 12), job: null, work: 0, working: false });
+function tickWalkers(state, dt) {
+  for (const role in WALKERS) {
+    const n = role === "farmer" ? state.farmers : state.helpers[role] || 0;
+    for (let idx = 0; idx < Math.min(n, WALKERS[role]); idx++) {
+      const w = walkers[role + idx] || (walkers[role + idx] = walkerHome(role, idx));
+      if (w.job && helperJobs.indexOf(w.job) < 0) w.job = null; // iş zaman aşımıyla yerinde bitti
+      if (!w.job) { const j = helperJobs.find((q) => q.role === role && !q.claimed); if (j) { j.claimed = true; w.job = j; w.work = 0; } }
+      const home = walkerHome(role, idx);
+      let tx = home.x, ty = home.y;
+      if (w.job) { const r = plotRect(state, w.job.plot); tx = r.x + r.w / 2 - 8; ty = r.y + r.h * 0.55 - 8; }
+      const dx = tx - w.x, dy = ty - w.y, d = Math.hypot(dx, dy), step = WALK_SPEED * dt;
+      if (d > step) { w.x += dx / d * step; w.y += dy / d * step; } else { w.x = tx; w.y = ty; }
+      w.working = !!w.job && d <= step;
+      if (w.working) { w.work += dt; if (w.work >= WORK_SECS) { finishHelperJob(state, w.job); w.job = null; w.working = false; } }
+    }
+  }
+}
+// Yürüyen modda iş kaydı açar, değilse işi hemen yapar
+function helperTask(state, role, pick) {
+  const i = pick(state);
+  if (i < 0) return false;
+  if (helperWalk) helperJobs.push({ role, plot: i, age: 0, claimed: false });
+  else JOB_DO[role](state, i);
+  return true;
+}
+
 const HELPER_WORK = {
-  farmer(state) {
-    const need = coordActive(state) ? coordNeeds(state) : null;
-    let i = need ? state.plots.findIndex((p) => p && p.growth >= 1 && need[p.crop]) : -1; // koordinatör: ihtiyaç duyulan ürün önce
-    if (i < 0 && state.settings.harvestOrder === "value") { // K64: "Değerli önce": olgun tarlalar arasında birim satış fiyatı en yüksek ürün
-      let bp = -1;
-      state.plots.forEach((p, k) => { if (p && p.growth >= 1 && cropInfo(p.crop).sellPrice > bp) { bp = cropInfo(p.crop).sellPrice; i = k; } });
-    }
-    if (i < 0) i = state.plots.findIndex((p) => p && p.growth >= 1);
-    if (i < 0) return false;
-    const prev = state.plots[i].crop;
-    harvestPlot(state, i);
-    const crop = helperCrop(state, prev);
-    if (crop) {
-      payForSeed(state, crop);
-      state.plots[i] = { crop, growth: 0 };
-    }
-    return true;
-  },
+  farmer(state) { return helperTask(state, "farmer", farmerPick); },
   // Koordinatör: karşılanabilen siparişi teslim eder, değilse siparişteki eksik evrimleşmiş ürünü tarifle üretir
   coord(state) {
     if (!coordActive(state)) return false;
@@ -886,14 +953,7 @@ const HELPER_WORK = {
       return n >= state.settings.sellMin && sellAll(state) > 0;
     } finally { sellerHolding = false; }
   },
-  planter(state) {
-    const i = state.plots.findIndex((p, k) => !p && !plotBroken(state, k));
-    const crop = i < 0 ? null : helperCrop(state, state.selectedCrop);
-    if (!crop) return false;
-    payForSeed(state, crop);
-    state.plots[i] = { crop, growth: 0 };
-    return true;
-  },
+  planter(state) { return helperTask(state, "planter", planterPick); },
 };
 
 function helperCost(state, id) {
