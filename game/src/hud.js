@@ -314,6 +314,8 @@ const hintTouch = { until: 0 };
 function hintAreas() {
   const sb = HUD.season, tall = LAYOUT.mode === "tall", w = weatherNow(), out = [];
   if (overlay.open && overlay.tab === 9) out.push(...ovShifted(defHintAreas)); // T101: Önlem sekmesi ipuçları
+  if (overlay.open && overlay.tab === 0) out.push(...ovShifted(mergeHintAreas)); // birleştirme malzemelerinin adı
+  if (overlay.open && overlay.tab === MELEZ_TAB) out.push(...hybridHintAreas());
   if (selOpen && !overlay.open) { const es = selectorEntries(), { rects } = selectorRects(es); es.forEach((e, i) => { if (rects[i]) out.push({ ...rects[i], card: e.id, text: cropInfo(e.id).name }); }); } // T67: seçicideki ürünler de kart açar
   if (!overlay.open) {
     if (!tall) out.push({ ...BOARD_BOX, text: "Sipariş panosu (O): teslim edilecek siparişler" }, { ...STALL_BOX, text: `Tezgâh (X): satılabilir her şeyi sat${satSellCount() ? `; ${satSellCount()} ürün doygun, bekletirsen fiyatı toparlanır` : ""}${plazaChip() ? `; ${itemInfo(state.selectedCrop).name} fiyatı ${plazaChip().dir > 0 ? "yüksek" : plazaChip().dir < 0 ? "düşük" : "normal"} (${plazaChip().text})` : ""}` });
@@ -614,7 +616,6 @@ function drawSelector() {
     ctx.textAlign = "center"; ctx.fillText(t.name, t.x + t.w / 2, t.y + t.h / 2 + 3); ctx.textAlign = "left";
     if (!on && selGroupOf(state.selectedCrop) === t.g) { ctx.fillStyle = "#4caf50"; ctx.fillRect(t.x + t.w - 6, t.y + 2, 4, 4); }
   });
-  if (selGroup === 2 && hybridsOn()) { drawHybridPanel(); ctx.font = "10px monospace"; return; } // T108
   entries.forEach((e, i) => {
     const b = rects[i];
     if (!b) return;

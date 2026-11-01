@@ -416,7 +416,7 @@ function goalChainSteps(state) {
 const factoryDef = (id) => FACTORIES.find((f) => f.id === id);
 const factoryLevel = (state, id) => state.factories[id] || 0;
 const factoryInterval = (state, id) => FACTORY.interval / (1 + FACTORY.speedPerLevel * (factoryLevel(state, id) - 1));
-const factoryCost = (state, id) => { const f = factoryDef(id), l = factoryLevel(state, id); return !f || l >= FACTORY.maxLevel ? Infinity : Math.ceil(f.baseCost * Math.pow(FACTORY.costGrowth, l)); };
+const factoryCost = (state, id) => { const f = factoryDef(id), l = factoryLevel(state, id); return !f || l >= (f.maxLevel || FACTORY.maxLevel) ? Infinity : Math.ceil(f.baseCost * Math.pow(FACTORY.costGrowth, l)); };
 const factoryReserve = (state) => (coordActive(state) ? coordPlan(state).reserve : {}); // K104: koordinatörün siparişe ayırdığı stok kullanılmaz
 const factoryNeed = (state, id, rsv) => Math.max(0, (state.inventory[id] || 0) - feedReserved(state, id) - (rsv[id] || 0));
 const factoryReady = (state, r, rsv = factoryReserve(state)) => Object.keys(r.inputs).every((id) => factoryNeed(state, id, rsv) >= r.inputs[id]);
@@ -427,17 +427,17 @@ function buyFactory(state, id) {
 }
 function factoryInfo(state, id) {
   const f = factoryDef(id), level = factoryLevel(state, id), c = factoryCost(state, id);
-  return { id, name: f.name, desc: f.desc, level, maxLevel: FACTORY.maxLevel, unlocked: state.soldTotal >= f.unlock, cost: c, canBuy: state.soldTotal >= f.unlock && c !== Infinity && state.money >= c, interval: level ? factoryInterval(state, id) : 0, clock: level ? Math.min(1, (state.factoryClock[id] || 0) / factoryInterval(state, id)) : 0, recipes: f.recipes.map((r) => ({ output: r.output, name: EVOLVED[r.output].name, inputs: r.inputs, ready: factoryReady(state, r) })) };
+  return { id, name: f.name, desc: f.desc, level, maxLevel: f.maxLevel || FACTORY.maxLevel, lab: !!f.lab, unlocked: state.soldTotal >= f.unlock, cost: c, canBuy: state.soldTotal >= f.unlock && c !== Infinity && state.money >= c, interval: level ? factoryInterval(state, id) : 0, clock: level ? Math.min(1, (state.factoryClock[id] || 0) / factoryInterval(state, id)) : 0, recipes: f.recipes.map((r) => ({ output: r.output, name: EVOLVED[r.output].name, inputs: r.inputs, ready: factoryReady(state, r) })) };
 }
 // K104: Koordinatör tesisi satın alır/yükseltir: bedel eldeki paranın %10'unu geçmiyorsa, en ucuz seviye önce
 function coordFactory(state) {
   let best = null, bc = Infinity;
-  for (const f of FACTORIES) { const c = factoryCost(state, f.id); if (c < bc && state.soldTotal >= f.unlock && c <= state.money * 0.1) { best = f.id; bc = c; } }
+  for (const f of FACTORIES) { if (f.lab) continue; const c = factoryCost(state, f.id); if (c < bc && state.soldTotal >= f.unlock && c <= state.money * 0.1) { best = f.id; bc = c; } }
   return !!best && buyFactory(state, best);
 }
 function runFactories(state, dt) {
   for (const f of FACTORIES) {
-    if (!factoryLevel(state, f.id)) continue;
+    if (!factoryLevel(state, f.id) || !f.recipes.length) continue;
     const iv = factoryInterval(state, f.id);
     let clock = (state.factoryClock[f.id] || 0) + dt, rsv = factoryReserve(state);
     while (clock >= iv) {
@@ -483,11 +483,12 @@ function tickWeekly(state, now = Date.now()) {
   return got;
 }
 
-// K96: tohum melezleme (veri: data/hybrids.js, arayüz: hybrid.js). Ebeveyn ekinler açık olmalı ve para yetmeli; sonuç HYBRID_QTY adet melez tohum (depoda melez ürün)
+// K96: tohum melezleme (veri: data/hybrids.js, arayüz: hybrid.js). Melezlik tesisi gerekir (eski kayıtlarda melez keşfedilmişse sayılır). Ebeveyn ekinler açık olmalı ve para yetmeli; sonuç HYBRID_QTY adet melez tohum (depoda melez ürün)
 const hybridOf = (a, b) => (a && b && a !== b ? HYBRIDS.find((h) => (h.a === a && h.b === b) || (h.a === b && h.b === a)) || null : null);
+const hybridLabOn = (state) => factoryLevel(state, "lab") > 0 || Object.keys(state.hybrids).length > 0; // Melezlik alınmış ya da melez keşfetmiş eski kayıt
 function canHybridize(state, a, b) {
   const h = hybridOf(a, b);
-  return !!h && cropUnlocked(state, a) && cropUnlocked(state, b) && state.money >= h.cost;
+  return !!h && hybridLabOn(state) && cropUnlocked(state, a) && cropUnlocked(state, b) && state.money >= h.cost;
 }
 function hybridize(state, a, b) {
   if (!canHybridize(state, a, b)) return false;

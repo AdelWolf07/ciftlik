@@ -174,7 +174,7 @@ function step(quiet) {
     if (s.hens < 6 && henCost(s) <= s.money * 0.1 && buyHen(s)) note("tavuk" + s.hens, t);
     if (!process.env.NOBAIT && api.baitCost(s) !== null && api.baitCost(s) <= s.money * 0.1) { api.buyBait(s); note("yem" + s.bait, t); }
     if (!process.env.NOCHAINS) { // K66: kümes dolunca kovan, ahır dolunca koyun
-      if (!process.env.NOFACTORY) for (const f of api.FACTORIES) if (api.factoryCost(s, f.id) <= s.money * 0.1 && api.buyFactory(s, f.id)) note("tesis:" + f.id, t); // K103: tesis alımı/seviyesi (NOFACTORY=1 kapatır)
+      if (!process.env.NOFACTORY) for (const f of api.FACTORIES) if (!f.lab && api.factoryCost(s, f.id) <= s.money * 0.1 && api.buyFactory(s, f.id)) note("tesis:" + f.id, t); // K103: tesis alımı/seviyesi (NOFACTORY=1 kapatır)
       if (s.hens >= COOP.maxHens && s.hives < api.HIVE.max && api.hiveCost(s) <= s.money * 0.1 && api.buyHive(s)) note("kovan" + s.hives, t);
       if (s.barn && s.cows >= BARN.maxCows && s.sheep < api.PEN.max && api.penCost(s) <= s.money * 0.15 && api.buyPen(s)) note("koyun" + s.sheep, t);
     }

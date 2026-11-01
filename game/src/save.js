@@ -251,7 +251,7 @@ function sanitize(s) {
     s.daily = { last: i(d.last, 1e6), streak: i(d.streak, DAILY.rewards.length), shards: i(d.shards, DAILY.shardsPerSeed - 1) };
     s.weekly = { week: i(w.week, 1e6), base: i(w.base, 1e12), done: i(w.done, WEEKLY.tierMult.length), total: i(w.total, 1e6) }; }
   { const fo = s.factories && typeof s.factories === "object" ? s.factories : {}; s.factories = {}; s.factoryClock = {};
-    for (const f of FACTORIES) { const l = Math.floor(num(fo[f.id], 0, 0, FACTORY.maxLevel)); if (l > 0) s.factories[f.id] = l; } }
+    for (const f of FACTORIES) { const l = Math.floor(num(fo[f.id], 0, 0, f.maxLevel || FACTORY.maxLevel)); if (l > 0) s.factories[f.id] = l; } }
   s.crafted = known(s.crafted, (id) => !!EVOLVED[id]);
   for (const id in s.crafted) s.crafted[id] = Math.floor(num(s.crafted[id], 0));
   s.skills = known(s.skills, (id) => SKILLS.some((x) => x.id === id));

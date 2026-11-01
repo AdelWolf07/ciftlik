@@ -63,7 +63,7 @@ const METIN_SATIRLARI = [
   ["basarim.greenhouse3", "Cam saray", "Glass palace"], ["basarim.recipes10", "10 tarif", "10 recipes"], ["basarim.miser", "Cimri", "Miser"],
   ["basarim.allfish", "Balık ustası", "Fish master"], ["basarim.seeds500", "Tohum bolluğu", "Seed abundance"],
   ["sekme.0", "Birleştir", "Craft"], ["sekme.1", "Koleksiyon", "Collection"], ["sekme.2", "Depo", "Storage"], ["sekme.3", "Yetenek", "Skills"], ["sekme.4", "Yardımcı", "Helpers"], ["sekme.5", "Çiftlik", "Farm"],
-  ["sekme.6", "Bahçe", "Orchard"], ["sekme.7", "Görevler", "Quests"], ["sekme.8", "İstatistik", "Stats"], ["sekme.9", "Önlem", "Defense"], ["sekme.10", "Rehber", "Guide"], ["sekme.11", "Defter", "Journal"], ["sekme.12", "Tesis", "Factory"],
+  ["sekme.6", "Bahçe", "Orchard"], ["sekme.7", "Görevler", "Quests"], ["sekme.8", "İstatistik", "Stats"], ["sekme.9", "Önlem", "Defense"], ["sekme.10", "Rehber", "Guide"], ["sekme.11", "Defter", "Journal"], ["sekme.12", "Tesis", "Factory"], ["sekme.13", "Melezlik", "Hybrids"],
   ["grup.0", "Çiftlik", "Farm"], ["grup.1", "Üretim", "Production"], ["grup.2", "İlerleme", "Progress"], ["grup.3", "Bilgi", "Info"],
   ["tuccar.title", "Gezgin tüccar", "Traveling merchant"], ["tuccar.leaves", "Gider: {t}", "Leaves in: {t}"], ["tuccar.seed", "Tohum", "Seed"], ["tuccar.rare", "Nadir x{n} satış", "Rare x{n} sale"],
   ["tuccar.soldOut", "Tükendi", "Sold out"], ["tuccar.canBuy", "Alınabilir", "Available"], ["tuccar.noMoney", "Para yetmiyor", "Not enough coins"],
