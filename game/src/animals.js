@@ -40,7 +40,8 @@ function animalLines(kind) {
 }
 function animalPoke(a) {
   const now = Date.now() / 1000, r = ROAMERS[a.kind];
-  animalFx[a.kind + a.k] = { t0: now };
+  const prev = animalFx[a.kind + a.k]; // üst üste sevince (1.5 sn içinde 3. dokunuş) üç kalp çıkar
+  animalFx[a.kind + a.k] = { t0: now, n: prev && now - prev.t0 < 1.5 ? (prev.n || 1) + 1 : 1 };
   animalCard = { kind: a.kind, k: a.k, until: now + 3.5 };
   sfx(r.sound);
 }
@@ -77,7 +78,9 @@ function drawAnimalFx() {
     const f = animalFx[key], u = (now - f.t0) / 0.9; if (u < 0 || u >= 1) continue;
     const m = /^([a-z]+)(\d+)$/.exec(key), kind = m[1], k = +m[2]; if (!ROAMERS[kind] || k >= ROAMERS[kind].count()) continue;
     const p = roamerXY(kind, k, now);
-    ctx.globalAlpha = rm ? 1 : 1 - u * u; drawHeart(Math.round(p.x) + 6, Math.round(p.y) - 6 - (rm ? 4 : Math.round(u * 8)), "#ff6b81"); ctx.globalAlpha = 1;
+    ctx.globalAlpha = rm ? 1 : 1 - u * u; const hy = Math.round(p.y) - 6 - (rm ? 4 : Math.round(u * 8)); drawHeart(Math.round(p.x) + 6, hy, "#ff6b81");
+    if (f.n >= 3) { drawHeart(Math.round(p.x) - 2, hy + 3, "#ff8fa3"); drawHeart(Math.round(p.x) + 14, hy + 3, "#ff8fa3"); }
+    ctx.globalAlpha = 1;
   }
 }
 // kart gün ışığı katmanının üstünde çizilir (karanlıkta okunur)
