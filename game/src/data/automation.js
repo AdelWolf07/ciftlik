@@ -1,7 +1,7 @@
-// Yardımcılar: her biri interval saniyede bir iş yapar. Çiftçi olgun tarlayı toplayıp yeniden eker,
+// Yardımcılar: her biri interval saniyede bir iş yapar. Çiftçi olgun tarlayı toplar (Ekici varsa ekimi Ekici yapar; yoksa Çiftçi yeniden eker),
 // satıcı depoyu satar (saklananlar hariç), ekici boş tarlaya seçili ürünü eker.
 const HELPERS = {
-  farmer: { name: "Çiftçi", desc: "Toplar ve yeniden eker", baseCost: 100, costGrowth: 1.7, interval: 6 },
+  farmer: { name: "Çiftçi", desc: "Olgun ürünü toplar (Ekici yoksa yeniden eker)", baseCost: 100, costGrowth: 1.7, interval: 6 },
   seller: { name: "Satıcı", desc: "Depoyu satar (saklananlar hariç)", baseCost: 400, costGrowth: 1.9, interval: 20 },
   fisher: { name: "Balıkçı", desc: "Gölde balık tutar", baseCost: 600, costGrowth: 1.9, interval: 25 },
   coord: { name: "Koordinatör", desc: "Sipariş, yem ve teslim yönetir", baseCost: 12000, costGrowth: 3, interval: 15 },
@@ -64,7 +64,7 @@ const PRESTIGE = { minSold: 1750000, divisor: 20000, bonusPerSeed: 0.046, tourGr
   // K50: tur başına gereken satış = minSold * minSoldScale[tur]; tablo bittikten sonra son değer her tur tourGrowth katına çıkar
   minSoldScale: [1.07, 2.2, 4.2, 8.4, 20.5, 39, 64, 103],
   // K50: tur süresi hedefleri (dakika, çok tohumlu medyan; sim.js --turlar bunlara karşı denetler: her biri ±%15, monoton azalan, 8. tur 20-30 dk, çarpan <= maxMult)
-  targets: [140, 85, 63, 53, 48, 43, 39, 36, 36, 36, 36, 35, 35, 34, 33], tolerance: 0.15, maxMult: 31 };
+  targets: [130, 82, 63, 53, 48, 43, 39, 36, 36, 36, 36, 35, 35, 34, 33], tolerance: 0.15, maxMult: 31 };
 
 // Efsane Çiftlik (K71): 10. doğuştan sonra tüm Altın Tohum Efsane Mührüne dönüşür. Mühür gelir çarpanına kalıcı bonus verir (seal başına +%bonusPerSeal).
 // Sıfırlanan: çiftlik, Altın Tohum, doğuş sayısı ve harcanan güçler. Kalan: mühür, yetenek, başarım, koleksiyon, istatistik, kayıtlar.
