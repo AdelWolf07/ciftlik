@@ -32,9 +32,9 @@ function t63Check() {
 (async () => {
   const browser = await chromium.launch();
   const errors = [];
-  { // T56: tüm görseller paletten (palet dışı renk yok); chars.png, kraken.png ve yengec.png hariç: Pixellab görsellerinin kendi renkleri var (tools/art/pixellab)
+  { // T56: tüm görseller paletten (palet dışı renk yok); chars.png, kraken.png, yengec.png ve hero1/2.png hariç: Pixellab görsellerinin kendi renkleri var (tools/art/pixellab)
     const { execFileSync } = require("child_process");
-    const code = "import json,sys,glob\nfrom PIL import Image\npal={tuple(int(v[i:i+2],16) for i in (1,3,5)) for v in json.load(open(sys.argv[1])).values()}\nbad=[]\nfor f in sorted(glob.glob(sys.argv[2]+'/*.png')):\n    if f.endswith(('chars.png','kraken.png','yengec.png')): continue\n    im=Image.open(f).convert('RGBA')\n    n=sum(1 for p in im.getdata() if p[3]>0 and p[:3] not in pal)\n    if n: bad.append(f.split('/')[-1]+':'+str(n))\nprint(','.join(bad))";
+    const code = "import json,sys,glob\nfrom PIL import Image\npal={tuple(int(v[i:i+2],16) for i in (1,3,5)) for v in json.load(open(sys.argv[1])).values()}\nbad=[]\nfor f in sorted(glob.glob(sys.argv[2]+'/*.png')):\n    if f.endswith(('chars.png','kraken.png','yengec.png','hero1.png','hero2.png')): continue\n    im=Image.open(f).convert('RGBA')\n    n=sum(1 for p in im.getdata() if p[3]>0 and p[:3] not in pal)\n    if n: bad.append(f.split('/')[-1]+':'+str(n))\nprint(','.join(bad))";
     let bad = "?";
     try { bad = execFileSync("python3", ["-I", "-c", code, path.join(__dirname, "..", "..", "assets", "palette.json"), path.join(__dirname, "..", "..", "assets")]).toString().trim(); } catch (e) { bad = "python/PIL yok: " + e.message.split("\n")[0]; }
     ok(bad === "", `görseller yalnızca palet renklerini kullanır${bad ? " (" + bad + ")" : ""}`);

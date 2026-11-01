@@ -108,7 +108,11 @@ function bossCreature(session, x, y, wob, tint, scale = 0.6) { // session 0: kra
   }
 }
 function bossHero(x, y, swing, tier) { // kumsaldaki hero; swing 0..1 kılıç darbesi
-  const g = ctx;
+  const g = ctx, im = images[tier > 1 ? "hero2" : "hero1"];
+  if (ready(im)) { // Pixellab hero (48x48, sağa bakar): darbede öne eğilir
+    g.save(); g.translate(x + Math.round(swing * 5), y + 6); g.rotate(swing * 0.3); g.drawImage(im, 0, 0, 48, 48, -24, -46, 48, 48); g.restore();
+    return;
+  }
   g.fillStyle = tier > 1 ? "#ffd54f" : "#90a4ae"; g.fillRect(x - 3, y - 12, 6, 6); g.fillStyle = "#e0b894"; g.fillRect(x - 2, y - 15, 4, 4);
   g.fillStyle = tier > 1 ? "#b71c1c" : "#37474f"; g.fillRect(x - 3, y - 6, 6, 8); g.fillRect(x - 3, y + 2, 2, 4); g.fillRect(x + 1, y + 2, 2, 4);
   g.fillStyle = "#eceff1"; const sx = x + 3 + Math.round(swing * 4), sy = y - 14 + Math.round(swing * 8); g.fillRect(sx, sy, 2, 9); g.fillRect(sx - 1, sy + 8, 4, 1);
@@ -127,7 +131,7 @@ function drawBossScene(now = Date.now()) {
       bossCreature(cs, cx, shore - 4 + Math.round(p * 6), wob, p > 0.3 && p < 0.6 ? "#ff5252" : null, 0.6 + 0.3 * Math.sin(p * Math.PI)); // saldırıda kraken öne atılır, büyür g.fillStyle = `rgba(200,30,30,${0.3 * Math.sin(p * Math.PI)})`; g.fillRect(SEA.x, SEA.y, SEA.w, SEA.h);
     } else {
       const tier = fx.kind === "fled" ? 1 : 1 + (fx.kind === "killed" && fx.session > 1 ? 1 : 0);
-      const heroX = fx.kind === "fled" && p > 0.6 ? cx - 40 - Math.round((p - 0.6) * 120) : cx - 40; // eski hero kaçar
+      const heroX = fx.kind === "fled" && p > 0.6 ? cx - 66 - Math.round((p - 0.6) * 120) : cx - 66; // eski hero kaçar
       bossHero(heroX, shore, hit.some((h) => p > h && p < h + 0.1) ? 1 : 0, tier);
       let cy = shore - 4, alpha = 1;
       if (fx.kind === "repelled" && p > 0.7) cy += Math.round((p - 0.7) * 80); // darbelerden sonra denize çekilir

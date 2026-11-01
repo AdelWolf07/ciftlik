@@ -92,7 +92,7 @@ let resetArmedUntil = 0; // R'ye ikinci basış bu zamana kadar sıfırlar
 
 // Görseller (assets/manifest.json'daki düzene göre). Yüklenemezse geçici renkli kareler çizilir.
 const ART = 16;
-const images = { crops: new Image(), tiles: new Image(), items: new Image(), ui: new Image(), seasons: new Image(), player: new Image(), world: new Image(), skills: new Image(), orchard: new Image(), chars: new Image(), animals: new Image(), cropmini: new Image(), kraken: new Image(), yengec: new Image() };
+const images = { crops: new Image(), tiles: new Image(), items: new Image(), ui: new Image(), seasons: new Image(), player: new Image(), world: new Image(), skills: new Image(), orchard: new Image(), chars: new Image(), animals: new Image(), cropmini: new Image(), kraken: new Image(), yengec: new Image(), hero1: new Image(), hero2: new Image() };
 images.crops.src = "assets/crops.png";
 images.tiles.src = "assets/tiles.png";
 images.items.src = "assets/items.png";
@@ -103,6 +103,8 @@ images.world.src = "assets/world.png";
 images.cropmini.src = "assets/cropmini.png"; // T60: tarla içi küçük bitki sıraları
 images.kraken.src = "assets/kraken.png"; // Boss 8: Pixellab kraken ve yengeç (192x96)
 images.yengec.src = "assets/yengec.png";
+images.hero1.src = "assets/hero1.png"; // Boss 8: Pixellab hero, 1. ve 2. seviye (48x48)
+images.hero2.src = "assets/hero2.png";
 images.chars.src = "assets/chars.png"; // T56: yürüme ve eylem kareleri
 images.animals.src = "assets/animals.png";
 images.skills.src = "assets/skills.png";
