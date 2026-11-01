@@ -83,7 +83,7 @@ function newState() {
     helpers: { seller: 0, planter: 0, fisher: 0, coord: 0 }, // çiftçi dışındaki yardımcıların sayısı
     helperClocks: { seller: 0, planter: 0, fisher: 0, coord: 0 },
     upgrades: { growth: 0, sell: 0, harvest: 0 }, // yatırım seviyeleri
-    settings: { sound: true, music: true, volume: 7, daylight: true, haptic: true, reduceMotion: false, lowPower: false, plantMode: "best", harvestOrder: "first", sellMin: 1, feedFirst: false, coordOn: true, coordFocus: "orders", bigText: false, contrast: false, colorblind: false, lang: "tr" }, // ses; yardımcı davranışları (HELPER_SETTINGS)
+    settings: { sound: true, music: true, volume: 7, daylight: true, haptic: true, reduceMotion: false, lowPower: false, plantMode: "best", harvestOrder: "first", sellerOn: true, sellMin: 1, feedFirst: false, coordOn: true, coordFocus: "orders", bigText: false, contrast: false, colorblind: false, lang: "tr" }, // ses; yardımcı davranışları (HELPER_SETTINGS)
     prestige: { seeds: 0, count: 0, soldAtLast: 0, base: 0 }, // Altın Tohum, doğuş sayısı, son doğuştaki toplam satış
     legend: { seals: 0, count: 0 }, // K71: Efsane Mührü sayısı ve Efsane sıfırlaması sayısı
     perkFee: 0, // K63: yeniden dağıtımda kalıcı kaybolan tohum
