@@ -7,8 +7,8 @@ from yap_urun import KOYU
 D = os.path.dirname(os.path.abspath(__file__))
 SATIRLAR = json.load(open(os.path.join(ASSETS, "manifest.json")))["items"]["rows"]
 TOHUM = {"dragon_sorbet": 3}
-def ikon(ad):
-    ham = Image.open(os.path.join(D, "ham", f"esya_{ad}_{TOHUM.get(ad, 1)}.png")).crop((0, 0, 512, 470))
+def ikon(ad, onek="esya"):
+    ham = Image.open(os.path.join(D, "ham", f"{onek}_{ad}_{TOHUM.get(ad, 1)}.png")).crop((0, 0, 512, 470))
     im = sil(ham, 60, True, 0.3); im = im.crop(im.getbbox())
     s = min(13 / im.width, 13 / im.height); im = im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.BOX)
     a = im.split()[3].point(lambda v: 255 if v > 110 else 0)
