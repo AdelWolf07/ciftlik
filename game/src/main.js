@@ -7,7 +7,7 @@ function frame(now) {
   if (LANG !== state.settings.lang) setLang(state.settings.lang); // K72: dil ayarı kayıttan/içe aktarmadan da gelir
   update(dt);
   stepFx(dt);
-  if (perfShouldDraw(now)) { if (mine.open) drawMine(); else { draw(); drawFx(); } } // maden sahnesi çiftlik çiziminin yerine geçer; çiftlik arkada çalışmaya devam eder
+  if (perfShouldDraw(now)) { if (mine.open) { if (pazar.open) { tickPazar(dt); drawPazar(); } else drawMine(); } else { draw(); drawFx(); } } // maden sahnesi çiftlik çiziminin yerine geçer; çiftlik arkada çalışmaya devam eder
   if (!document.hidden) requestAnimationFrame(frame); // T79: gizli sekmede döngü durur, dönünce visibilitychange başlatır
 }
 
@@ -245,7 +245,7 @@ canvas.addEventListener("click", (e) => {
   const b = canvas.getBoundingClientRect();
   const x = (e.clientX - b.left) * canvas.width / b.width;
   const y = (e.clientY - b.top) * canvas.height / b.height;
-  if (mine.open) { sfx("click"); mineClick(x, y); return; }
+  if (mine.open) { if (pazar.open) { pazarClick(x, y); return; } sfx("click"); mineClick(x, y); return; }
   if (!hit(PLAY, x, y) || overlay.open || setOpen) sfx("click"); // düğme ve pencere dokunuşları: kısa tık
   if (fxClick(x, y)) return;
   if (overlay.open) { overlayClick(x, y); return; }
@@ -298,7 +298,7 @@ window.addEventListener("keyup", (e) => keysDown.delete(e.key.toLowerCase()));
 window.addEventListener("blur", () => keysDown.clear());
 window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
-  if (mine.open) { if (k === "escape") mineClose(); return; }
+  if (mine.open) { if (k === "escape") { if (pazar.open) pazarClose(); else mineClose(); } return; }
   if (cineActive()) { cineSkip(); return; } // T68
   if (k === "v" && !e.ctrlKey && !e.metaKey && !e.altKey) { toggleFullscreen(); return; } // T76 (F çiftçi almaya ayrılmıştır; tam ekran V)
   if (k.startsWith("arrow")) e.preventDefault(); // sayfa kaymasın

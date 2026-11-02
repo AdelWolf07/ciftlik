@@ -1,14 +1,15 @@
 // Maden sahnesi (1/3): çiftlikten ayrı tam ekran sahne. Simgeye (MINE_BTN) basınca açılır, "Çiftliğe dön" düğmesi ya da Esc ile kapanır.
 // Sahne yalnız görsel durumdur (kayıta yazılmaz); çiftlik arkada çalışmaya devam eder. Cevher ve madenci sonraki adımlarda eklenir.
 const mine = { open: false };
-const MINE_BACK = { x: 4, y: 4, w: 96, h: 18 };
+const MINE_BACK = { x: 4, y: 4, w: 96, h: 18 }, MINE_MARKET = { x: 104, y: 4, w: 76, h: 18 };
 function mineOpen() {
   overlay.open = false; selOpen = false; invSel = null; setOpen = false; traderOpen = false; bossOpen = false; achOpen = false; ordOpen = false; logOpen = false; walkTarget = null; keysDown.clear();
-  mine.open = true; sfx("click");
+  mine.open = true; pazar.open = false; sfx("click");
 }
 function mineClose() { mine.open = false; sfx("click"); }
 function mineClick(x, y) {
   if (hit(MINE_BACK, x, y)) { mineClose(); return; }
+  if (hit(MINE_MARKET, x, y)) { pazarOpen(); return; }
   if (hit(MINE_SMITH, x, y) || hit(villageSlots(canvas.width, Math.round(canvas.height * 0.66))[2], x, y)) {
     if (smithMake(state)) { sfx("buy"); notify(`Demirci alet yaptı (alet: ${state.village.tool})`, 1500); }
     else notify(`Alet için ${VILLAGE.toolOre} cevher + ${VILLAGE.toolWood} odun gerek`, 1800);
@@ -65,6 +66,7 @@ function drawMine(now = Date.now()) {
   // para sayacı çiftlikteki gibi sağ üstte
   ctx.fillStyle = "rgba(20,12,6,0.6)"; ctx.fillRect(W - 92, 3, 88, 16); drawIconSized("coin", W - 90, 3, 16);
   ctx.fillStyle = "#ffe082"; ctx.font = "11px monospace"; ctx.textAlign = "right"; ctx.fillText(formatNumber(shownMoney()), W - 8, 15, 64); ctx.textAlign = "left";
+  ctx.fillStyle = "#b8860b"; ctx.fillRect(MINE_MARKET.x, MINE_MARKET.y, MINE_MARKET.w, MINE_MARKET.h); ctx.fillStyle = "#fff"; ctx.font = "9px monospace"; ctx.fillText("Pazar >", MINE_MARKET.x + 8, MINE_MARKET.y + 12, MINE_MARKET.w - 10);
   ctx.fillStyle = "#6a3fa0"; ctx.fillRect(MINE_BACK.x, MINE_BACK.y, MINE_BACK.w, MINE_BACK.h); ctx.fillStyle = "#fff"; ctx.font = "9px monospace"; ctx.fillText("< Çiftliğe dön", MINE_BACK.x + 6, MINE_BACK.y + 12, MINE_BACK.w - 8);
   ctx.font = "10px monospace";
   if (noticeActive()) { ctx.fillStyle = "rgba(20,12,6,0.85)"; ctx.fillRect(4, 26, W - 8, 16); ctx.fillStyle = "#ffe082"; ctx.font = "9px monospace"; ctx.textAlign = "center"; ctx.fillText(notice.text, W / 2, 37, W - 16); ctx.textAlign = "left"; } // bildirimler maden sahnesinde de görünür
