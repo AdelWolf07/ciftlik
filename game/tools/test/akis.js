@@ -86,6 +86,8 @@ const fmt = (s) => (s === null ? "yok" : s < 120 ? s + " sn" : (s / 60).toFixed(
   await page.addInitScript((sd) => { let a = sd >>> 0; Math.random = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, seed);
   await page.clock.install({ time: Date.parse("2026-01-01T12:00:00Z") });
   await page.goto(page_url);
+  // Saat durdurulur: yoksa sahte saat gerçek zamanla da akar, bot adımları arasındaki gerçek gecikme sonucu her çalıştırmada değiştirir (aralıklı boşluk hatası)
+  await page.clock.pauseAt(Date.parse("2026-01-01T12:00:05Z"));
   await page.clock.runFor(1000);
 
   const first = await play(page, FIRST_MIN);
