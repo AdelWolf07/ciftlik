@@ -7,7 +7,7 @@ SRC = os.path.join(HERE, "pixellab")
 OUT = os.path.join(HERE, "..", "..", "assets", "chars.png")
 C = 32
 COLS = ["down0", "down1", "down2", "down3", "up0", "up1", "up2", "up3", "side0", "side1", "side2", "side3", "dig0", "dig1", "pull0", "pull1", "give0", "give1", "fish0", "fish1"]
-ROWS = ["farmer", "planter", "seller", "fisher", "coord", "trader"]
+ROWS = ["farmer", "planter", "seller", "fisher", "coord", "trader", "miner"]
 DIR = {"down": "south", "up": "north", "side": "east"}
 
 
@@ -52,11 +52,26 @@ def old_role(role_idx, old):
     return row
 
 
+def miner_frames():
+    """Madenci (yer tutucu): çiftçi karelerinin hasır şapka sarısı çelik grisine boyanır (kask). Pixellab'lı gerçek madenci sonra çizilir (pixellab/miner/ varsa o kullanılır)."""
+    f = role_frames("farmer")
+    for name, img in f.items():
+        img = img.copy(); px = img.load()
+        for y in range(C):
+            for x in range(C):
+                r, g, b, a = px[x, y]
+                if a and r > 190 and g > 140 and b < 100 and r > g:
+                    lum = (r + g) / 2
+                    px[x, y] = (159, 180, 199, a) if lum > 210 else (111, 132, 153, a)
+        f[name] = img
+    return f
+
+
 def main():
     old = load(os.path.join(SRC, "chars16_eski.png"))
     sheet = Image.new("RGBA", (C * len(COLS), C * len(ROWS)), (0, 0, 0, 0))
     for r, role in enumerate(ROWS):
-        frames = role_frames(role) if os.path.isdir(os.path.join(SRC, role)) else old_role(r, old)
+        frames = role_frames(role) if os.path.isdir(os.path.join(SRC, role)) else miner_frames() if role == "miner" else old_role(r, old)
         for c, name in enumerate(COLS):
             sheet.alpha_composite(frames[name], (c * C, r * C))
     sheet.save(OUT)

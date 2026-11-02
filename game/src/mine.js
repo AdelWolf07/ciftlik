@@ -32,14 +32,14 @@ function villageSlots(W, floor) {
 }
 function drawVillage(W, floor, now) {
   const v = state.village, slots = villageSlots(W, floor), bob = reducedMotion() ? 0 : Math.floor(now / 500) % 2;
-  const info = [["Maden ocağı", `Cevher ${v.ore}/${VILLAGE.cap}`, "seller"], ["Oduncu", `Odun ${v.wood}/${VILLAGE.cap}`, "farmer"], ["Demirci", `Alet ${v.tool}`, "planter"]];
+  const info = [["Maden ocağı", `Cevher ${v.ore}/${VILLAGE.cap}`, "miner"], ["Oduncu", `Odun ${v.wood}/${VILLAGE.cap}`, "farmer"], ["Demirci", `Alet ${v.tool}`, "planter"]];
   slots.forEach((r, i) => {
     if (i === 0) { ctx.fillStyle = "#171412"; ctx.fillRect(r.x, r.y + 8, r.w, r.h - 8); ctx.fillStyle = "#6b4220"; ctx.fillRect(r.x - 2, r.y + 4, r.w + 4, 6); ctx.fillStyle = "#9fb4c7"; ctx.fillRect(r.x + 6, r.y + 24, 4, 4); ctx.fillRect(r.x + r.w - 12, r.y + 30, 4, 4); }
     else if (i === 1) { ctx.fillStyle = "#8b5a2b"; ctx.fillRect(r.x, r.y + 14, r.w, r.h - 14); ctx.fillStyle = "#4c8a3a"; ctx.fillRect(r.x - 3, r.y + 6, r.w + 6, 10); ctx.fillStyle = "#a8723a"; for (let k = 0; k < 3; k++) ctx.fillRect(r.x + 4 + k * 10, r.y + r.h - 8, 8, 6); }
     else { ctx.fillStyle = "#6f8499"; ctx.fillRect(r.x, r.y + 12, r.w, r.h - 12); ctx.fillStyle = "#4a3a2a"; ctx.fillRect(r.x - 3, r.y + 6, r.w + 6, 8); ctx.fillStyle = canSmith(state) ? "#e67e22" : "#7a4a1a"; ctx.fillRect(r.x + 8, r.y + 24, 14, 14); ctx.fillStyle = "#2b1d14"; ctx.fillRect(r.x + r.w - 20, r.y + 34, 14, 6); }
     ctx.fillStyle = "#ffe082"; ctx.font = "9px monospace"; ctx.textAlign = "center"; ctx.fillText(info[i][0], r.x + r.w / 2, r.y - 3, r.w);
     ctx.fillStyle = "#fff"; ctx.fillText(info[i][1], r.x + r.w / 2, floor + 46, r.w); ctx.textAlign = "left";
-    if (ready(images.chars)) drawChar(CHAR_ROWS.indexOf(info[i][2]), "down" + bob, 1, r.x + r.w / 2 - 8, floor + 22);
+    if (ready(images.chars)) drawChar(CHAR_ROWS.indexOf(info[i][2]), i === 0 ? "dig" + bob : "down" + bob, 1, r.x + r.w / 2 - 8, floor + 22);
   });
   const sm = slots[2], bw = Math.min(sm.w + 4, 110);
   Object.assign(MINE_SMITH, { x: Math.round(sm.x + sm.w / 2 - bw / 2), y: floor + 52, w: bw, h: 20 });
