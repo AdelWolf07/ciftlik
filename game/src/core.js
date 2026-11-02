@@ -111,7 +111,7 @@ images.animals.src = "assets/animals.png";
 images.skills.src = "assets/skills.png";
 images.orchard.src = "assets/orchard.png";
 const WORLD_ICONS = ["depo", "coop", "pond", "tree", "tree_autumn", "tree_winter", "bush", "fence", "tuft", "flower", "stone", "path", "hen", "cobble", "brick", "furrow", "fence_v", "fence_post", "fountain", "lamp", "pot_flower", "hedge", "house", "greenhouse", "barn", "cow", "board", "stall", "tall_grass", "reed", "lily", "rocks", "flower_bed", "leaf_pile", "snow_mound", "dirt", "step", "house2", "house3", "greenhouse2", "greenhouse3", "coop2", "coop3", "barn2", "barn3", "depo_fill1", "depo_fill2", "depo_fill3", "snow_house", "snow_house2", "snow_house3", "snow_greenhouse", "snow_greenhouse2", "snow_greenhouse3", "snow_depo", "snow_coop", "snow_coop2", "snow_coop3", "snow_barn", "snow_barn2", "snow_barn3", "trader_cart", "hive"]; // world.png sütun sırası
-const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training", "orders", "coord", "festival", "gear", "merchant"]; // ui.png sütun sırası
+const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training", "orders", "coord", "festival", "gear", "merchant", "mine"]; // ui.png sütun sırası
 function drawIcon(name, x, y) {
   if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf(name) * ART, 0, ART, ART, x, y, ART, ART);
 }
@@ -132,6 +132,7 @@ const MENU_BTNS = [
   { name: "Yardımcı", tab: 4, icon: "farmer", x: 0, y: 0, w: 58, h: 15 },
 ];
 MENU_BTNS.forEach((mb) => yerel(mb, "menu." + mb.tab, { name: "" }));
+const MINE_BTN = { x: 0, y: 0, w: 28, h: 20 }; // Maden simgesi: tıklayınca çiftlikten maden sahnesine geçilir (mine.js)
 const BOARD_BOX = { x: 264, y: 60, w: 32, h: 40 }, STALL_BOX = { x: 344, y: 60, w: 32, h: 40 }; // meydandaki sipariş panosu ve satış tezgâhı (yalnız geniş düzende; dokununca düğme gibi çalışır)
 const SELL_BTN = { x: 0, y: 0, w: 82, h: 20 };
 const LOG_BOX = { x: 0, y: 0, w: 0, h: 0 }; // dikey düzende alttaki kaydırılabilir bildirim geçmişi
@@ -203,7 +204,7 @@ function applyLayout(mode) {
     Object.assign(MONEY_BOX, { x: 262, y: 37, w: 118, h: 16 });
     Object.assign(UI.list, { x: 8, y: 132, w: 236 }); UI.rowsVisible = 4; UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
     Object.assign(UI.depo, { x: 258, y: 192, w: 124, h: 31 });
-    MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 262 + i * 40, y: 251, w: 38, h: 20 }));
+    MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 262 + i * 30, y: 251, w: 28, h: 20 })); Object.assign(MINE_BTN, { x: 262 + MENU_BTNS.length * 30, y: 251, w: 28, h: 20 });
     Object.assign(SELL_BTN, { x: 262, y: 229, w: 118, h: 19 }); Object.assign(LOG_BOX, { x: 0, y: 0, w: 0, h: 0 });
     UI.panelBack = null; UI.hint = "";
     Object.assign(INV, { x: 260, y: 126, w: 28, h: 20, gap: 2, vgap: 2, cols: 4, rows: 3 }); // T54: görev rozeti kendi satırında (y112-124); ızgara onun altında
@@ -221,7 +222,7 @@ function applyLayout(mode) {
     Object.assign(UI.depo, { x: 4, y: yD, w: 264, h: 24 });
     MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 4 + i * 67, y: yM, w: 64, h: 30 }));
     Object.assign(SELL_BTN, { x: 4 + MENU_BTNS.length * 67, y: yM, w: 64, h: 30 });
-    Object.assign(LOG_BOX, { x: 4, y: yM + 32, w: 264, h: 34 });
+    Object.assign(LOG_BOX, { x: 4, y: yM + 32, w: 224, h: 34 }); Object.assign(MINE_BTN, { x: 232, y: yM + 32, w: 36, h: 34 });
     canvas.width = 272; canvas.height = yM + 32 + 34;
     UI.panelBack = { y: 228 }; UI.hint = "Dokun: tarla, düğme ve menüler";
   }

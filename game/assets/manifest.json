@@ -121,7 +121,7 @@
   "ui": {
     "file": "ui.png",
     "frameSize": 16,
-    "frames": 29,
+    "frames": 30,
     "columns": [
       "coin",
       "star",
@@ -151,7 +151,8 @@
       "coord",
       "festival",
       "gear",
-      "merchant"
+      "merchant",
+      "mine"
     ],
     "description": "Tek satır simge: sütun sırası columns"
   },

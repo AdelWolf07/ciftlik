@@ -66,6 +66,18 @@ function t63Check() {
     }
     await page.keyboard.press("Escape");
 
+    { // Maden: simgeye basınca sahne açılır, çizim hatasız, "Çiftliğe dön" ve Esc ile çiftliğe dönülür
+      const pt = (q) => page.evaluate((q) => { const r = canvas.getBoundingClientRect(), k = r.width / canvas.width, o = q === "mine" ? MINE_BTN : MINE_BACK; return { x: r.left + (o.x + o.w / 2) * k, y: r.top + (o.y + o.h / 2) * k }; }, q);
+      await page.evaluate(() => { welcomeOpen = false; overlay.open = false; });
+      let p1 = await pt("mine"); await page.mouse.click(p1.x, p1.y); await page.waitForTimeout(150);
+      ok(await page.evaluate(() => mine.open), `${name}: maden simgesi sahneyi açar`);
+      await page.screenshot({ path: path.join(out, `${name}-maden.png`) });
+      p1 = await pt("back"); await page.mouse.click(p1.x, p1.y); await page.waitForTimeout(100);
+      ok(await page.evaluate(() => !mine.open), `${name}: Çiftliğe dön düğmesi çiftliğe döner`);
+      p1 = await pt("mine"); await page.mouse.click(p1.x, p1.y); await page.waitForTimeout(100); await page.keyboard.press("Escape"); await page.waitForTimeout(100);
+      ok(await page.evaluate(() => !mine.open), `${name}: Esc madenden çıkarır`);
+    }
+
     // dokunmatik hedef boyutları (mobilde): görünür dikdörtgenler CSS px olarak ölçülür; hit alanı ayrıca 44 CSS px'e genişler
     if (name === "mobil") {
       const small = await page.evaluate(() => {
