@@ -417,7 +417,7 @@ function t63Check() {
         // çizim: hangi world.png kareleri ve hayvan görselleri çizildi, hangi yazılar çıktı
         const spyDraw = (fn) => {
           const od = ctx.drawImage, of = ctx.fillText, ofr = ctx.fillRect, d = { world: [], animals: 0, text: [], smoke: 0 };
-          ctx.drawImage = function (im, sx) { if (im === images.world && arguments.length === 9) d.world.push(WORLD_ICONS[Math.round(sx / ART)]); if (im === images.animals) d.animals++; return od.apply(ctx, arguments); };
+          ctx.drawImage = function (im, sx) { if (im === images.world && arguments.length === 9) d.world.push(WORLD_ICONS[Math.round(sx / ART)]); if (im === images.farm && arguments.length === 9) d.world.push((arguments[2] ? "snow_" : "") + FARM_ICONS[Math.round(sx / 48)]); if (im === images.animals) d.animals++; return od.apply(ctx, arguments); };
           ctx.fillText = function (t) { d.text.push(String(t)); return of.apply(ctx, arguments); };
           ctx.fillRect = function () { if (/^rgba\(243,\s*234,\s*210/.test(String(ctx.fillStyle))) d.smoke++; return ofr.apply(ctx, arguments); };
           try { fn(); } finally { ctx.drawImage = od; ctx.fillText = of; ctx.fillRect = ofr; }
