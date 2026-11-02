@@ -263,7 +263,11 @@ function drawWorld(seasonCol) {
   drawChimneySmoke();
   if (state.greenhouse > 0) { const gn = stageName("greenhouse", Math.min(2, state.greenhouse - 1)); sprite(gn, SERA); snowCap(ctx, gn, SERA); buildingLabel(SERA, `Sera sv${state.greenhouse}`); }
   else { sprite("hedge", { x: SERA.x + 4, y: SERA.y + 24, w: 20, h: 20 }); sprite("hedge", { x: SERA.x + 26, y: SERA.y + 24, w: 20, h: 20 }); sprite("pot_flower", { x: SERA.x + 16, y: SERA.y + 12, w: 16, h: 16 }); }
-  if (ready(images.world)) { sprite("depo", DEPO); const f = depoFill(state); if (f) sprite("depo_fill" + f, DEPO); snowCap(ctx, "depo", DEPO); }
+  if (ready(images.world)) {
+    if (ready(images.farm)) ctx.drawImage(images.farm, FARM_ICONS.indexOf("depo") * 48, 0, 48, 48, DEPO.x, DEPO.y, DEPO.w, DEPO.h); // pixelapi görseli; yüklenmezse eski çizim yedek
+    else sprite("depo", DEPO);
+    const f = depoFill(state); if (f) sprite("depo_fill" + f, DEPO); snowCap(ctx, "depo", DEPO);
+  }
   else { ctx.fillStyle = "#a8723a"; ctx.fillRect(DEPO.x, DEPO.y, DEPO.w, DEPO.h); }
   buildingLabel(DEPO, "DEPO");
   drawCoop();
