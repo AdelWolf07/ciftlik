@@ -82,7 +82,7 @@ window.addEventListener("keydown", (e) => {
     kbSet(nx, list); e.preventDefault(); e.stopImmediatePropagation(); return;
   }
   if (!kb.on) return;
-  if (k === "escape") { if (!(overlay.open || setOpen || ordOpen || achOpen || traderOpen || bossOpen)) { kbLeave(); e.stopImmediatePropagation(); } return; }
+  if (k === "escape") { if (!(overlay.open || setOpen || ordOpen || achOpen || traderOpen || bossOpen || awayReport || welcomeShown())) { kbLeave(); e.stopImmediatePropagation(); } return; }
   if ((k === "enter" || k === " ") && document.activeElement === canvas) { kbActivate(); e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (k.startsWith("arrow") && !e.shiftKey && !(achOpen)) { kbMove(k === "arrowright" ? 1 : k === "arrowleft" ? -1 : 0, k === "arrowdown" ? 1 : k === "arrowup" ? -1 : 0); e.preventDefault(); e.stopImmediatePropagation(); }
 });
