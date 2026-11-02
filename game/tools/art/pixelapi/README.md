@@ -7,3 +7,4 @@ Maden ocağı, oduncu, demirci ve pazar tezgâhı `api.pixelapi.dev` (FLUX schne
 - Deneme planı: 300 kredi, görsel başına 1,2 kredi (arka plan silme 18 kredi, bu yüzden düz magenta zemin + kendi kodumuzla silinir). Üretilen görselin köşesinde "Trial usage" filigranı çıkar; `yap.py` kırpar.
 - `yap_damar.py`: `ham/damar_*` -> `assets/damarlar.png` (demir, kömür, gümüş, altın damarı, 40x40 kareler).
 - Görseller palet testinden muaftır (`ui.js`), Pixellab görselleri gibi.
+- Hasat ikonları: `istemler_urun.json` + `uret_urun.py <ad|hepsi> [tohum]` (512 px, görsel başına 1,2 kredi; hız sınırına takılırsa bekleyip yeniden dene), `yap_urun.py` -> `assets/produce.png` (16x16, dikey şerit, sıra `HARVEST_ART` ile aynı: core.js). Oyunda `drawHarvest()` önce bu şeridi kullanır, yüklenmezse crops.png olgun karesine döner. Seçilen tohumlar `yap_urun.py` içindeki `TOHUM`'da; ejder meyvesi cyan zeminde üretilir (pembe silinmesin diye).

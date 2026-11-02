@@ -7,7 +7,7 @@ from collections import deque
 D = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(D, "..", "..", "..", "assets")
 SPRITES = [("maden", 64, 56), ("oduncu", 64, 56), ("demirci", 64, 56), ("tezgah", 48, 48)]  # ad, en, boy
-def sil(im, tol=70):
+def sil(im, tol=70, pembe=True):
     im = im.convert("RGBA"); w, h = im.size; px = im.load()
     bg = px[2, 2][:3]
     d = lambda c: sum(abs(c[i] - bg[i]) for i in range(3))
@@ -21,7 +21,7 @@ def sil(im, tol=70):
         q.extend(((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
     # gölge ve kenar kalıntısı: şeffafa bitişik pembe tonlu pikseller de silinir (dış kenardan taşırma)
     pink = lambda c: c[0] > 110 and c[2] > 0.5 * c[0] and c[0] - c[1] > 60
-    q = deque((x, y) for y in range(h) for x in range(w) if px[x, y][3] == 0)
+    q = deque((x, y) for y in range(h) for x in range(w) if pembe and px[x, y][3] == 0)
     while q:
         x, y = q.popleft()
         for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):

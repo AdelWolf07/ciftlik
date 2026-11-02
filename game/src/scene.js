@@ -320,7 +320,7 @@ function feedGauge(b, n, id, per) {
   ctx.fillStyle = "#4a4033"; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = empty ? "#4a4033" : low ? "#e53935" : frac < 0.75 ? "#ffb74d" : "#8bc34a"; ctx.fillRect(x, y, Math.round(w * frac), h);
   ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(x + Math.round(w * 0.5), y, 1, h); // rezerv eşiği (stok/2x) çizgisi
-  if (ready(images.crops) && row < images.crops.naturalHeight / ART) { ctx.fillStyle = "#2b1d14"; ctx.fillRect(b.x + 1, y - 3, 11, 12); ctx.drawImage(images.crops, 3 * ART, row * ART, ART, ART, b.x + 2 - 2, y - 4, 14, 14); }
+  if (ready(images.crops) && row < images.crops.naturalHeight / ART) { ctx.fillStyle = "#2b1d14"; ctx.fillRect(b.x + 1, y - 3, 11, 12); drawHarvest(row, b.x + 2 - 2, y - 4, 14, 14); }
   if (low && (!empty || Math.floor(Date.now() / 450) % 2 === 0)) { // uyarı rozeti: tavan köşesinde kırmızı "!" (2 metreden görünür)
     const bx = b.x + b.w - 14, by = b.y + 4;
     ctx.fillStyle = "#fff"; ctx.fillRect(bx - 1, by - 1, 12, 12); ctx.fillStyle = empty ? "#e53935" : "#ff9800"; ctx.fillRect(bx, by, 10, 10);
