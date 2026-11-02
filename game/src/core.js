@@ -92,7 +92,7 @@ let resetArmedUntil = 0; // R'ye ikinci basış bu zamana kadar sıfırlar
 
 // Görseller (assets/manifest.json'daki düzene göre). Yüklenemezse geçici renkli kareler çizilir.
 const ART = 16;
-const images = { crops: new Image(), tiles: new Image(), items: new Image(), ui: new Image(), seasons: new Image(), player: new Image(), world: new Image(), skills: new Image(), orchard: new Image(), chars: new Image(), animals: new Image(), cropmini: new Image(), kraken: new Image(), yengec: new Image(), hero1: new Image(), hero2: new Image(), sea: new Image(), village: new Image(), mine: new Image(), damarlar: new Image(), farm: new Image() };
+const images = { crops: new Image(), tiles: new Image(), items: new Image(), ui: new Image(), seasons: new Image(), player: new Image(), world: new Image(), skills: new Image(), orchard: new Image(), chars: new Image(), animals: new Image(), cropmini: new Image(), kraken: new Image(), yengec: new Image(), hero1: new Image(), hero2: new Image(), sea: new Image(), village: new Image(), mine: new Image(), damarlar: new Image(), farm: new Image(), trees: new Image() };
 images.crops.src = "assets/crops.png";
 images.tiles.src = "assets/tiles.png";
 images.items.src = "assets/items.png";
@@ -108,6 +108,7 @@ images.hero2.src = "assets/hero2.png";
 images.sea.src = "assets/sea.png"; // Boss 8: Pixellab deniz karoları: su, kıyı, kum (3x 16x16)
 images.village.src = "assets/village.png"; // pixelapi (FLUX) ile üretilen köy objeleri: maden ocağı, oduncu, demirci (64x56), tezgâh (48x48); tools/art/pixelapi
 images.damarlar.src = "assets/damarlar.png"; // pixelapi (FLUX): demir, kömür, gümüş, altın cevher damarı (40x40 kareler)
+images.trees.src = "assets/trees.png"; // pixelapi (FLUX): ağaçlar (24x28 kareler: yaz, sonbahar, kış)
 images.farm.src = "assets/farm.png"; // pixelapi (FLUX): çiftlik binaları (48x48 kareler, sıra FARM_ICONS)
 images.mine.src = "assets/mine.png"; // SpriteCook: maden cevheri ve köy süsleri (40x40 kareler)
 images.chars.src = "assets/chars.png"; // T56: yürüme ve eylem kareleri

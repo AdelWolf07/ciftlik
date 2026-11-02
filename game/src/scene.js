@@ -88,7 +88,7 @@ function buildBackground(seasonCol, seasonId) {
   // T44: ağaçlar, çalı kümeleri ve gölgeleri (mevsime göre yaprak rengi). Gölge: zemine yatık yarı saydam oval, sprite'tan önce çizilir
   const tree = seasonId === "autumn" ? "tree_autumn" : seasonId === "winter" ? "tree_winter" : "tree";
   const shade = (cx, cy, rx, ry, a = 0.2) => { g.fillStyle = `rgba(0,0,0,${a})`; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
-  [[238, 122], [238, 150]].forEach(([x, y]) => { shade(x + 9, y + 15, 9, 3); worldSprite(g, tree, x, y); }); // sağ şerit ağaçları (çit dışında)
+  [[238, 122], [238, 150]].forEach(([x, y]) => { shade(x + 9, y + 15, 9, 3); if (ready(images.trees)) g.drawImage(images.trees, (seasonId === "autumn" ? 1 : seasonId === "winter" ? 2 : 0) * 24, 0, 24, 28, x - 4, y - 12, 24, 28); else worldSprite(g, tree, x, y); }); // pixelapi ağacı; yüklenmezse eski çizim yedek // sağ şerit ağaçları (çit dışında)
   for (let y = 176; y < PLAY.y + PLAY.h - 2; y += 14) { shade(246, y + 13, 6, 2, 0.15); worldSprite(g, "hedge", 238, y, 14, 14); } // sağ kenarda çalı çiti: dünya ile meydan arasında net sınır
   [[2, 98, "bush"], [84, 98, "bush"], [226, 98, "bush"]].forEach(([x, y, n]) => { shade(x + 8, y + 14, 7, 2); worldSprite(g, n, x, y); });
   shade(106, 78, 6, 2, 0.15); worldSprite(g, "lamp", 98, 62);
