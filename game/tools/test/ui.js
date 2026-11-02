@@ -76,6 +76,16 @@ function t63Check() {
       ok(await page.evaluate(() => !mine.open), `${name}: Çiftliğe dön düğmesi çiftliğe döner`);
       p1 = await pt("mine"); await page.mouse.click(p1.x, p1.y); await page.waitForTimeout(100); await page.keyboard.press("Escape"); await page.waitForTimeout(100);
       ok(await page.evaluate(() => !mine.open), `${name}: Esc madenden çıkarır`);
+      { // köy ve Pazar: demirci alet yapar, pazar açılır, bekleyen köylüye dokununca mal satılır, Esc önce pazardan çıkar
+        const r = await page.evaluate(() => { const v = state.village; Object.assign(v, { ore: 4, wood: 2, tool: 0 }); mineOpen(); const money = state.money; const smith = smithMake(state); pazarOpen(); pazar.vil = [{ x: 60, y: pazarFloor() + 20, tx: 60, id: "ore", from: "Kuzey köy", mult: 1, mode: "wait", wait: 20, row: 1 }]; drawPazar(); return { smith, tool: v.tool, money, ore: v.ore }; });
+        ok(r.smith && r.tool === 1 && r.ore === 2, `${name}: demirci alet yapar`);
+        const pt = await page.evaluate(() => { const b = canvas.getBoundingClientRect(), k = b.width / canvas.width, v = pazar.vil[0]; return { x: b.left + (v.x + 6) * k, y: b.top + (v.y - 8) * k }; });
+        await page.mouse.click(pt.x, pt.y); await page.waitForTimeout(100);
+        const r2 = await page.evaluate(() => ({ money: state.money, ore: state.village.ore, mode: pazar.vil[0].mode }));
+        ok(r2.money === r.money + 6 && r2.ore === 1 && r2.mode === "leave", `${name}: köylüye dokununca cevher satılır (${r.money} -> ${r2.money})`);
+        await page.keyboard.press("Escape"); const st = await page.evaluate(() => ({ p: pazar.open, m: mine.open })); ok(!st.p && st.m, `${name}: Esc pazardan köye döner`);
+        await page.keyboard.press("Escape"); ok(await page.evaluate(() => !mine.open), `${name}: Esc köyden çiftliğe döner`);
+      }
     }
 
     // dokunmatik hedef boyutları (mobilde): görünür dikdörtgenler CSS px olarak ölçülür; hit alanı ayrıca 44 CSS px'e genişler
