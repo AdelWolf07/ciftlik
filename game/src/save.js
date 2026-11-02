@@ -37,6 +37,7 @@ const MIGRATIONS = {
   16: (s) => ({ ...s, version: 17, orders: [] }),
   28: (s) => ({ ...s, version: 29, supply: {} }), // K74: arz-talep doygunluk sayaçları
   32: (s) => ({ ...s, version: 33, perkFee: 0 }), // K63: Altın Tohum ağacı, yeniden dağıtım bedeli (eski güçler olduğu gibi kalır)
+  43: (s) => ({ ...s, version: 44, village: newVillage() }), // Maden köyü: cevher, odun, alet
   42: (s) => ({ ...s, version: 43, boss: newBoss() }), // Boss 1: yaratık zamanlayıcısı
   41: (s) => ({ ...s, version: 42, coordSkip: {} }), // T109: Koordinatörün ekmeyeceği ürünler
   40: (s) => ({ ...s, version: 41, factories: {}, factoryClock: {} }), // K103: işleme tesisleri
@@ -131,6 +132,7 @@ function newState() {
     marketClock: 60, // geçici: sonraki talep değişimine kalan süre
     weather: null, // geçici: { type, left }, kaydedilmez
     weatherClock: 240, // geçici: sonraki olaya kalan süre
+    village: newVillage(), // maden köyü (VILLAGE): { ore, wood, tool, oreClock, woodClock }; kaydedilir
     boss: newBoss(), // yaratık (BOSS): { session, count, phase, clock, warn, req }; kaydedilir, çevrimdışı ilerlemez
     festival: null, // geçici: Hasat Festivali { left }, kaydedilmez
     trader: null, // gezgin tüccar (TRADER): { left, offers } ya da null; çevrimdışı ilerlemez
@@ -279,6 +281,7 @@ function sanitize(s) {
     }).filter(Boolean);
     if (offers.length) s.trader = { left: num(tr.left, 0, 0, TRADER.stay), offers };
   }
+  { const vl = s.village && typeof s.village === "object" ? s.village : {}, vd = newVillage(); s.village = { ore: Math.floor(num(vl.ore, vd.ore, 0, VILLAGE.cap)), wood: Math.floor(num(vl.wood, vd.wood, 0, VILLAGE.cap)), tool: Math.floor(num(vl.tool, vd.tool, 0, 99999)), oreClock: num(vl.oreClock, 0, 0, VILLAGE.oreEvery), woodClock: num(vl.woodClock, 0, 0, VILLAGE.woodEvery) }; }
   const bs = s.boss && typeof s.boss === "object" ? s.boss : {}, bd = newBoss();
   const breq = bs.phase === "demand" && bs.req && typeof bs.req === "object" ? bs.req : null, bitems = breq ? cleanMap(breq.items) : {};
   s.boss = { session: Math.floor(num(bs.session, 1, 1, 99)), count: Math.floor(num(bs.count, 0, 0, 9999)), phase: "wait", clock: num(bs.clock, bd.clock, 0, 36000), warn: bs.warn === null || bs.warn === undefined ? null : num(bs.warn, 0, 0, BOSS.firstAppear), req: null, broken: {}, hero: { on: false, clock: null, hired: false, cuts: 0, tier: 0 } };

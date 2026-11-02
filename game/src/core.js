@@ -300,6 +300,7 @@ function update(dt) {
   if (qdone.length) { questFlash = { t: Date.now(), text: `+${formatNumber(questReward(state))}` }; notify(`Görev tamam: ${qdone.join(", ")} (+${formatNumber(questReward(state))} para)`, 3000); sfx("quest"); }
   if (tutorialTick(state)) { sfx("quest"); saveGame(state); } // T66: öğretici adımı bitti
   tickMarket(state, dt);
+  tickVillage(state, dt);
   hintsTick(); // T99: sistem ipuçları
   chainTick(dt); // T107: hedef zinciri kutlaması
   defterAutoOpen(); // T114: günlük ödül varsa Defter açılışta bir kez açılır
