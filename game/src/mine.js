@@ -24,6 +24,13 @@ function mineTorch(x, y, now) {
   ctx.fillStyle = "#6b4220"; ctx.fillRect(x - 1, y, 3, 10);
   ctx.fillStyle = "#e67e22"; ctx.fillRect(x - 2, y - 4 - f, 5, 5 + f); ctx.fillStyle = "#ffc107"; ctx.fillRect(x - 1, y - 3 - f, 3, 3); 
 }
+// village.png şeridindeki sprite'ı kutuya (alt ortaya hizalı, oranı koruyarak) çizer; görsel yüklenmediyse false döner (kodla çizilen yedek kullanılır)
+const VILLAGE_SPR = { maden: [0, 64, 56], oduncu: [64, 64, 56], demirci: [128, 64, 56], tezgah: [192, 48, 48] };
+function drawVillageSprite(ad, bx, by, bw, bh, ayak) {
+  if (!ready(images.village)) return false;
+  const [sx, sw, sh] = VILLAGE_SPR[ad], k = Math.min(bw / sw, bh / sh), dw = Math.round(sw * k), dh = Math.round(sh * k);
+  ctx.drawImage(images.village, sx, 56 - sh, sw, sh, Math.round(bx + (bw - dw) / 2), Math.round(by + bh - dh + (ayak || 0)), dw, dh); return true;
+}
 // Maden köyü (en basit hâli): üç bina, her birinde bir çalışan. Maden ocağı cevher, oduncu odun üretir; demirci düğmesiyle alet yapılır.
 const MINE_SMITH = { x: 0, y: 0, w: 0, h: 0 };
 function villageSlots(W, floor) {
@@ -34,7 +41,8 @@ function drawVillage(W, floor, now) {
   const v = state.village, slots = villageSlots(W, floor), bob = reducedMotion() ? 0 : Math.floor(now / 500) % 2;
   const info = [["Maden ocağı", `Cevher ${v.ore}/${VILLAGE.cap}`, "seller"], ["Oduncu", `Odun ${v.wood}/${VILLAGE.cap}`, "farmer"], ["Demirci", `Alet ${v.tool}`, "planter"]];
   slots.forEach((r, i) => {
-    if (i === 0) { ctx.fillStyle = "#171412"; ctx.fillRect(r.x, r.y + 8, r.w, r.h - 8); ctx.fillStyle = "#6b4220"; ctx.fillRect(r.x - 2, r.y + 4, r.w + 4, 6); ctx.fillStyle = "#9fb4c7"; ctx.fillRect(r.x + 6, r.y + 24, 4, 4); ctx.fillRect(r.x + r.w - 12, r.y + 30, 4, 4); }
+    if (drawVillageSprite(["maden", "oduncu", "demirci"][i], r.x - 4, r.y - 8, r.w + 8, r.h + 8)) { /* sprite */ }
+    else if (i === 0) { ctx.fillStyle = "#171412"; ctx.fillRect(r.x, r.y + 8, r.w, r.h - 8); ctx.fillStyle = "#6b4220"; ctx.fillRect(r.x - 2, r.y + 4, r.w + 4, 6); ctx.fillStyle = "#9fb4c7"; ctx.fillRect(r.x + 6, r.y + 24, 4, 4); ctx.fillRect(r.x + r.w - 12, r.y + 30, 4, 4); }
     else if (i === 1) { ctx.fillStyle = "#8b5a2b"; ctx.fillRect(r.x, r.y + 14, r.w, r.h - 14); ctx.fillStyle = "#4c8a3a"; ctx.fillRect(r.x - 3, r.y + 6, r.w + 6, 10); ctx.fillStyle = "#a8723a"; for (let k = 0; k < 3; k++) ctx.fillRect(r.x + 4 + k * 10, r.y + r.h - 8, 8, 6); }
     else { ctx.fillStyle = "#6f8499"; ctx.fillRect(r.x, r.y + 12, r.w, r.h - 12); ctx.fillStyle = "#4a3a2a"; ctx.fillRect(r.x - 3, r.y + 6, r.w + 6, 8); ctx.fillStyle = canSmith(state) ? "#e67e22" : "#7a4a1a"; ctx.fillRect(r.x + 8, r.y + 24, 14, 14); ctx.fillStyle = "#2b1d14"; ctx.fillRect(r.x + r.w - 20, r.y + 34, 14, 6); }
     ctx.fillStyle = "#ffe082"; ctx.font = "9px monospace"; ctx.textAlign = "center"; ctx.fillText(info[i][0], r.x + r.w / 2, r.y - 3, r.w);
