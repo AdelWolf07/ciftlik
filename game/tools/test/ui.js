@@ -835,7 +835,7 @@ function t63Check() {
         const chars = (cs) => cs.filter((q) => q.k === "d" && q.a[0] === images.chars).length;
         const c1 = spy(drawVillagers); o.villagers = chars(c1); state.settings.reduceMotion = true; o.villagersRm = chars(spy(drawVillagers)); state.settings.reduceMotion = false;
         // satışta biri tezgâha gelir: ziyaretin ortasında en yakın köylü tezgâhın solunda durur
-        plazaVisit(); plazaCall.t0 = Date.now() / 1000 - PLAZA.visit * 0.5; const xs = spy(drawVillagers).filter((q) => q.k === "d" && q.a[0] === images.chars).map((q) => q.a[5] !== undefined ? q.a[5] : 0); o.visit = o.wide ? Math.abs(Math.min(...xs.map((x) => Math.abs(x - (STALL_BOX.x - 8 + CHAR_DX)))) ) < 1.5 : true; plazaCall.t0 = 0;
+        plazaVisit(); plazaCall.t0 = Date.now() / 1000 - PLAZA.visit * 0.5; const xs = spy(drawVillagers).filter((q) => q.k === "d" && q.a[0] === images.chars).map((q) => q.a[5] !== undefined ? q.a[5] : 0); o.visit = o.wide ? Math.abs(Math.min(...xs.map((x) => Math.abs(x - (STALL_BOX.x - 8 + CHAR_DX + CHAR_ART * (1 - (CHAR_SCALE[CHAR_ROWS[PLAZA_VILLAGERS[plazaCall.who].row]] || 1)) / 2)))) ) < 1.5 : true; plazaCall.t0 = 0;
         // çeşme damlaları
         const drops = (rm) => { state.settings.reduceMotion = rm; return spy(drawFountain).filter((q) => q.k === "f" && q.w === 2 && q.h === 2).length; };
         o.drops = drops(false); o.dropsRm = drops(true); state.settings.reduceMotion = false;
