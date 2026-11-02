@@ -7,9 +7,29 @@ from yap_urun import KOYU
 D = os.path.dirname(os.path.abspath(__file__))
 SATIRLAR = json.load(open(os.path.join(ASSETS, "manifest.json")))["items"]["rows"]
 TOHUM = {"dragon_sorbet": 3}
-def ikon(ad, onek="esya"):
+def ikon(ad, onek="esya", pembe=True, delik=False):
     ham = Image.open(os.path.join(D, "ham", f"{onek}_{ad}_{TOHUM.get(ad, 1)}.png")).crop((0, 0, 512, 470))
-    im = sil(ham, 60, True, 0.3); im = im.crop(im.getbbox())
+    im = sil(ham, 60, pembe, 0.3)
+    if delik:  # kapalı delikler (çark ortası) kenardan taşırmayla silinmez: zemin rengine yakın her piksel gider
+        bg = im.getpixel((2, 2)) if im.getpixel((2, 2))[3] else ham.convert("RGBA").getpixel((2, 2)); px = im.load()
+        for y in range(im.height):
+            for x in range(im.width):
+                c = px[x, y]
+                if c[3] and c[0] > 110 and c[2] > 0.3 * c[0] and c[0] - c[1] > 60: px[x, y] = (0, 0, 0, 0)
+    # kırıntı temizliği: en büyük parçanın %2'sinden küçük kopuk parçalar (konfeti, filigran artığı) silinir
+    px = im.load(); w, h = im.size; etiket = {}; boyut = []
+    for y0 in range(h):
+        for x0 in range(w):
+            if px[x0, y0][3] and (x0, y0) not in etiket:
+                k = len(boyut); etiket[(x0, y0)] = k; yig = [(x0, y0)]; n = 0
+                while yig:
+                    x, y = yig.pop(); n += 1
+                    for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                        if 0 <= nx < w and 0 <= ny < h and px[nx, ny][3] and (nx, ny) not in etiket: etiket[(nx, ny)] = k; yig.append((nx, ny))
+                boyut.append(n)
+    for (x, y), k in etiket.items():
+        if boyut[k] < 0.02 * max(boyut): px[x, y] = (0, 0, 0, 0)
+    im = im.crop(im.getbbox())
     s = min(13 / im.width, 13 / im.height); im = im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.BOX)
     a = im.split()[3].point(lambda v: 255 if v > 110 else 0)
     q = im.convert("RGB").quantize(12, dither=Image.NONE).convert("RGBA"); q.putalpha(a)
