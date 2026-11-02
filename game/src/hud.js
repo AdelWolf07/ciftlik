@@ -373,7 +373,7 @@ function drawItemCard(a, card) {
   ctx.fillStyle = "#2b1d14"; ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2); ctx.fillStyle = "rgba(20,12,6,0.96)"; ctx.fillRect(b.x, b.y, b.w, b.h);
   ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
   const id = card.ids[0], row = cropInfo(id) ? spriteRow(id) : -1;
-  if (row >= 0 && ready(images.crops) && row < images.crops.naturalHeight / ART) ctx.drawImage(images.crops, 3 * ART, row * ART, ART, ART, b.x + 3, b.y + 2, 12, 12);
+  if (row >= 0 && ready(images.crops) && row < images.crops.naturalHeight / ART) drawHarvest(row, b.x + 3, b.y + 2, 12, 12);
   else drawItemIcon(id, b.x + 3, b.y + 2, 12);
   ctx.font = `${b.fs}px monospace`; ctx.fillStyle = "#ffd54f"; ctx.fillText(card.title, b.x + 18, b.y + 11, b.w - 22);
   ctx.fillStyle = "#fff"; card.lines.forEach((l, i) => ctx.fillText(l, b.x + 5, b.y + 15 + (i + 1) * b.pitch - 2, b.w - 10));
@@ -514,7 +514,7 @@ function drawHotbar() {
     ctx.strokeStyle = sel ? "#fff" : "#1d1d1d"; ctx.lineWidth = 1; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
     ctx.globalAlpha = ok ? 1 : 0.4;
     const row = spriteRow(id);
-    if (ready(images.crops) && row < images.crops.naturalHeight / ART) ctx.drawImage(images.crops, 3 * ART, row * ART, ART, ART, r.x + (r.w - sz) / 2, r.y + 1, sz, sz);
+    if (ready(images.crops) && row < images.crops.naturalHeight / ART) drawHarvest(row, r.x + (r.w - sz) / 2, r.y + 1, sz, sz);
     else { ctx.fillStyle = c.color; ctx.fillRect(r.x + 5, r.y + 3, r.w - 10, sz - 4); }
     ctx.font = tall ? "9px monospace" : "7px monospace"; ctx.textAlign = "center";
     const label = c.evolved ? "x" + formatNumber(state.inventory[id] || 0) : formatNumber(c.seedCost), ty = r.y + r.h - 2;
@@ -629,7 +629,7 @@ function drawSelector() {
     ctx.globalAlpha = ok ? 1 : 0.4;
     const ty = b.y + b.h / 2 + 3, ix = b.x + (tall ? 2 : 7), mult = c.evolved ? 1 : c.seasonMult[season];
     if (!tall) { ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.font = "7px monospace"; ctx.fillText(key, b.x + 2, b.y + 8); } // kısayol rozeti
-    if (ready(images.crops) && row < images.crops.naturalHeight / ART) ctx.drawImage(images.crops, 3 * ART, row * ART, ART, ART, ix, b.y + (b.h - (tall ? 16 : 14)) / 2, tall ? 16 : 14, tall ? 16 : 14);
+    if (ready(images.crops) && row < images.crops.naturalHeight / ART) drawHarvest(row, ix, b.y + (b.h - (tall ? 16 : 14)) / 2, tall ? 16 : 14, tall ? 16 : 14);
     else { ctx.fillStyle = c.color; ctx.fillRect(ix + 2, b.y + 4, 9, b.h - 8); }
     ctx.fillStyle = "#fff"; ctx.font = tall ? "9px monospace" : "8px monospace";
     const lx = ix + (tall ? 18 : 15), room = b.x + b.w - lx - (tall ? 3 : 1);

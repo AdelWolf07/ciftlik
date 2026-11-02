@@ -149,7 +149,7 @@ function drawParts() {
       const e = k * k * (3 - 2 * k), fx = p.x + (p.tx - p.x) * e, fy = p.y + (p.ty - p.y) * e - Math.sin(k * Math.PI) * 14, sz = Math.round(8 - k * 3);
       ctx.globalAlpha = k > 0.85 ? (1 - k) / 0.15 : 1;
       if (!cropInfo(p.id)) drawItemIcon(p.id, Math.round(fx - sz / 2), Math.round(fy - sz / 2), sz); // yumurta, süt (T65)
-      else if (ready(images.crops) && spriteRow(p.id) < images.crops.naturalHeight / ART) ctx.drawImage(images.crops, 3 * ART, spriteRow(p.id) * ART, ART, ART, Math.round(fx - sz / 2), Math.round(fy - sz / 2), sz, sz);
+      else if (ready(images.crops) && spriteRow(p.id) < images.crops.naturalHeight / ART) drawHarvest(spriteRow(p.id), Math.round(fx - sz / 2), Math.round(fy - sz / 2), sz, sz);
     }
   }
   ctx.restore();
@@ -606,7 +606,7 @@ function drawQuestIcon(type, x, y, size) {
   const ic = QUEST_ICON[type] || ["ui", "star"];
   if (ic[0] === "ui") drawIconSized(ic[1], x, y, size);
   else if (ic[0] === "item") drawItemIcon(ic[1], x, y, size);
-  else if (ready(images.crops)) ctx.drawImage(images.crops, 3 * ART, spriteRow(ic[1]) * ART, ART, ART, x, y, size, size);
+  else if (ready(images.crops)) drawHarvest(spriteRow(ic[1]), x, y, size, size);
 }
 let questFlash = null; // { t, text }: görev tamamlanınca rozet parlar ve ödül yazısı çıkar
 const questChipRect = () => (overlay.open ? null : LAYOUT.mode === "tall" ? { x: 238, y: 104, w: 34, h: 68 } : { x: 262, y: 112, w: 118, h: 12 });

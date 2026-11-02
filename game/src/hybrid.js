@@ -59,7 +59,7 @@ function drawHybridGlow(r) { // sahnede melez ekinin çevresi: yumuşak mor ış
 }
 function hybridCropIcon(id, x, y, s) {
   const row = spriteRow(id), c = cropInfo(id);
-  if (ready(images.crops) && row < images.crops.naturalHeight / ART) ctx.drawImage(images.crops, 3 * ART, row * ART, ART, ART, x, y, s, s);
+  if (ready(images.crops) && row < images.crops.naturalHeight / ART) drawHarvest(row, x, y, s, s);
   else { ctx.fillStyle = c.color; ctx.fillRect(x + s * 0.2, y + s * 0.2, s * 0.6, s * 0.6); }
 }
 function drawHybridPanel() {
