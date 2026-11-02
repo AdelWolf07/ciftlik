@@ -20,7 +20,7 @@ def sil(im, tol=70):
         px[x, y] = (0, 0, 0, 0)
         q.extend(((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
     # gölge ve kenar kalıntısı: şeffafa bitişik pembe tonlu pikseller de silinir (dış kenardan taşırma)
-    pink = lambda c: c[0] > 110 and c[2] > 0.3 * c[0] and c[0] - c[1] > 60
+    pink = lambda c: c[0] > 110 and c[2] > 0.5 * c[0] and c[0] - c[1] > 60
     q = deque((x, y) for y in range(h) for x in range(w) if px[x, y][3] == 0)
     while q:
         x, y = q.popleft()
