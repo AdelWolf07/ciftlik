@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """pixelapi.dev (FLUX schnell) ile hareketsiz obje üretir; küçük piksel sprite'a indirger.
 Anahtar yalnız ortam değişkeninden okunur: PIXELAPI_KEY. Kullanım: uret.py <ad> [tohum]"""
-import os, sys, json, time, io, urllib.request
+import os, sys, json, time, io, urllib.request, urllib.error
 from PIL import Image
 API = "https://api.pixelapi.dev"
 KEY = os.environ["PIXELAPI_KEY"]
@@ -9,7 +9,12 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ham")
 STIL = "pixel art, 16-bit style, clean hard edges, limited palette, front view, centered, single object, flat solid pure magenta #ff00ff background, no shadow, no text"
 def istek(yol, veri=None):
     r = urllib.request.Request(API + yol, data=json.dumps(veri).encode() if veri else None, headers={"Authorization": "Bearer " + KEY, "Content-Type": "application/json"})
-    return json.load(urllib.request.urlopen(r, timeout=60))
+    for _ in range(8):  # hız sınırında (429) bekleyip yeniden dener
+        try: return json.load(urllib.request.urlopen(r, timeout=60))
+        except urllib.error.HTTPError as e:
+            if e.code != 429: raise
+            time.sleep(10)
+    raise SystemExit("hız sınırı aşıldı")
 def uret(ad, istem, tohum=1, w=768, h=768):
     os.makedirs(OUT, exist_ok=True)
     g = istek("/v1/image/generate", {"prompt": istem + ", " + STIL, "width": w, "height": h, "seed": tohum, "enhance_prompt": False, "negative_prompt": "blurry, photo, realistic, text, watermark, gradient background"})
