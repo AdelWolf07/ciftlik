@@ -10,7 +10,7 @@ TOHUM = {"lavender": 2, "saffron": 2, "dragonfruit": 3}
 def ikon(ad, tohum=None):
     tohum = tohum or TOHUM.get(ad, 1)
     ham = Image.open(os.path.join(D, "ham", f"urun_{ad}_{tohum}.png")).crop((0, 0, 512, 470))
-    im = sil(ham, 60, ad != "dragonfruit"); im = im.crop(im.getbbox())  # ejder meyvesi pembe: cyan zeminde üretilir, pembe temizliği kapalı
+    im = sil(ham, 60, ad != "dragonfruit", 0.3); im = im.crop(im.getbbox())  # ejder meyvesi pembe: cyan zeminde üretilir, pembe temizliği kapalı
     s = min(13 / im.width, 13 / im.height); im = im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.BOX)
     a = im.split()[3].point(lambda v: 255 if v > 110 else 0)
     q = im.convert("RGB").quantize(12, dither=Image.NONE).convert("RGBA"); q.putalpha(a)
