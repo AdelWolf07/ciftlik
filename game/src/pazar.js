@@ -50,9 +50,11 @@ function drawPazar(now = Date.now()) {
   const bob = reducedMotion() ? 0 : Math.floor(now / 500) % 2;
   pazarStalls().forEach((s, i) => {
     const col = ["#6f8499", "#a8723a", "#e67e22"][i];
-    g.fillStyle = "#6b4220"; g.fillRect(s.x + 2, s.y + 8, 3, s.h - 8); g.fillRect(s.x + s.w - 5, s.y + 8, 3, s.h - 8); // direkler
-    g.fillStyle = col; for (let k = 0; k < s.w; k += 8) { g.fillRect(s.x + k, s.y - 6, 4, 14); g.fillStyle = k % 16 ? col : "#f4f1de"; } // çizgili tente
-    g.fillStyle = "#a8723a"; g.fillRect(s.x, s.y + 20, s.w, 14); g.fillStyle = "#6b4220"; g.fillRect(s.x, s.y + 20, s.w, 2); // tezgâh
+    if (!drawVillageSprite("tezgah", s.x, s.y - 8, s.w, 46)) {
+      g.fillStyle = "#6b4220"; g.fillRect(s.x + 2, s.y + 8, 3, s.h - 8); g.fillRect(s.x + s.w - 5, s.y + 8, 3, s.h - 8); // direkler
+      g.fillStyle = col; for (let k = 0; k < s.w; k += 8) { g.fillRect(s.x + k, s.y - 6, 4, 14); g.fillStyle = k % 16 ? col : "#f4f1de"; } // çizgili tente
+      g.fillStyle = "#a8723a"; g.fillRect(s.x, s.y + 20, s.w, 14); g.fillStyle = "#6b4220"; g.fillRect(s.x, s.y + 20, s.w, 2); // tezgâh
+    }
     if (ready(images.chars)) drawChar(CHAR_ROWS.indexOf(["seller", "farmer", "planter"][i]), "down" + bob, 1, s.cx - 8, s.y + 18); // satıcı
     g.fillStyle = "#2b1d14"; g.fillRect(s.x + 4, s.y + 38, s.w - 8, 11); g.fillStyle = "#ffe082"; g.font = "8px monospace"; g.textAlign = "center";
     g.fillText(`${PAZAR.items[s.id].name} ${pazarStock(s.id)}`, s.cx, s.y + 47, s.w - 10); g.textAlign = "left";
