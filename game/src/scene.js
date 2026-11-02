@@ -20,14 +20,17 @@ const worldSprite = (g, name, x, y, w = ART, h = ART) => g.drawImage(images.worl
 const GRASS_ROWS = [0, 0, 2, 0, 3, 0, 4, 0, 2, 3];
 const grassRow = (tx, ty) => GRASS_ROWS[(tx * 7 + ty * 13 + tx * ty) % GRASS_ROWS.length];
 // Üst şerit: deniz (dalga çizgileri, altta kumsal ve köpük); kışın buzlu. Yaratık bu şeritten çıkar (BOSS.md)
-function buildSea(g, seasonId) {
+function buildSea(g, seasonId) { // Pixellab karoları (sea.png: su, kıyı, kum); mevsim rengi su üstüne yarı saydam biner
   const base = { spring: "#3b86b8", summer: "#2f7fb8", autumn: "#33729a", winter: "#7ea6bd" }[seasonId], light = seasonId === "winter" ? "#cfe3ee" : "#6fb4dc", deep = seasonId === "winter" ? "#6c93ab" : "#2a6a9c";
-  g.fillStyle = base; g.fillRect(SEA.x, SEA.y, SEA.w, SEA.h - 6);
+  const shore = SEA.h - 14; // kıyı karosunun üst kenarı: köpük çizgisi karonun ortasına düşer
+  for (let x = SEA.x; x < SEA.x + SEA.w; x += ART) {
+    for (let y = shore - ART; y > -ART; y -= ART) g.drawImage(images.sea, 0, 0, ART, ART, x, y, ART, ART);
+    g.drawImage(images.sea, ART, 0, ART, ART, x, shore, ART, ART);
+  }
+  g.globalAlpha = seasonId === "winter" ? 0.55 : 0.25; g.fillStyle = base; g.fillRect(SEA.x, SEA.y, SEA.w, shore + 8); g.globalAlpha = 1;
   let k = 5; const r = () => (k = (k * 1664525 + 1013904223) >>> 0) / 4294967296;
-  for (let n = 0; n < 60; n++) { const x = Math.floor(r() * SEA.w), y = Math.floor(r() * (SEA.h - 12)); g.fillStyle = r() < 0.5 ? light : deep; g.fillRect(x, y, 4 + Math.floor(r() * 4), 1); }
-  g.fillStyle = "#e6d79e"; g.fillRect(SEA.x, SEA.h - 6, SEA.w, 6); // kumsal
-  g.fillStyle = "#c9b878"; for (let x = 0; x < SEA.w; x += 7) g.fillRect(x + (x % 3), SEA.h - 3, 2, 1);
-  g.fillStyle = "#f4f8ff"; for (let x = 0; x < SEA.w; x += 4) g.fillRect(x, SEA.h - 7 - (Math.floor(x / 4) % 2), 3, 1); // köpük
+  for (let n = 0; n < 40; n++) { const x = Math.floor(r() * SEA.w), y = Math.floor(r() * (shore + 4)); g.fillStyle = r() < 0.5 ? light : deep; g.globalAlpha = 0.5; g.fillRect(x, y, 4 + Math.floor(r() * 4), 1); }
+  g.globalAlpha = 1;
 }
 function buildBackground(seasonCol, seasonId) {
   const c = document.createElement("canvas"); c.width = canvas.width; c.height = canvas.height;
@@ -116,7 +119,7 @@ function buildBackground(seasonCol, seasonId) {
 }
 
 function drawBackground(seasonCol, season) {
-  if (!ready(images.seasons) || !ready(images.world)) return false;
+  if (!ready(images.seasons) || !ready(images.world) || !ready(images.sea)) return false;
   const st = houseStage(state), pn = penOn() ? 1 : 0, e = bgCache[season.id]; // ev aşaması değişince arka plan yeniden kurulur
   if (!e || e.stage !== st || e.pen !== pn) bgCache[season.id] = { stage: st, pen: pn, c: buildBackground(seasonCol, season.id) };
   ctx.drawImage(bgCache[season.id].c, 0, 0);
