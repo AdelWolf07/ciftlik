@@ -32,10 +32,14 @@ def role_frames(role):
                 f["%s%d" % (kind, n)] = load(p)
             else:  # yürüme karesi yok: duruş + 1 px sekme (yer tutucu)
                 f["%s%d" % (kind, n)] = shift(rot[d], 0, 0 if n % 2 == 0 else -1)
-    # eylem kareleri: yana bakan duruşun küçük hareketi (yer tutucu)
+    # eylem kareleri: Pixellab eylem animasyonundan 2. ve 4. kare (act/<eylem>/, doğuya bakar); yoksa duruşun küçük hareketi (yer tutucu)
     for kind in ("dig", "pull", "give", "fish"):
-        f[kind + "0"] = rot["east"]
-        f[kind + "1"] = shift(rot["east"], 1, 1)
+        act = [os.path.join(SRC, role, "act", kind, "frame_%03d.png" % n) for n in (2, 4)]
+        if all(os.path.exists(p) for p in act):
+            f[kind + "0"], f[kind + "1"] = load(act[0]), load(act[1])
+        else:
+            f[kind + "0"] = rot["east"]
+            f[kind + "1"] = shift(rot["east"], 1, 1)
     return f
 
 
