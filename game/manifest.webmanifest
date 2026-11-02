@@ -1,6 +1,9 @@
 {
   "name": "Çiftlik",
   "short_name": "Çiftlik",
+  "lang": "tr",
+  "description": "Piksel sanat çiftlik oyunu: ek, hasat et, sat, çiftliğini büyüt.",
+  "icons": [{ "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }],
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
