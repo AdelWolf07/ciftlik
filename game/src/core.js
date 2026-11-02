@@ -94,7 +94,7 @@ let resetArmedUntil = 0; // R'ye ikinci basış bu zamana kadar sıfırlar
 const ART = 16;
 const images = { crops: new Image(), tiles: new Image(), items: new Image(), ui: new Image(), seasons: new Image(), player: new Image(), world: new Image(), skills: new Image(), orchard: new Image(), chars: new Image(), animals: new Image(), cropmini: new Image(), kraken: new Image(), yengec: new Image(), hero1: new Image(), hero2: new Image(), sea: new Image(), village: new Image(), mine: new Image(), damarlar: new Image(), farm: new Image() };
 images.crops.src = "assets/crops.png";
-images.produce = new Image(); images.produce.src = "assets/produce.png"; // pixelapi hasat ikonları (16x16, sıra HARVEST_ART); yüklenmezse crops.png olgun karesi kullanılır
+images.produce = new Image(); images.produce.src = "assets/produce.png"; // pixelapi hasat ikonları (16x16, sıra HARVEST_ART, 14 ürün); yüklenmezse crops.png olgun karesi kullanılır
 images.tiles.src = "assets/tiles.png";
 images.items.src = "assets/items.png";
 images.ui.src = "assets/ui.png";
@@ -126,7 +126,7 @@ function drawIconSized(name, x, y, size) {
 }
 ctx.imageSmoothingEnabled = false;
 const ready = (img) => img.complete && img.naturalWidth > 0;
-const HARVEST_ART = ["carrot", "strawberry", "corn", "cabbage", "pepper", "melon", "grape", "lavender", "saffron", "dragonfruit"]; // assets/produce.png satır sırası
+const HARVEST_ART = ["carrot", "tomato", "potato", "strawberry", "corn", "pumpkin", "apple", "cabbage", "pepper", "melon", "grape", "lavender", "saffron", "dragonfruit"]; // assets/produce.png satır sırası
 function drawHarvest(row, x, y, w, h) { // ürün (crops satırı) hasat ikonu: önce produce.png, yoksa eski olgun kare
   const p = HARVEST_ART.indexOf(CROP_ORDER[row]);
   if (p >= 0 && ready(images.produce)) ctx.drawImage(images.produce, 0, p * ART, ART, ART, x, y, w, h);

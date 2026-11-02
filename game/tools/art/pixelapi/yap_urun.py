@@ -4,7 +4,7 @@ import os
 from PIL import Image
 from yap import sil, ASSETS
 D = os.path.dirname(os.path.abspath(__file__))
-SIRA = ["carrot", "strawberry", "corn", "cabbage", "pepper", "melon", "grape", "lavender", "saffron", "dragonfruit"]
+SIRA = ["carrot", "tomato", "potato", "strawberry", "corn", "pumpkin", "apple", "cabbage", "pepper", "melon", "grape", "lavender", "saffron", "dragonfruit"]
 KOYU = (43, 29, 20, 255)  # oyunun ortak dış çizgi rengi
 TOHUM = {"lavender": 2, "saffron": 2, "dragonfruit": 3}
 def ikon(ad, tohum=None):
@@ -22,6 +22,10 @@ def ikon(ad, tohum=None):
     return out
 def main():
     sheet = Image.new("RGBA", (16, 16 * len(SIRA)))
-    for i, ad in enumerate(SIRA): sheet.paste(ikon(ad), (0, 16 * i))
+    eski = Image.open(os.path.join(ASSETS, "produce.png"))  # ham/ git dışı: ham görseli olmayan ürünler mevcut şeritten korunur
+    ESKI = ["carrot", "strawberry", "corn", "cabbage", "pepper", "melon", "grape", "lavender", "saffron", "dragonfruit"]
+    for i, ad in enumerate(SIRA):
+        var = os.path.exists(os.path.join(D, "ham", f"urun_{ad}_{TOHUM.get(ad, 1)}.png"))
+        sheet.paste(ikon(ad) if var else eski.crop((0, 16 * ESKI.index(ad), 16, 16 * ESKI.index(ad) + 16)), (0, 16 * i))
     sheet.save(os.path.join(ASSETS, "produce.png")); print("produce.png", sheet.size)
 if __name__ == "__main__": main()
