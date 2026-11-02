@@ -34,8 +34,10 @@ def kes(im, en, boy):
     a = im.split()[3].point(lambda v: 255 if v > 128 else 0)
     q = im.convert("RGB").quantize(24, dither=Image.NONE).convert("RGBA"); q.putalpha(a)
     return q
-sheet_w = sum(w for _, w, _ in SPRITES); sheet = Image.new("RGBA", (sheet_w, 56)); x = 0; meta = {}
-for ad, w, h in SPRITES:
-    ham = Image.open(os.path.join(D, "ham", f"{ad}_1.png")).crop((0, 0, 768, 700))
-    s = kes(sil(ham), w, h); sheet.paste(s, (x + (w - s.width) // 2, h - s.height + (56 - h)), s); meta[ad] = {"x": x, "w": w, "h": h}; x += w
-sheet.save(os.path.join(ASSETS, "village.png")); print(json.dumps(meta))
+def main():
+    sheet_w = sum(w for _, w, _ in SPRITES); sheet = Image.new("RGBA", (sheet_w, 56)); x = 0; meta = {}
+    for ad, w, h in SPRITES:
+        ham = Image.open(os.path.join(D, "ham", f"{ad}_1.png")).crop((0, 0, 768, 700))
+        s = kes(sil(ham), w, h); sheet.paste(s, (x + (w - s.width) // 2, h - s.height + (56 - h)), s); meta[ad] = {"x": x, "w": w, "h": h}; x += w
+    sheet.save(os.path.join(ASSETS, "village.png")); print(json.dumps(meta))
+if __name__ == "__main__": main()
