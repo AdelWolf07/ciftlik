@@ -12,4 +12,5 @@ const PAZAR = {
   order: ["ore", "wood", "tool"], // tezgâh sırası
   villages: [["Kuzey köy", 1.1], ["Doğu köy", 0.9], ["Batı köy", 1.3]], // [ad, fiyat çarpanı]
   spawnEvery: 5, maxVillagers: 5, waitSeconds: 25, walkSpeed: 38,
+  leaveSpeed: 20, browsePause: 1.6, // alışverişten sonra yavaşça çıkış; tezgâh başında oyalanma (sn)
 };
