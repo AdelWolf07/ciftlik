@@ -7,7 +7,13 @@ function mineOpen() {
   mine.open = true; sfx("click");
 }
 function mineClose() { mine.open = false; sfx("click"); }
-function mineClick(x, y) { if (hit(MINE_BACK, x, y)) mineClose(); }
+function mineClick(x, y) {
+  if (hit(MINE_BACK, x, y)) { mineClose(); return; }
+  if (hit(MINE_SMITH, x, y) || hit(villageSlots(canvas.width, Math.round(canvas.height * 0.66))[2], x, y)) {
+    if (smithMake(state)) { sfx("buy"); notify(`Demirci alet yaptı (alet: ${state.village.tool})`, 1500); }
+    else notify(`Alet için ${VILLAGE.toolOre} cevher + ${VILLAGE.toolWood} odun gerek`, 1800);
+  }
+}
 // sabit tohumlu sahte rastgele: kaya dokusu her karede aynı kalır
 function mineRand(i) { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
 function mineTorch(x, y, now) {
@@ -16,6 +22,28 @@ function mineTorch(x, y, now) {
   ctx.fillStyle = "rgba(255,170,60,0.12)"; ctx.fillRect(x - r / 2, y - r / 2, r, r);
   ctx.fillStyle = "#6b4220"; ctx.fillRect(x - 1, y, 3, 10);
   ctx.fillStyle = "#e67e22"; ctx.fillRect(x - 2, y - 4 - f, 5, 5 + f); ctx.fillStyle = "#ffc107"; ctx.fillRect(x - 1, y - 3 - f, 3, 3); 
+}
+// Maden köyü (en basit hâli): üç bina, her birinde bir çalışan. Maden ocağı cevher, oduncu odun üretir; demirci düğmesiyle alet yapılır.
+const MINE_SMITH = { x: 0, y: 0, w: 0, h: 0 };
+function villageSlots(W, floor) {
+  const sw = Math.floor((W - 16) / 3), bw = sw - 8;
+  return [0, 1, 2].map((i) => ({ x: 8 + i * sw + 4, y: floor - 54, w: bw, h: 50 }));
+}
+function drawVillage(W, floor, now) {
+  const v = state.village, slots = villageSlots(W, floor), bob = reducedMotion() ? 0 : Math.floor(now / 500) % 2;
+  const info = [["Maden ocağı", `Cevher ${v.ore}/${VILLAGE.cap}`, "seller"], ["Oduncu", `Odun ${v.wood}/${VILLAGE.cap}`, "farmer"], ["Demirci", `Alet ${v.tool}`, "planter"]];
+  slots.forEach((r, i) => {
+    if (i === 0) { ctx.fillStyle = "#171412"; ctx.fillRect(r.x, r.y + 8, r.w, r.h - 8); ctx.fillStyle = "#6b4220"; ctx.fillRect(r.x - 2, r.y + 4, r.w + 4, 6); ctx.fillStyle = "#9fb4c7"; ctx.fillRect(r.x + 6, r.y + 24, 4, 4); ctx.fillRect(r.x + r.w - 12, r.y + 30, 4, 4); }
+    else if (i === 1) { ctx.fillStyle = "#8b5a2b"; ctx.fillRect(r.x, r.y + 14, r.w, r.h - 14); ctx.fillStyle = "#4c8a3a"; ctx.fillRect(r.x - 3, r.y + 6, r.w + 6, 10); ctx.fillStyle = "#a8723a"; for (let k = 0; k < 3; k++) ctx.fillRect(r.x + 4 + k * 10, r.y + r.h - 8, 8, 6); }
+    else { ctx.fillStyle = "#6f8499"; ctx.fillRect(r.x, r.y + 12, r.w, r.h - 12); ctx.fillStyle = "#4a3a2a"; ctx.fillRect(r.x - 3, r.y + 6, r.w + 6, 8); ctx.fillStyle = canSmith(state) ? "#e67e22" : "#7a4a1a"; ctx.fillRect(r.x + 8, r.y + 24, 14, 14); ctx.fillStyle = "#2b1d14"; ctx.fillRect(r.x + r.w - 20, r.y + 34, 14, 6); }
+    ctx.fillStyle = "#ffe082"; ctx.font = "9px monospace"; ctx.textAlign = "center"; ctx.fillText(info[i][0], r.x + r.w / 2, r.y - 3, r.w);
+    ctx.fillStyle = "#fff"; ctx.fillText(info[i][1], r.x + r.w / 2, floor + 46, r.w); ctx.textAlign = "left";
+    if (ready(images.chars)) drawChar(CHAR_ROWS.indexOf(info[i][2]), "down" + bob, 1, r.x + r.w / 2 - 8, floor + 22);
+  });
+  const sm = slots[2], bw = Math.min(sm.w + 4, 110);
+  Object.assign(MINE_SMITH, { x: Math.round(sm.x + sm.w / 2 - bw / 2), y: floor + 52, w: bw, h: 20 });
+  ctx.fillStyle = canSmith(state) ? "#2e7d32" : "#444"; ctx.fillRect(MINE_SMITH.x, MINE_SMITH.y, MINE_SMITH.w, MINE_SMITH.h);
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "9px monospace"; ctx.fillText("Alet yap", MINE_SMITH.x + MINE_SMITH.w / 2, MINE_SMITH.y + 10, MINE_SMITH.w - 4); ctx.font = "8px monospace"; ctx.fillText(`${VILLAGE.toolOre} cevher + ${VILLAGE.toolWood} odun`, MINE_SMITH.x + MINE_SMITH.w / 2, MINE_SMITH.y + 18, MINE_SMITH.w - 4); ctx.textAlign = "left";
 }
 function drawMine(now = Date.now()) {
   const W = canvas.width, H = canvas.height, floor = Math.round(H * 0.66);
@@ -33,11 +61,11 @@ function drawMine(now = Date.now()) {
   for (let i = 0; i < 40; i++) { ctx.fillStyle = mineRand(i + 77) < 0.5 ? "#3d2f22" : "#6b5640"; ctx.fillRect(Math.floor(mineRand(i + 33) * W), floor + 6 + Math.floor(mineRand(i + 55) * (H - floor - 8)), 3, 2); }
   ctx.fillStyle = "#6b4220"; ctx.fillRect(Math.round(W * 0.08), 0, 6, floor); ctx.fillRect(Math.round(W * 0.92) - 6, 0, 6, floor); ctx.fillRect(Math.round(W * 0.08), 14, Math.round(W * 0.84), 6); // destek kirişleri
   mineTorch(Math.round(W * 0.08) + 18, floor - 56, now); mineTorch(Math.round(W * 0.92) - 18, floor - 56, now);
-  ctx.textAlign = "center"; ctx.fillStyle = "#ffe082"; ctx.font = "16px monospace"; ctx.fillText(t("menu.mine").toUpperCase(), W / 2, floor - 40);
-  ctx.fillStyle = "#cdbf9d"; ctx.font = "9px monospace"; ctx.fillText("Cevherler ve madenci yakında", W / 2, floor - 24, W - 20); ctx.textAlign = "left";
+  drawVillage(W, floor, now);
   // para sayacı çiftlikteki gibi sağ üstte
   ctx.fillStyle = "rgba(20,12,6,0.6)"; ctx.fillRect(W - 92, 3, 88, 16); drawIconSized("coin", W - 90, 3, 16);
   ctx.fillStyle = "#ffe082"; ctx.font = "11px monospace"; ctx.textAlign = "right"; ctx.fillText(formatNumber(shownMoney()), W - 8, 15, 64); ctx.textAlign = "left";
   ctx.fillStyle = "#6a3fa0"; ctx.fillRect(MINE_BACK.x, MINE_BACK.y, MINE_BACK.w, MINE_BACK.h); ctx.fillStyle = "#fff"; ctx.font = "9px monospace"; ctx.fillText("< Çiftliğe dön", MINE_BACK.x + 6, MINE_BACK.y + 12, MINE_BACK.w - 8);
   ctx.font = "10px monospace";
+  if (noticeActive()) { ctx.fillStyle = "rgba(20,12,6,0.85)"; ctx.fillRect(4, 26, W - 8, 16); ctx.fillStyle = "#ffe082"; ctx.font = "9px monospace"; ctx.textAlign = "center"; ctx.fillText(notice.text, W / 2, 37, W - 16); ctx.textAlign = "left"; } // bildirimler maden sahnesinde de görünür
 }

@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const dir = path.join(__dirname, "..", "..", "src");
 global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
-const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/weather", "data/upgrades", "data/achievements", "data/goals", "data/recipes", "data/orders", "data/boss", "data/metin", "data/hybrids", "data/factory", "data/skills", "format", "save", "farm"];
+const files = ["data/config", "data/crops", "data/seasons", "data/automation", "data/coop", "data/weather", "data/upgrades", "data/achievements", "data/goals", "data/recipes", "data/orders", "data/boss", "data/village", "data/metin", "data/hybrids", "data/factory", "data/skills", "format", "save", "farm", "village"];
 const code = files.map((f) => fs.readFileSync(path.join(dir, f + ".js"), "utf8")).join("\n");
 const api = new Function(code + "\nreturn { BOSS, newState, newBoss, newBossRequest, bossInterval, heroFee, itemPrice };")();
 let x = 7; const rng = () => (x = (x * 1664525 + 1013904223) % 4294967296) / 4294967296;
