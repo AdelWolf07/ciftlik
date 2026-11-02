@@ -33,7 +33,7 @@ function kbTargets() {
   if (overlay.open) return overlayTargets();
   const out = mainTargets().filter((t) => !/^hotbar |^envanter /.test(t.name) || /^hotbar /.test(t.name));
   state.plots.forEach((p, i) => out.push({ name: plotName(i), rect: plotRect(state, i) }));
-  out.push({ name: "depo", rect: DEPO }, { name: "gölet, balık tut", rect: POND }, { name: "kümes", rect: COOP_BOX }, { name: "ahır", rect: BARN_BOX });
+  out.push({ name: "depo", rect: DEPO }, { name: "iskele, balık tut", rect: PIER }, { name: "kümes", rect: COOP_BOX }, { name: "ahır", rect: BARN_BOX });
   if (traderPresent()) out.push({ name: "gezgin tüccar", rect: TRADER_CAMP });
   return out.filter((t) => t.rect && t.rect.w > 0);
 }
@@ -82,7 +82,7 @@ window.addEventListener("keydown", (e) => {
     kbSet(nx, list); e.preventDefault(); e.stopImmediatePropagation(); return;
   }
   if (!kb.on) return;
-  if (k === "escape") { if (!(overlay.open || setOpen || ordOpen || achOpen || traderOpen || bossOpen)) { kbLeave(); e.stopImmediatePropagation(); } return; }
+  if (k === "escape") { if (!(overlay.open || setOpen || ordOpen || achOpen || traderOpen || bossOpen || logOpen || awayReport || welcomeShown())) { kbLeave(); e.stopImmediatePropagation(); } return; }
   if ((k === "enter" || k === " ") && document.activeElement === canvas) { kbActivate(); e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (k.startsWith("arrow") && !e.shiftKey && !(achOpen)) { kbMove(k === "arrowright" ? 1 : k === "arrowleft" ? -1 : 0, k === "arrowdown" ? 1 : k === "arrowup" ? -1 : 0); e.preventDefault(); e.stopImmediatePropagation(); }
 });

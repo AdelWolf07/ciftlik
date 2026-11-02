@@ -314,6 +314,8 @@ const hintTouch = { until: 0 };
 function hintAreas() {
   const sb = HUD.season, tall = LAYOUT.mode === "tall", w = weatherNow(), out = [];
   if (overlay.open && overlay.tab === 9) out.push(...ovShifted(defHintAreas)); // T101: Önlem sekmesi ipuçları
+  if (overlay.open && overlay.tab === 0) out.push(...ovShifted(mergeHintAreas)); // birleştirme malzemelerinin adı
+  if (overlay.open && overlay.tab === MELEZ_TAB) out.push(...hybridHintAreas());
   if (selOpen && !overlay.open) { const es = selectorEntries(), { rects } = selectorRects(es); es.forEach((e, i) => { if (rects[i]) out.push({ ...rects[i], card: e.id, text: cropInfo(e.id).name }); }); } // T67: seçicideki ürünler de kart açar
   if (!overlay.open) {
     if (!tall) out.push({ ...BOARD_BOX, text: "Sipariş panosu (O): teslim edilecek siparişler" }, { ...STALL_BOX, text: `Tezgâh (X): satılabilir her şeyi sat${satSellCount() ? `; ${satSellCount()} ürün doygun, bekletirsen fiyatı toparlanır` : ""}${plazaChip() ? `; ${itemInfo(state.selectedCrop).name} fiyatı ${plazaChip().dir > 0 ? "yüksek" : plazaChip().dir < 0 ? "düşük" : "normal"} (${plazaChip().text})` : ""}` });
@@ -389,11 +391,6 @@ function drawAmbient(season) {
   // bulut gölgesi: oyun alanında yavaşça süzülen yumuşak koyu leke
   const cx = ((t * 6) % (W + 120)) - 80;
   ctx.fillStyle = "rgba(0,0,40,0.03)"; ctx.fillRect(cx, PLAY.y + 30, 70, 26); ctx.fillRect(cx + 6, PLAY.y + 26, 58, 34); ctx.fillRect(cx + 14, PLAY.y + 22, 42, 42);
-  // gölet halkaları (kışın buz: yok)
-  if (season.id !== "winter") for (let k = 0; k < 2; k++) {
-    const ph = ((t * 0.35 + k * 0.5) % 1), w = 6 + ph * 30, h = Math.max(2, w / 3), px = POND.x + 22 + k * 22, py = POND.y + 14 + k * 4;
-    ctx.strokeStyle = `rgba(255,255,255,${(0.5 * (1 - ph)).toFixed(2)})`; ctx.lineWidth = 1; ctx.strokeRect(Math.round(px - w / 2) + 0.5, Math.round(py - h / 2) + 0.5, Math.round(w), Math.round(h));
-  }
   // baca dumanı: depo ve kümes
   for (const [bx, by] of [[DEPO.x + 33, DEPO.y + 3], [COOP_BOX.x + 31, COOP_BOX.y + 7]]) for (let k = 0; k < 3; k++) {
     const ph = ((t * 0.3 + k / 3 + bx * 0.01) % 1), sz = 2 + Math.floor(ph * 3);
@@ -558,6 +555,7 @@ function drawInventoryGrid() {
       ctx.fillStyle = "#2b1d14"; ctx.fillText(n, r.x + r.w - 1, r.y + r.h - 1, r.w - 2); ctx.fillStyle = "#fff"; ctx.fillText(n, r.x + r.w - 2, r.y + r.h - 2, r.w - 2); ctx.textAlign = "left";
     } else if (more) { ctx.font = "8px monospace"; ctx.fillStyle = "#ffd54f"; ctx.textAlign = "center"; ctx.fillText("+" + (all.length - ids.length), r.x + r.w / 2, r.y + r.h / 2 + 3); ctx.textAlign = "left"; }
   });
+  if (!all.length) { const f = rects[0], l = rects[rects.length - 1]; ctx.font = "7px monospace"; ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.textAlign = "center"; ctx.fillText("Boş: ürün topla", (f.x + l.x + l.w) / 2, (f.y + l.y + l.h) / 2 + 3, l.x + l.w - f.x - 4); ctx.textAlign = "left"; } // boş çantada ipucu
 }
 // Bildirim geçmişi: kutuya sığan son satırlar, en yeni altta; tekerlek ya da parmakla eskiye kaydırılır (logScroll)
 let logCache = { key: "", lines: [] };
@@ -618,7 +616,6 @@ function drawSelector() {
     ctx.textAlign = "center"; ctx.fillText(t.name, t.x + t.w / 2, t.y + t.h / 2 + 3); ctx.textAlign = "left";
     if (!on && selGroupOf(state.selectedCrop) === t.g) { ctx.fillStyle = "#4caf50"; ctx.fillRect(t.x + t.w - 6, t.y + 2, 4, 4); }
   });
-  if (selGroup === 2 && hybridsOn()) { drawHybridPanel(); ctx.font = "10px monospace"; return; } // T108
   entries.forEach((e, i) => {
     const b = rects[i];
     if (!b) return;

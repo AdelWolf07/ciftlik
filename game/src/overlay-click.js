@@ -15,7 +15,7 @@ function overlayClick(x, y) {
 function overlayClickBody(x, y) {
   if (overlay.tab === 0) {
     const list = mergeList(), b = pickButton(list.map((rec, i) => (rec.lockedRow ? { ...ovRecipeRow(i), rec, vis: mergeVisible(i) } : { ...ovCraftBtn(i), rec, vis: mergeVisible(i) })).filter((r) => r.vis).concat([{ ...ovMergeFilter(), filter: true }]), x, y);
-    if (b && b.filter) { overlay.mergeOnly = !overlay.mergeOnly; overlay.mergeScroll = 0; } else if (b && b.rec.lockedRow) overlay.mergeLockedOpen = !overlay.mergeLockedOpen; else if (b) { const first = !recipeFound(b.rec); if (craft(state, b.rec) && first) { notify(`Yeni tarif keşfedildi: ${EVOLVED[b.rec.output].name}!`, 3000); sfx("quest"); } }
+    if (b && b.filter) { overlay.mergeOnly = !overlay.mergeOnly; overlay.mergeScroll = 0; } else if (b && b.rec.lockedRow) overlay.mergeLockedOpen = !overlay.mergeLockedOpen; else if (b) { const first = !recipeFound(b.rec); if (craft(state, b.rec)) { if (first) { notify(`Yeni tarif keşfedildi: ${EVOLVED[b.rec.output].name}!`, 3000); sfx("quest"); } else sfx("defense", performance.now()); } }
   }
   else if (overlay.tab === 1) {
     if (pickButton([ovBaitBtn()], x, y)) { if (buyBait(state)) { sfx("achievement", performance.now()); notify(`Yem: ${FISHING.bait[state.bait].name}`, 1800); } else if (baitCost(state) !== null) notify(`Yem için ${formatNumber(baitCost(state))} para gerek`, 1500); }
@@ -57,10 +57,11 @@ function overlayClickBody(x, y) {
       return true;
     }
     const b = pickButton(UPGRADE_ORDER.map((id, i) => ({ ...ovUpgradeBtn(i), up: id })).concat([{ ...ovFarmGHBtn(), gh: true }, { ...ovRebirthBtn(), rb: true }, { ...ovPerkOpenBtn(), perks: true }]), x, y);
-    if (b && b.up) buyUpgrade(state, b.up); else if (b && b.gh) buyGreenhouse(state); else if (b && b.rb) overlay.farmView = 2; else if (b && b.perks) { overlay.farmView = 1; overlay.perkConfirm = false; }
+    if (b && b.up) { if (buyUpgrade(state, b.up)) sfx("buy", performance.now()); } else if (b && b.gh) { if (buyGreenhouse(state)) sfx("buy", performance.now()); } else if (b && b.rb) overlay.farmView = 2; else if (b && b.perks) { overlay.farmView = 1; overlay.perkConfirm = false; }
   }
   else if (overlay.tab === DEFTER_TAB) defterClick(x, y);
   else if (overlay.tab === TESIS_TAB) tesisClick(x, y);
+  else if (overlay.tab === MELEZ_TAB) { const b = pickButton(hybridButtons(), x, y); if (b) b.run(); }
   else if (overlay.tab === 9) {
     const b = pickButton(DEFENSE_ORDER.map((id, i) => ({ ...ovDefenseBtn(i), id })), x, y);
     if (b && buyDefense(state, b.id)) { sfx("defense", performance.now()); notify(`${DEFENSES[b.id].name} alındı`, 1500); }
@@ -77,7 +78,7 @@ function overlayClickBody(x, y) {
   else if (overlay.tab === 3) {
     const chips = Array.from({ length: SK_ROWCOUNT() }, (_, i) => ({ ...skillChipRect(i), chip: i }));
     const n = pickButton(SKILLS.filter(skillVisible).map((sk) => ({ ...skillRect(sk), sk })).concat([{ ...SK_BUY, buy: true }], chips), x, y);
-    if (n && n.buy) buySkill(state, skillById(overlay.skillSel)); else if (n && n.chip !== undefined) skillChipPick(n.chip); else if (n) overlay.skillSel = n.sk.id;
+    if (n && n.buy) { if (buySkill(state, skillById(overlay.skillSel))) sfx("defense", performance.now()); } else if (n && n.chip !== undefined) skillChipPick(n.chip); else if (n) overlay.skillSel = n.sk.id;
   }
   return true;
 }
@@ -97,6 +98,7 @@ function overlayTargets() {
   else if (overlay.tab === 8) { add("fotoğraf çek", ovStatsBtn(0), 24); add("çiftliğim kartı", ovStatsBtn(1), 24); }
   else if (overlay.tab === DEFTER_TAB) defterTargets().forEach((t) => add(t.name, t.rect, t.min));
   else if (overlay.tab === TESIS_TAB) tesisTargets().forEach((t) => add(t.name, t.rect, t.min));
+  else if (overlay.tab === MELEZ_TAB) hybridButtons().forEach((hb) => add(hb.name, hb, 24));
   else if (overlay.tab === 10) GUIDE_SECTIONS.slice(0, guideSecCount()).forEach((n, i) => add("rehber " + n, guideTabRect(i), 24));
   else if (overlay.tab === 9) DEFENSE_ORDER.forEach((id, i) => add("önlem " + id, ovDefenseBtn(i)));
   else if (overlay.tab === 6) ORCHARD.trees.forEach((t, i) => add("ağaç " + t.id, ovTreeBtn(i)));

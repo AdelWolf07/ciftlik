@@ -8,6 +8,7 @@ const FACTORIES = [
   { id: "mill", name: "Değirmen", en: "Mill", desc: "Mısırı una öğütür", unlock: 2e5, baseCost: 4e5, recipes: [{ output: "flour", inputs: { corn: 3 } }] },
   { id: "bakery", name: "Fırın", en: "Bakery", desc: "Undan ekmek, ekmekten makarna yapar", unlock: 4e5, baseCost: 8e5, recipes: [{ output: "pasta", inputs: { bread: 2, egg: 1 } }, { output: "bread", inputs: { flour: 2, egg: 1 } }] },
   { id: "dairy", name: "Süthane", en: "Dairy", desc: "Sütten tereyağı çalkalar", unlock: 3e5, baseCost: 6e5, recipes: [{ output: "butter", inputs: { milk: 3 } }] },
+  { id: "lab", name: "Melezlik", en: "Hybrid Lab", desc: "İki tohumu melezler, yeni ekin keşfeder", unlock: 2.5e5, baseCost: 5e5, maxLevel: 1, lab: true, recipes: [] }, // tek seferlik bina: işleme yapmaz, alınca Üretim penceresinde Melezlik sekmesi açılır (hybrid.js)
   { id: "jam", name: "Reçelhane", en: "Jam Kitchen", desc: "Çilek ve elmadan reçel kaynatır", unlock: 3.5e5, baseCost: 7e5, recipes: [{ output: "jam", inputs: { strawberry: 3, apple: 1 } }] },
 ];
 // [id, ad, ingilizce ad, renk, ölçekli mi (hayvan ürününden mi), markup]

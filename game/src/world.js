@@ -9,7 +9,7 @@ const SERA = { x: 54, y: 46, w: 48, h: 48 }; // sera (alınınca görünür)
 const DEPO = { x: 104, y: 46, w: 48, h: 48 }; // depo binası (3x ölçekli 16x16 görsel)
 const COOP_BOX = { x: 152, y: 46, w: 48, h: 48 }; // kümes
 const BARN_BOX = { x: 200, y: 46, w: 48, h: 48 }; // ahır (alınmadan soluk)
-const POND = { x: 164, y: 190, w: 68, h: 32 }; // gölet: parsel B'nin son sırasında boş kalan iki göze oturur
+const PIER = { x: 172, y: 20, w: 48, h: 20 }; // balıkçı iskelesi: üstteki denizin kumsalına uzanır; balık burada tutulur (gölet kaldırıldı)
 const PATH_Y = 106; // yatay taş patika y aralığı 106-118; dikey patika x 116-128
 const PLAYER_SIZE = 16; // T45: karakter bir karo (16 px) boyunda; eski 32 px parseli örtüyordu
 const REACH = 14; // karakter, hedefin kenarına bu kadar yakınsa etkileşebilir
@@ -17,7 +17,7 @@ const REACH = 14; // karakter, hedefin kenarına bu kadar yakınsa etkileşebili
 const hit = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-// Parsel A: ilk 9 tarla (3x3); parsel B: 10-16. tarlalar (3 sütun, son sırada yalnız ilki; yanında gölet). Hepsi 32 px
+// Parsel A: ilk 9 tarla (3x3); parsel B: 10-16. tarlalar (3 sütun, son sırada yalnız ilki; son sıra boş). Hepsi 32 px
 function plotRect(state, i) {
   const j = i < 9 ? i : i - 9, c = j % 3, r = Math.floor(j / 3), step = PLOT.size + PLOT.gap;
   return { x: (i < 9 ? PLOT.x : PLOT.bx) + c * step, y: PLOT.y + r * step, w: PLOT.size, h: PLOT.size };
@@ -32,7 +32,7 @@ function distToRect(px, py, r) {
 function worldTargets(state) {
   const list = state.plots.map((_, i) => ({ kind: "plot", i, rect: plotRect(state, i) }));
   list.push({ kind: "depo", i: 0, rect: DEPO });
-  list.push({ kind: "pond", i: 0, rect: POND });
+  list.push({ kind: "pier", i: 0, rect: PIER });
   list.push({ kind: "coop", i: 0, rect: COOP_BOX });
   list.push({ kind: "barn", i: 0, rect: BARN_BOX });
   return list;

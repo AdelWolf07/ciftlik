@@ -91,12 +91,12 @@ function startBossFx(kind, session, now = Date.now()) {
   bossFx = { kind, t0: now, session };
   if (kind === "killed") bossBanner = { t0: now, text: `Oturum ${session} tamamlandı! Yeni yaratık: ${BOSS.names[Math.min(BOSS.names.length - 1, session)] || "bilinmeyen"}`, sub: "Savaşın izleri çiftlikte kaldı: yeniden kur ve yükselt" };
 }
-const KRAKEN = { w: 192, h: 96, water: 86 }; // kraken.png: boyut ve su çizgisi satırı
-function bossCreature(session, x, y, wob, tint, scale = 0.6) { // session 0: kraken (Pixellab), 1: yengeç; (x,y) gövde merkezi; scale yalnız kraken
-  const g = ctx;
-  if (session === 0 && ready(images.kraken)) { // dev kraken: yer tutucudan büyük, dokunaçlar kumsala ve çiftliğin üst kenarına taşar
-    const w = Math.round(KRAKEN.w * scale), h = Math.round(KRAKEN.h * scale);
-    g.drawImage(images.kraken, 0, 0, KRAKEN.w, KRAKEN.h, x - (w >> 1), y + 14 - Math.round(KRAKEN.water * scale) + Math.round(Math.sin(wob * 2) * 1.5), w, h);
+const BOSS_ART = [{ img: "kraken", water: 86 }, { img: "yengec", water: 84 }]; // 192x96 Pixellab görselleri, su çizgisi satırı
+function bossCreature(session, x, y, wob, tint, scale = 0.6) { // session 0: kraken, 1: yengeç (Pixellab); (x,y) gövde merkezi; scale yalnız görselli yaratık
+  const g = ctx, art = BOSS_ART[session], im = art && images[art.img];
+  if (im && ready(im)) { // dev yaratık: dokunaçlar/kıskaçlar kumsala ve çiftliğin üst kenarına taşar
+    const w = Math.round(192 * scale), h = Math.round(96 * scale);
+    g.drawImage(im, 0, 0, 192, 96, x - (w >> 1), y + 14 - Math.round(art.water * scale) + Math.round(Math.sin(wob * 2) * 1.5), w, h);
   } else if (session === 0) {
     g.fillStyle = tint || "#7b4a9e"; g.fillRect(x - 10, y - 12, 20, 14); g.fillRect(x - 7, y - 15, 14, 4);
     g.fillStyle = "#fff"; g.fillRect(x - 6, y - 8, 4, 4); g.fillRect(x + 2, y - 8, 4, 4); g.fillStyle = "#222"; g.fillRect(x - 5, y - 7, 2, 2); g.fillRect(x + 3, y - 7, 2, 2);
@@ -108,7 +108,11 @@ function bossCreature(session, x, y, wob, tint, scale = 0.6) { // session 0: kra
   }
 }
 function bossHero(x, y, swing, tier) { // kumsaldaki hero; swing 0..1 kılıç darbesi
-  const g = ctx;
+  const g = ctx, im = images[tier > 1 ? "hero2" : "hero1"];
+  if (ready(im)) { // Pixellab hero (48x48, sağa bakar): darbede öne eğilir
+    g.save(); g.translate(x + Math.round(swing * 5), y + 6); g.rotate(swing * 0.3); g.drawImage(im, 0, 0, 48, 48, -24, -46, 48, 48); g.restore();
+    return;
+  }
   g.fillStyle = tier > 1 ? "#ffd54f" : "#90a4ae"; g.fillRect(x - 3, y - 12, 6, 6); g.fillStyle = "#e0b894"; g.fillRect(x - 2, y - 15, 4, 4);
   g.fillStyle = tier > 1 ? "#b71c1c" : "#37474f"; g.fillRect(x - 3, y - 6, 6, 8); g.fillRect(x - 3, y + 2, 2, 4); g.fillRect(x + 1, y + 2, 2, 4);
   g.fillStyle = "#eceff1"; const sx = x + 3 + Math.round(swing * 4), sy = y - 14 + Math.round(swing * 8); g.fillRect(sx, sy, 2, 9); g.fillRect(sx - 1, sy + 8, 4, 1);
@@ -119,7 +123,7 @@ function drawBossScene(now = Date.now()) {
   let fx = bossFx;
   if (fx && now - fx.t0 > BOSSFX_MS[fx.kind]) fx = bossFx = null;
   const wob = now / 1000;
-  g.save(); g.beginPath(); g.rect(SEA.x, SEA.y, SEA.w, SEA.h + ((fx ? Math.min(1, fx.kind === "killed" ? fx.session - 1 : ses) : ses) === 0 ? 56 : 0)); g.clip(); // kraken kumsalın altına taşar
+  g.save(); g.beginPath(); g.rect(SEA.x, SEA.y, SEA.w, SEA.h + 56); g.clip(); // dev yaratık kumsalın altına taşar
   if (fx) {
     const p = (now - fx.t0) / BOSSFX_MS[fx.kind], cs = Math.min(1, fx.kind === "killed" ? fx.session - 1 : ses), hit = [0.25, 0.5, 0.75];
     const shake = fx.kind === "attack" ? 0 : Math.round(Math.sin(now / 40) * 2 * (hit.some((h) => Math.abs(p - h) < 0.06) ? 1 : 0));
@@ -127,7 +131,7 @@ function drawBossScene(now = Date.now()) {
       bossCreature(cs, cx, shore - 4 + Math.round(p * 6), wob, p > 0.3 && p < 0.6 ? "#ff5252" : null, 0.6 + 0.3 * Math.sin(p * Math.PI)); // saldırıda kraken öne atılır, büyür g.fillStyle = `rgba(200,30,30,${0.3 * Math.sin(p * Math.PI)})`; g.fillRect(SEA.x, SEA.y, SEA.w, SEA.h);
     } else {
       const tier = fx.kind === "fled" ? 1 : 1 + (fx.kind === "killed" && fx.session > 1 ? 1 : 0);
-      const heroX = fx.kind === "fled" && p > 0.6 ? cx - 40 - Math.round((p - 0.6) * 120) : cx - 40; // eski hero kaçar
+      const heroX = fx.kind === "fled" && p > 0.6 ? cx - 66 - Math.round((p - 0.6) * 120) : cx - 66; // eski hero kaçar
       bossHero(heroX, shore, hit.some((h) => p > h && p < h + 0.1) ? 1 : 0, tier);
       let cy = shore - 4, alpha = 1;
       if (fx.kind === "repelled" && p > 0.7) cy += Math.round((p - 0.7) * 80); // darbelerden sonra denize çekilir

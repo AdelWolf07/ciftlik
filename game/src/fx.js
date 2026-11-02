@@ -36,7 +36,7 @@ let harvestFxLeft = 0; // bu karede tam efekt alabilecek hasat sayısı (toplu h
 function harvestFx(e) {
   const r = plotRect(state, e.i), cx = r.x + r.w / 2, cy = r.y + r.h / 2;
   const full = harvestFxLeft-- > 0, flying = parts.filter((p) => p.kind === "fly").length;
-  if (full) { const lc = LEAF_COLORS[currentSeason(state).id]; for (let k = 0; k < 3; k++) addPart({ kind: "dot", x: cx + rnd(-8, 8), y: cy - 2, vx: rnd(-26, 26), vy: -rnd(20, 50), g: 95, life: rnd(0.6, 0.9), size: 2, color: lc[k % 3] }); }
+  if (full) { addPart({ kind: "mound", x: cx, y: cy + 6, life: 0.35, color: "#c9955a" }); /* sökülen toprak tozu */ const lc = LEAF_COLORS[currentSeason(state).id]; for (let k = 0; k < 3; k++) addPart({ kind: "dot", x: cx + rnd(-8, 8), y: cy - 2, vx: rnd(-26, 26), vy: -rnd(20, 50), g: 95, life: rnd(0.6, 0.9), size: 2, color: lc[k % 3] }); }
   if (flying < 8) { // ürün çantaya (oyuncuya) ya da depoya uçar
     const tx = e.carry ? state.player.x : DEPO.x + DEPO.w / 2, ty = e.carry ? state.player.y - 6 : DEPO.y + DEPO.h - 6;
     addPart({ kind: "fly", x: cx, y: cy, tx, ty, life: 0.55, id: e.id, size: 8 });
@@ -119,7 +119,7 @@ function drawCine() {
   ctx.globalAlpha = a * (rm ? 1 : Math.max(0, Math.min(1, (t - 0.3) / 0.15))); ctx.textAlign = "center";
   ctx.font = "14px monospace"; ctx.fillStyle = "#ffe082"; ctx.fillText("YENİ DÖNGÜ", cx, cy + 40, W - 16);
   ctx.font = "10px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(`+${cine.gain} Altın Tohum`, cx, cy + 56, W - 16);
-  ctx.font = "8px monospace"; ctx.fillStyle = "#c9955a"; ctx.fillText("Geçmek için dokun", cx, H - 14, W - 16);
+  ctx.font = "8px monospace"; ctx.fillStyle = "#c9955a"; ctx.fillText(`Geçmek için ${tapWord()}`, cx, H - 14, W - 16);
   ctx.restore();
 }
 function stepParts(dt) {
@@ -251,7 +251,7 @@ function drawGoal() {
 }
 
 // Karşılama kartı (T31): yeni oyunda ilk açılışta bir kez; ilk ekimle ya da "Başla" ile kapanır. Çıkış raporuyla birlikte çıkmaz.
-const WELCOME_LINES = ["Boş tarlaya dokun: tohum ekilir", "Olgun ürünü topla, depoya bırak", "Parayla çiftçi, tavuk, tarla al", "M menü · O sipariş · H ipucunu atla"];
+const WELCOME_LINES = [() => `Boş tarlaya ${tapWord()}: tohum ekilir`, "Olgun ürünü topla, depoya bırak", "Parayla çiftçi, tavuk, tarla al", "M menü · O sipariş · H ipucunu atla"];
 function welcomeBox() {
   const w = 232, h = 118;
   return { x: Math.round((canvas.width - w) / 2), y: LAYOUT.mode === "tall" ? 96 : 70, w, h, btn: { x: Math.round(canvas.width / 2 - 78), y: (LAYOUT.mode === "tall" ? 96 : 70) + h - 26, w: 72, h: 18 }, how: { x: Math.round(canvas.width / 2 + 6), y: (LAYOUT.mode === "tall" ? 96 : 70) + h - 26, w: 72, h: 18 } };
@@ -268,7 +268,7 @@ function drawWelcome() {
   ctx.strokeStyle = "#c9955a"; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
   ctx.font = "11px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText("Çiftliğe hoş geldin!", b.x + 10, b.y + 17);
   ctx.font = "9px monospace"; ctx.fillStyle = "#e6d9bd";
-  WELCOME_LINES.forEach((t, i) => { ctx.fillStyle = i === 3 ? "#a89878" : "#e6d9bd"; ctx.fillText(i < 3 ? `${i + 1}. ${t}` : t, b.x + 10, b.y + 36 + i * 14, b.w - 20); });
+  WELCOME_LINES.forEach((satir, i) => { ctx.fillStyle = i === 3 ? "#a89878" : "#e6d9bd"; ctx.fillText(i < 3 ? `${i + 1}. ${typeof satir === "function" ? satir() : satir}` : satir, b.x + 10, b.y + 36 + i * 14, b.w - 20); });
   ctx.fillStyle = "#2e7d32"; ctx.fillRect(b.btn.x, b.btn.y, b.btn.w, b.btn.h);
   ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("Başla", b.btn.x + b.btn.w / 2, b.btn.y + 13);
   ctx.fillStyle = "#37474f"; ctx.fillRect(b.how.x, b.how.y, b.how.w, b.how.h); ctx.strokeStyle = "#90a4ae"; ctx.strokeRect(b.how.x + 0.5, b.how.y + 0.5, b.how.w - 1, b.how.h - 1); // T99: atlanabilir "Nasıl oynanır" bağlantısı (Rehber sekmesi)
@@ -346,10 +346,17 @@ function tutorialTarget(s) {
   if (st === 2) return carryCount(s) > 0 ? { rect: DEPO, text: T("ogr.deposit") } : { rect: SELL_BTN, text: T("ogr.sellall") };
   if (st === 3) return { rect: FARMER_BTN, text: s.money >= farmerCost(s) ? T("ogr.farmer") : T("ogr.farmerSave", { n: formatNumber(farmerCost(s)) }) };
   if (st === 4) { const lot = nextLot(); return { rect: EXPAND_BTN, text: lot ? T("ogr.plotBuy", { n: formatNumber(expansionCost(s)) }) : T("ogr.plotNew") }; }
+  // Teslim edilebilir sipariş yoksa: ürünü satmadan biriktirmesi gerektiğini söyle (öğretici "Hepsini sat" öğrettiği için stok çoğu kez boştur)
+  if (!s.orders.some((o, i) => canDeliver(s, i))) {
+    const open = s.orders.filter((o) => o && o.wait === undefined && Object.keys(o.items).length === 1);
+    const ratio = (o) => { const id = Object.keys(o.items)[0]; return orderStock(s, id) / o.items[id]; };
+    const o = open.sort((a, b) => ratio(b) - ratio(a))[0];
+    if (o) { const id = Object.keys(o.items)[0]; return { rect: ORDER_BTN, text: T("ogr.orderStock", { n: o.items[id], item: itemInfo(id).name, have: orderStock(s, id) }) }; }
+  }
   return { rect: ORDER_BTN, text: T("ogr.order") };
 }
 // Kart, ok ve düğmelerin yerleşimi (T69): kart yalnız kenar şeritlerinde durur (geniş: üst bant, mobil: bina şeridi ya da envanter şeridi) ve
-// hedefi, tarlaları ve göleti hiçbir adımda örtmez; metin en çok 2 satır, ok hedefe bakar, "Atla" kartta her zaman var.
+// hedefi ve tarlaları hiçbir adımda örtmez; metin en çok 2 satır, ok hedefe bakar, "Atla" kartta her zaman var.
 function tutorialSlots() { return LAYOUT.mode === "tall" ? [{ x: 4, y: 48 }, { x: 4, y: 300 }] : [{ x: 4, y: 18 }, { x: 4, y: 104 }]; }
 const rectsHit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 function tutorialLayout() {
@@ -364,7 +371,7 @@ function tutorialLayout() {
     if (lines.length <= 2) break;
   }
   if (lines.length > 2) lines = [lines[0], lines.slice(1).join(" ")]; // son çare: ikinci satır fillText ile sıkıştırılır
-  const avoid = [{ x: r.x - 3, y: r.y - 3, w: r.w + 6, h: r.h + 6 }, POND];
+  const avoid = [{ x: r.x - 3, y: r.y - 3, w: r.w + 6, h: r.h + 6 }];
   for (let i = 0; i < state.plots.length; i++) avoid.push(plotRect(state, i));
   const lot = typeof nextLot === "function" ? nextLot() : null; if (lot) avoid.push(lot);
   const slots = tutorialSlots().map((s) => ({ x: s.x, y: s.y, w: cw, h: ch })), card = slots.find((s) => !avoid.some((a) => rectsHit(s, a))) || slots[slots.length - 1];
@@ -582,7 +589,7 @@ function drawAchievements() {
     ctx.font = `${fs}px monospace`; ctx.fillStyle = p.got ? "#fff" : "#a89878"; ctx.fillText(mask ? "???" : a.name, x + 20, y + 13, g.cw - 24);
     const ty = y + (tall ? 28 : 25);
     ctx.font = `${tall ? 8 : 7}px monospace`; ctx.fillStyle = p.got ? "#8bc34a" : "#8a7d68";
-    ctx.fillText(p.got ? "Tamam" : mask ? "Gizli hedef" : p.cur === null ? "Tamamla" : `${formatNumber(p.cur)}/${formatNumber(p.target)}`, x + 3, ty, g.cw - 34);
+    ctx.fillText(p.got ? "Tamam" : mask ? "Gizli hedef" : p.cur === null ? a.hint || "Tamamla" : `${formatNumber(p.cur)}/${formatNumber(p.target)}`, x + 3, ty, g.cw - 34);
     ctx.textAlign = "right"; ctx.fillStyle = p.got ? "#ffd54f" : "#8a7d68"; ctx.fillText(`+${a.reward}`, x + g.cw - 13, ty); ctx.textAlign = "left"; drawIconSized("star", x + g.cw - 12, ty - 8, 10);
     ctx.fillStyle = "#1f160d"; ctx.fillRect(x + 3, y + g.ch - 7, g.cw - 6, 4); ctx.fillStyle = p.got ? "#8bc34a" : "#ffc107"; ctx.fillRect(x + 3, y + g.ch - 7, Math.round((g.cw - 6) * p.pct), 4);
     if (achShown.has(a.id)) { ctx.fillStyle = "#2b1d14"; ctx.fillRect(x + g.cw - 8, y + 1, 7, 7); ctx.fillStyle = "#ffc107"; ctx.fillRect(x + g.cw - 7, y + 2, 5, 5); } // yeni
@@ -682,7 +689,7 @@ function drawSettings() {
   ctx.font = "11px monospace"; ctx.fillStyle = "#ffd54f"; ctx.fillText(t("ayar.title"), b.x + 10, b.y + 19);
   ctx.fillStyle = "#a33"; ctx.fillRect(c.x, c.y, c.w, c.h); ctx.fillStyle = "#fff"; ctx.font = "10px monospace"; ctx.textAlign = "center"; ctx.fillText("X", c.x + c.w / 2, c.y + 13); ctx.textAlign = "left";
   SET_ROWS.forEach((r, i) => {
-    const rr = setRowRect(i), on = !!state.settings[r.key], vw = 66, tallSet = LAYOUT.mode === "tall", ty = rr.y + rr.h / 2 + 3; // ty: metin tabanı (satır ortası)
+    const rr = setRowRect(i), on = r.key === "daylight" ? daylightOn() : !!state.settings[r.key], vw = 66, tallSet = LAYOUT.mode === "tall", ty = rr.y + rr.h / 2 + 3; // ty: metin tabanı (satır ortası); gün ışığı: yüksek kontrast açıkken fiilen kapalı, satır da "Kapalı" gösterir
     ctx.fillStyle = "#4d3a25"; ctx.fillRect(rr.x, rr.y, rr.w, rr.h);
     ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(r.name, rr.x + 6, ty, rr.w - (tallSet && r.stepper ? 84 : vw) - 14);
     if (r.stepper) { // ses seviyesi: [−] %70 [+]
@@ -769,7 +776,7 @@ function drawOrders() {
     }
     ctx.font = "9px monospace";
     drawIconSized("coin", r.x + 8, r.y + 27, 12);
-    ctx.fillStyle = "#ffd54f"; ctx.fillText(`${formatNumber(orderReward(state, o))}${o.points ? `  +${o.points} puan` : ""}`, r.x + 22, r.y + 37);
+    ctx.fillStyle = "#ffd54f"; ctx.fillText(`${formatNumber(orderReward(state, o))}${o.points ? `  +${o.points} yetenek puanı` : ""}`, r.x + 22, r.y + 37);
     const frac = clamp(o.left / 360, 0, 1), col = o.left < 60 ? "#e53935" : o.left < 120 ? "#ffb300" : "#7cb342";
     ctx.fillStyle = "#2a1f14"; ctx.fillRect(r.x + 8, r.y + 41, r.w - 88, 4);
     ctx.fillStyle = col; ctx.fillRect(r.x + 8, r.y + 41, (r.w - 88) * frac, 4);

@@ -413,7 +413,7 @@ Aynı dosyada iki taraf çalışacaksa önce mesajlaşılır; her adım ayrı PR
 
 ## T99 – İlk 10 dakika deneyimi (#296)
 - Karşılama kartı: "Başla" yanında atlanabilir "Nasıl oynanır" düğmesi (Rehber sekmesini açar, klavye hedefi "nasıl oynanır").
-- Sistem ipuçları (`src/hints.js`): tüccar, hava olayı (Önlem), doygunluk, bahçe ağacı için tek seferlik kısa bildirim; yalnız metin rehberi bitince, öğretici/karşılama/pencere kapalıyken, kuyrukta başka bildirim yokken. Görülenler ayrı `ciftlik-ipuclari` anahtarında (kayıt sürümü değişmez). Otomasyon tarayıcısında çıkmaz (`navigator.webdriver`), test `HINTS.force` ile açar.
+- Sistem ipuçları (`src/hints.js`): tüccar, hava olayı (Önlem), doygunluk, kovan (kümes dolunca), bahçe ağacı için tek seferlik kısa bildirim; yalnız metin rehberi bitince, öğretici/karşılama/pencere kapalıyken, kuyrukta başka bildirim yokken. Görülenler ayrı `ciftlik-ipuclari` anahtarında (kayıt sürümü değişmez). Otomasyon tarayıcısında çıkmaz (`navigator.webdriver`), test `HINTS.force` ile açar.
 - Boş durum metinleri yönlendirici: İstatistik "Henüz veri yok: biraz oynayınca dolar", Önlem "Hava olayı yok: önlemleri önceden al".
 - Test: ui.js T99, regres "karsilama" ekranı; akis.js yeşil (öğretici adımları değişmedi).
 

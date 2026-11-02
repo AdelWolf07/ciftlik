@@ -92,7 +92,7 @@ let resetArmedUntil = 0; // R'ye ikinci basış bu zamana kadar sıfırlar
 
 // Görseller (assets/manifest.json'daki düzene göre). Yüklenemezse geçici renkli kareler çizilir.
 const ART = 16;
-const images = { crops: new Image(), tiles: new Image(), items: new Image(), ui: new Image(), seasons: new Image(), player: new Image(), world: new Image(), skills: new Image(), orchard: new Image(), chars: new Image(), animals: new Image(), cropmini: new Image(), kraken: new Image() };
+const images = { crops: new Image(), tiles: new Image(), items: new Image(), ui: new Image(), seasons: new Image(), player: new Image(), world: new Image(), skills: new Image(), orchard: new Image(), chars: new Image(), animals: new Image(), cropmini: new Image(), kraken: new Image(), yengec: new Image(), hero1: new Image(), hero2: new Image(), sea: new Image() };
 images.crops.src = "assets/crops.png";
 images.tiles.src = "assets/tiles.png";
 images.items.src = "assets/items.png";
@@ -101,7 +101,11 @@ images.seasons.src = "assets/seasons.png";
 images.player.src = "assets/player.png";
 images.world.src = "assets/world.png";
 images.cropmini.src = "assets/cropmini.png"; // T60: tarla içi küçük bitki sıraları
-images.kraken.src = "assets/kraken.png"; // Boss 8: Pixellab kraken (192x96)
+images.kraken.src = "assets/kraken.png"; // Boss 8: Pixellab kraken ve yengeç (192x96)
+images.yengec.src = "assets/yengec.png";
+images.hero1.src = "assets/hero1.png"; // Boss 8: Pixellab hero, 1. ve 2. seviye (48x48)
+images.hero2.src = "assets/hero2.png";
+images.sea.src = "assets/sea.png"; // Boss 8: Pixellab deniz karoları: su, kıyı, kum (3x 16x16)
 images.chars.src = "assets/chars.png"; // T56: yürüme ve eylem kareleri
 images.animals.src = "assets/animals.png";
 images.skills.src = "assets/skills.png";
@@ -149,7 +153,7 @@ const SEL_TABS = ["Ekin", "Evrim"];
 const selGroupOf = (id) => (cropInfo(id).evolved ? 1 : 0);
 function selectorEntries() { return SELECTABLE_CROPS.filter((id) => selGroupOf(id) === selGroup).map((id) => ({ id })); }
 function selectorTabs() {
-  const L = UI.list, tall = LAYOUT.mode === "tall", tabs = hybridsOn() ? SEL_TABS.concat("Melez") : SEL_TABS, w = (L.w - 2 * (tabs.length - 1)) / tabs.length, h = tall ? 24 : 12; // T108: K96 hazırsa üçüncü sekme
+  const L = UI.list, tall = LAYOUT.mode === "tall", tabs = SEL_TABS, w = (L.w - 2 * (tabs.length - 1)) / tabs.length, h = tall ? 24 : 12;
   return tabs.map((name, g) => ({ x: L.x + g * (w + 2), y: L.y, w, h, g, name }));
 }
 const SEL_ROW = 23, SEL_STRIP = 11; // geniş düzende satır adımı ve alt bilgi şeridi yüksekliği
@@ -258,19 +262,19 @@ function actOn(t) {
       const why = plantBlockReason(state, t.i);
       if (why) notify(why);
     }
-  } else if (t.kind === "pond") {
+  } else if (t.kind === "pier") {
     playerDo("fish"); notify(fishingAction(state), 1500);
   } else if (t.kind === "coop") {
     if (henCost(state) === Infinity) { // K66: kümes dolunca kovan satın alınır
-      if (hiveCost(state) === Infinity) notify("Kümes ve kovanlar dolu");
+      if (hiveCost(state) === Infinity) notify("Kümes ve kovanlar dolu: yeni hayvan veya kovan alınamaz");
       else if (!buyHive(state)) notify(`Kovan için ${formatNumber(hiveCost(state))} para gerek`);
       else notify("Kovan alındı! İlkbahar ve yazın bal verir", 2500);
     } else if (!buyHen(state)) notify(`Tavuk için ${formatNumber(henCost(state))} para gerek`);
     else { playerDo("give"); notify("Tavuk alındı! Depodaki havuçla beslenir", 2000); }
   } else if (t.kind === "barn") {
-    if (!state.barn) { if (buyBarn(state)) notify("Ahır alındı! İnekler mısırla beslenir", 2500); else notify(`Ahır için ${formatNumber(BARN.barnCost)} para gerek`); }
+    if (!state.barn) { if (buyBarn(state)) notify("Ahır alındı! İnekler depodaki mısırla beslenir", 2500); else notify(`Ahır için ${formatNumber(BARN.barnCost)} para gerek`); }
     else if (cowCost(state) === Infinity) { // K66: ahır dolunca koyun satın alınır
-      if (penCost(state) === Infinity) notify("Ahır ve ağıl dolu");
+      if (penCost(state) === Infinity) notify("Ahır ve ağıl dolu: yeni hayvan alınamaz");
       else if (!buyPen(state)) notify(`Koyun için ${formatNumber(penCost(state))} para gerek`);
       else notify("Koyun alındı! Kelemle beslenir, kırkım mevsiminde yün verir", 2500);
     } else if (!buyCow(state)) notify(`İnek için ${formatNumber(cowCost(state))} para gerek`);
@@ -282,10 +286,15 @@ function actOn(t) {
 }
 
 let feedWarnClock = 0;
+const expiryWarned = new WeakSet();
 function update(dt) {
+  setHelperWalk(true); // çiftçi ve ekici işi tarlaya varınca yapar (canlı oyun)
   advance(state, dt);
   tickGolden(state, dt);
+  const ordersBefore = state.orders.slice();
   tickOrders(state, dt);
+  ordersBefore.forEach((o, i) => { if (o && o.wait === undefined && state.orders[i] !== o) notify(`Sipariş ${i + 1} süresi doldu: ${Object.keys(o.items).map((id) => `${o.items[id]} ${itemInfo(id).name.toLowerCase()}`).join(" + ")}`, 2500); }); // süre dolunca sessizce yenilenmesin
+  for (const msg of expiryWarnings(state, expiryWarned)) { notify(msg, 3500); sfx("order"); }
   const qdone = tickQuests(state, dt);
   if (qdone.length) { questFlash = { t: Date.now(), text: `+${formatNumber(questReward(state))}` }; notify(`Görev tamam: ${qdone.join(", ")} (+${formatNumber(questReward(state))} para)`, 3000); sfx("quest"); }
   if (tutorialTick(state)) { sfx("quest"); saveGame(state); } // T66: öğretici adımı bitti
@@ -313,12 +322,12 @@ function update(dt) {
   if (sid !== lastSeasonId) { lastSeasonId = sid; sfx("season"); }
   const ach = checkAchievements(state);
   if (ach.length) { notify(`Başarım: ${ach.join(", ")}`, 3500); sfx("achievement"); }
-  { const wn = tickWeekly(state); if (wn) notify(`Haftalık etkinlik: ${wn} kademe tamam`, 3500); } // K102
+  { const wn = tickWeekly(state); if (wn) { notify(`Haftalık etkinlik: ${wn} kademe tamam`, 3500); sfx("quest"); } } // K102
   checkGoals(state); // K95: ödül verir; bildirim şeridini goalchain.js (chainTick) gösterir
   soundWatch(state);
   const fmsg = tickFishing(state, dt);
   if (fmsg) notify(fmsg, 1500);
-  if (state.fishing && !inReach(state, { rect: POND })) { state.fishing = null; notify("Olta toplandı", 1200); }
+  if (state.fishing && !inReach(state, { rect: PIER })) { state.fishing = null; notify("Olta toplandı", 1200); }
   if (!overlay.open) stepPlayer(dt);
   if (carryCount(state) && inReach(state, { rect: DEPO })) { const n = depositCarry(state); if (n) { playerDo("give"); notify(`Depoya ${n} ürün bırakıldı`, 1500); } }
   feedWarnClock -= dt;

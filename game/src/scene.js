@@ -20,14 +20,17 @@ const worldSprite = (g, name, x, y, w = ART, h = ART) => g.drawImage(images.worl
 const GRASS_ROWS = [0, 0, 2, 0, 3, 0, 4, 0, 2, 3];
 const grassRow = (tx, ty) => GRASS_ROWS[(tx * 7 + ty * 13 + tx * ty) % GRASS_ROWS.length];
 // Üst şerit: deniz (dalga çizgileri, altta kumsal ve köpük); kışın buzlu. Yaratık bu şeritten çıkar (BOSS.md)
-function buildSea(g, seasonId) {
+function buildSea(g, seasonId) { // Pixellab karoları (sea.png: su, kıyı, kum); mevsim rengi su üstüne yarı saydam biner
   const base = { spring: "#3b86b8", summer: "#2f7fb8", autumn: "#33729a", winter: "#7ea6bd" }[seasonId], light = seasonId === "winter" ? "#cfe3ee" : "#6fb4dc", deep = seasonId === "winter" ? "#6c93ab" : "#2a6a9c";
-  g.fillStyle = base; g.fillRect(SEA.x, SEA.y, SEA.w, SEA.h - 6);
+  const shore = SEA.h - 14; // kıyı karosunun üst kenarı: köpük çizgisi karonun ortasına düşer
+  for (let x = SEA.x; x < SEA.x + SEA.w; x += ART) {
+    for (let y = shore - ART; y > -ART; y -= ART) g.drawImage(images.sea, 0, 0, ART, ART, x, y, ART, ART);
+    g.drawImage(images.sea, ART, 0, ART, ART, x, shore, ART, ART);
+  }
+  g.globalAlpha = seasonId === "winter" ? 0.55 : 0.25; g.fillStyle = base; g.fillRect(SEA.x, SEA.y, SEA.w, shore + 8); g.globalAlpha = 1;
   let k = 5; const r = () => (k = (k * 1664525 + 1013904223) >>> 0) / 4294967296;
-  for (let n = 0; n < 60; n++) { const x = Math.floor(r() * SEA.w), y = Math.floor(r() * (SEA.h - 12)); g.fillStyle = r() < 0.5 ? light : deep; g.fillRect(x, y, 4 + Math.floor(r() * 4), 1); }
-  g.fillStyle = "#e6d79e"; g.fillRect(SEA.x, SEA.h - 6, SEA.w, 6); // kumsal
-  g.fillStyle = "#c9b878"; for (let x = 0; x < SEA.w; x += 7) g.fillRect(x + (x % 3), SEA.h - 3, 2, 1);
-  g.fillStyle = "#f4f8ff"; for (let x = 0; x < SEA.w; x += 4) g.fillRect(x, SEA.h - 7 - (Math.floor(x / 4) % 2), 3, 1); // köpük
+  for (let n = 0; n < 40; n++) { const x = Math.floor(r() * SEA.w), y = Math.floor(r() * (shore + 4)); g.fillStyle = r() < 0.5 ? light : deep; g.globalAlpha = 0.5; g.fillRect(x, y, 4 + Math.floor(r() * 4), 1); }
+  g.globalAlpha = 1;
 }
 function buildBackground(seasonCol, seasonId) {
   const c = document.createElement("canvas"); c.width = canvas.width; c.height = canvas.height;
@@ -116,7 +119,7 @@ function buildBackground(seasonCol, seasonId) {
 }
 
 function drawBackground(seasonCol, season) {
-  if (!ready(images.seasons) || !ready(images.world)) return false;
+  if (!ready(images.seasons) || !ready(images.world) || !ready(images.sea)) return false;
   const st = houseStage(state), pn = penOn() ? 1 : 0, e = bgCache[season.id]; // ev aşaması değişince arka plan yeniden kurulur
   if (!e || e.stage !== st || e.pen !== pn) bgCache[season.id] = { stage: st, pen: pn, c: buildBackground(seasonCol, season.id) };
   ctx.drawImage(bgCache[season.id].c, 0, 0);
@@ -155,32 +158,33 @@ const actFrame = (kind, now, k = 0) => `${kind}${Math.floor(now * 3 + k) % 2}`;
 // Yardımcılar dünyada görünür: sayısı kadar küçük figür (en çok 5); konum zamandan hesaplanır, durum saklanmaz.
 // Önce her türden bir tane, kalan yer fazladan çiftçilere gider. Hareket ederken yürür, durunca işine göre çalışır (ekici kazar, çiftçi çeker, satıcı uzatır, balıkçı olta atar).
 const HELPER_POSE = { farmer: "pull", planter: "dig", seller: "give", fisher: "fish", coord: null };
+// Çiftçi (en çok 2) ve ekici (en çok 1) farm.js'deki walkers konumunda çizilir: iş açılınca o tarlaya yürür, varınca çalışır, ekin o anda toplanır / ekilir.
+const walkerAt = (role, idx) => walkers[role + idx] || walkerHome(role, idx);
 function drawHelpers() {
   if (!ready(images.chars)) return;
   const kinds = [];
-  if (state.farmers > 0) kinds.push("farmer");
+  const nf = Math.min(state.farmers, WALKERS.farmer);
+  if (nf > 0) kinds.push("farmer");
   for (const id of ["planter", "seller", "fisher", "coord"]) if (state.helpers[id] > 0) kinds.push(id);
-  for (let n = 1; n < state.farmers; n++) kinds.push("farmer");
+  for (let n = 1; n < nf; n++) kinds.push("farmer");
   const now = Date.now() / 1000, seen = {};
-  kinds.slice(0, 5).forEach((id, k) => {
+  kinds.forEach((id, k) => {
     seen[id] = (seen[id] || 0) + 1;
-    const np = state.plots.length;
-    let x, y;
+    let x, y, w = null;
     if (id === "farmer" || id === "planter") {
-      // plotlar arasında gezer: 3 sn'de bir sıradaki tarlaya 1 sn'de yürür, sonra durup çalışır
-      const step = Math.floor(now / 3 + k * 2.3), f = Math.min(1, (now / 3 + k * 2.3 - step) * 3);
-      const a = plotRect(state, (step * 5 + k * 3) % np), b = plotRect(state, (step * 5 + 5 + k * 3) % np);
-      x = a.x + a.w / 2 + (b.x - a.x) * f - 8; y = a.y + a.h * 0.55 + (b.y - a.y) * f - 8;
+      w = walkerAt(id, seen[id] - 1); x = w.x; y = w.y;
     } else if (id === "seller") {
       const s = (Math.sin(now * 0.5) + 1) / 2;
       x = DEPO.x - 8 + s * 30; y = DEPO.y + DEPO.h + 12;
     } else if (id === "coord") { // depo ile kümes arasındaki patikada gezer, uçlarda durup kâğıdına bakar
       const s = (Math.sin(now * 0.4) + 1) / 2;
       x = 114; y = PLOT.y + 4 + s * 60;
-    } else { x = POND.x + POND.w + 2; y = POND.y + 6; }
-    const m = trackMotion(id + seen[id] + k, x, y), row = CHAR_ROWS.indexOf(id), work = HELPER_POSE[id];
+    } else if (state.boss.phase === "demand") { // Kraken çıkınca balıkçı iskeleyi bırakır, sipariş panosu yanındaki havuzda bekler
+      if (LAYOUT.mode === "wide") { x = 298; y = 96; } else { x = PLAY.x + PLAY.w - 18; y = PLAY.y + 4; }
+    } else { x = PIER.x + 16; y = PIER.y - 2; }
+    const m = trackMotion(id + seen[id] + k, x, y), row = CHAR_ROWS.indexOf(id), work = id === "fisher" && state.boss.phase === "demand" ? null : HELPER_POSE[id];
     // seller ve coord kenarlarda yavaşlar: çok yavaşken "durdu" sayılıp işine geçer
-    const frame = m.moving ? walkFrame(m) : work ? actFrame(work, now, k) : idleFrame(m);
+    const frame = m.moving ? walkFrame(m) : (w ? w.working : work) ? actFrame(work, now, k) : idleFrame(m);
     ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(Math.round(x) + 3, Math.round(y) + 14, 10, 2);
     drawChar(row, frame, m.face, Math.round(x), Math.round(y));
   });
@@ -264,7 +268,7 @@ function drawWorld(seasonCol) {
   buildingLabel(DEPO, "DEPO");
   drawCoop();
   drawBarn();
-  drawPond();
+  drawPier();
 }
 
 // Balık vurunca karakterin başında "!" balonu
@@ -275,30 +279,17 @@ function drawBiteBubble(pl) {
   ctx.fillStyle = "#e53935"; ctx.fillRect(x + 5, y + 2, 2, 7); ctx.fillRect(x + 5, y + 10, 2, 2);
 }
 
-function drawPond() {
-  const p = POND;
-  ctx.fillStyle = "#b89b5e"; ctx.fillRect(p.x - 4, p.y - 2, p.w + 8, p.h + 4); // kumlu kıyı (T46): su kenarlı bir parça gibi görünür
-  ctx.fillStyle = "#d9c38c"; ctx.fillRect(p.x - 3, p.y - 1, p.w + 6, p.h + 2);
-  ctx.fillStyle = "#8a5a2b"; ctx.fillRect(p.x + p.w - 2, p.y + 11, 20, 10); // balıkçı iskelesi
-  ctx.fillStyle = "#a97a45"; for (let k = 0; k < 5; k++) ctx.fillRect(p.x + p.w - 1 + k * 4, p.y + 12, 3, 8);
-  ctx.fillStyle = "#4a2f17"; ctx.fillRect(p.x + p.w + 15, p.y + 9, 2, 2); ctx.fillRect(p.x + p.w + 15, p.y + 21, 2, 2);
-  if (ready(images.world)) ctx.drawImage(images.world, WORLD_ICONS.indexOf("pond") * ART, 0, ART, ART, p.x, p.y, p.w, p.h);
-  else { ctx.fillStyle = "#2f6fa8"; ctx.fillRect(p.x, p.y, p.w, p.h); }
-  if (currentSeason(state).id === "winter") { // T64: kışın gölet donar: buz tabakası, parlak çizgiler ve çatlaklar (balık tutmak yine de çalışır)
-    ctx.fillStyle = "#c5d8e6"; ctx.fillRect(p.x, p.y, p.w, p.h);
-    ctx.fillStyle = "#8fc1e3"; ctx.fillRect(p.x, p.y, p.w, 2); ctx.fillRect(p.x, p.y + p.h - 2, p.w, 2); ctx.fillRect(p.x, p.y, 2, p.h); ctx.fillRect(p.x + p.w - 2, p.y, 2, p.h);
-    ctx.fillStyle = "#f2f7fa"; for (let k = 0; k < 4; k++) { ctx.fillRect(p.x + 8 + k * 14, p.y + 6 + (k % 2) * 8, 8, 2); ctx.fillRect(p.x + 12 + k * 14, p.y + 22 - (k % 2) * 8, 5, 2); }
-    ctx.fillStyle = "#8fc1e3"; [[14, 12, 10], [34, 20, 12], [48, 8, 7]].forEach(([dx, dy, n]) => { for (let q = 0; q < n; q += 2) ctx.fillRect(p.x + dx + q, p.y + dy + (q % 4 ? 1 : 0), 2, 1); });
-  }
-  if (ready(images.world)) { // T58: kıyıda kamış, suda nilüfer (kışın buz: nilüfer yok); nilüferler hafifçe sallanır
-    const now = Date.now() / 1000, wi = (n) => WORLD_ICONS.indexOf(n) * ART;
-    ctx.drawImage(images.world, wi("reed"), 0, ART, ART, p.x - 2, p.y + 4, ART, ART); ctx.drawImage(images.world, wi("reed"), 0, ART, ART, p.x + 5, p.y + 13, ART, ART); ctx.drawImage(images.world, wi("reed"), 0, ART, ART, p.x + p.w - 18, p.y - 2, ART, ART);
-    if (currentSeason(state).id !== "winter") [[8, 6], [46, 3], [50, 17]].forEach(([dx, dy], k) => ctx.drawImage(images.world, wi("lily"), 0, ART, ART, p.x + dx, p.y + dy + Math.round(Math.sin(now * 0.9 + k * 2) * 0.6), ART, ART));
-  }
+function drawPier() {
+  const p = PIER;
+  ctx.fillStyle = "#4a2f17"; ctx.fillRect(p.x + 14, p.y, 20, 10); // iskele gölgesi ve çerçevesi
+  ctx.fillStyle = "#8a5a2b"; ctx.fillRect(p.x + 15, p.y, 18, 9); ctx.fillRect(p.x, p.y + 9, p.w, 11); // uzun sal ve kumsala bakan geniş güverte
+  ctx.fillStyle = "#a97a45"; for (let k = 0; k < 4; k++) ctx.fillRect(p.x + 16 + k * 4, p.y + 1, 3, 7);
+  for (let k = 0; k < 11; k++) ctx.fillRect(p.x + 1 + k * 4, p.y + 10, 3, 9);
+  ctx.fillStyle = "#4a2f17"; ctx.fillRect(p.x + 13, p.y + 1, 2, 3); ctx.fillRect(p.x + 33, p.y + 1, 2, 3); ctx.fillRect(p.x + 13, p.y + 7, 2, 3); ctx.fillRect(p.x + 33, p.y + 7, 2, 3); // direkler
   const f = state.fishing;
   if (f) {
     const bite = f.phase === "bite", bob = bite ? Math.floor(Date.now() / 80) % 2 * 2 : Math.floor(Date.now() / 700) % 2;
-    const pl = state.player, bx = p.x + 34, by = p.y + 16 + bob, tip = { x: pl.x + pl.facing * 11, y: pl.y - 10 };
+    const pl = state.player, bx = p.x + 24, by = p.y - 6 + bob, tip = { x: pl.x + pl.facing * 11, y: pl.y - 10 };
     // olta: elden çıkan kamış, ucundan şamandıraya ince çizgi
     ctx.strokeStyle = "#6b4220"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(pl.x + pl.facing * 3, pl.y); ctx.lineTo(tip.x, tip.y); ctx.stroke();
     ctx.strokeStyle = "#f4f1de"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(tip.x, tip.y); ctx.quadraticCurveTo((tip.x + bx) / 2, Math.max(tip.y, by) + 8, bx + 1, by); ctx.stroke();
@@ -309,10 +300,8 @@ function drawPond() {
     ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.fillRect(bx - 3, by + 5, 10, 1);
     if (bite) { ctx.fillRect(bx - 6, by + 6, 16, 1); drawBiteBubble(pl); }
   }
-  ctx.font = "9px monospace";
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#1f4f7f"; ctx.fillText("GÖLET", p.x + p.w / 2 + 1, p.y + p.h - 7);
-  ctx.fillStyle = "#fff"; ctx.fillText("GÖLET", p.x + p.w / 2, p.y + p.h - 8);
+  ctx.font = "8px monospace"; ctx.textAlign = "center";
+  ctx.fillStyle = "#1f2b36"; ctx.fillText("İSKELE", p.x + p.w / 2 + 1, p.y + p.h + 1); ctx.fillStyle = "#fff"; ctx.fillText("İSKELE", p.x + p.w / 2, p.y + p.h);
   ctx.textAlign = "left";
 }
 

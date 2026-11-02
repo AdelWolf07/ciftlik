@@ -1,17 +1,17 @@
 // Pencere 1/4 (K49): çerçeve, sekmeler, Birleştirme / Koleksiyon / Depo penceresi. main.js'teki ctx, state, images, hit, ART'ı kullanır.
 const OV = { x: 24, y: 34, w: 336, h: 236 };
-const OV_TABS = ["Birleştir", "Koleksiyon", "Depo", "Yetenek", "Yardımcı", "Çiftlik", "Bahçe", "Görevler", "İstatistik", "Önlem", "Rehber", "Defter", "Tesis"];
+const OV_TABS = ["Birleştir", "Koleksiyon", "Depo", "Yetenek", "Yardımcı", "Çiftlik", "Bahçe", "Görevler", "İstatistik", "Önlem", "Rehber", "Defter", "Tesis", "Melezlik"];
 // T86: sekmeler 4 grupta; pencerenin üstündeki şeritte iki satır: grup düğmeleri (sağda kapat) ve etkin grubun sekmeleri (simge + tam ad).
 // Sekme numaraları (overlay.tab) değişmedi; yalnız gezinme sırası ve yerleşim gruplara göre.
 const OV_GROUPS = [
   { name: "Çiftlik", tabs: [5, 6, 9, 12] },
-  { name: "Üretim", tabs: [0, 2, 4] },
+  { name: "Üretim", tabs: [0, 2, 4, 13] },
   { name: "İlerleme", tabs: [3, 7, 8, 11] },
   { name: "Bilgi", tabs: [1, 10] },
 ];
 yerelDizi(OV_TABS, "sekme."); OV_GROUPS.forEach((g, i) => yerel(g, "grup." + i, { name: "" })); // K87: sekme ve grup adları dil tablosundan
 const OV_TAB_ORDER = OV_GROUPS.flatMap((g) => g.tabs); // sol/sağ ok bu sırada gezer
-const ovTabOn = (t) => (t === 11 ? defterOn() : t === 12 ? tesisOn() : true); // T114: Defter sekmesi yalnız günlük giriş/etkinlik verisi varken
+const ovTabOn = (t) => (t === 11 ? defterOn() : t === 12 ? tesisOn() : t === 13 ? melezlikOn() : true); // T114: Defter sekmesi yalnız günlük giriş/etkinlik verisi varken
 const OV_TAB = { font: 8, h: 14, gap: 2, tall: false, strip: 34 };
 const ovGroupOf = (t) => OV_GROUPS.findIndex((g) => g.tabs.includes(t));
 const ovStripY = () => OV.y - OV_TAB.strip + 2;
@@ -34,7 +34,7 @@ function ovTabIcon(name, x, y, size) {
   const f = ctx.font, a = ctx.textAlign; ctx.font = `bold ${size}px monospace`; ctx.textAlign = "center"; ctx.fillStyle = "#ffe082"; ctx.fillText("?", x + size / 2, y + size - 1); ctx.font = f; ctx.textAlign = a;
 }
 const OV_CLOSE = { x: OV.x + OV.w - 20, y: OV.y - 32, w: 18, h: 14 };
-const OV_TAB_ICONS = ["merge", "trophy", "bag", "star", "farmer", "greenhouse", "seed", "orders", "training", "rain", "?", "festival", "stall"];
+const OV_TAB_ICONS = ["merge", "trophy", "bag", "star", "farmer", "greenhouse", "seed", "orders", "training", "rain", "?", "festival", "stall", "seed"];
 const OV_WIDE = { cell: 62, btn: 76 }; // düğme genişlikleri; dikey düzende daralır
 const MERGE_PITCH = 44, COLL_PITCH = 40;
 let MERGE_ROWS = 4, COLL_ROWS = 4; // pencereye sığan satır; fazlası kaydırılır
@@ -180,10 +180,27 @@ function drawOverlay() {
   else if (overlay.tab === 10) drawGuideTab();
   else if (overlay.tab === DEFTER_TAB) drawDefterTab();
   else if (overlay.tab === TESIS_TAB) drawTesisTab();
+  else if (overlay.tab === MELEZ_TAB) drawHybridPanel();
   else drawFarmTab();
   });
 }
 
+// Malzeme kutuları (çizim ve üzerine gelince ad ipucu için ortak)
+function ovMergeChips(i, rec) {
+  const r = ovRecipeRow(i), b = ovCraftBtn(i), f = ctx.font, out = []; let x = r.x + 40;
+  ctx.font = "9px monospace";
+  for (const id in rec.inputs) {
+    const have = state.inventory[id] || 0, need = recipeNeed(state, rec, id), text = `${formatNumber(have)}/${need}`, w = 13 + Math.ceil(ctx.measureText(text).width) + 5;
+    if (x + w > b.x - 2) break;
+    out.push({ id, x, y: r.y + 20, w, h: 15, text, good: have >= need, have, need }); x += w + 3;
+  }
+  ctx.font = f; return out;
+}
+function mergeHintAreas() {
+  const out = [];
+  mergeList().forEach((rec, i) => { if (mergeVisible(i) && !rec.lockedRow) for (const c of ovMergeChips(i, rec)) out.push({ x: c.x, y: c.y, w: c.w, h: c.h, text: `${itemInfo(c.id).name}: ${formatNumber(c.have)}/${c.need}` }); });
+  return out;
+}
 function drawMergeTab() {
   const list = mergeList(), f = ovMergeFilter();
   overlay.mergeScroll = clamp(overlay.mergeScroll, 0, Math.max(0, list.length - MERGE_ROWS));
@@ -214,15 +231,10 @@ function drawMergeTab() {
     const title = known ? `${EVOLVED[rec.output].name} · ${formatNumber(EVOLVED[rec.output].sellPrice)}` : "???", tw = Math.ceil(ctx.measureText(title).width);
     ctx.fillText(title, r.x + 40, r.y + 14, b.x - r.x - 44 - (!found && ok ? 34 : 0));
     if (!found && ok) { const nx = r.x + 40 + Math.min(tw, b.x - r.x - 44 - 34) + 4; ctx.fillStyle = "#ffd54f"; ctx.fillRect(nx, r.y + 5, 30, 11); ctx.fillStyle = "#3b2a1a"; ctx.fillText("yeni!", nx + 3, r.y + 14, 25); }
-    let x = r.x + 40;
-    for (const id in rec.inputs) { // malzeme: simge + elde/gereken, karşılanan yeşil, eksik kırmızı
-      const have = state.inventory[id] || 0, need = recipeNeed(state, rec, id), good = have >= need, text = `${formatNumber(have)}/${need}`;
-      const w = 13 + Math.ceil(ctx.measureText(text).width) + 5;
-      if (x + w > b.x - 2) break;
-      ctx.fillStyle = good ? "rgba(70,150,60,0.55)" : "rgba(170,60,50,0.55)"; ctx.fillRect(x, r.y + 20, w, 15);
-      drawItemIcon(id, x + 1, r.y + 21, 13);
-      ctx.fillStyle = good ? "#d8ffc8" : "#ffb4a8"; ctx.fillText(text, x + 15, r.y + 31);
-      x += w + 3;
+    for (const c of ovMergeChips(i, rec)) { // malzeme: simge + elde/gereken, karşılanan yeşil, eksik kırmızı
+      ctx.fillStyle = c.good ? "rgba(70,150,60,0.55)" : "rgba(170,60,50,0.55)"; ctx.fillRect(c.x, c.y, c.w, c.h);
+      drawItemIcon(c.id, c.x + 1, c.y + 1, 13);
+      ctx.fillStyle = c.good ? "#d8ffc8" : "#ffb4a8"; ctx.fillText(c.text, c.x + 15, c.y + 11);
     }
     ovBtn(b, "Birleştir", ok ? "ok" : "off");
   });

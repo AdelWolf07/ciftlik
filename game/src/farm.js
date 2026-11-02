@@ -416,7 +416,7 @@ function goalChainSteps(state) {
 const factoryDef = (id) => FACTORIES.find((f) => f.id === id);
 const factoryLevel = (state, id) => state.factories[id] || 0;
 const factoryInterval = (state, id) => FACTORY.interval / (1 + FACTORY.speedPerLevel * (factoryLevel(state, id) - 1));
-const factoryCost = (state, id) => { const f = factoryDef(id), l = factoryLevel(state, id); return !f || l >= FACTORY.maxLevel ? Infinity : Math.ceil(f.baseCost * Math.pow(FACTORY.costGrowth, l)); };
+const factoryCost = (state, id) => { const f = factoryDef(id), l = factoryLevel(state, id); return !f || l >= (f.maxLevel || FACTORY.maxLevel) ? Infinity : Math.ceil(f.baseCost * Math.pow(FACTORY.costGrowth, l)); };
 const factoryReserve = (state) => (coordActive(state) ? coordPlan(state).reserve : {}); // K104: koordinatörün siparişe ayırdığı stok kullanılmaz
 const factoryNeed = (state, id, rsv) => Math.max(0, (state.inventory[id] || 0) - feedReserved(state, id) - (rsv[id] || 0));
 const factoryReady = (state, r, rsv = factoryReserve(state)) => Object.keys(r.inputs).every((id) => factoryNeed(state, id, rsv) >= r.inputs[id]);
@@ -427,17 +427,17 @@ function buyFactory(state, id) {
 }
 function factoryInfo(state, id) {
   const f = factoryDef(id), level = factoryLevel(state, id), c = factoryCost(state, id);
-  return { id, name: f.name, desc: f.desc, level, maxLevel: FACTORY.maxLevel, unlocked: state.soldTotal >= f.unlock, cost: c, canBuy: state.soldTotal >= f.unlock && c !== Infinity && state.money >= c, interval: level ? factoryInterval(state, id) : 0, clock: level ? Math.min(1, (state.factoryClock[id] || 0) / factoryInterval(state, id)) : 0, recipes: f.recipes.map((r) => ({ output: r.output, name: EVOLVED[r.output].name, inputs: r.inputs, ready: factoryReady(state, r) })) };
+  return { id, name: f.name, desc: f.desc, level, maxLevel: f.maxLevel || FACTORY.maxLevel, lab: !!f.lab, unlocked: state.soldTotal >= f.unlock, cost: c, canBuy: state.soldTotal >= f.unlock && c !== Infinity && state.money >= c, interval: level ? factoryInterval(state, id) : 0, clock: level ? Math.min(1, (state.factoryClock[id] || 0) / factoryInterval(state, id)) : 0, recipes: f.recipes.map((r) => ({ output: r.output, name: EVOLVED[r.output].name, inputs: r.inputs, ready: factoryReady(state, r) })) };
 }
 // K104: Koordinatör tesisi satın alır/yükseltir: bedel eldeki paranın %10'unu geçmiyorsa, en ucuz seviye önce
 function coordFactory(state) {
   let best = null, bc = Infinity;
-  for (const f of FACTORIES) { const c = factoryCost(state, f.id); if (c < bc && state.soldTotal >= f.unlock && c <= state.money * 0.1) { best = f.id; bc = c; } }
+  for (const f of FACTORIES) { if (f.lab) continue; const c = factoryCost(state, f.id); if (c < bc && state.soldTotal >= f.unlock && c <= state.money * 0.1) { best = f.id; bc = c; } }
   return !!best && buyFactory(state, best);
 }
 function runFactories(state, dt) {
   for (const f of FACTORIES) {
-    if (!factoryLevel(state, f.id)) continue;
+    if (!factoryLevel(state, f.id) || !f.recipes.length) continue;
     const iv = factoryInterval(state, f.id);
     let clock = (state.factoryClock[f.id] || 0) + dt, rsv = factoryReserve(state);
     while (clock >= iv) {
@@ -483,11 +483,12 @@ function tickWeekly(state, now = Date.now()) {
   return got;
 }
 
-// K96: tohum melezleme (veri: data/hybrids.js, arayüz: hybrid.js). Ebeveyn ekinler açık olmalı ve para yetmeli; sonuç HYBRID_QTY adet melez tohum (depoda melez ürün)
+// K96: tohum melezleme (veri: data/hybrids.js, arayüz: hybrid.js). Melezlik tesisi gerekir (eski kayıtlarda melez keşfedilmişse sayılır). Ebeveyn ekinler açık olmalı ve para yetmeli; sonuç HYBRID_QTY adet melez tohum (depoda melez ürün)
 const hybridOf = (a, b) => (a && b && a !== b ? HYBRIDS.find((h) => (h.a === a && h.b === b) || (h.a === b && h.b === a)) || null : null);
+const hybridLabOn = (state) => factoryLevel(state, "lab") > 0 || Object.keys(state.hybrids).length > 0; // Melezlik alınmış ya da melez keşfetmiş eski kayıt
 function canHybridize(state, a, b) {
   const h = hybridOf(a, b);
-  return !!h && cropUnlocked(state, a) && cropUnlocked(state, b) && state.money >= h.cost;
+  return !!h && hybridLabOn(state) && cropUnlocked(state, a) && cropUnlocked(state, b) && state.money >= h.cost;
 }
 function hybridize(state, a, b) {
   if (!canHybridize(state, a, b)) return false;
@@ -564,6 +565,7 @@ function setHelperClock(state, id, v) {
 }
 
 function runHelpers(state, dt) {
+  if (helperWalk) { tickWalkers(state, dt); tickHelperJobs(state, dt); }
   for (const id of HELPER_ORDER) {
     const n = helperCount(state, id);
     if (n <= 0) continue;
@@ -710,7 +712,7 @@ function coordFishLow(state) {
 function coordReserved(state, id) {
   if (!coordActive(state)) return 0;
   const p = coordPlan(state);
-  return Math.max(p.reserve[id] || 0, Math.min(state.inventory[id] || 0, coordStockTarget(state, id)));
+  return Math.max(p.reserve[id] || 0, Math.min(state.inventory[id] || 0, coordStockTarget(state, id)), coordSeedKeep(state, id));
 }
 
 // K76: arz-talep takibi. Depodaki, çantadaki ve tarlada büyüyen ürün de satılacak sayılır: bunlarla birlikte fiyat çarpanı
@@ -747,6 +749,36 @@ function coordMarketCrop(state) {
   }
   return best || bestAny;
 }
+// Mevsimlik melez: Koordinatör başka önceliği yokken, şu mevsimde en iyi büyüyen melezi (ebeveynleri açık, ekilebilir, doygun değil) seçer;
+// tohumu yoksa Melezlik'te üretir (coordHybridMake), varsa piyasa ekimi yerine tarlaların en çok yarısına eker. Satıcı bu tohumun HYBRID_QTY adedini satmaz.
+function coordHybridTarget(state) {
+  if (!coordActive(state) || !hybridLabOn(state)) return null;
+  const season = currentSeason(state).id;
+  let best = null, bs = 0;
+  for (const h of HYBRIDS) {
+    if (state.coordSkip[h.crop] || !cropUnlocked(state, h.a) || !cropUnlocked(state, h.b) || !canPlant(state, h.crop)) continue;
+    const sat = coordProjected(state, h.crop);
+    if (sat < COORD.satSkip) continue;
+    const sc = EVOLVED[h.crop].sellPrice * seasonMultFor(state, h.crop, season) * sat / cropInfo(h.crop).growSeconds;
+    if (sc > bs) { bs = sc; best = h; }
+  }
+  return best;
+}
+const coordSeedKeep = (state, id) => (EVOLVED[id] && EVOLVED[id].hybrid && state.inventory[id] > 0 && coordActive(state) && (coordHybridTarget(state) || {}).crop === id ? Math.min(state.inventory[id], HYBRID_QTY) : 0);
+function coordHybridCrop(state) {
+  const h = coordHybridTarget(state);
+  return h && (state.inventory[h.crop] || 0) >= 1 && plantedCount(state, h.crop) < Math.max(1, Math.ceil(state.plots.length / 2)) ? h.crop : null;
+}
+// Hedef melezin tohumu azsa (depoda en çok 1) Melezlik'te üretir; bedel paranın dörtte birini aşmaz
+function coordHybridMake(state) {
+  const pk = coordPick(state);
+  if (pk && pk.why !== "market" && pk.why !== "saturated" && pk.why !== "hybrid") return false; // yaratık, yem ve sipariş önce
+  const h = coordHybridTarget(state);
+  if (!h || (state.inventory[h.crop] || 0) > 1 || h.cost > state.money * 0.25 || !canHybridize(state, h.a, h.b)) return false;
+  if (!hybridize(state, h.a, h.b)) return false;
+  coordNote(`Melezlendi: ${h.name}`, "mevsime uygun");
+  return true;
+}
 // Koordinatörün ekim kararı { crop, why }: yem > sipariş > piyasa; why = Plan özetindeki gerekçe
 function coordPick(state) {
   const f = state.settings.coordFocus, o = coordCrop(state), crit = feedCrop(state, 1);
@@ -755,6 +787,8 @@ function coordPick(state) {
   if (bc) return { crop: bc, why: "boss" };
   const order = f === "animals" ? [[crit, "feed"], [feed(3), "feed"], [o, "order"]] : f === "balanced" ? [[crit, "feed"], [o, "order"], [feed(2), "feed"]] : [[crit, "feed"], [o, "order"], [feed(2), "feed"]];
   for (const [c, why] of order) if (c) return { crop: c, why };
+  const hy = coordHybridCrop(state);
+  if (hy) return { crop: hy, why: "hybrid" };
   const m = coordMarketCrop(state);
   return m ? { crop: m, why: coordProjected(state, m) < COORD.satSkip ? "saturated" : "market" } : null;
 }
@@ -766,7 +800,7 @@ function coordNote(text, why) { coordLog.unshift({ text, why }); if (coordLog.le
 const coordDecisions = () => coordLog.slice();
 function coordPickWhy(state, pick) {
   const mult = Math.round(coordProjected(state, pick.crop) * 100) / 100;
-  return pick.why === "boss" ? "yaratığın isteği" : pick.why === "feed" ? "hayvan yemi azaldı" : pick.why === "order" ? "siparişte eksik" : pick.why === "saturated" ? `tüm ürünler doygun, en iyisi (x${mult})` : `piyasada kârlı (arz-talep x${mult})`;
+  return pick.why === "boss" ? "yaratığın isteği" : pick.why === "feed" ? "hayvan yemi azaldı" : pick.why === "order" ? "siparişte eksik" : pick.why === "hybrid" ? "mevsime uygun melez" : pick.why === "saturated" ? `tüm ürünler doygun, en iyisi (x${mult})` : `piyasada kârlı (arz-talep x${mult})`;
 }
 function coordLogPick(state, pick) {
   const key = pick.crop + pick.why;
@@ -845,25 +879,92 @@ function cycleHelperSetting(state, key) {
 }
 function helperSettingName(state, key) { const d = HELPER_SETTINGS[key]; return d.names[d.values.indexOf(state.settings[key])]; }
 
+// Yürüyen yardımcılar (yalnızca canlı oyun, core.js açar): çiftçi ve ekici işi hemen yapmaz, bir iş kaydı açar;
+// sahnedeki figür tarlaya varınca finishHelperJob çağrılır. Sim, çevrimdışı ve testlerde kapalıdır (iş anında yapılır).
+// Ekranda en çok WALKERS[rol] figür görünür; figürlerin yetişemediği iş JOB_TIMEOUT sn sonra yerinde tamamlanır (denge bozulmaz).
+const WALKERS = { farmer: 2, planter: 1 };
+const JOB_TIMEOUT = 8;
+const helperJobs = [];
+let helperWalk = false;
+function setHelperWalk(on) { helperWalk = on; if (!on) helperJobs.length = 0; }
+const plotFree = (k) => !helperWalk || !helperJobs.some((j) => j.plot === k); // başka bir figürün yolda olduğu tarla seçilmez
+
+function farmerPick(state) {
+  const ok = (p, k) => p && p.growth >= 1 && plotFree(k);
+  const need = coordActive(state) ? coordNeeds(state) : null;
+  let i = need ? state.plots.findIndex((p, k) => ok(p, k) && need[p.crop]) : -1; // koordinatör: ihtiyaç duyulan ürün önce
+  if (i < 0 && state.settings.harvestOrder === "value") { // K64: "Değerli önce": olgun tarlalar arasında birim satış fiyatı en yüksek ürün
+    let bp = -1;
+    state.plots.forEach((p, k) => { if (ok(p, k) && cropInfo(p.crop).sellPrice > bp) { bp = cropInfo(p.crop).sellPrice; i = k; } });
+  }
+  return i < 0 ? state.plots.findIndex(ok) : i;
+}
+function farmerDo(state, i) {
+  const p = state.plots[i];
+  if (!p || p.growth < 1) return false;
+  const prev = p.crop;
+  harvestPlot(state, i);
+  if (helperCount(state, "planter") > 0) return true; // ekimi Ekici yapar; Çiftçi yalnız toplar
+  const crop = helperCrop(state, prev); // Ekici yoksa (erken oyun) Çiftçi eskisi gibi yeniden eker
+  if (crop) {
+    payForSeed(state, crop);
+    state.plots[i] = { crop, growth: 0 };
+  }
+  return true;
+}
+function planterPick(state) {
+  const i = state.plots.findIndex((p, k) => !p && !plotBroken(state, k) && plotFree(k));
+  return i < 0 || !helperCrop(state, state.selectedCrop) ? -1 : i;
+}
+function planterDo(state, i) {
+  if (state.plots[i] || plotBroken(state, i)) return false;
+  const crop = helperCrop(state, state.selectedCrop);
+  if (!crop) return false;
+  payForSeed(state, crop);
+  state.plots[i] = { crop, growth: 0 };
+  return true;
+}
+const JOB_DO = { farmer: farmerDo, planter: planterDo };
+function finishHelperJob(state, job) {
+  const k = helperJobs.indexOf(job);
+  if (k >= 0) helperJobs.splice(k, 1);
+  return JOB_DO[job.role](state, job.plot);
+}
+function tickHelperJobs(state, dt) {
+  for (const j of helperJobs.slice()) { j.age += dt; if (j.age > JOB_TIMEOUT) finishHelperJob(state, j); }
+}
+// Figürler oyun saatiyle ilerler (çizimden bağımsız): boştayken yol kenarında bekler, işi alır, tarlaya yürür, WORK_SECS çalışır ve işi bitirir
+const WALK_SPEED = 80, WORK_SECS = 0.6; // px/sn
+const walkers = {}; // rol+sıra -> { x, y, job, work, working }
+const walkerHome = (role, idx) => ({ x: 116, y: PLOT.y + 76 + (role === "planter" ? 0 : (idx + 1) * 12), job: null, work: 0, working: false });
+function tickWalkers(state, dt) {
+  for (const role in WALKERS) {
+    const n = role === "farmer" ? state.farmers : state.helpers[role] || 0;
+    for (let idx = 0; idx < Math.min(n, WALKERS[role]); idx++) {
+      const w = walkers[role + idx] || (walkers[role + idx] = walkerHome(role, idx));
+      if (w.job && helperJobs.indexOf(w.job) < 0) w.job = null; // iş zaman aşımıyla yerinde bitti
+      if (!w.job) { const j = helperJobs.find((q) => q.role === role && !q.claimed); if (j) { j.claimed = true; w.job = j; w.work = 0; } }
+      const home = walkerHome(role, idx);
+      let tx = home.x, ty = home.y;
+      if (w.job) { const r = plotRect(state, w.job.plot); tx = r.x + r.w / 2 - 8; ty = r.y + r.h * 0.55 - 8; }
+      const dx = tx - w.x, dy = ty - w.y, d = Math.hypot(dx, dy), step = WALK_SPEED * dt;
+      if (d > step) { w.x += dx / d * step; w.y += dy / d * step; } else { w.x = tx; w.y = ty; }
+      w.working = !!w.job && d <= step;
+      if (w.working) { w.work += dt; if (w.work >= WORK_SECS) { finishHelperJob(state, w.job); w.job = null; w.working = false; } }
+    }
+  }
+}
+// Yürüyen modda iş kaydı açar, değilse işi hemen yapar
+function helperTask(state, role, pick) {
+  const i = pick(state);
+  if (i < 0) return false;
+  if (helperWalk) helperJobs.push({ role, plot: i, age: 0, claimed: false });
+  else JOB_DO[role](state, i);
+  return true;
+}
+
 const HELPER_WORK = {
-  farmer(state) {
-    const need = coordActive(state) ? coordNeeds(state) : null;
-    let i = need ? state.plots.findIndex((p) => p && p.growth >= 1 && need[p.crop]) : -1; // koordinatör: ihtiyaç duyulan ürün önce
-    if (i < 0 && state.settings.harvestOrder === "value") { // K64: "Değerli önce": olgun tarlalar arasında birim satış fiyatı en yüksek ürün
-      let bp = -1;
-      state.plots.forEach((p, k) => { if (p && p.growth >= 1 && cropInfo(p.crop).sellPrice > bp) { bp = cropInfo(p.crop).sellPrice; i = k; } });
-    }
-    if (i < 0) i = state.plots.findIndex((p) => p && p.growth >= 1);
-    if (i < 0) return false;
-    const prev = state.plots[i].crop;
-    harvestPlot(state, i);
-    const crop = helperCrop(state, prev);
-    if (crop) {
-      payForSeed(state, crop);
-      state.plots[i] = { crop, growth: 0 };
-    }
-    return true;
-  },
+  farmer(state) { return helperTask(state, "farmer", farmerPick); },
   // Koordinatör: karşılanabilen siparişi teslim eder, değilse siparişteki eksik evrimleşmiş ürünü tarifle üretir
   coord(state) {
     if (!coordActive(state)) return false;
@@ -876,13 +977,14 @@ const HELPER_WORK = {
       const rec = RECIPES.find((r) => r.output === id);
       if (rec && plan.craft[id] > 0 && canCraft(state, rec)) return craft(state, rec);
     }
-    return false;
+    return coordHybridMake(state);
   },
   fisher(state) {
     catchFish(state, pickFish(Math.random, skillSum(state, "luck") + perkValue(state, "fishLuck"), state));
     return true;
   },
   seller(state) {
+    if (state.settings.sellerOn === false) return false;
     sellerHolding = true;
     try {
       let n = 0;
@@ -890,14 +992,7 @@ const HELPER_WORK = {
       return n >= state.settings.sellMin && sellAll(state) > 0;
     } finally { sellerHolding = false; }
   },
-  planter(state) {
-    const i = state.plots.findIndex((p, k) => !p && !plotBroken(state, k));
-    const crop = i < 0 ? null : helperCrop(state, state.selectedCrop);
-    if (!crop) return false;
-    payForSeed(state, crop);
-    state.plots[i] = { crop, growth: 0 };
-    return true;
-  },
+  planter(state) { return helperTask(state, "planter", planterPick); },
 };
 
 function helperCost(state, id) {
@@ -926,7 +1021,7 @@ const GUIDE = [
   { done: (s) => s.soldTotal > 0 || inventoryValue(s) > 0, text: (s) => (carryCount(s) > 0 ? "Çantadakini depoya bırak" : s.plots.some((p) => p && p.growth >= 1) ? "Olgun tarlayı topla" : "Ürün büyüyor, bekle") },
   { done: (s) => s.farmers >= 1, text: (s) => (s.money >= farmerCost(s) ? "Çiftçi al (F)" : inventoryValue(s) > 0 ? "Ürünü sat (X)" : `Çiftçi için ${formatNumber(farmerCost(s))} para biriktir`) },
   { done: (s) => s.hens >= 1, text: (s) => (s.money >= henCost(s) ? "Kümese git: tavuk al" : `Tavuk için ${formatNumber(henCost(s))} para biriktir`) },
-  { done: (s) => s.stats.fish >= 1, text: () => "Gölete git: E ile olta at, yem gelince tekrar E" },
+  { done: (s) => s.stats.fish >= 1, text: () => "İskeleye git: E ile olta at, yem gelince tekrar E" },
   { done: (s) => s.stats.orders >= 1, text: (s) => (s.orders.some((o, i) => canDeliver(s, i)) ? "Siparişi teslim et (O)" : "Siparişlere bak (O), ürünü topla ve teslim et") },
   { done: (s) => Object.keys(s.crafted).some((id) => s.crafted[id] > 0), text: () => `Birleştir (M): ${Object.keys(RECIPES[0].inputs).map((id) => `${RECIPES[0].inputs[id]} ${itemInfo(id).name.toLowerCase()}`).join(" + ")}` },
   { done: (s) => Object.keys(s.skills).length >= 1, text: (s) => (s.skillPoints > 0 ? "Yetenek puanı harca (M > Yetenek)" : "Yetenek puanı için hasat et ve sat") },
@@ -1081,6 +1176,21 @@ function tickOrders(state, dt, rng = Math.random) {
     }
   }
   return changed;
+}
+
+// Süre dolmadan uyarı: stoğu tamam bir sipariş ya da kabul edilebilir tüccar teklifi varken bitmesine warnSeconds kala bir kez mesaj döner (warned: WeakSet, kayda yazılmaz)
+function expiryWarnings(state, warned) {
+  const out = [];
+  state.orders.forEach((o, i) => {
+    if (o && o.wait === undefined && o.left <= ORDERS.warnSeconds && !warned.has(o) && canDeliver(state, i)) { warned.add(o); out.push(`Sipariş ${i + 1} ${Math.ceil(o.left)} sn sonra bitiyor, teslim et!`); }
+  });
+  const tr = state.trader;
+  if (tr && tr.left <= ORDERS.warnSeconds && !warned.has(tr)) {
+    const n = tr.offers.filter((o, i) => canAcceptOffer(state, i)).length;
+    warned.add(tr);
+    if (n) out.push(`Gezgin tüccar ${Math.ceil(tr.left)} sn sonra ayrılıyor, ${n} teklif hazır!`);
+  }
+  return out;
 }
 
 // Teslim edilebilir adet: tavuk yemi ayrılır, elle saklama (hold) teslimi engellemez

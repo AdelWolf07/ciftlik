@@ -83,7 +83,7 @@ function newState() {
     helpers: { seller: 0, planter: 0, fisher: 0, coord: 0 }, // çiftçi dışındaki yardımcıların sayısı
     helperClocks: { seller: 0, planter: 0, fisher: 0, coord: 0 },
     upgrades: { growth: 0, sell: 0, harvest: 0 }, // yatırım seviyeleri
-    settings: { sound: true, music: true, volume: 7, daylight: true, haptic: true, reduceMotion: false, lowPower: false, plantMode: "best", harvestOrder: "first", sellMin: 1, feedFirst: false, coordOn: true, coordFocus: "orders", bigText: false, contrast: false, colorblind: false, lang: "tr" }, // ses; yardımcı davranışları (HELPER_SETTINGS)
+    settings: { sound: true, music: true, volume: 7, daylight: true, haptic: true, reduceMotion: false, lowPower: false, plantMode: "best", harvestOrder: "first", sellerOn: true, sellMin: 1, feedFirst: false, coordOn: true, coordFocus: "orders", bigText: false, contrast: false, colorblind: false, lang: "tr" }, // ses; yardımcı davranışları (HELPER_SETTINGS)
     prestige: { seeds: 0, count: 0, soldAtLast: 0, base: 0 }, // Altın Tohum, doğuş sayısı, son doğuştaki toplam satış
     legend: { seals: 0, count: 0 }, // K71: Efsane Mührü sayısı ve Efsane sıfırlaması sayısı
     perkFee: 0, // K63: yeniden dağıtımda kalıcı kaybolan tohum
@@ -251,7 +251,7 @@ function sanitize(s) {
     s.daily = { last: i(d.last, 1e6), streak: i(d.streak, DAILY.rewards.length), shards: i(d.shards, DAILY.shardsPerSeed - 1) };
     s.weekly = { week: i(w.week, 1e6), base: i(w.base, 1e12), done: i(w.done, WEEKLY.tierMult.length), total: i(w.total, 1e6) }; }
   { const fo = s.factories && typeof s.factories === "object" ? s.factories : {}; s.factories = {}; s.factoryClock = {};
-    for (const f of FACTORIES) { const l = Math.floor(num(fo[f.id], 0, 0, FACTORY.maxLevel)); if (l > 0) s.factories[f.id] = l; } }
+    for (const f of FACTORIES) { const l = Math.floor(num(fo[f.id], 0, 0, f.maxLevel || FACTORY.maxLevel)); if (l > 0) s.factories[f.id] = l; } }
   s.crafted = known(s.crafted, (id) => !!EVOLVED[id]);
   for (const id in s.crafted) s.crafted[id] = Math.floor(num(s.crafted[id], 0));
   s.skills = known(s.skills, (id) => SKILLS.some((x) => x.id === id));

@@ -56,7 +56,7 @@ function importSaveUI() {
   const text = window.prompt("Yedek kayıt metnini yapıştır (mevcut kayıt değişir):");
   if (!text) return;
   const s = importSave(text);
-  if (!s) { notify("Kayıt metni geçersiz, hiçbir şey değişmedi", 3500); return; }
+  if (!s) { notify(text.trim().startsWith("CIFTLIK1:") ? "Kayıt metni eksik ya da bozuk (kopyalarken kesilmiş olabilir), hiçbir şey değişmedi" : "Bu bir Çiftlik yedeği değil (metin CIFTLIK1: ile başlamalı), hiçbir şey değişmedi", 4500); return; }
   state = s; saveGame(state); overlay.open = false; notify("Kayıt yüklendi", 2500);
 }
 
@@ -120,7 +120,6 @@ function mainTargets() {
     const e = selectorEntries(), { rects } = selectorRects(e);
     selectorTabs().forEach((t) => out.push({ name: "seçici " + t.name, rect: t }));
     e.forEach((x, i) => { if (rects[i]) out.push({ name: "ürün " + x.id, rect: rects[i] }); });
-    if (selGroup === 2 && hybridsOn()) hybridButtons().forEach((hb) => out.push({ name: hb.name, rect: hb }));
   }
   if (LAYOUT.mode === "wide") out.push({ name: "sipariş panosu", rect: BOARD_BOX }, { name: "tezgâh", rect: STALL_BOX });
   { const lot = nextLot(); if (lot) out.push({ name: "arsa", rect: lot }); }
@@ -238,6 +237,7 @@ function harvestAllInReach() {
   return n;
 }
 canvas.addEventListener("mouseleave", () => { mouse.x = mouse.y = -1; });
+canvas.addEventListener("contextmenu", (e) => e.preventDefault()); // sağ tık / uzun basış tarayıcı menüsünü açmasın
 canvas.addEventListener("click", (e) => {
   if (cineActive()) { cineSkip(); return; } // T68: sinematik tıkla atlanır
   if (drag.suppress) { drag.suppress = false; return; }
@@ -252,7 +252,6 @@ canvas.addEventListener("click", (e) => {
   if (selOpen) { // seçici penceresi açıkken önce onun sekmeleri ve ürünleri
     const pe = selectorEntries(), pr = selectorRects(pe).rects;
     selectorTabs().forEach((t) => buttons.push({ ...t, run: () => { selGroup = t.g; cropScroll = 0; } }));
-    if (selGroup === 2 && hybridsOn()) hybridButtons().forEach((hb) => buttons.push(hb)); // T108
     pe.forEach((q, i) => { if (q.id && pr[i]) buttons.push({ ...pr[i], run: () => { selectCrop(q.id); selOpen = false; } }); });
     const p = pickButton(buttons, x, y);
     if (p) { p.run(); return; }
@@ -305,7 +304,7 @@ window.addEventListener("keydown", (e) => {
   if (achOpen && (k === "arrowleft" || k === "arrowright")) { achSetTab(achTab + (k === "arrowright" ? 1 : -1)); return; } // T70: kategori sekmesi
   if (!overlay.open) keysDown.add(k);
   if (k === "m") overlay.open = !overlay.open;
-  else if (k === "escape") { overlay.open = false; selOpen = false; invSel = null; setOpen = false; traderOpen = false; bossOpen = false; rebirthAsk = false; overlay.perkConfirm = false; }
+  else if (k === "escape") { overlay.open = false; selOpen = false; invSel = null; setOpen = false; traderOpen = false; bossOpen = false; achOpen = false; ordOpen = false; awayReport = null; welcomeOpen = false; logOpen = false; rebirthAsk = false; overlay.perkConfirm = false; }
   else if (k === "?" || k === "z") { if (overlay.open && overlay.tab === 10) overlay.open = false; else { overlay.open = true; overlay.tab = 10; overlay.farmView = 0; overlay.helperView = 0; } } // T84: Rehber (K dışa aktarma, H eğitim adımını atlar)
   else if (overlay.open && overlay.tab === 10 && (k === "arrowup" || k === "arrowdown")) guideScrollBy(k === "arrowdown" ? 1 : -1);
   else if (overlay.open && overlay.tab === 10 && (k === "[" || k === "]")) guideSetSec(overlay.guideSec + (k === "]" ? 1 : -1)); // Rehber bölümleri

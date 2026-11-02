@@ -33,6 +33,8 @@ function guideSource(sec) {
       head(`${guideName(rec.output)}${o && o.sellPrice ? ` (satış ${formatNumber(o.sellPrice)})` : ""}`, (o && o.color) || "#ffe082", rec.output);
       line(Object.entries(rec.inputs).map(([id, n]) => `${n} ${guideName(id)}`).join(" + "));
     }
+    head("Melezlik");
+    line(`Melezlik tesisini alınca iki tohumu karıştırıp yeni ekin keşfedersin: ${HYBRIDS.length} melez tarif var, her melezleme ${HYBRID_QTY} tohum verir.`);
   } else if (sec === 2) {
     line("Yardımcılar sen yokken de çalışır. Birden fazla alınca bedel artar.");
     for (const id of HELPER_ORDER) {
@@ -40,6 +42,8 @@ function guideSource(sec) {
       head(`${h.name}: ${formatNumber(h.baseCost)} para`);
       line(`${h.desc}. Her ${h.interval} sn'de bir iş yapar.`);
     }
+    head("İş bölümü");
+    line("Çiftçi olgun ürünü toplar, Ekici varsa boş tarlayı o eker; Ekici yoksa Çiftçi yeniden eker.");
     head("Ayarlar");
     for (const key in HELPER_SETTINGS) { const s = HELPER_SETTINGS[key]; line(`${s.label}: ${s.names.join(" / ")}`); }
   } else if (sec === 3) {

@@ -38,7 +38,7 @@ function drawRateChart(g, rate) {
   ctx.fillStyle = "rgba(139,195,74,0.28)";
   rate.forEach((v, i) => { const x = Math.round(x0 + i * step), y = py(v); ctx.fillRect(x, y, Math.max(1, Math.ceil(step)), cy + ch - y); });
   ctx.fillStyle = "#c5e1a5"; rate.forEach((v, i) => ctx.fillRect(Math.round(x0 + i * step), py(v), Math.max(1, Math.ceil(step)), 2));
-  ctx.fillStyle = "#8a7d68"; ctx.fillText("-60", cx + 2, cy + ch - 3); ctx.textAlign = "right"; ctx.fillText("şimdi", cx + cw - 2, cy + ch - 3); ctx.textAlign = "left";
+  ctx.fillStyle = "#8a7d68"; ctx.fillText("-60 dk", cx + 2, cy + ch - 3); ctx.textAlign = "right"; ctx.fillText("şimdi", cx + cw - 2, cy + ch - 3); ctx.textAlign = "left";
 }
 function drawSrcBar(g, d) {
   statsPanel(g, "Gelir kaynağı", d.srcTotal ? formatNumber(d.srcTotal) : "");
