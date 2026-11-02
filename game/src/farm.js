@@ -657,6 +657,8 @@ function coordPlan(state) {
   const br = state.boss && state.boss.phase === "demand" && state.boss.req; // yaratığın isteği her siparişten önce: stok ayrılır, eksik ekilir
   if (br) for (const id in br.items) { const n = br.items[id] - (br.given[id] || 0); if (n > 0) walk(id, n, 0); }
   const bossGrow = { ...grow };
+  const tr = state.trader; // takas talebi: istenen ürünler satılmaz, eksik olanlar ekilir/üretilir (siparişlerden önce)
+  if (tr) tr.offers.forEach((o, i) => { if (offerRequested(state, i)) for (const id in o.give) { const n = o.give[id]; if (n > 0) walk(id, n, 0); } });
   const ranked = coordRank(state);
   for (const r of ranked) for (const id in r.order.items) walk(id, r.order.items[id], 0);
   return { reserve, grow, bossGrow, craft: craftN, order, ranked: ranked.map((r) => ({ slot: r.slot, eta: r.eta, feasible: r.feasible, left: r.order.left })) };
@@ -810,6 +812,8 @@ function coordLogPick(state, pick) {
 // K97: Koordinatör tüccarın kârlı tekliflerini (kazanç > 0) kabul eder; sipariş için ayrılan stoğa dokunmaz
 function coordTrade(state, plan) {
   if (!state.trader) return false;
+  const rq = state.trader.offers.findIndex((o, i) => offerRequested(state, i) && canAcceptOffer(state, i)); // talep edilen takas: istenen miktar tamamlanınca otomatik yapılır
+  if (rq >= 0 && acceptOffer(state, rq)) { coordNote("Talep edilen takas yapıldı", "istenen ürünler tamamlandı"); return true; }
   const val = (m) => { let v = 0; for (const id in m) v += m[id] * itemPrice(state, id) * sellMult(state); return v; };
   let best = -1, bestGain = 0;
   state.trader.offers.forEach((o, i) => {
@@ -1695,6 +1699,18 @@ function buySeeds(state, i, qty) {
   state.stats.trades++;
   return true;
 }
+// Takas talebi: stok eksikse oyuncu "Talep et" der; Koordinatör o ürünleri satmaz, ekip/üretip tamamlanınca takası yapar. Tüccar gidince talep de biter
+const offerRequested = (state, i) => { const o = state.trader && state.trader.offers[i]; return !!o && o.req === true && !o.done && coordActive(state); };
+function canRequestOffer(state, i) {
+  const o = state.trader && state.trader.offers[i];
+  return !!o && ["swap", "buy", "recipe"].includes(o.type) && !o.done && coordActive(state) && !hasItems(state, o.give);
+}
+function toggleRequest(state, i) {
+  const o = state.trader && state.trader.offers[i];
+  if (offerRequested(state, i)) { delete o.req; return true; }
+  if (!canRequestOffer(state, i)) return false;
+  o.req = true; return true;
+}
 // Teklifi kabul eder: verilenler depodan düşer, alınanlar depoya girer / para yatar; true döner
 function acceptOffer(state, i) {
   if (!canAcceptOffer(state, i)) return false;
@@ -1706,7 +1722,7 @@ function acceptOffer(state, i) {
     state.inventory[id] = (state.inventory[id] || 0) + o.get[id];
     if (o.type === "recipe") state.crafted[id] = (state.crafted[id] || 0) + 1;
   }
-  o.done = true; state.stats.trades++;
+  o.done = true; delete o.req; state.stats.trades++;
   return true;
 }
 
