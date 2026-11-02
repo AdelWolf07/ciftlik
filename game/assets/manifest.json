@@ -198,7 +198,8 @@
       "seller",
       "fisher",
       "coord",
-      "trader"
+      "trader",
+      "miner"
     ],
     "columns": [
       "down0",
