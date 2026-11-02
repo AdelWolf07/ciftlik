@@ -1,5 +1,5 @@
 // Maden sahnesi (1/3): çiftlikten ayrı tam ekran sahne. Simgeye (MINE_BTN) basınca açılır, "Çiftliğe dön" düğmesi ya da Esc ile kapanır.
-// Sahne yalnız görsel durumdur (kayıta yazılmaz); çiftlik arkada çalışmaya devam eder. Madenci döngüsü eklendi (2/3); depodaki cevher görselleri sonraki adımlarda eklenir.
+// Sahne yalnız görsel durumdur (kayıta yazılmaz); çiftlik arkada çalışmaya devam eder. Madenci döngüsü ve depodaki cevher görselleri (3/3) eklendi.
 const mine = { open: false };
 const MINE_BACK = { x: 4, y: 4, w: 96, h: 18 }, MINE_MARKET = { x: 104, y: 4, w: 76, h: 18 };
 function mineOpen() {
@@ -82,6 +82,17 @@ function mineMiner(e, rd, v, now) {
     if (carry && ready(images.mine)) ctx.drawImage(images.mine, 0, 0, 40, 40, Math.round(x) - 5, Math.round(y) - 30, 10, 10);
   }];
 }
+// Maden deposu: raf, cevher sayısı kadar küçük cevher simgesi; beş tür (bakır, demir, kömür, gümüş, altın) sırayla dizilir (yalnız görsel: sayaç tek "Cevher").
+const DEPO_ORE = [["mine", 0], ["damarlar", 0], ["damarlar", 1], ["damarlar", 2], ["damarlar", 3]]; // [görsel, kare] (40x40 kareler)
+function mineDepot(r, n) {
+  const ic = 8, cols = 5, ph = ic * 6 + 6;
+  ctx.fillStyle = "#6b4220"; ctx.fillRect(r.x, r.y + ph - 2, r.w, 4); ctx.fillRect(r.x, r.y, 3, ph + 2); ctx.fillRect(r.x + r.w - 3, r.y, 3, ph + 2);
+  ctx.fillStyle = "#a8773f"; ctx.fillRect(r.x + 3, r.y, r.w - 6, ph - 2); ctx.fillStyle = "#8b5e2f"; for (let y = r.y + 9; y < r.y + ph - 2; y += 9) ctx.fillRect(r.x + 3, y, r.w - 6, 1);
+  for (let i = 0; i < n; i++) {
+    const t = i % cols, h = Math.floor(i / cols), [im, fr] = DEPO_ORE[t], x = r.x + 4 + Math.round(t * (r.w - 8 - ic) / (cols - 1)), y = r.y + ph - 3 - ic * (h + 1);
+    if (ready(images[im])) ctx.drawImage(images[im], fr * 40, 0, 40, 40, x, y, ic, ic); else { ctx.fillStyle = ["#e67e22", "#7a8794", "#3a3a3a", "#9fb4c7", "#ffc107"][t]; ctx.fillRect(x, y, ic - 1, ic - 1); }
+  }
+}
 function drawVillage(W, H, now) {
   const v = state.village, Hs = Math.min(H, Math.round(W * 1.35)), L = villageLayout(W, Hs), K = L.kapilar, items = [], texts = [], bob = reducedMotion() ? 0 : Math.floor(now / 500) % 2;
   mineGround(W, H, now);
@@ -102,13 +113,15 @@ function drawVillage(W, H, now) {
   const label = (r, t) => txt("#ffe082", t, r.x + r.w / 2, r.y - 3, r.w + 10);
   const info = (r, t) => txt("#fff", t, r.x + r.w / 2, r.y + r.h + 10, r.w + 10);
   items.push([L.maden.y + L.maden.h, () => { mineBuilding("maden", L.maden, () => { ctx.fillStyle = "#171412"; ctx.fillRect(L.maden.x + 8, L.maden.y + 10, L.maden.w - 16, L.maden.h - 10); }); label(L.maden, "Maden ocağı"); info(L.maden, `Cevher ${v.ore}/${VILLAGE.cap}`); }]);
+  const dep = { x: rd.x + 6, y: rd.y - 38, w: 5 * 9 + 8, h: 48 };
+  items.push([dep.y + dep.h, () => { mineDepot(dep, v.ore); txt("#ffe082", "Depo", dep.x + dep.w / 2, dep.y - 3, dep.w); }]);
   const mw = mineMiner(e, rd, v, now); if (mw) items.push(mw);
   items.push([L.demirci.y + L.demirci.h, () => { mineBuilding("demirci", L.demirci, () => { ctx.fillStyle = "#6f8499"; ctx.fillRect(L.demirci.x, L.demirci.y + 12, L.demirci.w, L.demirci.h - 12); ctx.fillStyle = "#4a3a2a"; ctx.fillRect(L.demirci.x - 3, L.demirci.y + 6, L.demirci.w + 6, 8); }); label(L.demirci, "Demirci"); info(L.demirci, `Alet ${v.tool}`); if (ready(images.chars)) drawChar(CHAR_ROWS.indexOf("planter"), "down" + bob, 1, L.demirci.x + L.demirci.w - 4, L.demirci.y + L.demirci.h - 4); }]);
   items.push([L.oduncu.y + L.oduncu.h, () => { mineBuilding("oduncu", L.oduncu, () => { ctx.fillStyle = "#8b5a2b"; ctx.fillRect(L.oduncu.x, L.oduncu.y + 14, L.oduncu.w, L.oduncu.h - 14); ctx.fillStyle = "#4c8a3a"; ctx.fillRect(L.oduncu.x - 3, L.oduncu.y + 6, L.oduncu.w + 6, 10); }); label(L.oduncu, "Oduncu"); info(L.oduncu, `Odun ${v.wood}/${VILLAGE.cap}`); if (ready(images.chars)) drawChar(CHAR_ROWS.indexOf("farmer"), "dig" + bob, 1, L.oduncu.x + L.oduncu.w - 6, L.oduncu.y + L.oduncu.h - 4); }]);
   items.push([L.han.y + L.han.h, () => { mineInn(L.han); label(L.han, "Köy Hanı"); }]);
   items.push([L.tezgah.y + L.tezgah.h, () => { mineBuilding("tezgah", L.tezgah, () => { ctx.fillStyle = "#a8723a"; ctx.fillRect(L.tezgah.x, L.tezgah.y + 12, L.tezgah.w, L.tezgah.h - 12); }); label(L.tezgah, "Pazar"); }]);
   L.evler.forEach((r) => items.push([r.y + r.h, () => mineHouse(r)]));
-  items.push([Math.round(Hs * 0.5), () => mineOak(Math.round(W * 0.36), Math.round(Hs * 0.5))], [Math.round(Hs * 0.9), () => mineOak(Math.round(W * 0.6), Math.round(Hs * 0.9))]);
+  items.push([Math.round(Hs * 0.9), () => mineOak(Math.round(W * 0.6), Math.round(Hs * 0.9))]);
   [[[K.han, L.plaza, K.tezgah], 13, 0], [[K.oduncu, L.plaza, K.demirci], 11, 1], [[K.maden, L.plaza, K.evler[0]], 12, 2]].forEach(([route, sp, row], i) => { const w = mineWalker("mv" + i, route, sp, row, now); if (w) items.push(w); });
   items.sort((a, b) => a[0] - b[0]).forEach((q) => q[1]());
   texts.forEach((f) => f());
