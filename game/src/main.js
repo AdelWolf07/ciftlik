@@ -7,7 +7,7 @@ function frame(now) {
   if (LANG !== state.settings.lang) setLang(state.settings.lang); // K72: dil ayarı kayıttan/içe aktarmadan da gelir
   update(dt);
   stepFx(dt);
-  if (perfShouldDraw(now)) { draw(); drawFx(); }
+  if (perfShouldDraw(now)) { if (mine.open) drawMine(); else { draw(); drawFx(); } } // maden sahnesi çiftlik çiziminin yerine geçer; çiftlik arkada çalışmaya devam eder
   if (!document.hidden) requestAnimationFrame(frame); // T79: gizli sekmede döngü durur, dönünce visibilitychange başlatır
 }
 
@@ -124,6 +124,7 @@ function mainTargets() {
   if (LAYOUT.mode === "wide") out.push({ name: "sipariş panosu", rect: BOARD_BOX }, { name: "tezgâh", rect: STALL_BOX });
   { const lot = nextLot(); if (lot) out.push({ name: "arsa", rect: lot }); }
   MENU_BTNS.forEach((mb) => out.push({ name: "menü " + mb.name, rect: mb }));
+  out.push({ name: "maden", rect: MINE_BTN });
   if (!hudBtnsHidden()) out.push({ name: "ayarlar", rect: gearBtn() });
   { const qc = questChipRect(); if (qc) out.push({ name: "görev rozeti", rect: qc }); }
   out.push({ name: "hepsini sat", rect: SELL_BTN }, { name: "depo", rect: UI.depo }, { name: "çiftçi al", rect: FARMER_BTN }, { name: "tarla al", rect: EXPAND_BTN }, { name: "sipariş", rect: ORDER_BTN }, { name: "ses", rect: soundBtn() });
@@ -184,7 +185,7 @@ canvas.addEventListener("touchmove", (e) => {
 // K31: basılı sürükleme: üzerinden geçilen her tarlada tek eylem (olgunsa hasat çantaya, boşsa ekim). Menzil aranmaz; çanta dolunca durur.
 // Tek tıklama davranışı aynı kalır: sürükleme başlamadıysa click olayı yürüme/eylem yapar.
 const drag = { down: false, on: false, first: -1, visited: new Set(), stopped: false, warned: false, count: 0, suppress: false };
-const dragBlocked = () => overlay.open || achOpen || ordOpen || traderOpen || bossOpen || setOpen || rebirthAsk;
+const dragBlocked = () => mine.open || overlay.open || achOpen || ordOpen || traderOpen || bossOpen || setOpen || rebirthAsk;
 function canvasXY(cx, cy) { const b = canvas.getBoundingClientRect(); return { x: (cx - b.left) * canvas.width / b.width, y: (cy - b.top) * canvas.height / b.height }; }
 function plotIndexAt(x, y) { if (!hit(PLAY, x, y)) return -1; const t = targetAt(state, x, y); return t && t.kind === "plot" ? t.i : -1; }
 function dragStart(x, y) {
@@ -244,6 +245,7 @@ canvas.addEventListener("click", (e) => {
   const b = canvas.getBoundingClientRect();
   const x = (e.clientX - b.left) * canvas.width / b.width;
   const y = (e.clientY - b.top) * canvas.height / b.height;
+  if (mine.open) { sfx("click"); mineClick(x, y); return; }
   if (!hit(PLAY, x, y) || overlay.open || setOpen) sfx("click"); // düğme ve pencere dokunuşları: kısa tık
   if (fxClick(x, y)) return;
   if (overlay.open) { overlayClick(x, y); return; }
@@ -278,7 +280,7 @@ canvas.addEventListener("click", (e) => {
   if (wide && logOpen) { logOpen = false; return; } // geçmiş penceresi: dokununca kapanır
   if (wide && noticeActive()) buttons.push({ x: HUD.goal.x, y: HUD.goal.y, w: 232, h: 24, run: () => { logOpen = true; } }); // geniş düzende bildirime dokununca geçmiş açılır
   if (wide) buttons.push({ ...BOARD_BOX, run: toggleOrders }, { ...STALL_BOX, run: () => sellAll(state) });
-  buttons.push(...MENU_BTNS.map((mb) => ({ ...mb, run: () => { overlay.open = true; overlay.tab = mb.tab; } })),
+  buttons.push({ ...MINE_BTN, run: mineOpen }, ...MENU_BTNS.map((mb) => ({ ...mb, run: () => { overlay.open = true; overlay.tab = mb.tab; } })),
     { ...SELL_BTN, run: () => sellAll(state) }, ...(invSel ? [] : [{ ...UI.depo, run: () => { overlay.open = true; overlay.tab = 2; } }]), { ...FARMER_BTN, run: () => buyFarmer(state) }, { ...EXPAND_BTN, run: () => buyPlot(state) }, { ...ORDER_BTN, run: toggleOrders });
   const pressed = pickButton(buttons, x, y);
   if (pressed) { pressed.run(); return; }
@@ -296,6 +298,7 @@ window.addEventListener("keyup", (e) => keysDown.delete(e.key.toLowerCase()));
 window.addEventListener("blur", () => keysDown.clear());
 window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
+  if (mine.open) { if (k === "escape") mineClose(); return; }
   if (cineActive()) { cineSkip(); return; } // T68
   if (k === "v" && !e.ctrlKey && !e.metaKey && !e.altKey) { toggleFullscreen(); return; } // T76 (F çiftçi almaya ayrılmıştır; tam ekran V)
   if (k.startsWith("arrow")) e.preventDefault(); // sayfa kaymasın

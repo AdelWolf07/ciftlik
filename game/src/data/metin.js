@@ -76,7 +76,7 @@ const METIN_SATIRLARI = [
   ["tuccar.swapDone", "Takas tamam", "Trade complete"], ["tuccar.missingItems", "Eksik ürün var", "Missing items"],
   ["hud.skillPts", "Yetenek puanı: {n}", "Skill points: {n}"], ["hud.pts", "Puan: {n}", "Pts: {n}"], ["hud.depot", "Depo: {n} ürün", "Stock: {n} items"], ["hud.value", "Değer: {n}", "Value: {n}"], ["hud.bag", "Çanta: {a}/{b}", "Bag: {a}/{b}"],
   ["hud.sellAll", "Hepsini sat", "Sell all"], ["hud.farmer", "Çiftçi {n} x{c}", "Farmer {n} x{c}"], ["hud.order", "Sipariş", "Orders"], ["hud.sell", "Sat", "Sell"], ["hud.have", "elde {n}", "have {n}"], ["hud.weatherStart", "{name} başladı", "{name} started"],
-  ["menu.0", "Birleştir", "Craft"], ["menu.3", "Yetenek", "Skills"], ["menu.4", "Yardımcı", "Helpers"], ["menu.2", "Depo", "Storage"],
+  ["menu.mine", "Maden", "Mine"], ["menu.0", "Birleştir", "Craft"], ["menu.3", "Yetenek", "Skills"], ["menu.4", "Yardımcı", "Helpers"], ["menu.2", "Depo", "Storage"],
   ["mevsim.spring", "İlkbahar", "Spring"], ["mevsim.summer", "Yaz", "Summer"], ["mevsim.autumn", "Sonbahar", "Autumn"], ["mevsim.winter", "Kış", "Winter"],
   ["mevsimTo.spring", "İlkbahar'a", "to Spring"], ["mevsimTo.summer", "Yaz'a", "to Summer"], ["mevsimTo.autumn", "Sonbahar'a", "to Autumn"], ["mevsimTo.winter", "Kış'a", "to Winter"],
   ["hava.rain", "Yağmur", "Rain"], ["hava.drought", "Kuraklık", "Drought"], ["hava.frost", "Don", "Frost"], ["hava.storm", "Fırtına", "Storm"], ["hava.hail", "Dolu", "Hail"],

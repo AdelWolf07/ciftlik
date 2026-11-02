@@ -147,6 +147,7 @@ function draw() {
     ctx.fillStyle = "#fff";
     ctx.fillText(mb.name, mb.x + 14, mb.y + mb.h / 2 + 3, mb.w - 16);
   });
+  ctx.fillStyle = "#6a3fa0"; ctx.fillRect(MINE_BTN.x, MINE_BTN.y, MINE_BTN.w, MINE_BTN.h); drawIconSized("mine", MINE_BTN.x + (MINE_BTN.w - 14) / 2, MINE_BTN.y + (MINE_BTN.h - 14) / 2, 14);
   ctx.font = "10px monospace";
   ctx.fillStyle = "#b8860b";
   ctx.fillRect(SELL_BTN.x, SELL_BTN.y, SELL_BTN.w, SELL_BTN.h);
@@ -318,6 +319,7 @@ function hintAreas() {
   if (overlay.open && overlay.tab === MELEZ_TAB) out.push(...hybridHintAreas());
   if (selOpen && !overlay.open) { const es = selectorEntries(), { rects } = selectorRects(es); es.forEach((e, i) => { if (rects[i]) out.push({ ...rects[i], card: e.id, text: cropInfo(e.id).name }); }); } // T67: seçicideki ürünler de kart açar
   if (!overlay.open) {
+    out.push({ ...MINE_BTN, text: "Maden: çiftlikten madene geç" });
     if (!tall) out.push({ ...BOARD_BOX, text: "Sipariş panosu (O): teslim edilecek siparişler" }, { ...STALL_BOX, text: `Tezgâh (X): satılabilir her şeyi sat${satSellCount() ? `; ${satSellCount()} ürün doygun, bekletirsen fiyatı toparlanır` : ""}${plazaChip() ? `; ${itemInfo(state.selectedCrop).name} fiyatı ${plazaChip().dir > 0 ? "yüksek" : plazaChip().dir < 0 ? "düşük" : "normal"} (${plazaChip().text})` : ""}` });
     { const t1 = feedGaugeText(COOP_BOX, state.hens, COOP.feed, COOP.feedReserve, "Tavuk"), t2 = state.barn ? feedGaugeText(BARN_BOX, state.cows, BARN.feed, BARN.feedReserve, "İnek") : null; if (t1) out.push(t1); if (t2) out.push(t2); }
     if (state.festival) out.push({ x: tall ? 94 : 130, y: tall ? 4 : 3, w: tall ? 54 : 76, h: 14, text: `Hasat Festivali: satış x${FESTIVAL.sellMult}, sipariş x${FESTIVAL.orderMult}, Altın Başak x${FESTIVAL.goldenRate}` });

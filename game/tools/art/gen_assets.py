@@ -1823,6 +1823,19 @@ def icon_merchant():
     return outline(i)
 
 
+def icon_mine():
+    i = blank(); px = i.load()
+    for k in range(10):  # sap: sol alttan sağ üste
+        px[3 + k, 13 - k] = RGB["woodDark"]; px[4 + k, 13 - k] = RGB["wood"]
+    for (x, y) in [(3, 3), (4, 2), (5, 2), (6, 1), (7, 1), (8, 1), (9, 1), (10, 2), (11, 2), (12, 3), (13, 4), (13, 5), (14, 6), (4, 3), (5, 3), (6, 2), (7, 2), (8, 2), (9, 2), (10, 3), (11, 3), (12, 4), (12, 5)]:
+        px[x, y] = RGB["silver"]
+    for (x, y) in [(6, 1), (7, 1), (8, 1), (9, 1)]:
+        px[x, y] = RGB["silverDark"]
+    px[3, 3] = RGB["silverDark"]; px[14, 6] = RGB["silverDark"]
+    rect(i, 7, 3, 8, 3, "silver")
+    return outline(i)
+
+
 def main():
     os.makedirs(ASSETS, exist_ok=True)
     with open(os.path.join(ASSETS, "palette.json"), "w") as f:
@@ -1859,8 +1872,8 @@ def main():
         for k in range(4):
             orch.paste(orchard_tree(kd, k), (k * S, r * S))
     orch.save(os.path.join(ASSETS, "orchard.png"))
-    ui_names = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training", "orders", "coord", "festival", "gear", "merchant"]
-    ui_makers = [icon_coin, icon_star, icon_bag, icon_merge, icon_spring, icon_summer, icon_autumn, icon_winter, icon_farmer, icon_seller, icon_planter, icon_lock, icon_fisher, icon_trophy, icon_rain, icon_drought, icon_frost, icon_greenhouse, icon_seed, lambda: icon_sound(True), lambda: icon_sound(False), icon_fertilizer, icon_stall, icon_training, icon_orders, icon_coord, icon_festival, icon_gear, icon_merchant]
+    ui_names = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training", "orders", "coord", "festival", "gear", "merchant", "mine"]
+    ui_makers = [icon_coin, icon_star, icon_bag, icon_merge, icon_spring, icon_summer, icon_autumn, icon_winter, icon_farmer, icon_seller, icon_planter, icon_lock, icon_fisher, icon_trophy, icon_rain, icon_drought, icon_frost, icon_greenhouse, icon_seed, lambda: icon_sound(True), lambda: icon_sound(False), icon_fertilizer, icon_stall, icon_training, icon_orders, icon_coord, icon_festival, icon_gear, icon_merchant, icon_mine]
     ui = Image.new("RGBA", (S * len(ui_names), S), (0, 0, 0, 0))
     for k, mk in enumerate(ui_makers):
         ui.paste(mk(), (k * S, 0))
