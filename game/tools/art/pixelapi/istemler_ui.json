@@ -1,0 +1,23 @@
+{
+ "ui_coin": "a shiny gold coin with a star emblem",
+ "ui_star": "a bright yellow five-point star",
+ "ui_bag": "a brown leather satchel bag with a buckle",
+ "ui_spring": "a pink cherry blossom branch with green leaves",
+ "ui_summer": "a bright yellow sun with rays",
+ "ui_autumn": "an orange maple leaf",
+ "ui_winter": "a white snowflake with blue tint",
+ "ui_lock": "a golden padlock",
+ "ui_trophy": "a golden trophy cup with handles",
+ "ui_rain": "a grey rain cloud with blue raindrops",
+ "ui_drought": "a cracked dry earth with a hot sun",
+ "ui_frost": "a blue ice crystal with frost",
+ "ui_greenhouse": "a small glass greenhouse with green plants",
+ "ui_seed": "a small brown seed bag with sprouting seeds",
+ "ui_fertilizer": "a brown sack of fertilizer with a green leaf label",
+ "ui_stall": "a small wooden market stall with a striped red and white awning",
+ "ui_training": "a wooden training dummy with a sword",
+ "ui_orders": "a rolled parchment scroll with a red wax seal",
+ "ui_festival": "a string of colorful festival bunting flags with a firework burst",
+ "ui_gear": "a grey metal cog gear",
+ "ui_mine": "a crossed pickaxe and hammer"
+}
