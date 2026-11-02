@@ -14,9 +14,9 @@ const stageName = (base, n) => (n > 0 ? base + (n + 1) : base);
 const depoFill = (st) => { let n = 0; for (const k in st.inventory) n += st.inventory[k] || 0; return n >= 150 ? 3 : n >= 30 ? 2 : n > 0 ? 1 : 0; };
 const isWinter = () => currentSeason(state).id === "winter";
 // Kış çatı karı: bina karesinin üstüne yalnız kar pikselleri çizen kapak (world.png "snow_<bina>")
-const snowCap = (g, name, b) => { if (isWinter() && ready(images.world)) g.drawImage(images.world, WORLD_ICONS.indexOf("snow_" + name) * ART, 0, ART, ART, b.x, b.y, b.w, b.h); };
-// pixelapi bina görseli (farm.png): yalnız ilk aşama (adı taban ad olan) için; gelişmiş aşamalar world.png'deki eski görselle çizilir. Çizdiyse true
-const farmArt = (g, name, b) => { if (!ready(images.farm) || FARM_ICONS.indexOf(name) < 0) return false; g.drawImage(images.farm, FARM_ICONS.indexOf(name) * 48, 0, 48, 48, b.x, b.y, b.w, b.h); return true; };
+const snowCap = (g, name, b) => { if (isWinter() && !(ready(images.farm) && FARM_ICONS.indexOf(name) >= 0) && ready(images.world)) g.drawImage(images.world, WORLD_ICONS.indexOf("snow_" + name) * ART, 0, ART, ART, b.x, b.y, b.w, b.h); };
+// pixelapi bina görseli (farm.png, kışın alt satır: karlı çatı); yüklenmezse false döner ve eski world.png çizimi yedek olur. Çizdiyse true
+const farmArt = (g, name, b) => { if (!ready(images.farm) || FARM_ICONS.indexOf(name) < 0) return false; g.drawImage(images.farm, FARM_ICONS.indexOf(name) * 48, isWinter() ? 48 : 0, 48, 48, b.x, b.y, b.w, b.h); return true; };
 const worldSprite = (g, name, x, y, w = ART, h = ART) => g.drawImage(images.world, WORLD_ICONS.indexOf(name) * ART, 0, ART, ART, x, y, w, h);
 // T58: çim karosu varyasyonu: seasons.png satır 0 (düz) ile 2-4 (benek düzenleri); konumdan türer, her açılışta aynı
 const GRASS_ROWS = [0, 0, 2, 0, 3, 0, 4, 0, 2, 3];
@@ -69,8 +69,8 @@ function buildBackground(seasonCol, seasonId) {
   g.fillStyle = "rgba(0,0,0,0.18)";
   [HOUSE, SERA, DEPO, COOP_BOX, BARN_BOX].forEach((b) => { g.beginPath(); g.ellipse(b.x + b.w / 2 + 3, b.y + b.h - 2, b.w / 2, 4, 0, 0, Math.PI * 2); g.fill(); });
   const hn = stageName("house", houseStage(state));
-  if (hn !== "house" || !farmArt(g, "house", HOUSE)) worldSprite(g, hn, HOUSE.x, HOUSE.y, HOUSE.w, HOUSE.h);
-  if (seasonId === "winter") worldSprite(g, "snow_" + hn, HOUSE.x, HOUSE.y, HOUSE.w, HOUSE.h);
+  const farmHouse = farmArt(g, hn, HOUSE); if (!farmHouse) worldSprite(g, hn, HOUSE.x, HOUSE.y, HOUSE.w, HOUSE.h);
+  if (seasonId === "winter" && !farmHouse) worldSprite(g, "snow_" + hn, HOUSE.x, HOUSE.y, HOUSE.w, HOUSE.h);
   // T58: ev önü: kapıdan taş patikaya toprak yol, basamak, iki yanda çiçek öbeği ve kaya (bina altı boş kalmasın); mevsime göre çiçek yerine yaprak/kar
   for (let y = HOUSE.y + HOUSE.h - 2; y < PATH_Y; y += 8) tile("dirt", 0, 0, ART, Math.min(8, PATH_Y - y), HOUSE.x + 20, y);
   worldSprite(g, "step", HOUSE.x + 20, HOUSE.y + HOUSE.h - 8);
@@ -263,7 +263,7 @@ function buildingLabel(b, text, fill) {
 function drawWorld(seasonCol) {
   const sprite = (name, b, alpha = 1) => { if (ready(images.world)) { ctx.globalAlpha = alpha; ctx.drawImage(images.world, WORLD_ICONS.indexOf(name) * ART, 0, ART, ART, b.x, b.y, b.w, b.h); ctx.globalAlpha = 1; } };
   drawChimneySmoke();
-  if (state.greenhouse > 0) { const gn = stageName("greenhouse", Math.min(2, state.greenhouse - 1)); if (gn !== "greenhouse" || !farmArt(ctx, "greenhouse", SERA)) sprite(gn, SERA); snowCap(ctx, gn, SERA); buildingLabel(SERA, `Sera sv${state.greenhouse}`); }
+  if (state.greenhouse > 0) { const gn = stageName("greenhouse", Math.min(2, state.greenhouse - 1)); if (!farmArt(ctx, gn, SERA)) sprite(gn, SERA); snowCap(ctx, gn, SERA); buildingLabel(SERA, `Sera sv${state.greenhouse}`); }
   else { sprite("hedge", { x: SERA.x + 4, y: SERA.y + 24, w: 20, h: 20 }); sprite("hedge", { x: SERA.x + 26, y: SERA.y + 24, w: 20, h: 20 }); sprite("pot_flower", { x: SERA.x + 16, y: SERA.y + 12, w: 16, h: 16 }); }
   if (ready(images.world)) {
     if (!farmArt(ctx, "depo", DEPO)) sprite("depo", DEPO); // pixelapi görseli; yüklenmezse eski çizim yedek
@@ -331,7 +331,7 @@ const feedGaugeText = (b, n, id, per, label) => { if (n <= 0) return null; const
 function drawBarn() {
   const b = BARN_BOX;
   const bn = stageName("barn", barnStage(state));
-  if (ready(images.world)) { ctx.globalAlpha = state.barn ? 1 : 0.5; if (bn !== "barn" || !farmArt(ctx, "barn", b)) ctx.drawImage(images.world, WORLD_ICONS.indexOf(bn) * ART, 0, ART, ART, b.x, b.y, b.w, b.h); snowCap(ctx, bn, b); ctx.globalAlpha = 1; if (state.barn) doorAnimals(1, Math.min(2, state.cows), b.x + 14, b.y + 24, 17); }
+  if (ready(images.world)) { ctx.globalAlpha = state.barn ? 1 : 0.5; if (!farmArt(ctx, bn, b)) ctx.drawImage(images.world, WORLD_ICONS.indexOf(bn) * ART, 0, ART, ART, b.x, b.y, b.w, b.h); snowCap(ctx, bn, b); ctx.globalAlpha = 1; if (state.barn) doorAnimals(1, Math.min(2, state.cows), b.x + 14, b.y + 24, 17); }
   else { ctx.fillStyle = state.barn ? "#7a3b24" : "#4a4033"; ctx.fillRect(b.x, b.y + 8, b.w, b.h - 8); }
   const cc = cowCost(state);
   buildingLabel(b, !state.barn ? `Ahır ${formatNumber(BARN.barnCost)}` : cc === Infinity ? `İnek x${state.cows}` : `+İnek ${formatNumber(cc)}`, state.barn ? "rgba(122,59,36,0.8)" : "rgba(0,0,0,0.55)");
@@ -341,7 +341,7 @@ function drawBarn() {
 function drawCoop() {
   const c = COOP_BOX;
   const cn = stageName("coop", coopStage(state));
-  if (ready(images.world)) { if (cn !== "coop" || !farmArt(ctx, "coop", c)) ctx.drawImage(images.world, WORLD_ICONS.indexOf(cn) * ART, 0, ART, ART, c.x, c.y, c.w, c.h); snowCap(ctx, cn, c); doorAnimals(0, state.hens >= 4 ? 2 : state.hens >= 2 ? 1 : 0, c.x + 12, c.y + 30, 12); }
+  if (ready(images.world)) { if (!farmArt(ctx, cn, c)) ctx.drawImage(images.world, WORLD_ICONS.indexOf(cn) * ART, 0, ART, ART, c.x, c.y, c.w, c.h); snowCap(ctx, cn, c); doorAnimals(0, state.hens >= 4 ? 2 : state.hens >= 2 ? 1 : 0, c.x + 12, c.y + 30, 12); }
   else { ctx.fillStyle = "#8a5a2b"; ctx.fillRect(c.x, c.y + 8, c.w, c.h - 8); }
   const hc = henCost(state);
   buildingLabel(c, hc === Infinity ? `Tavuk x${state.hens}` : `+Tavuk ${formatNumber(hc)}`, "rgba(0,0,0,0.55)");

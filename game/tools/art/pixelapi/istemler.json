@@ -11,5 +11,13 @@
  "ahir": "a red wooden farm barn with white trim and X-braced double doors, hay loft window, gabled roof",
  "kumes": "a small cozy wooden chicken coop henhouse with a ramp, straw nest box and a tiny pitched roof, a few hens",
  "ev": "a cozy farmhouse cottage with red tiled roof, stone chimney, wooden door and two windows with flower boxes",
- "sera": "a small garden greenhouse with glass panels in a white wooden frame, green plants and tomatoes visible inside"
+ "sera": "a small garden greenhouse with glass panels in a white wooden frame, green plants and tomatoes visible inside",
+ "ev2": "a larger two-room farmhouse cottage with red tiled roof, stone chimney, wooden porch, two windows with flower boxes and a small attached side shed",
+ "ev3": "a grand two-story farmhouse manor with red tiled roof, two stone chimneys, porch with railing, dormer windows, flower boxes and a lantern by the door",
+ "sera2": "a medium garden greenhouse with glass panels in a white wooden frame, arched roof, rows of green plants, tomatoes and flowers visible inside",
+ "sera3": "a large grand glass conservatory greenhouse with white metal frame, domed glass roof, lush tropical plants, tomatoes and flowers visible inside",
+ "kumes2": "a larger wooden chicken coop henhouse with a fenced run, two nest boxes, ramp, shingle roof and several hens",
+ "kumes3": "a big wooden poultry house with red shingle roof, fenced yard, feeders, hay bales, weather vane and many hens",
+ "ahir2": "a big red wooden farm barn with white trim, X-braced double doors, hay loft window, a silo tower on the side, gabled roof",
+ "ahir3": "a huge red wooden farm barn complex with white trim, two silos, hay loft, X-braced doors, cupola with weather vane on the roof"
 }
