@@ -127,7 +127,7 @@ function drawBackground(seasonCol, season) {
 }
 
 // T56: hareketli karakterler. chars.png: satır = rol, sütun = CHAR_COLS; sağa bakar (sola bakarken yatay çevrilir).
-const CHAR_ROWS = ["farmer", "planter", "seller", "fisher", "coord", "trader"];
+const CHAR_ROWS = ["farmer", "planter", "seller", "fisher", "coord", "trader", "miner"];
 const CHAR_COLS = ["down0", "down1", "down2", "down3", "up0", "up1", "up2", "up3", "side0", "side1", "side2", "side3", "dig0", "dig1", "pull0", "pull1", "give0", "give1", "fish0", "fish1"];
 const STRIDE_PX = 4.5; // yürüme karesi: bu kadar yolda bir kare ilerler (hızla orantılı: ayaklar kaymaz)
 const motion = {}; // key -> { x, y, dist, dir, face, moving }: önceki konumdan hız, yön ve katedilen yol

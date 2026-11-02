@@ -198,7 +198,8 @@
       "seller",
       "fisher",
       "coord",
-      "trader"
+      "trader",
+      "miner"
     ],
     "columns": [
       "down0",
@@ -328,5 +329,18 @@
     "frameSize": 16,
     "frames": 3,
     "description": "Kare 0 toprak, 1 çimen, 2 sürülmüş toprak"
+  },
+  "mine": {
+    "file": "mine.png",
+    "frameSize": 40,
+    "frames": 5,
+    "columns": [
+      "copper_vein",
+      "crate",
+      "barrel",
+      "lantern",
+      "fence"
+    ],
+    "description": "SpriteCook ile üretilen maden sahnesi nesneleri (40x40, alta hizalı); kaynaklar tools/art/spritecook, derleme tools/art/build_mine.py"
   }
 }

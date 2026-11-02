@@ -39,7 +39,7 @@ function villageSlots(W, floor) {
 }
 function drawVillage(W, floor, now) {
   const v = state.village, slots = villageSlots(W, floor), bob = reducedMotion() ? 0 : Math.floor(now / 500) % 2;
-  const info = [["Maden ocağı", `Cevher ${v.ore}/${VILLAGE.cap}`, "seller"], ["Oduncu", `Odun ${v.wood}/${VILLAGE.cap}`, "farmer"], ["Demirci", `Alet ${v.tool}`, "planter"]];
+  const info = [["Maden ocağı", `Cevher ${v.ore}/${VILLAGE.cap}`, "miner"], ["Oduncu", `Odun ${v.wood}/${VILLAGE.cap}`, "farmer"], ["Demirci", `Alet ${v.tool}`, "planter"]];
   slots.forEach((r, i) => {
     if (drawVillageSprite(["maden", "oduncu", "demirci"][i], r.x - 4, r.y - 8, r.w + 8, r.h + 8)) { /* sprite */ }
     else if (i === 0) { ctx.fillStyle = "#171412"; ctx.fillRect(r.x, r.y + 8, r.w, r.h - 8); ctx.fillStyle = "#6b4220"; ctx.fillRect(r.x - 2, r.y + 4, r.w + 4, 6); ctx.fillStyle = "#9fb4c7"; ctx.fillRect(r.x + 6, r.y + 24, 4, 4); ctx.fillRect(r.x + r.w - 12, r.y + 30, 4, 4); }
@@ -47,7 +47,7 @@ function drawVillage(W, floor, now) {
     else { ctx.fillStyle = "#6f8499"; ctx.fillRect(r.x, r.y + 12, r.w, r.h - 12); ctx.fillStyle = "#4a3a2a"; ctx.fillRect(r.x - 3, r.y + 6, r.w + 6, 8); ctx.fillStyle = canSmith(state) ? "#e67e22" : "#7a4a1a"; ctx.fillRect(r.x + 8, r.y + 24, 14, 14); ctx.fillStyle = "#2b1d14"; ctx.fillRect(r.x + r.w - 20, r.y + 34, 14, 6); }
     ctx.fillStyle = "#ffe082"; ctx.font = "9px monospace"; ctx.textAlign = "center"; ctx.fillText(info[i][0], r.x + r.w / 2, r.y - 3, r.w);
     ctx.fillStyle = "#fff"; ctx.fillText(info[i][1], r.x + r.w / 2, floor + 46, r.w); ctx.textAlign = "left";
-    if (ready(images.chars)) drawChar(CHAR_ROWS.indexOf(info[i][2]), "down" + bob, 1, r.x + r.w / 2 - 8, floor + 22);
+    if (ready(images.chars)) drawChar(CHAR_ROWS.indexOf(info[i][2]), i === 0 ? "dig" + bob : "down" + bob, 1, r.x + r.w / 2 - 8, floor + 22);
   });
   const sm = slots[2], bw = Math.min(sm.w + 4, 110);
   Object.assign(MINE_SMITH, { x: Math.round(sm.x + sm.w / 2 - bw / 2), y: floor + 52, w: bw, h: 20 });
@@ -63,12 +63,19 @@ function drawMine(now = Date.now()) {
     ctx.fillStyle = mineRand(i + 900) < 0.5 ? "#332e29" : "#221e1b"; ctx.fillRect(x, y, 8 + (i % 3) * 4, 4 + (i % 2) * 4);
   }
   const veins = [["#3a3a3a", 0.18, 0.30], ["#c9783a", 0.40, 0.18], ["#9fb4c7", 0.66, 0.34], ["#ffc107", 0.84, 0.22]]; // kömür, bakır, gümüş, altın damarı (süs)
-  veins.forEach(([c, fx, fy], v) => { for (let k = 0; k < 6; k++) { ctx.fillStyle = c; ctx.fillRect(Math.round(W * fx) + (k % 3) * 4 - (v % 2) * k, Math.round(floor * fy) + Math.floor(k / 3) * 4 + k, 4, 4); } });
+  veins.forEach(([c, fx, fy], v) => { if (v === 1 && images.mine.complete) return; // bakır: SpriteCook sprite'ı (aşağıda)
+    for (let k = 0; k < 6; k++) { ctx.fillStyle = c; ctx.fillRect(Math.round(W * fx) + (k % 3) * 4 - (v % 2) * k, Math.round(floor * fy) + Math.floor(k / 3) * 4 + k, 4, 4); } });
   ctx.fillStyle = "#171412"; for (let x = 0; x < W; x += 14) { const h = 6 + Math.floor(mineRand(x) * 14); ctx.fillRect(x, 0, 10, h); ctx.fillRect(x + 3, h, 4, 4); } // sarkıtlar
   ctx.fillStyle = "#4a3a2a"; ctx.fillRect(0, floor, W, H - floor); // zemin
   ctx.fillStyle = "#5d4a36"; ctx.fillRect(0, floor, W, 3);
   for (let i = 0; i < 40; i++) { ctx.fillStyle = mineRand(i + 77) < 0.5 ? "#3d2f22" : "#6b5640"; ctx.fillRect(Math.floor(mineRand(i + 33) * W), floor + 6 + Math.floor(mineRand(i + 55) * (H - floor - 8)), 3, 2); }
   ctx.fillStyle = "#6b4220"; ctx.fillRect(Math.round(W * 0.08), 0, 6, floor); ctx.fillRect(Math.round(W * 0.92) - 6, 0, 6, floor); ctx.fillRect(Math.round(W * 0.08), 14, Math.round(W * 0.84), 6); // destek kirişleri
+  if (images.mine.complete) { // SpriteCook: bakır cevher damarı ve köy süsleri (mine.png 40x40 kareler: cevher, sandık, varil, fener, çit)
+    const spr = (i, x, y) => ctx.drawImage(images.mine, i * 40, 0, 40, 40, Math.round(x), Math.round(y), 40, 40);
+    spr(0, W * 0.40 - 20, floor * 0.18 - 4);
+    spr(1, 0, floor + 8); spr(2, W * 0.35 - 20, floor + 10); spr(4, W * 0.64 - 20, floor + 12); spr(2, W - 40, floor + 8);
+    spr(3, W * 0.08 + 6, 30); spr(3, W * 0.92 - 46, 30); // fenerler direklerde asılı
+  }
   mineTorch(Math.round(W * 0.08) + 18, floor - 56, now); mineTorch(Math.round(W * 0.92) - 18, floor - 56, now);
   drawVillage(W, floor, now);
   // para sayacı çiftlikteki gibi sağ üstte
