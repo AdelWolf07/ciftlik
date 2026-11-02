@@ -237,6 +237,7 @@ function harvestAllInReach() {
   return n;
 }
 canvas.addEventListener("mouseleave", () => { mouse.x = mouse.y = -1; });
+canvas.addEventListener("contextmenu", (e) => e.preventDefault()); // sağ tık / uzun basış tarayıcı menüsünü açmasın
 canvas.addEventListener("click", (e) => {
   if (cineActive()) { cineSkip(); return; } // T68: sinematik tıkla atlanır
   if (drag.suppress) { drag.suppress = false; return; }
