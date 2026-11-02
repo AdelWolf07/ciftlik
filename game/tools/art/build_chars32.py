@@ -7,7 +7,7 @@ SRC = os.path.join(HERE, "pixellab")
 OUT = os.path.join(HERE, "..", "..", "assets", "chars.png")
 C = 32
 COLS = ["down0", "down1", "down2", "down3", "up0", "up1", "up2", "up3", "side0", "side1", "side2", "side3", "dig0", "dig1", "pull0", "pull1", "give0", "give1", "fish0", "fish1"]
-ROWS = ["farmer", "planter", "seller", "fisher", "coord", "trader"]
+ROWS = ["farmer", "planter", "seller", "fisher", "coord", "trader", "miner"]
 DIR = {"down": "south", "up": "north", "side": "east"}
 
 

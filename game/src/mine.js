@@ -32,7 +32,7 @@ function villageSlots(W, floor) {
 }
 function drawVillage(W, floor, now) {
   const v = state.village, slots = villageSlots(W, floor), bob = reducedMotion() ? 0 : Math.floor(now / 500) % 2;
-  const info = [["Maden ocağı", `Cevher ${v.ore}/${VILLAGE.cap}`, "seller"], ["Oduncu", `Odun ${v.wood}/${VILLAGE.cap}`, "farmer"], ["Demirci", `Alet ${v.tool}`, "planter"]];
+  const info = [["Maden ocağı", `Cevher ${v.ore}/${VILLAGE.cap}`, "miner"], ["Oduncu", `Odun ${v.wood}/${VILLAGE.cap}`, "farmer"], ["Demirci", `Alet ${v.tool}`, "planter"]];
   slots.forEach((r, i) => {
     if (i === 0) { ctx.fillStyle = "#171412"; ctx.fillRect(r.x, r.y + 8, r.w, r.h - 8); ctx.fillStyle = "#6b4220"; ctx.fillRect(r.x - 2, r.y + 4, r.w + 4, 6); ctx.fillStyle = "#9fb4c7"; ctx.fillRect(r.x + 6, r.y + 24, 4, 4); ctx.fillRect(r.x + r.w - 12, r.y + 30, 4, 4); }
     else if (i === 1) { ctx.fillStyle = "#8b5a2b"; ctx.fillRect(r.x, r.y + 14, r.w, r.h - 14); ctx.fillStyle = "#4c8a3a"; ctx.fillRect(r.x - 3, r.y + 6, r.w + 6, 10); ctx.fillStyle = "#a8723a"; for (let k = 0; k < 3; k++) ctx.fillRect(r.x + 4 + k * 10, r.y + r.h - 8, 8, 6); }

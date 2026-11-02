@@ -1019,6 +1019,7 @@ CHAR_ROLES = {  # şapka, siperlik, gövde (orta, açık, koyu), alt
     "fisher": ("waterDark", "water", ("waterLight", "flower", "water"), "potatoDark"),
     "coord": ("magicLight", "magicDark", ("magic", "magicLight", "magicDark"), "potatoDark"),
     "trader": ("canvasBlue", "shirtDark", ("saffron", "saffronLight", "saffronDark"), "woodDark"),  # T55: gezgin tüccar (mavi şapka, turuncu önlük)
+    "miner": ("wood", "woodDark", ("wood", "woodLight", "woodDark"), "potatoDark"),  # maden köyü madencisi (Pixellab karesi; bu renkler yalnız eski 16 px yer tutucu)
 }
 CHAR_FRAMES = ["down0", "down1", "down2", "down3", "up0", "up1", "up2", "up3", "side0", "side1", "side2", "side3",
                "dig0", "dig1", "pull0", "pull1", "give0", "give1", "fish0", "fish1"]
