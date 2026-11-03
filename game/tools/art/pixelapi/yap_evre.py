@@ -8,8 +8,10 @@ D = os.path.dirname(os.path.abspath(__file__))
 SATIRLAR = json.load(open(os.path.join(ASSETS, "manifest.json")))["crops"]["rows"]
 BOY = [8, 11, 14, 16]  # evre başına en büyük kenar: bitki büyüdükçe kare dolar
 TOHUM = {}
+EVRE2 = {"carrot": 32, "strawberry": 31, "potato": 32}  # olgun kare (3) ilk üretimde okunaksızdı: istemler_evre2.json ile yeniden üretildi, ham/evre2_*
 def kare(ad, evre):
-    ham = Image.open(os.path.join(D, "ham", f"evre_{ad}_{evre}_{TOHUM.get((ad, evre), 1)}.png")).crop((0, 0, 512, 470))
+    yol = os.path.join(D, "ham", f"evre2_{ad}_3_{EVRE2[ad]}.png") if evre == 3 and ad in EVRE2 else os.path.join(D, "ham", f"evre_{ad}_{evre}_{TOHUM.get((ad, evre), 1)}.png")
+    ham = Image.open(yol).crop((0, 0, 512, 470))
     im = sil(ham, 60, ad != "dragonfruit", 0.3); im = im.crop(im.getbbox())
     s = min(BOY[evre] / im.width, BOY[evre] / im.height); im = im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.BOX)
     a = im.split()[3].point(lambda v: 255 if v > 110 else 0)
@@ -25,7 +27,7 @@ def main():
     sheet = Image.new("RGBA", (64, 16 * len(SATIRLAR)))
     for r, ad in enumerate(SATIRLAR):
         for e in range(4):
-            var = os.path.exists(os.path.join(D, "ham", f"evre_{ad}_{e}_{TOHUM.get((ad, e), 1)}.png"))
+            var = os.path.exists(os.path.join(D, "ham", f"evre_{ad}_{e}_{TOHUM.get((ad, e), 1)}.png")) or (e == 3 and ad in EVRE2)
             sheet.paste(kare(ad, e) if var else eski.crop((16 * e, 16 * r, 16 * e + 16, 16 * r + 16)), (16 * e, 16 * r))
     sheet.save(yol); print("crops.png", sheet.size)
 if __name__ == "__main__": main()
