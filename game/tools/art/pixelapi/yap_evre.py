@@ -8,11 +8,11 @@ D = os.path.dirname(os.path.abspath(__file__))
 SATIRLAR = json.load(open(os.path.join(ASSETS, "manifest.json")))["crops"]["rows"]
 BOY = [8, 11, 14, 16]  # evre başına en büyük kenar: bitki büyüdükçe kare dolar
 TOHUM = {}
-EVRE2 = {"carrot": 32, "strawberry": 31, "potato": 32, "corn": 31, "dragonfruit": 31, "grape": 31, "melon": 32, "pepper": 32, "tomato": 31}  # olgun kare (3) ilk üretimde okunaksızdı: istemler_evre2.json ile yeniden üretildi, ham/evre2_*
+EVRE2 = {"carrot": 32, "strawberry": 31, "potato": 32, "corn": 31, "dragonfruit": 31, "grape": 31, "melon": 32, "pepper": 32, "tomato": 31, "saffron": 62}  # olgun kare (3) ilk üretimde okunaksızdı: istemler_evre2.json ile yeniden üretildi, ham/evre2_*
 def kare(ad, evre):
     yol = os.path.join(D, "ham", f"evre2_{ad}_3_{EVRE2[ad]}.png") if evre == 3 and ad in EVRE2 else os.path.join(D, "ham", f"evre_{ad}_{evre}_{TOHUM.get((ad, evre), 1)}.png")
     ham = Image.open(yol).crop((0, 0, 512, 470))
-    im = sil(ham, 60, ad != "dragonfruit", 0.3); im = im.crop(im.getbbox())
+    im = sil(ham, 110 if ad == "saffron" else 60, ad not in ("dragonfruit", "lavender", "saffron"), 0.3); im = im.crop(im.getbbox())
     s = min(BOY[evre] / im.width, BOY[evre] / im.height); im = im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.BOX)
     a = im.split()[3].point(lambda v: 255 if v > 110 else 0)
     q = im.convert("RGB").quantize(12, dither=Image.NONE).convert("RGBA"); q.putalpha(a)
