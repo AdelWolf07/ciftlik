@@ -1038,7 +1038,7 @@ function t63Check() {
       await page.evaluate(() => { welcomeOpen = false; state.guide = 99; state.hens = 3; state.barn = true; state.cows = 2; state.inventory = { carrot: 10, corn: 3 }; overlay.open = false; setOpen = false; state.settings.reduceMotion = false; walkTarget = null; });
       const pos = () => page.evaluate(() => { const a = animalRects()[0], rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width; return { x: rc.left + (a.x + 8) * k, y: rc.top + (a.y + 8) * k, k }; });
       { // T95: geniş düzende hayvanlar üstteki çitli ağılın içinde dolaşır, dar düzende patikada kalır
-        const r = await page.evaluate(() => { const rs = animalRects(); return { wide: LAYOUT.mode === "wide", pen: penOn(), n: rs.length, inside: rs.every((a) => a.x >= ANIMAL_PEN.x && a.x + 16 <= ANIMAL_PEN.x + ANIMAL_PEN.w && a.y >= ANIMAL_PEN.y && a.y + 16 <= ANIMAL_PEN.y + ANIMAL_PEN.h + 8), onPath: rs.every((a) => a.y >= 90) }; });
+        const r = await page.evaluate(() => { const rs = animalRects().filter((a) => !ROAMERS[a.kind].pet); return { wide: LAYOUT.mode === "wide", pen: penOn(), n: rs.length, inside: rs.every((a) => a.x >= ANIMAL_PEN.x && a.x + 16 <= ANIMAL_PEN.x + ANIMAL_PEN.w && a.y >= ANIMAL_PEN.y && a.y + 16 <= ANIMAL_PEN.y + ANIMAL_PEN.h + 8), onPath: rs.every((a) => a.y >= 90) }; });
         ok(r.pen === r.wide && r.n > 0, `${name}: ağıl sadece geniş düzende`);
         ok(r.wide ? r.inside : r.onPath, `${name}: hayvanlar ${r.wide ? "ağılın içinde" : "patikada"}`);
       }
@@ -1059,6 +1059,17 @@ function t63Check() {
       }
       ok(cowOk, `${name}: ineğe tıklayınca süt kartı`);
       await page.evaluate(() => { overlay.open = false; setOpen = false; });
+      { // köpek: kozmetik; tıklayınca kalp/zıplama, kart yok (dolaşırken düğmeye denk gelirse yeniden denenir)
+        let dogOk = false;
+        for (let k = 0; k < 5 && !dogOk; k++) {
+          const c = await page.evaluate(() => { overlay.open = false; setOpen = false; animalCard = null; delete animalFx.dog0; const a = animalRects().find((r) => r.kind === "dog"), rc = canvas.getBoundingClientRect(), s = rc.width / canvas.width; return { x: rc.left + (a.x + 8) * s, y: rc.top + (a.y + 8) * s }; });
+          await page.mouse.click(c.x, c.y); await page.waitForTimeout(60);
+          dogOk = await page.evaluate(() => !!animalFx.dog0 && !animalCard);
+          await page.waitForTimeout(300);
+        }
+        ok(dogOk, `${name}: köpeğe tıklayınca kalp çıkar, kart açılmaz`);
+        await page.evaluate(() => { overlay.open = false; setOpen = false; });
+      }
       // dokunma hedefi: merkezden ~20 CSS px uzakta hâlâ hayvan seçilir (>= 44 px alan)
       const t = await page.evaluate(() => { const a = animalRects()[0], rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width, d = 20 / k; return { near: !!pickButton([a], a.x + 8 + d, a.y + 8), far: !!pickButton([a], a.x + 8 + 30 / k, a.y + 8) }; });
       ok(t.near && !t.far, `${name}: hayvan dokunma alanı >= 44 CSS px (20 px uzakta seçilir, 30 px'te seçilmez)`);
