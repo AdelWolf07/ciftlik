@@ -1454,7 +1454,7 @@ function prestigeMult(state) { return seedMult(state.prestige.seeds) * legendMul
 
 function festivalSellMult(state) { return state.festival ? FESTIVAL.sellMult : 1; }
 function sellMult(state) {
-  return skillBonus(state, "sell") * prestigeMult(state) * festivalSellMult(state);
+  return skillBonus(state, "sell") * prestigeMult(state) * festivalSellMult(state) * toolSellMult(state);
 }
 
 // Hasat Festivali: "start" / "end" döndürür (main.js bildirir); çevrimdışı oynatma bunu çağırmaz
