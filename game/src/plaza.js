@@ -18,6 +18,25 @@ function plazaVisit(now = Date.now() / 1000) {
   let best = 0, bd = 1e9; PLAZA_VILLAGERS.forEach((_, i) => { const d = Math.abs(villagerPos(i, now).x - STALL_BOX.x); if (d < bd) { bd = d; best = i; } });
   plazaCall.t0 = now; plazaCall.who = best; plazaCall.from = villagerPos(best, now).x;
 }
+// Satıcı meydanda düzensiz dolaşır: bir durağa yürür (çoğu kez tezgâh önü), sonra durup satış yapar. Çoğu duruş kısa (0,3-2 sn), arada uzun (3-5 sn).
+// Konum yalnızca zamandan hesaplanır (kayıt yok); dilimler SELLER_SLOTS sayısında yinelenir (durak ve duruş k % SELLER_SLOTS'tan türer, tur sonunda sıçrama olmaz).
+const hash01 = (k) => { const v = Math.sin(k * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+const SELLER_SLOTS = 120, SELLER_SPEED = 14;
+const sellerStop = (k) => { k %= SELLER_SLOTS; return hash01(k * 3 + 1) < 0.3 ? 338 : 266 + hash01(k * 3 + 2) * 70; };
+const sellerPause = (k) => { const h = hash01((k % SELLER_SLOTS) * 3 + 3); return h < 0.2 ? 3 + h * 10 : 0.3 + (h - 0.2) * 2; };
+const sellerWalk = (k) => Math.abs(sellerStop(k + 1) - sellerStop(k)) / SELLER_SPEED;
+let sellerCycle = 0;
+function sellerPlazaPos(now) {
+  if (reducedMotion()) return { x: 330 };
+  if (!sellerCycle) for (let k = 0; k < SELLER_SLOTS; k++) sellerCycle += sellerWalk(k) + sellerPause(k);
+  let t = now % sellerCycle;
+  for (let k = 0; k < SELLER_SLOTS; k++) {
+    const w = sellerWalk(k), T = w + sellerPause(k); if (t >= T) { t -= T; continue; }
+    const a = sellerStop(k), b = sellerStop(k + 1);
+    return { x: t < w ? a + (b - a) * (t / w) : b };
+  }
+  return { x: 330 };
+}
 function drawVillagers() {
   if (LAYOUT.mode !== "wide" || !ready(images.chars) || overlay.open) return;
   const rm = reducedMotion(), now = Date.now() / 1000;
