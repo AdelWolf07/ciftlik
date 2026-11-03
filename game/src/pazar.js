@@ -21,16 +21,17 @@ function pazarClose() { pazar.open = false; sfx("click"); }
 function pazarSpawn() {
   const L = pazarLayout(), vg = PAZAR.villages[Math.floor(Math.random() * PAZAR.villages.length)], want = PAZAR.order[Math.floor(Math.random() * PAZAR.order.length)];
   const stops = [...L.stalls].sort(() => Math.random() - 0.5).slice(0, 1 + Math.floor(Math.random() * 2));
-  pazar.vil.push({ x: L.gate.x, y: L.gate.y, id: want, from: vg[0], mult: vg[1], mode: "walk", wait: PAZAR.waitSeconds, row: 1 + Math.floor(Math.random() * 3) % 4, face: 1, dist: 0, slot: -1, pause: 0, say: 0, path: stops.map((s) => ({ x: s.cx - 8 + Math.floor(Math.random() * 10 - 5), y: s.y + s.h + 12, pause: PAZAR.browsePause * (0.7 + Math.random() * 0.8) })) });
+  pazar.vil.push({ x: L.gate.x, y: L.gate.y, id: want, kind: want === "ore" ? Math.floor(Math.random() * PAZAR.oreKinds.length) : -1, from: vg[0], mult: vg[1], mode: "walk", wait: PAZAR.waitSeconds, row: 1 + Math.floor(Math.random() * 3) % 4, face: 1, dist: 0, slot: -1, pause: 0, say: 0, path: stops.map((s) => ({ x: s.cx - 8 + Math.floor(Math.random() * 10 - 5), y: s.y + s.h + 12, pause: PAZAR.browsePause * (0.7 + Math.random() * 0.8) })) });
 }
 const pazarStock = (id) => state.village[id];
-const pazarPay = (v) => Math.max(1, Math.round(PAZAR.items[v.id].price * v.mult));
+const pazarName = (v) => (v.kind >= 0 ? PAZAR.oreKinds[v.kind][0] + " cevheri" : PAZAR.items[v.id].name);
+const pazarPay = (v) => Math.max(1, Math.round(PAZAR.items[v.id].price * v.mult * (v.kind >= 0 ? PAZAR.oreKinds[v.kind][1] : 1)));
 function pazarLeave(v) { v.mode = "leave"; v.slot = -1; }
 function pazarSell(v) {
   if (v.mode !== "wait" || pazarStock(v.id) < 1) return false;
   const pay = pazarPay(v);
   state.village[v.id]--; state.money += pay; pazarLeave(v); v.say = 1.8; sfx("sell");
-  notify(`${v.from} köylüsü ${PAZAR.items[v.id].name} aldı: +${pay} para`, 1500);
+  notify(`${v.from} köylüsü ${pazarName(v)} aldı: +${pay} para`, 1500);
   return true;
 }
 function pazarMove(v, tx, ty, speed, dt) { // hedefe doğru yürür; vardıysa true
@@ -152,7 +153,7 @@ function drawPazar(now = Date.now()) {
     g.fillStyle = "rgba(0,0,0,0.18)"; g.fillRect(Math.round(v.x) + 3, Math.round(v.y) + 14, 10, 2);
     if (ready(images.chars)) drawChar(v.row, frame, walking ? v.face : 1, Math.round(v.x), Math.round(v.y));
     if (v.mode === "wait" || v.say > 0) { // konuşma balonu: bekleyende mal ve ödenecek para (elde yoksa kırmızı), satıştan sonra teşekkür
-      const have = pazarStock(v.id) > 0, txt = v.mode === "wait" ? `${PAZAR.items[v.id].name} +${pazarPay(v)}` : "Teşekkürler!", bw = v.mode === "wait" ? 62 : 56, bx = Math.max(2, Math.min(W - bw - 2, Math.round(v.x - 20))), by = Math.round(v.y) - 34;
+      const have = pazarStock(v.id) > 0, txt = v.mode === "wait" ? `${pazarName(v)} +${pazarPay(v)}` : "Teşekkürler!", bw = v.mode === "wait" ? 76 : 56, bx = Math.max(2, Math.min(W - bw - 2, Math.round(v.x - 20))), by = Math.round(v.y) - 34;
       g.fillStyle = v.mode === "wait" && !have ? "#f3b8b0" : "#f4f1de"; g.fillRect(bx, by, bw, 13); g.fillRect(Math.round(v.x) + 4, by + 13, 4, 3); g.fillRect(Math.round(v.x) + 5, by + 16, 2, 2); // kuyruk
       g.fillStyle = "#2b1d14"; g.font = "8px monospace"; g.textAlign = "center"; g.fillText(txt, bx + bw / 2, by + 9, bw - 4); g.textAlign = "left";
     }

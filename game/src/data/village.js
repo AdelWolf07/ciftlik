@@ -10,6 +10,7 @@ const VILLAGE = {
 const PAZAR = {
   items: { ore: { name: "Cevher", price: 6 }, wood: { name: "Odun", price: 5 }, tool: { name: "Alet", price: VILLAGE.toolPrice } },
   order: ["ore", "wood", "tool"], // tezgâh sırası
+  oreKinds: [["Bakır", 1], ["Demir", 1.1], ["Kömür", 0.8], ["Gümüş", 1.3], ["Altın", 1.8]], // köylü belirli bir cevher türü ister: [ad, fiyat çarpanı] (depoda tek "Cevher" sayacı, kayıt değişmez)
   villages: [["Kuzey köy", 1.1], ["Doğu köy", 0.9], ["Batı köy", 1.3]], // [ad, fiyat çarpanı]
   spawnEvery: 5, maxVillagers: 5, waitSeconds: 25, walkSpeed: 38,
   leaveSpeed: 20, browsePause: 1.6, // alışverişten sonra yavaşça çıkış; tezgâh başında oyalanma (sn)
