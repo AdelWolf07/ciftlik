@@ -52,8 +52,10 @@ function draw() {
   ctx.fillText(season.name, sb.x + 24, sb.y + 11);
   // sonraki mevsime geri sayım ("Yaz'a 0:42"): çubuğun altında kendi satırında
   const nextS = SEASONS[(SEASONS.indexOf(season) + 1) % SEASONS.length], left = Math.ceil((1 - seasonProgress(state)) * CONFIG.seasonSeconds);
-  ctx.font = "8px monospace"; ctx.fillStyle = "#e8e0c8";
-  ctx.fillText(`${SEASON_TO[nextS.id]} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, sb.x + 24, sb.y + 29);
+  if (wideHud) { // dikeyde (kalabalık üst şerit) geri sayım satırı çıkmaz: çubuk ilerlemeyi zaten gösterir
+    ctx.font = "8px monospace"; ctx.fillStyle = "#e8e0c8";
+    ctx.fillText(`${SEASON_TO[nextS.id]} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, sb.x + 24, sb.y + 29);
+  }
   ctx.font = "10px monospace";
   }
 
@@ -302,7 +304,7 @@ function drawHudBadges(textColor) { // üst: hava rozeti, sera seviyesi, Altın 
     ctx.font = "9px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(tall ? `${Math.ceil(w.left)} sn` : `${WEATHER_NAMES[w.type]} ${Math.ceil(w.left)}s`, bx + 17, by + 10, bw - 19);
   }
   { const wn = weatherWarning(); if (wn && !w) { const bx = tall ? 94 : 130, by = tall ? 4 : 3, bw = tall ? 54 : 76, pulse = reducedMotion() || Math.floor(Date.now() / 500) % 2 === 0; ctx.fillStyle = pulse ? "rgba(122,59,36,0.9)" : "rgba(20,12,6,0.75)"; ctx.fillRect(bx, by, bw, 14); drawIconSized("rain", bx + 2, by + 1, 12); ctx.font = "9px monospace"; ctx.fillStyle = "#ffe082"; ctx.fillText(tall ? `! ${wn} sn` : `Hava! ${wn}s`, bx + 17, by + 10, bw - 19); } } // T75: 30 sn önceden uyarı
-  if (state.greenhouse > 0) { // sera simgesi ve seviye çubuğu, sezon kutusunun sağ üst köşesi
+  if (state.greenhouse > 0 && !tall) { // sera simgesi ve seviye çubuğu, sezon kutusunun sağ üst köşesi
     drawIconSized("greenhouse", sb.x + sb.w - 15, sb.y + 2, 12);
     ctx.fillStyle = "#ffc107"; for (let k = 0; k < state.greenhouse; k++) ctx.fillRect(sb.x + sb.w - 15 + k * 4, sb.y + 15, 3, 2);
   }
@@ -341,7 +343,7 @@ function hintAreas() {
     const oc = offlineChipRect(); if (oc) out.push({ ...oc, text: offlineHint() });
     const ml = marketLabelRect(); if (ml) out.push({ ...ml, text: `Pazar: ${itemInfo(ml.id).name} ${ml.up ? "talebi yüksek, satış fiyatı" : "talebi düşük, satış fiyatı"} ${ml.text.split(" ").pop()}` });
     if (w) { const bx = tall ? 94 : 130, by = tall ? 4 : 3; out.push({ x: bx, y: by, w: tall ? 54 : 76, h: 14, text: `${WEATHER_NAMES[w.type]}: ürünler x${WEATHER.types[w.type].mult} hızda büyür, ${Math.ceil(w.left)} sn` }); }
-    if (state.greenhouse > 0) out.push({ x: sb.x + sb.w - 15, y: sb.y + 1, w: 14, h: 16, text: `Sera sv${state.greenhouse}: mevsim cezası azalır` });
+    if (state.greenhouse > 0 && !tall) out.push({ x: sb.x + sb.w - 15, y: sb.y + 1, w: 14, h: 16, text: `Sera sv${state.greenhouse}: mevsim cezası azalır` });
     if (state.prestige && state.prestige.seeds > 0) out.push({ x: sb.x + sb.w - 45, y: sb.y + 1, w: 30, h: 14, text: `Altın Tohum ${state.prestige.seeds}: gelir +%${Math.round((prestigeMult(state) - 1) * 100)}` });
     out.push({ x: sb.x, y: sb.y, w: sb.w - 46, h: sb.h, text: "Mevsim ürün büyümesini değiştirir" });
   }
