@@ -12,5 +12,13 @@ function smithMake(state) {
   state.village.ore -= VILLAGE.toolOre; state.village.wood -= VILLAGE.toolWood; state.village.tool++;
   return true;
 }
+// Usta dövme: yalnızca giriş serisinin 7. gün tarifiyle açılır (state.daily.recipes.smith); aynı malzemeyle daha çok alet
+const masterOpen = (state) => !!(state.daily && state.daily.recipes && state.daily.recipes.smith);
+const canMaster = (state) => masterOpen(state) && state.village.ore >= VILLAGE.masterOre && state.village.wood >= VILLAGE.masterWood;
+function smithMaster(state) {
+  if (!canMaster(state)) return false;
+  state.village.ore -= VILLAGE.masterOre; state.village.wood -= VILLAGE.masterWood; state.village.tool += VILLAGE.masterTools;
+  return true;
+}
 // Depodaki aletler çiftlik satış gelirini azıcık artırır (alet satılırsa bonus da düşer).
 const toolSellMult = (state) => 1 + VILLAGE.toolSellBonus * Math.min(VILLAGE.toolBonusCap, state.village.tool);

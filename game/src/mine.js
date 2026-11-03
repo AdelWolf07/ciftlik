@@ -10,6 +10,11 @@ function mineClose() { mine.open = false; sfx("click"); }
 function mineClick(x, y) {
   if (hit(MINE_BACK, x, y)) { mineClose(); return; }
   if (hit(MINE_MARKET, x, y)) { pazarOpen(); return; }
+  if (masterOpen(state) && hit(MINE_MASTER, x, y)) {
+    if (smithMaster(state)) { sfx("buy"); notify(`Usta dövme ${VILLAGE.masterTools} alet yaptı (alet: ${state.village.tool})`, 1500); }
+    else notify(`Usta dövme için ${VILLAGE.masterOre} cevher + ${VILLAGE.masterWood} odun gerek`, 1800);
+    return;
+  }
   if (hit(MINE_SMITH, x, y) || hit(villageLayout(canvas.width, canvas.height).demirci, x, y)) {
     if (smithMake(state)) { sfx("buy"); notify(`Demirci alet yaptı (alet: ${state.village.tool})`, 1500); }
     else notify(`Alet için ${VILLAGE.toolOre} cevher + ${VILLAGE.toolWood} odun gerek`, 1800);
@@ -26,7 +31,7 @@ function drawVillageSprite(ad, bx, by, bw, bh, ayak) {
 }
 // Maden köyü (referans: dağ eteğinde maden girişi, demirci, oduncu, han, tezgâh ve evler; aralarında toprak yollar, sağda nehir, çevrede çam ormanı).
 // Maden ocağı cevher, oduncu odun üretir; demirci düğmesiyle alet yapılır. Yerleşim kesirlerle (W, H) hesaplanır; sahne yalnız görseldir.
-const MINE_SMITH = { x: 0, y: 0, w: 0, h: 0 };
+const MINE_SMITH = { x: 0, y: 0, w: 0, h: 0 }, MINE_MASTER = { x: 0, y: 0, w: 0, h: 0 }; // MINE_MASTER: Usta dövme düğmesi (giriş serisi 7. gün tarifiyle açılır)
 function villageLayout(W, H) {
   const bw = Math.round(W * 0.2), bh = Math.round(bw * 56 / 64), R = (fx, fy, w, h) => ({ x: Math.round(W * fx), y: 26 + Math.round((H - 26) * fy), w, h }), hw = Math.round(W * 0.11), hh = Math.round(hw * 0.85);
   const L = { maden: R(0.03, 0.14, bw, bh), demirci: R(0.36, 0.17, bw, bh), han: R(0.6, 0.05, Math.round(W * 0.22), Math.round(W * 0.2)), tezgah: R(0.6, 0.4, Math.round(W * 0.14), Math.round(W * 0.14)), oduncu: R(0.17, 0.66, bw, bh), evler: [R(0.46, 0.7, hw, hh), R(0.72, 0.54, hw, hh), R(0.7, 0.76, hw, hh)] };
@@ -129,6 +134,11 @@ function drawVillage(W, H, now) {
   Object.assign(MINE_SMITH, { x: Math.round(sm.x + sm.w / 2 - bw / 2), y: sm.y + sm.h + 14, w: bw, h: 20 });
   ctx.fillStyle = canSmith(state) ? "#2e7d32" : "#444"; ctx.fillRect(MINE_SMITH.x, MINE_SMITH.y, MINE_SMITH.w, MINE_SMITH.h);
   ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "9px monospace"; ctx.fillText("Alet yap", MINE_SMITH.x + MINE_SMITH.w / 2, MINE_SMITH.y + 10, MINE_SMITH.w - 4); ctx.font = "8px monospace"; ctx.fillText(`${VILLAGE.toolOre} cevher + ${VILLAGE.toolWood} odun`, MINE_SMITH.x + MINE_SMITH.w / 2, MINE_SMITH.y + 18, MINE_SMITH.w - 4); ctx.textAlign = "left";
+  if (masterOpen(state)) {
+    Object.assign(MINE_MASTER, { x: MINE_SMITH.x, y: MINE_SMITH.y + MINE_SMITH.h + 4, w: MINE_SMITH.w, h: MINE_SMITH.h });
+    ctx.fillStyle = canMaster(state) ? "#1565c0" : "#444"; ctx.fillRect(MINE_MASTER.x, MINE_MASTER.y, MINE_MASTER.w, MINE_MASTER.h);
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "9px monospace"; ctx.fillText("Usta dövme", MINE_MASTER.x + MINE_MASTER.w / 2, MINE_MASTER.y + 10, MINE_MASTER.w - 4); ctx.font = "8px monospace"; ctx.fillText(`${VILLAGE.masterOre} cevher + ${VILLAGE.masterWood} odun = ${VILLAGE.masterTools}`, MINE_MASTER.x + MINE_MASTER.w / 2, MINE_MASTER.y + 18, MINE_MASTER.w - 4); ctx.textAlign = "left";
+  }
   return L;
 }
 function drawMine(now = Date.now()) {

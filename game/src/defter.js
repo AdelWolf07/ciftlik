@@ -33,6 +33,7 @@ function drawDefterTab() {
       ctx.strokeRect(c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1); ctx.globalAlpha = 1;
       ctx.font = `${fs}px monospace`; ctx.textAlign = "center"; ctx.fillStyle = "#cdbb9a"; ctx.fillText(`${k}.`, c.x + c.w / 2, c.y + fs + 1);
       ctx.fillStyle = r.shard ? "#e8c8ff" : "#fff"; ctx.fillText(r.label, c.x + c.w / 2, c.y + c.h / 2 + 4, c.w - 2);
+      if (DAILY.recipes[k] && !done) { ctx.font = `${fs - 1}px monospace`; ctx.fillStyle = "#9be7a0"; ctx.fillText("+tarif", c.x + c.w / 2, c.y + c.h / 2 + (g.tall ? 17 : 13), c.w - 2); ctx.font = `${fs}px monospace`; }
       if (done) { ctx.fillStyle = "#2e7d32"; ctx.fillRect(c.x + c.w / 2 - 5, c.y + c.h - 11, 10, 9); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(c.x + c.w / 2 - 3, c.y + c.h - 6.5); ctx.lineTo(c.x + c.w / 2 - 1, c.y + c.h - 4); ctx.lineTo(c.x + c.w / 2 + 3, c.y + c.h - 9); ctx.stroke(); }
       ctx.textAlign = "left";
     }
@@ -56,7 +57,7 @@ function drawDefterTab() {
 }
 function defterClick(x, y) {
   const g = defterGeo(), d = defterDaily();
-  if (d && d.claimable && pickButton([{ ...g.btn }], x, y)) { const r = claimDaily(state); if (r) { sfx("order"); notify("Günlük ödül alındı", 1800); } }
+  if (d && d.claimable && pickButton([{ ...g.btn }], x, y)) { const r = claimDaily(state); if (r) { sfx("order"); notify(r.recipeNew ? `Günlük ödül alındı. Yeni tarif: ${r.recipe === "smith" ? "Usta dövme (Maden köyü demircisi)" : EVOLVED[r.recipe].name}` : "Günlük ödül alındı", r.recipeNew ? 3500 : 1800); } }
 }
 const defterTargets = () => [{ name: "günlük ödül", rect: defterGeo().btn, min: 16 }];
 // Açılışta (oyun başına bir kez, karşılama/öğretici/çevrimdışı rapor kapandıktan sonra) ödül varsa Defter açılır; otomasyon (webdriver) altında açılmaz

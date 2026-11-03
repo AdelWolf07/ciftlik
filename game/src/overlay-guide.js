@@ -28,7 +28,7 @@ function guideSource(sec) {
     for (const id of CROP_ORDER) out.push({ crop: id, t: CROPS[id].name, c: CROPS[id].color });
   } else if (sec === 1) {
     line("Birleştir sekmesinde malzemeleri pişir; evrimleşmiş ürünler çok daha değerlidir.");
-    for (const rec of RECIPES) {
+    for (const rec of recipePool(state)) {
       const o = itemInfo(rec.output);
       head(`${guideName(rec.output)}${o && o.sellPrice ? ` (satış ${formatNumber(o.sellPrice)})` : ""}`, (o && o.color) || "#ffe082", rec.output);
       line(Object.entries(rec.inputs).map(([id, n]) => `${n} ${guideName(id)}`).join(" + "));

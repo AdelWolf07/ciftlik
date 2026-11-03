@@ -42,7 +42,7 @@ let MERGE_ROWS = 4, COLL_ROWS = 4; // pencereye sığan satır; fazlası kaydır
 const recipeFound = (rec) => state.crafted[rec.output] > 0;
 function mergeList() {
   if (overlay.mergeOnly) return RECIPES.filter((rec) => canCraft(state, rec));
-  const open = RECIPES.filter((rec) => recipeFound(rec) || canCraft(state, rec)), locked = RECIPES.filter((rec) => !recipeFound(rec) && !canCraft(state, rec));
+  const pool = recipePool(state), open = pool.filter((rec) => recipeFound(rec) || canCraft(state, rec)), locked = pool.filter((rec) => !recipeFound(rec) && !canCraft(state, rec));
   return locked.length ? open.concat([{ lockedRow: true, count: locked.length }], overlay.mergeLockedOpen ? locked : []) : open;
 }
 const ovRecipeRow = (i) => ({ x: OV.x + 8, y: OV.y + 44 + (i - overlay.mergeScroll) * MERGE_PITCH, w: OV.w - 16, h: 41 });
@@ -70,7 +70,7 @@ const depoVisible = (i) => i >= overlay.depoScroll && i < overlay.depoScroll + D
 function scrollDepo(d) { overlay.depoScroll = clamp(overlay.depoScroll + d, 0, Math.max(0, depoIds().length - DEPO_ROWS)); }
 const overlay = { open: false, tab: 0, lastTab: {}, depoScroll: 0, mergeScroll: 0, collScroll: 0, perkScroll: 0, perkConfirm: false, mergeOnly: false, mergeLockedOpen: false, farmView: 0, helperView: 0 }; // farmView: 0 çiftlik, 1 Altın Tohum yükseltmeleri
 
-const ITEM_ROWS = EVOLVED_ORDER.slice(0, 4).concat(Object.keys(PRODUCE).filter((id) => !PRODUCE_NEW.includes(id)), EVOLVED_ORDER.slice(4, 11), Object.keys(FRUITS), EVOLVED_ORDER.slice(11, 13), Object.keys(RARE_FISH), EVOLVED_ORDER.slice(13), PRODUCE_NEW); // items.png satır sırası: ilk 4 evrimleşmiş, yumurta/balıklar, sonra K26 tarif ürünleri (T26 görselleri sona ekler)
+const ITEM_ROWS = EVOLVED_ORDER.slice(0, 4).concat(Object.keys(PRODUCE).filter((id) => !PRODUCE_NEW.includes(id)), EVOLVED_ORDER.slice(4, 11), Object.keys(FRUITS), EVOLVED_ORDER.slice(11, 13), Object.keys(RARE_FISH), EVOLVED_ORDER.slice(13, -2), PRODUCE_NEW, EVOLVED_ORDER.slice(-2)); // son 2: giriş ödülü tarifleri (görselsiz), mevcut satırları kaydırmasın; items.png satır sırası: ilk 4 evrimleşmiş, yumurta/balıklar, sonra K26 tarif ürünleri (T26 görselleri sona ekler)
 const hasArt = (img, row) => row >= 0 && ready(img) && (row + 1) * ART <= img.naturalHeight;
 const depoIds = () => CROP_ORDER.concat(EVOLVED_ORDER, HYBRIDS.map((h) => h.crop), FACTORIES.flatMap((f) => f.recipes.map((r) => r.output)), Object.keys(PRODUCE), Object.keys(FRUITS), Object.keys(RARE_FISH)).filter((id) => state.inventory[id] > 0);
 
@@ -205,7 +205,7 @@ function drawMergeTab() {
   const list = mergeList(), f = ovMergeFilter();
   overlay.mergeScroll = clamp(overlay.mergeScroll, 0, Math.max(0, list.length - MERGE_ROWS));
   ctx.fillStyle = "#e8d9a8";
-  ctx.fillText(`Tarifler: ${RECIPES.filter(recipeFound).length}/${RECIPES.length} keşfedildi`, OV.x + 10, OV.y + 38, f.x - OV.x - 14);
+  ctx.fillText(`Tarifler: ${recipePool(state).filter(recipeFound).length}/${recipePool(state).length} keşfedildi`, OV.x + 10, OV.y + 38, f.x - OV.x - 14);
   ctx.fillStyle = overlay.mergeOnly ? "#2e7d32" : "#6b5a40"; ctx.fillRect(f.x, f.y, f.w, f.h);
   ctx.fillStyle = "#fff"; ctx.fillRect(f.x + 3, f.y + 3, 8, 8); ctx.fillStyle = overlay.mergeOnly ? "#2e7d32" : "#3b2a1a"; ctx.fillRect(f.x + 4, f.y + 4, 6, 6);
   ctx.fillStyle = "#fff"; ctx.fillText("Yapılabilir", f.x + 15, f.y + 10, f.w - 18);

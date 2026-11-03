@@ -27,9 +27,12 @@ const EVOLVED = {
   mead: { name: "Hidromel", sellPrice: 170, color: "#c77d1a", scaled: true },
   wool_basket: { name: "Yün Sepet", sellPrice: 72, color: "#c9b99a", scaled: true },
   wool_cloak: { name: "Yün Pelerin", sellPrice: 125, color: "#8d6e63", scaled: true },
+  // Günlük giriş ödülü tarifleri (daily: true): yalnızca Defter'deki giriş serisiyle açılır (DAILY.recipes), başka yoldan alınmaz. Görseli yok: renkli kare; ITEM_ROWS'ta sonda.
+  village_soup: { name: "Köy Çorbası", sellPrice: 460, color: "#d2691e" },
+  corn_bread: { name: "Mısır Ekmeği", sellPrice: 6200, color: "#e6b422" },
 };
 // Sıra assets/manifest.json içindeki items.rows ile aynı olmalı.
-const EVOLVED_ORDER = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin", "pickle", "hot_sauce", "meze", "melon_juice", "feast", "wine", "cheese", "fish_soup", "smoked_fish", "lavender_tea", "saffron_rice", "lavender_wine", "royal_banquet", "dragon_sorbet", "honey_cake", "mead", "wool_basket", "wool_cloak"];
+const EVOLVED_ORDER = ["fire_tomato", "golden_potato", "sweet_apple", "royal_pumpkin", "pickle", "hot_sauce", "meze", "melon_juice", "feast", "wine", "cheese", "fish_soup", "smoked_fish", "lavender_tea", "saffron_rice", "lavender_wine", "royal_banquet", "dragon_sorbet", "honey_cake", "mead", "wool_basket", "wool_cloak", "village_soup", "corn_bread"];
 
 // Ekilebilen evrimleşmişler: tohum = depodan 1 adet kendisi, ekin 2 adet verir (net +1), temel ürününden daha yavaş büyür.
 // Görsel olarak temel ürünün sprite'ı kullanılır. base: temel ürün, slow: büyüme süresi çarpanı.
@@ -65,4 +68,6 @@ const RECIPES = [
   { output: "lavender_wine", inputs: { wine: 1, lavender: 2 } },
   { output: "royal_banquet", inputs: { feast: 1, wine: 1, saffron: 1 } },
   { output: "dragon_sorbet", inputs: { dragonfruit: 1, melon_juice: 1, strawberry: 2 } },
+  { output: "village_soup", inputs: { potato: 1, carrot: 3, tomato: 2 }, daily: true }, // giriş serisi 3. gün
+  { output: "corn_bread", inputs: { corn: 2, egg: 6 }, daily: true }, // giriş serisi 5. gün
 ];

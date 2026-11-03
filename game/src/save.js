@@ -94,7 +94,7 @@ function newState() {
     treeRefund: 0, // K100: ağaç yenilenince iade edilen puan; açılışta bir kez bildirilir
     hybrids: {}, // K96: keşfedilen melezler (HYBRIDS): id -> true; yeniden doğuşta kalır
     factories: {}, factoryClock: {}, // K103: tesis id -> seviye; üretim sayacı (yeniden doğuşta sıfırlanır)
-    daily: { last: 0, streak: 0, shards: 0 }, weekly: { week: 0, base: 0, done: 0, total: 0 }, // K102: kalıcı
+    daily: { last: 0, streak: 0, shards: 0, recipes: {} }, weekly: { week: 0, base: 0, done: 0, total: 0 }, // K102: kalıcı; recipes: giriş ödülüyle açılan tarifler
     goalsDone: {}, // K95: biten zincir hedefleri (GOALS): id -> true; yeniden doğuşta kalır
     stats: { eggs: 0, fish: 0, goldenFish: 0, golden: 0, orders: 0, milk: 0, fruit: 0, quests: 0, festivals: 0, trades: 0, honey: 0, wool: 0 }, // başarımlar için sayaçlar
     bait: 0, // olta yemi seviyesi (FISHING.bait); yeniden doğuşta kalır
@@ -250,7 +250,8 @@ function sanitize(s) {
   s.hybrids = known(s.hybrids, (id) => HYBRIDS.some((h) => h.id === id));
   s.goalsDone = known(s.goalsDone, (id) => GOALS.some((g) => g.id === id));
   { const d = s.daily && typeof s.daily === "object" ? s.daily : {}, w = s.weekly && typeof s.weekly === "object" ? s.weekly : {}, i = (v, hi) => Math.floor(num(v, 0, 0, hi));
-    s.daily = { last: i(d.last, 1e6), streak: i(d.streak, DAILY.rewards.length), shards: i(d.shards, DAILY.shardsPerSeed - 1) };
+    s.daily = { last: i(d.last, 1e6), streak: i(d.streak, DAILY.rewards.length), shards: i(d.shards, DAILY.shardsPerSeed - 1), recipes: known(d.recipes, (id) => Object.values(DAILY.recipes).includes(id)) };
+    for (const id in s.daily.recipes) s.daily.recipes[id] = true;
     s.weekly = { week: i(w.week, 1e6), base: i(w.base, 1e12), done: i(w.done, WEEKLY.tierMult.length), total: i(w.total, 1e6) }; }
   { const fo = s.factories && typeof s.factories === "object" ? s.factories : {}; s.factories = {}; s.factoryClock = {};
     for (const f of FACTORIES) { const l = Math.floor(num(fo[f.id], 0, 0, f.maxLevel || FACTORY.maxLevel)); if (l > 0) s.factories[f.id] = l; } }

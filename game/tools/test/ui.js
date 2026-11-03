@@ -1286,7 +1286,7 @@ function t63Check() {
         const cap = () => { const texts = [], ft = ctx.fillText.bind(ctx), rects = [], fr = ctx.fillRect.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; ctx.fillRect = (x, y, w, h) => { rects.push([x, y, w, h]); return fr(x, y, w, h); }; drawOverlay(); ctx.fillText = ft; ctx.fillRect = fr; const x1 = OV.x + OV.w, y1 = OV.y + OV.h; return { texts, out: rects.filter((q) => q[2] > 0 && q[3] > 0 && q[1] > OV.y && (q[0] < OV.x || q[0] + q[2] > x1 + 1 || q[1] + q[3] > y1 + 1)).length }; };
         const doable = RECIPES.filter((rec) => canCraft(state, rec)).length, before = mergeList(), c0 = cap();
         const idx = before.findIndex((q) => q.lockedRow), rc = canvas.getBoundingClientRect(), k = rc.width / canvas.width, row = ovRecipeRow(idx);
-        return { total: RECIPES.length, doable, len: before.length, idx, lockedN: before[idx] && before[idx].count, texts: c0.texts, out: c0.out, click: { x: rc.left + (row.x + 40) * k, y: rc.top + (row.y + row.h / 2) * k }, vis: mergeVisible(idx) };
+        return { total: recipePool(state).length, doable, len: before.length, idx, lockedN: before[idx] && before[idx].count, texts: c0.texts, out: c0.out, click: { x: rc.left + (row.x + 40) * k, y: rc.top + (row.y + row.h / 2) * k }, vis: mergeVisible(idx) };
       });
       ok(r.idx === r.doable && r.lockedN === r.total - r.doable && r.len === r.doable + 1, `${name}: yapılabilir ${r.doable} tarif satırda, kalan ${r.lockedN} tarif tek "Kilitli" satırında`);
       ok(r.texts.includes(`Kilitli tarifler (${r.lockedN})`) && r.texts.includes("Göster") && r.out === 0, `${name}: kilitli satır çizilir, taşma yok`);
@@ -1390,7 +1390,7 @@ function t63Check() {
         state.inventory = need; overlay.open = true; overlay.tab = 0;
         const cap = () => { const t = []; const ft = ctx.fillText.bind(ctx); ctx.fillText = (s, ...a) => { t.push(String(s)); return ft(s, ...a); }; drawOverlay(); ctx.fillText = ft; return t; };
         const before = cap(), nm = EVOLVED[rec.output].name;
-        const out = { craftable: canCraft(state, rec), name: before.some((s) => s.startsWith(nm + " ·")), badge: before.includes("yeni!"), q: before.includes("???"), count: before.find((s) => /^Tarifler: /.test(s)), total: RECIPES.length };
+        const out = { craftable: canCraft(state, rec), name: before.some((s) => s.startsWith(nm + " ·")), badge: before.includes("yeni!"), q: before.includes("???"), count: before.find((s) => /^Tarifler: /.test(s)), total: recipePool(state).length };
         overlay.mergeLockedOpen = true; out.hint = cap().some((s) => s === "Malzemesi tamam olunca adı görünür");
         const first = !recipeFound(rec); craft(state, rec); out.found = recipeFound(rec); out.first = first;
         state.inventory = {}; out.after = cap().filter((s) => s.startsWith(nm + " ·")).length;
