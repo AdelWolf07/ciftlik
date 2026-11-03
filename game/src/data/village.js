@@ -14,3 +14,5 @@ const PAZAR = {
   spawnEvery: 5, maxVillagers: 5, waitSeconds: 25, walkSpeed: 38,
   leaveSpeed: 20, browsePause: 1.6, // alışverişten sonra yavaşça çıkış; tezgâh başında oyalanma (sn)
 };
+// Köy süsleri: meydana sırayla alınır (sadece görsel; kayıtta village.decor = alınan adet)
+const VILLAGE_DECOR = [["Çiçek tarhı", 150], ["Fener", 400], ["Çeşme", 1000], ["Bayrak", 2500]]; // [ad, para]
