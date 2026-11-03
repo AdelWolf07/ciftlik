@@ -5,6 +5,7 @@ const VILLAGE = {
   oreEvery: 12, woodEvery: 15, cap: 30, // saniyede bir birim; depo sınırı
   toolOre: 2, toolWood: 1, // 1 alet = 2 cevher + 1 odun
   toolPrice: 40, // alet taban fiyatı (yan köy talebiyle çarpılır)
+  toolSellBonus: 0.005, toolBonusCap: 10, // depodaki her alet çiftlik satış gelirine +%0,5 (en çok 10 alet = +%5); kayıt değişmez
 };
 // Pazar (en basit hâli): köylüler yan köylerden gelir, bir mal ister; istedikleri mal elde varsa tezgâha ya da köylüye dokununca satılır.
 const PAZAR = {

@@ -12,3 +12,5 @@ function smithMake(state) {
   state.village.ore -= VILLAGE.toolOre; state.village.wood -= VILLAGE.toolWood; state.village.tool++;
   return true;
 }
+// Depodaki aletler çiftlik satış gelirini azıcık artırır (alet satılırsa bonus da düşer).
+const toolSellMult = (state) => 1 + VILLAGE.toolSellBonus * Math.min(VILLAGE.toolBonusCap, state.village.tool);
