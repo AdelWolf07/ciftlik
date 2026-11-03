@@ -282,7 +282,7 @@ function sanitize(s) {
     }).filter(Boolean);
     if (offers.length) s.trader = { left: num(tr.left, 0, 0, TRADER.stay), offers };
   }
-  { const vl = s.village && typeof s.village === "object" ? s.village : {}, vd = newVillage(); s.village = { ore: Math.floor(num(vl.ore, vd.ore, 0, VILLAGE.cap)), wood: Math.floor(num(vl.wood, vd.wood, 0, VILLAGE.cap)), tool: Math.floor(num(vl.tool, vd.tool, 0, 99999)), oreClock: num(vl.oreClock, 0, 0, VILLAGE.oreEvery), woodClock: num(vl.woodClock, 0, 0, VILLAGE.woodEvery) }; }
+  { const vl = s.village && typeof s.village === "object" ? s.village : {}, vd = newVillage(); s.village = { ore: Math.floor(num(vl.ore, vd.ore, 0, VILLAGE.cap)), wood: Math.floor(num(vl.wood, vd.wood, 0, VILLAGE.cap)), tool: Math.floor(num(vl.tool, vd.tool, 0, 99999)), oreClock: num(vl.oreClock, 0, 0, VILLAGE.oreEvery), woodClock: num(vl.woodClock, 0, 0, VILLAGE.woodEvery), friend: Object.fromEntries(PAZAR.villages.map(([n]) => [n, Math.floor(num((vl.friend || {})[n], 0, 0, 99999))])) }; }
   const bs = s.boss && typeof s.boss === "object" ? s.boss : {}, bd = newBoss();
   const breq = bs.phase === "demand" && bs.req && typeof bs.req === "object" ? bs.req : null, bitems = breq ? cleanMap(breq.items) : {};
   s.boss = { session: Math.floor(num(bs.session, 1, 1, 99)), count: Math.floor(num(bs.count, 0, 0, 9999)), phase: "wait", clock: num(bs.clock, bd.clock, 0, 36000), warn: bs.warn === null || bs.warn === undefined ? null : num(bs.warn, 0, 0, BOSS.firstAppear), req: null, broken: {}, hero: { on: false, clock: null, hired: false, cuts: 0, tier: 0 } };
