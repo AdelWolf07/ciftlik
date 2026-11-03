@@ -36,6 +36,7 @@ const ACHIEVEMENTS = [
   { id: "barn", name: "Ahır sahibi", reward: 2, hint: "Ahır kur", cat: "hayvan", check: (s) => s.barn },
   { id: "milk100", name: "100 süt", reward: 2, cat: "hayvan", goal: [(s) => s.stats.milk, () => 100], check: (s) => s.stats.milk >= 100 },
   { id: "milk1000", name: "1000 süt", reward: 3, cat: "hayvan", goal: [(s) => s.stats.milk, () => 1000], check: (s) => s.stats.milk >= 1000 },
+  { id: "wool100", name: "100 yün", reward: 1, cat: "hayvan", goal: [(s) => s.stats.wool, () => 100], check: (s) => (s.stats.wool || 0) >= 100 },
   { id: "cheese10", name: "Peynirci", reward: 2, cat: "hayvan", goal: [(s) => s.crafted.cheese, () => 10], check: (s) => s.crafted.cheese >= 10 },
   { id: "fruit1000", name: "1000 meyve", reward: 3, cat: "hasat", goal: [(s) => s.stats.fruit, () => 1000], check: (s) => s.stats.fruit >= 1000 },
   { id: "orchard4", name: "Tam bahçe", reward: 3, hint: "4 ağaç dik", cat: "hasat", check: (s) => s.orchard.every((t) => t) },
