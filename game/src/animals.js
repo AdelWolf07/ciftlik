@@ -2,8 +2,8 @@
 // Hayvan konumu zamandan hesaplanır (scene.js drawRoamers ile aynı formül: roamerXY), o yüzden hareket halindeyken de tıklanır.
 // Üretim kümes/ahırda otomatik envantere gider (farm.js runCoop/runBarn); baloncuk "yumurta yeni çıktı" ve "yem bitti" durumunu gösterir.
 const ROAMERS = {
-  hen: { row: 0, get x0() { return penOn() ? 158 : 134; }, get x1() { return penOn() ? 188 : 186; }, get y0() { return penOn() ? 96 : 102; }, get y1() { return penOn() ? 100 : 108; }, speed: 0.35, count: () => Math.min(state.hens, 4), id: "egg", name: "Tavuk", sound: "cluck" },
-  cow: { row: 1, get x0() { return penOn() ? 204 : 196; }, get x1() { return penOn() ? 228 : 232; }, get y0() { return penOn() ? 95 : 102; }, get y1() { return penOn() ? 99 : 108; }, speed: 0.22, count: () => (state.barn ? Math.min(state.cows, 4) : 0), id: "milk", name: "İnek", sound: "moo" },
+  hen: { row: 0, get x0() { return penOn() ? 158 : 104; }, get x1() { return penOn() ? 188 : 144; }, get y0() { return penOn() ? 96 : 102; }, get y1() { return penOn() ? 100 : 108; }, speed: 0.35, count: () => Math.min(state.hens, 4), id: "egg", name: "Tavuk", sound: "cluck" },
+  cow: { row: 1, get x0() { return penOn() ? 204 : 160; }, get x1() { return penOn() ? 228 : 194; }, get y0() { return penOn() ? 95 : 102; }, get y1() { return penOn() ? 99 : 108; }, speed: 0.22, count: () => (state.barn ? Math.min(state.cows, 4) : 0), id: "milk", name: "İnek", sound: "moo" },
 };
 const sheepPen = () => penOn(); // T98: koyun geniş düzende ağılda, dar düzende patikada gezer
 ROAMERS.sheep = { row: 2, get x0() { return sheepPen() ? 160 : 50; }, get x1() { return sheepPen() ? 224 : 100; }, get y0() { return sheepPen() ? 98 : 102; }, get y1() { return sheepPen() ? 102 : 108; }, speed: 0.18, count: () => Math.min(state.sheep || 0, 3), id: "wool", name: "Koyun", sound: "baa" };
