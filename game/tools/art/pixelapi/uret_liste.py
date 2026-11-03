@@ -8,7 +8,7 @@ STIL0 = uret.STIL
 tohum = int(sys.argv[2]) if len(sys.argv) > 2 else 1
 for ad, istem in IST.items():
     if os.path.exists(os.path.join(uret.OUT, f"{ad}_{tohum}.png")): continue
-    uret.STIL = STIL0.replace("pure magenta #ff00ff", "pure cyan #00ffff") if "dragonfruit" in ad else STIL0  # pembe ürün magenta zeminle karışmasın
+    uret.STIL = STIL0.replace("pure magenta #ff00ff", "pure cyan #00ffff") if ("dragonfruit" in ad or ad == "ui_spring") else STIL0  # pembe ürün magenta zeminle karışmasın
     for _ in range(5):
         try: uret.uret(ad, istem + ", centered game sprite", tohum, 512, 512); break
         except (Exception, SystemExit) as e: print("hata", ad, e); time.sleep(10)
