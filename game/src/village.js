@@ -7,8 +7,11 @@ function tickVillage(state, dt) {
   while (v.woodClock >= VILLAGE.woodEvery) { v.woodClock -= VILLAGE.woodEvery; if (v.wood < VILLAGE.cap) v.wood++; }
 }
 const canSmith = (state) => state.village.ore >= VILLAGE.toolOre && state.village.wood >= VILLAGE.toolWood;
+// Malzeme toplu iş için yetiyorsa demirci 3 alet yapar (daha az cevher/odun), yetmiyorsa tek alet; yapılan alet sayısını döndürür (0 = yapılamadı).
 function smithMake(state) {
-  if (!canSmith(state)) return false;
-  state.village.ore -= VILLAGE.toolOre; state.village.wood -= VILLAGE.toolWood; state.village.tool++;
-  return true;
+  const v = state.village;
+  if (v.ore >= VILLAGE.toolBatchOre && v.wood >= VILLAGE.toolBatchWood) { v.ore -= VILLAGE.toolBatchOre; v.wood -= VILLAGE.toolBatchWood; v.tool += VILLAGE.toolBatchOut; return VILLAGE.toolBatchOut; }
+  if (!canSmith(state)) return 0;
+  v.ore -= VILLAGE.toolOre; v.wood -= VILLAGE.toolWood; v.tool++;
+  return 1;
 }

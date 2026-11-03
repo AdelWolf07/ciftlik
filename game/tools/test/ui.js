@@ -77,7 +77,7 @@ function t63Check() {
       p1 = await pt("mine"); await page.mouse.click(p1.x, p1.y); await page.waitForTimeout(100); await page.keyboard.press("Escape"); await page.waitForTimeout(100);
       ok(await page.evaluate(() => !mine.open), `${name}: Esc madenden çıkarır`);
       { // köy ve Pazar: demirci alet yapar, pazar açılır, bekleyen köylüye dokununca mal satılır, Esc önce pazardan çıkar
-        const r = await page.evaluate(() => { const v = state.village; Object.assign(v, { ore: 4, wood: 2, tool: 0 }); mineOpen(); const money = state.money; const smith = smithMake(state); pazarOpen(); pazar.vil = [{ x: 60, y: pazarFloor() + 20, tx: 60, id: "ore", from: "Kuzey köy", mult: 1, mode: "wait", wait: 20, row: 1 }]; drawPazar(); return { smith, tool: v.tool, money, ore: v.ore }; });
+        const r = await page.evaluate(() => { const v = state.village; Object.assign(v, { ore: 3, wood: 1, tool: 0 }); mineOpen(); const money = state.money; const smith = smithMake(state); pazarOpen(); pazar.vil = [{ x: 60, y: pazarFloor() + 20, tx: 60, id: "ore", from: "Kuzey köy", mult: 1, mode: "wait", wait: 20, row: 1 }]; drawPazar(); return { smith, tool: v.tool, money, ore: v.ore }; });
         ok(r.smith && r.tool === 1 && r.ore === 2, `${name}: demirci alet yapar`);
         const pt = await page.evaluate(() => { const b = canvas.getBoundingClientRect(), k = b.width / canvas.width, v = pazar.vil[0]; return { x: b.left + (v.x + 6) * k, y: b.top + (v.y - 8) * k }; });
         await page.mouse.click(pt.x, pt.y); await page.waitForTimeout(100);

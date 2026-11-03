@@ -1394,7 +1394,8 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
   const f44 = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "save-v44.json"), "utf8")); store[g.CONFIG.saveKey] = JSON.stringify(f44); const V = g.loadGame();
   eq(V.version, g.CONFIG.saveVersion, "v44 fixture yüklenir"); eq(V.village.ore, 5, "v44: cevher korunur"); eq(V.village.wood, 3, "v44: odun korunur"); eq(V.village.tool, 2, "v44: alet korunur");
   { const w = g.newState(); g.tickVillage(w, g.VILLAGE.oreEvery * 2); eq(w.village.ore, 2, "köy: cevher zamanla üretilir"); eq(w.village.wood, 1, "köy: odun zamanla üretilir (24 sn)");
-    eq(g.smithMake(w), true, "demirci alet yapar"); eq(w.village.ore, 0, "demirci cevher harcar"); eq(w.village.tool, 1, "demirci alet verir"); eq(g.smithMake(w), false, "malzeme yoksa alet yapılmaz");
+    eq(g.smithMake(w), 1, "demirci alet yapar"); eq(w.village.ore, 0, "demirci cevher harcar"); eq(w.village.tool, 1, "demirci alet verir"); eq(g.smithMake(w), 0, "malzeme yoksa alet yapılmaz");
+    w.village.ore = 4; w.village.wood = 2; w.village.tool = 0; eq(g.smithMake(w), 3, "demirci toplu iş: 3 alet"); eq(w.village.ore + w.village.wood, 0, "toplu iş 4 cevher + 2 odun harcar"); eq(w.village.tool, 3, "toplu iş 3 alet verir");
     g.tickVillage(w, 99999); ok(w.village.ore <= g.VILLAGE.cap && w.village.wood <= g.VILLAGE.cap, "köy deposu sınırı aşmaz"); }
   const old = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "save-v36.json"), "utf8")); store[g.CONFIG.saveKey] = JSON.stringify(old); const O = g.loadGame();
   eq(O.boss.phase, "wait", "eski kayıtta yaratık bekleme aşamasında başlar"); eq(O.boss.clock, g.BOSS.firstAppear, "eski kayıtta ilk çıkış 10 dk");

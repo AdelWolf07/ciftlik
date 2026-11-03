@@ -11,7 +11,8 @@ function mineClick(x, y) {
   if (hit(MINE_BACK, x, y)) { mineClose(); return; }
   if (hit(MINE_MARKET, x, y)) { pazarOpen(); return; }
   if (hit(MINE_SMITH, x, y) || hit(villageLayout(canvas.width, canvas.height).demirci, x, y)) {
-    if (smithMake(state)) { sfx("buy"); notify(`Demirci alet yaptı (alet: ${state.village.tool})`, 1500); }
+    const made = smithMake(state);
+    if (made) { sfx("buy"); notify(`Demirci ${made > 1 ? made + " alet (toplu iş)" : "alet"} yaptı (alet: ${state.village.tool})`, 1500); }
     else notify(`Alet için ${VILLAGE.toolOre} cevher + ${VILLAGE.toolWood} odun gerek`, 1800);
   }
 }
@@ -128,7 +129,7 @@ function drawVillage(W, H, now) {
   const sm = L.demirci, bw = Math.min(sm.w + 4, 110);
   Object.assign(MINE_SMITH, { x: Math.round(sm.x + sm.w / 2 - bw / 2), y: sm.y + sm.h + 14, w: bw, h: 20 });
   ctx.fillStyle = canSmith(state) ? "#2e7d32" : "#444"; ctx.fillRect(MINE_SMITH.x, MINE_SMITH.y, MINE_SMITH.w, MINE_SMITH.h);
-  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "9px monospace"; ctx.fillText("Alet yap", MINE_SMITH.x + MINE_SMITH.w / 2, MINE_SMITH.y + 10, MINE_SMITH.w - 4); ctx.font = "8px monospace"; ctx.fillText(`${VILLAGE.toolOre} cevher + ${VILLAGE.toolWood} odun`, MINE_SMITH.x + MINE_SMITH.w / 2, MINE_SMITH.y + 18, MINE_SMITH.w - 4); ctx.textAlign = "left";
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "9px monospace"; ctx.fillText("Alet yap", MINE_SMITH.x + MINE_SMITH.w / 2, MINE_SMITH.y + 10, MINE_SMITH.w - 4); ctx.font = "8px monospace"; ctx.fillText(`${VILLAGE.toolOre} cevher + ${VILLAGE.toolWood} odun (${VILLAGE.toolBatchOre}+${VILLAGE.toolBatchWood}: ${VILLAGE.toolBatchOut} alet)`, MINE_SMITH.x + MINE_SMITH.w / 2, MINE_SMITH.y + 18, MINE_SMITH.w - 4); ctx.textAlign = "left";
   return L;
 }
 function drawMine(now = Date.now()) {
