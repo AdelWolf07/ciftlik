@@ -34,6 +34,7 @@ const ACHIEVEMENTS = [
   { id: "egg1000", name: "1000 yumurta", reward: 3, cat: "hayvan", goal: [(s) => s.stats.eggs, () => 1000], check: (s) => s.stats.eggs >= 1000 },
   { id: "hens6", name: "Tam kümes", reward: 2, cat: "hayvan", goal: [(s) => s.hens, () => COOP.maxHens], check: (s) => s.hens >= COOP.maxHens },
   { id: "barn", name: "Ahır sahibi", reward: 2, hint: "Ahır kur", cat: "hayvan", check: (s) => s.barn },
+  { id: "cows4", name: "Tam ahır", reward: 1, cat: "hayvan", goal: [(s) => s.cows, () => BARN.maxCows], check: (s) => s.cows >= BARN.maxCows },
   { id: "milk100", name: "100 süt", reward: 2, cat: "hayvan", goal: [(s) => s.stats.milk, () => 100], check: (s) => s.stats.milk >= 100 },
   { id: "milk1000", name: "1000 süt", reward: 3, cat: "hayvan", goal: [(s) => s.stats.milk, () => 1000], check: (s) => s.stats.milk >= 1000 },
   { id: "wool100", name: "100 yün", reward: 1, cat: "hayvan", goal: [(s) => s.stats.wool, () => 100], check: (s) => (s.stats.wool || 0) >= 100 },
