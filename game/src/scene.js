@@ -175,16 +175,18 @@ function drawHelpers() {
     let x, y, w = null;
     if (id === "farmer" || id === "planter") {
       w = walkerAt(id, seen[id] - 1); x = w.x; y = w.y;
+    } else if (id === "seller" && LAYOUT.mode === "wide") { // geniş düzende satıcı meydanda dolaşır, ara ara durup satış yapar
+      const p = sellerPlazaPos(now); x = p.x; y = PLAZA.y;
     } else if (id === "seller") {
       const s = (Math.sin(now * 0.5) + 1) / 2;
       x = DEPO.x - 8 + s * 30; y = DEPO.y + DEPO.h + 12;
     } else if (id === "coord") { // depo ile kümes arasındaki patikada gezer, uçlarda durup kâğıdına bakar
       const s = (Math.sin(now * 0.4) + 1) / 2;
       x = 114; y = PLOT.y + 4 + s * 60;
-    } else if (state.boss.phase === "demand") { // Kraken çıkınca balıkçı iskeleyi bırakır, sipariş panosu yanındaki havuzda bekler
-      if (LAYOUT.mode === "wide") { x = 298; y = 96; } else { x = PLAY.x + PLAY.w - 18; y = PLAY.y + 4; }
+    } else if (state.boss.phase === "demand" && LAYOUT.mode !== "wide") { // dikey düzende Kraken çıkınca balıkçı iskeleyi bırakır; geniş düzende iskelede kalır
+      x = PLAY.x + PLAY.w - 18; y = PLAY.y + 4;
     } else { x = PIER.x + 16; y = PIER.y - 2; }
-    const m = trackMotion(id + seen[id] + k, x, y), row = CHAR_ROWS.indexOf(id), work = id === "fisher" && state.boss.phase === "demand" ? null : HELPER_POSE[id];
+    const m = trackMotion(id + seen[id] + k, x, y), row = CHAR_ROWS.indexOf(id), work = id === "fisher" && state.boss.phase === "demand" && LAYOUT.mode !== "wide" ? null : HELPER_POSE[id];
     // seller ve coord kenarlarda yavaşlar: çok yavaşken "durdu" sayılıp işine geçer
     const frame = m.moving ? walkFrame(m) : (w ? w.working : work) ? actFrame(work, now, k) : idleFrame(m);
     ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(Math.round(x) + 3, Math.round(y) + 14, 10, 2);
