@@ -54,7 +54,7 @@ const METIN_SATIRLARI = [
   ["basarim.sell1m", "1M satış", "1M sales"], ["basarim.sell100m", "100M satış", "100M sales"], ["basarim.sell10b", "10B satış", "10B sales"],
   ["basarim.farmers6", "6 çiftçi", "6 farmers"], ["basarim.plots12", "12 tarla", "12 plots"], ["basarim.plots24", "24 tarla", "24 plots"],
   ["basarim.egg1000", "1000 yumurta", "1000 eggs"], ["basarim.hens6", "Tam kümes", "Full coop"], ["basarim.barn", "Ahır sahibi", "Barn owner"],
-  ["basarim.milk100", "100 süt", "100 milk"], ["basarim.milk1000", "1000 süt", "1000 milk"], ["basarim.wool100", "100 yün", "100 wool"], ["basarim.cheese10", "Peynirci", "Cheesemaker"],
+  ["basarim.milk100", "100 süt", "100 milk"], ["basarim.milk1000", "1000 süt", "1000 milk"], ["basarim.wool100", "100 yün", "100 wool"], ["basarim.friend5", "Köy dostu", "Village friend"], ["basarim.cheese10", "Peynirci", "Cheesemaker"],
   ["basarim.fruit1000", "1000 meyve", "1000 fruit"], ["basarim.orchard4", "Tam bahçe", "Full orchard"], ["basarim.fish100", "100 balık", "100 fish"],
   ["basarim.fish1000", "1000 balık", "1000 fish"], ["basarim.orders100", "100 sipariş", "100 orders"], ["basarim.orders1000", "1000 sipariş", "1000 orders"],
   ["basarim.quests10", "10 görev", "10 quests"], ["basarim.quests100", "100 görev", "100 quests"], ["basarim.festival1", "İlk festival", "First festival"],
