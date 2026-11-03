@@ -1068,6 +1068,14 @@ function t63Check() {
           await page.waitForTimeout(300);
         }
         ok(dogOk, `${name}: köpeğe tıklayınca kalp çıkar, kart açılmaz`);
+        let catOk = false;
+        for (let k = 0; k < 5 && !catOk; k++) {
+          const c = await page.evaluate(() => { overlay.open = false; setOpen = false; animalCard = null; delete animalFx.cat0; const a = animalRects().find((r) => r.kind === "cat"), rc = canvas.getBoundingClientRect(), s = rc.width / canvas.width; return { x: rc.left + (a.x + 8) * s, y: rc.top + (a.y + 8) * s }; });
+          await page.mouse.click(c.x, c.y); await page.waitForTimeout(60);
+          catOk = await page.evaluate(() => !!animalFx.cat0 && !animalCard);
+          await page.waitForTimeout(300);
+        }
+        ok(catOk, `${name}: kediye tıklayınca kalp çıkar, kart açılmaz`);
         await page.evaluate(() => { overlay.open = false; setOpen = false; });
       }
       // dokunma hedefi: merkezden ~20 CSS px uzakta hâlâ hayvan seçilir (>= 44 px alan)
