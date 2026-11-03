@@ -210,6 +210,19 @@ function drawRoamers(sprite, n, x0, x1, y0, y1, speed) {
 }
 function drawHens() { if (ready(images.animals)) drawRoamers("hen", Math.min(state.hens, 4), ROAMERS.hen.x0, ROAMERS.hen.x1, ROAMERS.hen.y0, ROAMERS.hen.y1, 0.35); }
 function drawSheep() { if (ready(images.animals) && state.sheep > 0) { const r = ROAMERS.sheep; drawRoamers("sheep", r.count(), r.x0, r.x1, r.y0, r.y1, r.speed); } }
+// Köpek: kodla çizilen kozmetik gezgin (kayıt yok); durunca kuyruk sallar, yürürken bacaklar değişir
+function drawDog() {
+  const now = Date.now() / 1000, r = ROAMERS.dog, p = roamerXY("dog", 0, now), x = Math.round(p.x), y = Math.round(p.y) - animalHop("dog", 0, now);
+  const m = trackMotion("dog0", p.x, p.y), step = m.moving ? Math.floor(m.dist / 2) % 2 : 0, wag = !reducedMotion() && Math.floor(now * 6) % 2;
+  ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(x + 3, y + 14, 10, 2);
+  ctx.save(); if (m.face < 0) { ctx.translate(x * 2 + 16, 0); ctx.scale(-1, 1); }
+  ctx.fillStyle = "#8a5a2b"; ctx.fillRect(x + 4, y + 7, 7, 4); ctx.fillRect(x + 10, y + 5, 4, 4); // gövde, baş
+  ctx.fillStyle = "#5a3a1a"; ctx.fillRect(x + 13, y + 5, 1, 3); ctx.fillRect(x + 10, y + 5, 2, 1); // kulak
+  ctx.fillRect(x + 4 + step, y + 11, 1, 3); ctx.fillRect(x + 9 - step, y + 11, 1, 3); // bacaklar
+  ctx.fillStyle = "#8a5a2b"; ctx.fillRect(x + 3, y + (wag ? 5 : 6), 1, 2); // kuyruk
+  ctx.fillStyle = "#111"; ctx.fillRect(x + 13, y + 6, 1, 1); ctx.fillRect(x + 14, y + 7, 1, 1); // göz, burun
+  ctx.restore();
+}
 // T98: kovanlar (evin önünde, patikanın üstünde) ve çevresinde dönen arılar; hareketi azalt/düşük güçte arı yok, kışın kovan sessiz
 const hiveXY = (k) => ({ x: 6 + k * 15, y: 88 });
 function drawHives() {

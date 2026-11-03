@@ -7,6 +7,8 @@ const ROAMERS = {
 };
 const sheepPen = () => penOn(); // T98: koyun geniş düzende ağılda, dar düzende patikada gezer
 ROAMERS.sheep = { row: 2, get x0() { return sheepPen() ? 160 : 50; }, get x1() { return sheepPen() ? 224 : 100; }, get y0() { return sheepPen() ? 98 : 102; }, get y1() { return sheepPen() ? 102 : 108; }, speed: 0.18, count: () => Math.min(state.sheep || 0, 3), id: "wool", name: "Koyun", sound: "baa" };
+// Köpek: kozmetik, kayda yazılmaz; çizimi kodla (scene.js drawDog). Tıklayınca zıplar, kalp çıkar, havlar; kart/baloncuk yok.
+ROAMERS.dog = { pet: true, x0: 8, x1: 44, y0: 104, y1: 110, speed: 0.4, count: () => 1, name: "Köpek", sound: "bark" };
 const animalFx = {}; // "hen0" -> { t0 } (zıplama ve kalp)
 let animalCard = null; // { kind, k, until }
 const bubbleSeen = { eggs: null, milk: null, wool: null, eggAt: 0, milkAt: 0, woolAt: 0 };
@@ -42,7 +44,7 @@ function animalPoke(a) {
   const now = Date.now() / 1000, r = ROAMERS[a.kind];
   const prev = animalFx[a.kind + a.k]; // üst üste sevince (1.5 sn içinde 3. dokunuş) üç kalp çıkar
   animalFx[a.kind + a.k] = { t0: now, n: prev && now - prev.t0 < 1.5 ? (prev.n || 1) + 1 : 1 };
-  animalCard = { kind: a.kind, k: a.k, until: now + 3.5 };
+  if (!r.pet) animalCard = { kind: a.kind, k: a.k, until: now + 3.5 };
   sfx(r.sound);
 }
 // bina tıklaması: ev ve sera Çiftlik sekmesini açar (kümes ve ahır zaten tıklanınca hayvan satın alır)
@@ -67,7 +69,7 @@ function drawAnimalFx() {
   if (state.stats.eggs > bubbleSeen.eggs) bubbleSeen.eggAt = now; if (state.stats.milk > bubbleSeen.milk) bubbleSeen.milkAt = now; if (wl > bubbleSeen.wool) bubbleSeen.woolAt = now;
   bubbleSeen.eggs = state.stats.eggs; bubbleSeen.milk = state.stats.milk; bubbleSeen.wool = wl;
   for (const kind in ROAMERS) {
-    const r = ROAMERS[kind], n = r.count(); if (!n) continue;
+    const r = ROAMERS[kind], n = r.count(); if (!n || r.pet) continue;
     const p = roamerXY(kind, 0, now), at = kind === "hen" ? bubbleSeen.eggAt : kind === "sheep" ? bubbleSeen.woolAt : bubbleSeen.milkAt;
     const starving = kind === "hen" ? !(state.inventory[COOP.feed] > 0) && state.henClock >= COOP.layInterval : kind === "sheep" ? state.sheepFeed <= 0 && !(state.inventory[PEN.feed] > 0) && state.sheepClock >= PEN.interval : state.cowFeed <= 0 && !(state.inventory[BARN.feed] > 0) && state.cowClock >= BARN.milkInterval;
     const by = p.y - 15 - (rm ? 0 : Math.round(Math.sin(now * 4) * 1));
