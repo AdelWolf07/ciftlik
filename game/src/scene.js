@@ -223,6 +223,19 @@ function drawDog() {
   ctx.fillStyle = "#111"; ctx.fillRect(x + 13, y + 6, 1, 1); ctx.fillRect(x + 14, y + 7, 1, 1); // göz, burun
   ctx.restore();
 }
+// Kedi: köpek gibi kodla çizilen kozmetik gezgin (kayıt yok); durunca kuyruk kıvrılır, yürürken bacaklar değişir
+function drawCat() {
+  const now = Date.now() / 1000, p = roamerXY("cat", 0, now), x = Math.round(p.x), y = Math.round(p.y) - animalHop("cat", 0, now);
+  const m = trackMotion("cat0", p.x, p.y), step = m.moving ? Math.floor(m.dist / 2) % 2 : 0, wag = !reducedMotion() && Math.floor(now * 3) % 2;
+  ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(x + 3, y + 14, 9, 2);
+  ctx.save(); if (m.face < 0) { ctx.translate(x * 2 + 16, 0); ctx.scale(-1, 1); }
+  ctx.fillStyle = "#c98a3d"; ctx.fillRect(x + 4, y + 8, 6, 4); ctx.fillRect(x + 9, y + 6, 4, 4); // gövde, baş
+  ctx.fillRect(x + 9, y + 5, 1, 1); ctx.fillRect(x + 12, y + 5, 1, 1); // kulaklar
+  ctx.fillRect(x + 4 + step, y + 12, 1, 2); ctx.fillRect(x + 8 - step, y + 12, 1, 2); // bacaklar
+  ctx.fillRect(x + 3, y + 5, 1, 4); ctx.fillRect(x + 2 + (wag ? 1 : 0), y + 5, 1, 1); // dik kuyruk
+  ctx.fillStyle = "#111"; ctx.fillRect(x + 12, y + 7, 1, 1); // göz
+  ctx.restore();
+}
 // T98: kovanlar (evin önünde, patikanın üstünde) ve çevresinde dönen arılar; hareketi azalt/düşük güçte arı yok, kışın kovan sessiz
 const hiveXY = (k) => ({ x: 6 + k * 15, y: 88 });
 function drawHives() {

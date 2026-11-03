@@ -20,6 +20,7 @@ const SFX = {
   baa: { notes: [[330, 0.12, 280], [300, 0.18, 240]], type: "triangle", vol: 0.03, gap: 2500 }, // T98: koyun (tıklama, kırkım)
   buzz: { notes: [[210, 0.07, 230], [230, 0.07, 210]], type: "sawtooth", vol: 0.012, gap: 1800 }, // T98: kovan balı
   bark: { notes: [[420, 0.06, 300], [380, 0.08, 260]], type: "square", vol: 0.03, gap: 700 }, // köpek (tıklama)
+  meow: { notes: [[700, 0.08, 900], [820, 0.12, 560]], type: "triangle", vol: 0.03, gap: 900 }, // kedi (tıklama)
   moo: { notes: [[150, 0.3, 120], [130, 0.25, 100]], type: "sawtooth", vol: 0.03, gap: 2500 },
   birth: { notes: [[392, 0.12], [523, 0.12], [659, 0.12], [784, 0.12], [1047, 0.3]], type: "sine", vol: 0.07, gap: 0 },
   quest: { notes: [[659, 0.07], [784, 0.07], [988, 0.12]], type: "triangle", vol: 0.07, gap: 200 },

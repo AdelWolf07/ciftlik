@@ -9,6 +9,7 @@ const sheepPen = () => penOn(); // T98: koyun geniş düzende ağılda, dar düz
 ROAMERS.sheep = { row: 2, get x0() { return sheepPen() ? 160 : 50; }, get x1() { return sheepPen() ? 224 : 100; }, get y0() { return sheepPen() ? 98 : 102; }, get y1() { return sheepPen() ? 102 : 108; }, speed: 0.18, count: () => Math.min(state.sheep || 0, 3), id: "wool", name: "Koyun", sound: "baa" };
 // Köpek: kozmetik, kayda yazılmaz; çizimi kodla (scene.js drawDog). Tıklayınca zıplar, kalp çıkar, havlar; kart/baloncuk yok.
 ROAMERS.dog = { pet: true, x0: 8, x1: 44, y0: 104, y1: 110, speed: 0.4, count: () => 1, name: "Köpek", sound: "bark" };
+ROAMERS.cat = { pet: true, x0: 56, x1: 110, y0: 92, y1: 97, speed: 0.25, count: () => 1, name: "Kedi", sound: "meow" }; // kozmetik, kayda yazılmaz (çizim scene.js drawCat)
 const animalFx = {}; // "hen0" -> { t0 } (zıplama ve kalp)
 let animalCard = null; // { kind, k, until }
 const bubbleSeen = { eggs: null, milk: null, wool: null, eggAt: 0, milkAt: 0, woolAt: 0 };

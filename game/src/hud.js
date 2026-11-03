@@ -96,6 +96,7 @@ function draw() {
   drawCows();
   drawSheep();
   drawDog();
+  drawCat();
   drawHives();
   drawSheepGauge();
   drawTraderCamp(); // T55: gezgin tüccar
