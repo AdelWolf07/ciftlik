@@ -38,6 +38,7 @@ const ACHIEVEMENTS = [
   { id: "milk1000", name: "1000 süt", reward: 3, cat: "hayvan", goal: [(s) => s.stats.milk, () => 1000], check: (s) => s.stats.milk >= 1000 },
   { id: "wool100", name: "100 yün", reward: 1, cat: "hayvan", goal: [(s) => s.stats.wool, () => 100], check: (s) => (s.stats.wool || 0) >= 100 },
   { id: "honey500", name: "500 bal", reward: 1, cat: "hayvan", goal: [(s) => s.stats.honey, () => 500], check: (s) => (s.stats.honey || 0) >= 500 },
+  { id: "tools20", name: "Alet ustası", reward: 1, hint: "Depoda 20 alet biriktir", cat: "hasat", goal: [(s) => s.village.tool, () => 20], check: (s) => s.village.tool >= 20 },
   { id: "friend5", name: "Köy dostu", reward: 1, hint: "Bir köyle 5. dostluk seviyesine ulaş", cat: "siparis", goal: [(s) => Math.max(0, ...PAZAR.villages.map(([n]) => friendLevel(s, n))), () => PAZAR.friendMax], check: (s) => PAZAR.villages.some(([n]) => friendLevel(s, n) >= PAZAR.friendMax) },
   { id: "cheese10", name: "Peynirci", reward: 2, cat: "hayvan", goal: [(s) => s.crafted.cheese, () => 10], check: (s) => s.crafted.cheese >= 10 },
   { id: "fruit1000", name: "1000 meyve", reward: 3, cat: "hasat", goal: [(s) => s.stats.fruit, () => 1000], check: (s) => s.stats.fruit >= 1000 },
