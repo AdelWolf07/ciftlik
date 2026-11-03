@@ -15,5 +15,6 @@ const PAZAR = {
   oreKinds: [["Bakır", 1], ["Demir", 1.1], ["Kömür", 0.8], ["Gümüş", 1.3], ["Altın", 1.8]], // köylü belirli bir cevher türü ister: [ad, fiyat çarpanı] (depoda tek "Cevher" sayacı, kayıt değişmez)
   villages: [["Kuzey köy", 1.1], ["Doğu köy", 0.9], ["Batı köy", 1.3]], // [ad, fiyat çarpanı]
   spawnEvery: 5, maxVillagers: 5, waitSeconds: 25, walkSpeed: 38,
+  friendEvery: 8, friendMax: 5, friendBonus: 0.04, // köy dostluğu: her 8 satışta 1 seviye (en çok 5), seviye başına +%4 ödeme
   leaveSpeed: 20, browsePause: 1.6, // alışverişten sonra yavaşça çıkış; tezgâh başında oyalanma (sn)
 };

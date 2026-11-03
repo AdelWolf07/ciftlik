@@ -25,13 +25,14 @@ function pazarSpawn() {
 }
 const pazarStock = (id) => state.village[id];
 const pazarName = (v) => (v.kind >= 0 ? PAZAR.oreKinds[v.kind][0] + " cevheri" : PAZAR.items[v.id].name);
-const pazarPay = (v) => Math.max(1, Math.round(PAZAR.items[v.id].price * v.mult * (v.kind >= 0 ? PAZAR.oreKinds[v.kind][1] : 1)));
+const pazarPay = (v) => Math.max(1, Math.round(PAZAR.items[v.id].price * v.mult * friendMult(state, v.from) * (v.kind >= 0 ? PAZAR.oreKinds[v.kind][1] : 1)));
 function pazarLeave(v) { v.mode = "leave"; v.slot = -1; }
 function pazarSell(v) {
   if (v.mode !== "wait" || pazarStock(v.id) < 1) return false;
   const pay = pazarPay(v);
   state.village[v.id]--; state.money += pay; pazarLeave(v); v.say = 1.8; sfx("sell");
-  notify(`${v.from} köylüsü ${pazarName(v)} aldı: +${pay} para`, 1500);
+  const lv = friendAdd(state, v.from);
+  notify(lv ? `${v.from} ile dostluk ${lv}. seviye: ödemeler +%${Math.round(lv * PAZAR.friendBonus * 100)}` : `${v.from} köylüsü ${pazarName(v)} aldı: +${pay} para`, lv ? 2500 : 1500);
   return true;
 }
 function pazarMove(v, tx, ty, speed, dt) { // hedefe doğru yürür; vardıysa true
@@ -157,7 +158,7 @@ function drawPazar(now = Date.now()) {
       g.fillStyle = v.mode === "wait" && !have ? "#f3b8b0" : "#f4f1de"; g.fillRect(bx, by, bw, 13); g.fillRect(Math.round(v.x) + 4, by + 13, 4, 3); g.fillRect(Math.round(v.x) + 5, by + 16, 2, 2); // kuyruk
       g.fillStyle = "#2b1d14"; g.font = "8px monospace"; g.textAlign = "center"; g.fillText(txt, bx + bw / 2, by + 9, bw - 4); g.textAlign = "left";
     }
-    if (v.mode === "wait") { g.fillStyle = "#4a4f55"; g.font = "7px monospace"; g.fillText(v.from, Math.max(2, Math.round(v.x - 4)), Math.round(v.y) + 22); }
+    if (v.mode === "wait") { g.fillStyle = "#4a4f55"; g.font = "7px monospace"; g.fillText(v.from + (friendLevel(state, v.from) ? " " + "*".repeat(friendLevel(state, v.from)) : ""), Math.max(2, Math.round(v.x - 4)), Math.round(v.y) + 22); }
   });
   g.fillStyle = "#ffe082"; g.font = "16px monospace"; g.textAlign = "center"; g.fillText("PAZAR", W / 2, 20); g.textAlign = "left";
   g.fillStyle = "rgba(20,12,6,0.6)"; g.fillRect(W - 92, 3, 88, 16); drawIconSized("coin", W - 90, 3, 16);
