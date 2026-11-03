@@ -1068,6 +1068,7 @@ function t63Check() {
           await page.waitForTimeout(300);
         }
         ok(dogOk, `${name}: köpeğe tıklayınca kalp çıkar, kart açılmaz`);
+        ok(await page.evaluate(() => { const texts = [], ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => { texts.push(String(t)); return ft(t, ...a); }; draw(); drawFx(); ctx.fillText = ft; return texts.includes("Pamuk"); }), `${name}: köpeğe dokununca adı (Pamuk) görünür`);
         let catOk = false;
         for (let k = 0; k < 5 && !catOk; k++) {
           const c = await page.evaluate(() => { overlay.open = false; setOpen = false; animalCard = null; delete animalFx.cat0; const a = animalRects().find((r) => r.kind === "cat"), rc = canvas.getBoundingClientRect(), s = rc.width / canvas.width; return { x: rc.left + (a.x + 8) * s, y: rc.top + (a.y + 8) * s }; });

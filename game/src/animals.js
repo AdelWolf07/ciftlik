@@ -8,8 +8,8 @@ const ROAMERS = {
 const sheepPen = () => penOn(); // T98: koyun geniş düzende ağılda, dar düzende patikada gezer
 ROAMERS.sheep = { row: 2, get x0() { return sheepPen() ? 160 : 50; }, get x1() { return sheepPen() ? 224 : 100; }, get y0() { return sheepPen() ? 98 : 102; }, get y1() { return sheepPen() ? 102 : 108; }, speed: 0.18, count: () => Math.min(state.sheep || 0, 3), id: "wool", name: "Koyun", sound: "baa" };
 // Köpek: kozmetik, kayda yazılmaz; çizimi kodla (scene.js drawDog). Tıklayınca zıplar, kalp çıkar, havlar; kart/baloncuk yok.
-ROAMERS.dog = { pet: true, x0: 8, x1: 44, y0: 104, y1: 110, speed: 0.4, count: () => 1, name: "Köpek", sound: "bark" };
-ROAMERS.cat = { pet: true, x0: 56, x1: 110, y0: 92, y1: 97, speed: 0.25, count: () => 1, name: "Kedi", sound: "meow" }; // kozmetik, kayda yazılmaz (çizim scene.js drawCat)
+ROAMERS.dog = { pet: true, x0: 8, x1: 44, y0: 104, y1: 110, speed: 0.4, count: () => 1, name: "Köpek", pname: "Pamuk", sound: "bark" };
+ROAMERS.cat = { pet: true, x0: 56, x1: 110, y0: 92, y1: 97, speed: 0.25, count: () => 1, name: "Kedi", pname: "Tarçın", sound: "meow" }; // kozmetik, kayda yazılmaz (çizim scene.js drawCat)
 const animalFx = {}; // "hen0" -> { t0 } (zıplama ve kalp)
 let animalCard = null; // { kind, k, until }
 const bubbleSeen = { eggs: null, milk: null, wool: null, eggAt: 0, milkAt: 0, woolAt: 0 };
@@ -78,12 +78,19 @@ function drawAnimalFx() {
     else if (starving) drawBubble(p.x + 1, by, kind === "hen" ? COOP.feed : kind === "sheep" ? PEN.feed : BARN.feed, true);
   }
   for (const key in animalFx) { // kalp: 0.9 sn yukarı süzülür ve solar
-    const f = animalFx[key], u = (now - f.t0) / 0.9; if (u < 0 || u >= 1) continue;
+    const f = animalFx[key], u = (now - f.t0) / 0.9; if (u < 0 || u >= 2.2) continue; // kalp u<1; ad 2 sn (u<2.2)
     const m = /^([a-z]+)(\d+)$/.exec(key), kind = m[1], k = +m[2]; if (!ROAMERS[kind] || k >= ROAMERS[kind].count()) continue;
     const p = roamerXY(kind, k, now);
-    ctx.globalAlpha = rm ? 1 : 1 - u * u; const hy = Math.round(p.y) - 6 - (rm ? 4 : Math.round(u * 8)); drawHeart(Math.round(p.x) + 6, hy, "#ff6b81");
-    if (f.n >= 3) { drawHeart(Math.round(p.x) - 2, hy + 3, "#ff8fa3"); drawHeart(Math.round(p.x) + 14, hy + 3, "#ff8fa3"); }
-    ctx.globalAlpha = 1;
+    if (u < 1) {
+      ctx.globalAlpha = rm ? 1 : 1 - u * u; const hy = Math.round(p.y) - 6 - (rm ? 4 : Math.round(u * 8)); drawHeart(Math.round(p.x) + 6, hy, "#ff6b81");
+      if (f.n >= 3) { drawHeart(Math.round(p.x) - 2, hy + 3, "#ff8fa3"); drawHeart(Math.round(p.x) + 14, hy + 3, "#ff8fa3"); }
+      ctx.globalAlpha = 1;
+    }
+    const pn = ROAMERS[kind].pname; // evcil hayvanın adı: dokunuştan sonra 2 sn başının üstünde
+    if (pn) {
+      ctx.font = "8px monospace"; ctx.textAlign = "center"; const nx = Math.round(p.x) + 8, ny = Math.round(p.y) - 8;
+      ctx.fillStyle = "#000"; ctx.fillText(pn, nx + 1, ny + 1); ctx.fillStyle = "#fff"; ctx.fillText(pn, nx, ny); ctx.textAlign = "left";
+    }
   }
 }
 // kart gün ışığı katmanının üstünde çizilir (karanlıkta okunur)
