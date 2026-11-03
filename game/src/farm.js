@@ -457,12 +457,13 @@ function dailyInfo(state, now = Date.now()) {
   const claimable = !back && today > d.last;
   const streak = !claimable ? d.streak : d.last > 0 && today > d.last + 1 ? Math.max(1, Math.floor(d.streak / 2)) : d.streak, next = (streak % DAILY.rewards.length) + 1; // kaçırılırsa yarıya iner (en az 1)
   const mult = DAILY.rewards[next - 1];
-  return { claimable, streak, next, money: Math.floor(rebirthMinSold(state) * DAILY.moneyShare * mult), shard: next === DAILY.shardDay };
+  return { claimable, streak, next, money: Math.floor(rebirthMinSold(state) * DAILY.moneyShare * mult), shard: next === DAILY.shardDay, recipe: DAILY.recipes[next] || null };
 }
 function claimDaily(state, now = Date.now()) {
   const i = dailyInfo(state, now);
   if (!i.claimable) return null;
   const d = state.daily; d.last = dayOf(now); d.streak = i.next; state.money += i.money;
+  if (i.recipe) { if (!d.recipes) d.recipes = {}; i.recipeNew = !d.recipes[i.recipe]; d.recipes[i.recipe] = true; } // giriş tarifi kalıcı açılır; sonraki turlarda tekrar bilgi verilmez
   if (i.shard && ++d.shards >= DAILY.shardsPerSeed) { d.shards -= DAILY.shardsPerSeed; state.prestige.seeds += 1; }
   return i;
 }
@@ -1373,7 +1374,7 @@ function itemPrice(state, id) {
 
 // Pazar dalgalanması (data/weather.js MARKET): ürünün güncel talep çarpanı (pazar yoksa 1)
 function marketMult(state, id) { return (state.market && state.market[id]) || 1; }
-const marketIds = () => Object.keys(CROPS).concat(Object.keys(EVOLVED), Object.keys(PRODUCE), Object.keys(FRUITS), Object.keys(RARE_FISH));
+const marketIds = () => Object.keys(CROPS).concat(Object.keys(EVOLVED).filter((id) => !isDailyItem(id)), Object.keys(PRODUCE), Object.keys(FRUITS), Object.keys(RARE_FISH));
 function tickMarket(state, dt, rng = Math.random) {
   if (state.soldTotal < MARKET.minSold) return;
   state.marketClock -= dt;
@@ -1476,7 +1477,8 @@ function tickFestival(state, dt, rng = Math.random) {
 const traderGap = (rng) => TRADER.minGap + rng() * (TRADER.maxGap - TRADER.minGap);
 const unitValue = (state, id) => itemPrice(state, id) * sellMult(state);
 // Tüccarın takasta verebileceği nadir ürünler: nadir balıklar, meyveler ve henüz o kadar kolay yapılamayan evrimleşmiş ürünler
-const traderPrizes = () => Object.keys(RARE_FISH).concat(Object.keys(FRUITS), EVOLVED_ORDER.filter((id) => id !== "cheese"));
+const isDailyItem = (id) => !!(RECIPES.find((r) => r.output === id) || {}).daily; // giriş ödülü tarifi ürünü: piyasa dalgalanması ve tüccar ödülü dışında
+const traderPrizes = () => Object.keys(RARE_FISH).concat(Object.keys(FRUITS), EVOLVED_ORDER.filter((id) => id !== "cheese" && !isDailyItem(id))); // giriş ödülü tarifleri tüccardan da alınmaz
 function traderGiveable(state) { // oyuncunun elindeki satılabilir ürünler; yoksa açılmış ekinler
   const have = Object.keys(state.inventory).filter((id) => itemInfo(id) && giveCount(state, id) >= 2);
   if (have.length) return have;
@@ -1831,8 +1833,11 @@ function recipeNeed(state, recipe, id) {
   return Math.max(1, Math.floor(recipe.inputs[id] * (1 - skillSum(state, "mergeCost"))));
 }
 
+// Giriş ödülü tarifi (daily): seri o güne gelip ödül alınmadan yapılamaz, listelerde görünmez
+const recipeLocked = (state, rec) => !!rec.daily && !(state.daily && state.daily.recipes && state.daily.recipes[rec.output]);
+const recipePool = (state) => RECIPES.filter((rec) => !recipeLocked(state, rec));
 function canCraft(state, recipe) {
-  return Object.keys(recipe.inputs).every((id) => (state.inventory[id] || 0) >= recipeNeed(state, recipe, id));
+  return !recipeLocked(state, recipe) && Object.keys(recipe.inputs).every((id) => (state.inventory[id] || 0) >= recipeNeed(state, recipe, id));
 }
 
 function craft(state, recipe) {

@@ -114,7 +114,7 @@ const AD_EN = {
   fruit_apple: "Orchard apple", fruit_pear: "Orchard pear", fruit_cherry: "Cherry", fruit_peach: "Peach",
   perch: "Perch", pike: "Pike", salmon: "Salmon", eel: "Eel", koi: "Koi",
   fire_tomato: "Fire Tomato", golden_potato: "Golden Potato", sweet_apple: "Candy Apple", royal_pumpkin: "Royal Pumpkin", pickle: "Cabbage Pickles", hot_sauce: "Hot Sauce", meze: "Meze Platter", melon_juice: "Watermelon Juice", feast: "Grand Feast", wine: "Wine", cheese: "Cheese",
-  fish_soup: "Fish Soup", smoked_fish: "Smoked Fish", lavender_tea: "Lavender Tea", saffron_rice: "Saffron Rice", lavender_wine: "Lavender Wine", royal_banquet: "Royal Banquet", dragon_sorbet: "Dragon Sorbet", honey_cake: "Honey Cake", mead: "Mead", wool_basket: "Wool Basket", wool_cloak: "Wool Cloak",
+  fish_soup: "Fish Soup", smoked_fish: "Smoked Fish", lavender_tea: "Lavender Tea", saffron_rice: "Saffron Rice", lavender_wine: "Lavender Wine", royal_banquet: "Royal Banquet", dragon_sorbet: "Dragon Sorbet", honey_cake: "Honey Cake", mead: "Mead", wool_basket: "Wool Basket", wool_cloak: "Wool Cloak", village_soup: "Village Soup", corn_bread: "Corn Bread",
 };
 const AGAC_EN = { apple: "Apple tree", pear: "Pear tree", cherry: "Cherry tree", peach: "Peach tree" };
 const YEM_EN = ["Worm", "Dough bait", "Live bait", "Golden bait"];

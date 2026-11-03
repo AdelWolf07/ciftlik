@@ -59,7 +59,7 @@ const GOALS = [
 
 // K102: günlük giriş serisi (cezasız: kaçırılırsa seri yarıya iner, sıfırlanmaz) ve haftalık sezon etkinliği.
 // Ödüller para ve nadir "Altın Tohum parçası" olarak küçük tutulur: para, o turun gereken satışının (rebirthMinSold) yüzdesidir, oyunu hızlandırmaz.
-const DAILY = { day: 86400000, moneyShare: 0.002, rewards: [1, 1, 2, 2, 3, 3, 0], shardDay: 7, shardsPerSeed: 4 }; // 7. günde para yerine 1 parça
+const DAILY = { day: 86400000, moneyShare: 0.002, rewards: [1, 1, 2, 2, 3, 3, 0], shardDay: 7, shardsPerSeed: 4, recipes: { 3: "village_soup", 5: "corn_bread", 7: "smith" } }; // 7. günde para yerine 1 parça
 const WEEKLY = {
   week: 7 * 86400000, offset: 3 * 86400000, tierMult: [1, 2.5, 5], tierShare: [0.003, 0.006, 0.012], scalePerTour: 0.5, // hafta Pazartesi başlar (epoch Perşembe)
   events: [
