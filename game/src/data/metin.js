@@ -58,7 +58,7 @@ const METIN_SATIRLARI = [
   ["basarim.fruit1000", "1000 meyve", "1000 fruit"], ["basarim.orchard4", "Tam bahçe", "Full orchard"], ["basarim.fish100", "100 balık", "100 fish"],
   ["basarim.fish1000", "1000 balık", "1000 fish"], ["basarim.orders100", "100 sipariş", "100 orders"], ["basarim.orders1000", "1000 sipariş", "1000 orders"],
   ["basarim.quests10", "10 görev", "10 quests"], ["basarim.quests100", "100 görev", "100 quests"], ["basarim.festival1", "İlk festival", "First festival"],
-  ["basarim.festival10", "10 festival", "10 festivals"], ["basarim.golden10", "10 Altın Başak", "10 Golden Ears"], ["basarim.golden100", "100 Altın Başak", "100 Golden Ears"],
+  ["basarim.festival10", "10 festival", "10 festivals"], ["basarim.trade10", "Takas ustası", "Trade master"], ["basarim.golden10", "10 Altın Başak", "10 Golden Ears"], ["basarim.golden100", "100 Altın Başak", "100 Golden Ears"],
   ["basarim.rebirth1", "İlk doğuş", "First rebirth"], ["basarim.rebirth5", "5 doğuş", "5 rebirths"], ["basarim.rebirth10", "10 doğuş", "10 rebirths"],
   ["basarim.greenhouse3", "Cam saray", "Glass palace"], ["basarim.recipes10", "10 tarif", "10 recipes"], ["basarim.miser", "Cimri", "Miser"],
   ["basarim.allfish", "Balık ustası", "Fish master"], ["basarim.seeds500", "Tohum bolluğu", "Seed abundance"],

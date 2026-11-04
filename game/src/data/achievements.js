@@ -52,6 +52,7 @@ const ACHIEVEMENTS = [
   { id: "quests100", name: "100 görev", reward: 4, cat: "siparis", goal: [(s) => s.stats.quests, () => 100], check: (s) => s.stats.quests >= 100 },
   { id: "festival1", name: "İlk festival", reward: 1, cat: "siparis", goal: [(s) => s.stats.festivals, () => 1], check: (s) => s.stats.festivals >= 1 },
   { id: "festival10", name: "10 festival", reward: 3, cat: "siparis", goal: [(s) => s.stats.festivals, () => 10], check: (s) => s.stats.festivals >= 10 },
+  { id: "trade10", name: "Takas ustası", reward: 2, cat: "siparis", goal: [(s) => s.stats.trades, () => 10], check: (s) => s.stats.trades >= 10 },
   { id: "golden10", name: "10 Altın Başak", reward: 2, cat: "hasat", goal: [(s) => s.stats.golden, () => 10], check: (s) => s.stats.golden >= 10 },
   { id: "golden100", name: "100 Altın Başak", reward: 3, cat: "hasat", goal: [(s) => s.stats.golden, () => 100], check: (s) => s.stats.golden >= 100 },
   { id: "rebirth1", name: "İlk doğuş", reward: 3, cat: "dogus", goal: [(s) => s.prestige.count, () => 1], check: (s) => s.prestige.count >= 1 },

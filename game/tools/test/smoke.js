@@ -824,7 +824,7 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
     rarefish1: (s) => { s.caught.perch = 1; }, rarefish: (s) => { for (const f of g.FISHING.fish) if (f.rare) s.caught[f.id] = 1; }, bait3: (s) => { s.bait = g.FISHING.bait.length - 1; }, allfish: (s) => { s.caught = fishAll(); },
     golden1: (s) => { s.stats.golden = 1; }, golden10: (s) => { s.stats.golden = 10; }, golden100: (s) => { s.stats.golden = 100; },
     orders10: (s) => { s.stats.orders = 10; }, orders100: (s) => { s.stats.orders = 100; }, orders1000: (s) => { s.stats.orders = 1000; },
-    quests10: (s) => { s.stats.quests = 10; }, quests100: (s) => { s.stats.quests = 100; }, festival1: (s) => { s.stats.festivals = 1; }, festival10: (s) => { s.stats.festivals = 10; },
+    quests10: (s) => { s.stats.quests = 10; }, quests100: (s) => { s.stats.quests = 100; }, festival1: (s) => { s.stats.festivals = 1; }, festival10: (s) => { s.stats.festivals = 10; }, trade10: (s) => { s.stats.trades = 10; },
     recipes5: (s) => { g.EVOLVED_ORDER.slice(0, 5).forEach((id) => { s.crafted[id] = 1; }); }, recipes10: (s) => { g.EVOLVED_ORDER.slice(0, 10).forEach((id) => { s.crafted[id] = 1; }); }, wine: (s) => { s.crafted.wine = 1; }, recipes: (s) => { g.EVOLVED_ORDER.forEach((id) => { s.crafted[id] = 1; }); },
     rebirth1: (s) => { s.prestige.count = 1; }, rebirth5: (s) => { s.prestige.count = 5; }, rebirth10: (s) => { s.prestige.count = 10; }, greenhouse3: (s) => { s.greenhouse = 3; },
     miser: (s) => { s.money = 1e6; }, seeds500: (s) => { s.prestige.seeds = 500; },
