@@ -32,6 +32,7 @@ const ACHIEVEMENTS = [
   { id: "plots12", name: "12 tarla", reward: 1, cat: "hasat", goal: [(s) => s.plots.length, () => 12], check: (s) => s.plots.length >= 12 },
   { id: "plots24", name: "24 tarla", reward: 2, cat: "hasat", goal: [(s) => s.plots.length, () => 24], check: (s) => s.plots.length >= 24 },
   { id: "egg1000", name: "1000 yumurta", reward: 3, cat: "hayvan", goal: [(s) => s.stats.eggs, () => 1000], check: (s) => s.stats.eggs >= 1000 },
+  { id: "egg5000", name: "5000 yumurta", reward: 2, cat: "hayvan", goal: [(s) => s.stats.eggs, () => 5000], check: (s) => s.stats.eggs >= 5000 },
   { id: "hens6", name: "Tam kümes", reward: 2, cat: "hayvan", goal: [(s) => s.hens, () => COOP.maxHens], check: (s) => s.hens >= COOP.maxHens },
   { id: "barn", name: "Ahır sahibi", reward: 2, hint: "Ahır kur", cat: "hayvan", check: (s) => s.barn },
   { id: "cows4", name: "Tam ahır", reward: 1, cat: "hayvan", goal: [(s) => s.cows, () => BARN.maxCows], check: (s) => s.cows >= BARN.maxCows },
