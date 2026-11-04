@@ -40,6 +40,7 @@ const ACHIEVEMENTS = [
   { id: "sheepfull", name: "Tam sürü", reward: 1, cat: "hayvan", goal: [(s) => s.sheep, () => PEN.max], check: (s) => s.sheep >= PEN.max },
   { id: "wool100", name: "100 yün", reward: 1, cat: "hayvan", goal: [(s) => s.stats.wool, () => 100], check: (s) => (s.stats.wool || 0) >= 100 },
   { id: "hives3", name: "Tam kovan", reward: 2, cat: "hayvan", goal: [(s) => s.hives, () => HIVE.max], check: (s) => s.hives >= HIVE.max },
+  { id: "wool1000", name: "1000 yün", reward: 2, cat: "hayvan", goal: [(s) => s.stats.wool, () => 1000], check: (s) => (s.stats.wool || 0) >= 1000 },
   { id: "honey500", name: "500 bal", reward: 1, cat: "hayvan", goal: [(s) => s.stats.honey, () => 500], check: (s) => (s.stats.honey || 0) >= 500 },
   { id: "tools20", name: "Alet ustası", reward: 1, hint: "Depoda 20 alet biriktir", cat: "hasat", goal: [(s) => s.village.tool, () => 20], check: (s) => s.village.tool >= 20 },
   { id: "orefull", name: "Dolu ocak", reward: 1, hint: "Maden ocağında cevher deposunu doldur", cat: "hasat", goal: [(s) => s.village.ore, () => VILLAGE.cap], check: (s) => s.village.ore >= VILLAGE.cap },
