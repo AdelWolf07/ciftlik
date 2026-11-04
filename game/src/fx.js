@@ -455,9 +455,10 @@ function fxClick(x, y) {
   if (!achOpen && !ordOpen) { const gr = goalRect(); if (gr && gr.chain && pickButton([gr], x, y)) { overlay.open = true; overlay.tab = 7; return true; } if (gr && gr.guide && hit(gr, x, y)) { skipGuide(state); notify("Rehber adımı atlandı", 1200); return true; } } // T107: zincir şeridi Görevler sekmesini açar // pill'e tıklamak adımı atlar
   if (!awayReport && welcomeShown()) { // T99: Başla kapatır; Nasıl oynanır Rehber sekmesini açar
     const wb = welcomeBox(), pb = pickButton([{ ...wb.btn, how: false }, { ...wb.how, how: true }], x, y);
-    if (pb) { welcomeOpen = false; if (pb.how) { overlay.open = true; overlay.tab = 10; } return true; }
+    if (pb) { welcomeOpen = false; if (pb.how) { overlay.open = true; overlay.tab = 10; } } else welcomeOpen = false; // kartın dışına basınca da kapanır
+    return true; // pencere açıkken arkadaki nesnelere tıklama geçmez
   }
-  if (awayReport && pickButton([AWAY_CLOSE], x, y)) { awayReport = null; return true; } // T106: dokunmatik vuruş alanı
+  if (awayReport) { if (pickButton([AWAY_CLOSE], x, y)) awayReport = null; return true; } // T106: dokunmatik vuruş alanı
   if (achOpen) return achClick(x, y);
   if (traderOpen) return traderClick(x, y); // T55
   if (bossOpen) return bossClick(x, y);

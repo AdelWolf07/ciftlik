@@ -188,7 +188,7 @@ canvas.addEventListener("touchmove", (e) => {
 // K31: basılı sürükleme: üzerinden geçilen her tarlada tek eylem (olgunsa hasat çantaya, boşsa ekim). Menzil aranmaz; çanta dolunca durur.
 // Tek tıklama davranışı aynı kalır: sürükleme başlamadıysa click olayı yürüme/eylem yapar.
 const drag = { down: false, on: false, first: -1, visited: new Set(), stopped: false, warned: false, count: 0, suppress: false };
-const dragBlocked = () => mine.open || overlay.open || achOpen || ordOpen || traderOpen || bossOpen || setOpen || rebirthAsk;
+const dragBlocked = () => mine.open || overlay.open || achOpen || ordOpen || traderOpen || bossOpen || setOpen || rebirthAsk || awayReport || welcomeShown();
 function canvasXY(cx, cy) { const b = canvas.getBoundingClientRect(); return { x: (cx - b.left) * canvas.width / b.width, y: (cy - b.top) * canvas.height / b.height }; }
 function plotIndexAt(x, y) { if (!hit(PLAY, x, y)) return -1; const t = targetAt(state, x, y); return t && t.kind === "plot" ? t.i : -1; }
 function dragStart(x, y) {
