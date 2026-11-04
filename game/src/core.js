@@ -336,7 +336,7 @@ function update(dt) {
   else if (tr === "leave") { notify("Gezgin tüccar ayrıldı", 2500); sfx("leave"); }
   const bev = tickBoss(state, dt);
   if (bev === "warn") { notify("Denizde garip bir gölge görüldü...", 4000); sfx("season"); }
-  else if (bev === "appear") { notify(`${bossName(state)} ortaya çıktı! ${BOSS.demandSeconds / 60} dk içinde istediği malları teslim et`, 5000); sfx("merchant"); if (!overlay.open && !traderOpen && !ordOpen && !achOpen && !setOpen) bossOpen = true; }
+  else if (bev === "appear") { notify(`${BOSS.appearText[Math.min(BOSS.appearText.length, state.boss.session) - 1]}! ${BOSS.demandSeconds / 60} dk içinde istediği malları teslim et`, 6000); sfx("merchant"); if (!overlay.open && !traderOpen && !ordOpen && !achOpen && !setOpen) bossOpen = true; }
   else if (bev === "satisfied") { notify(`${bossName(state)} memnun, denize döndü`, 3000); bossOpen = false; }
   else if (bev === "repelled") { startBossFx("repelled", state.boss.session); notify(`Hero birkaç darbe vurdu, ${bossName(state)} kaçtı! Çiftlik zarar gördü: ${bossLast.scattered + bossLast.lost} tarla, ${bossLast.eaten} hayvan`, 7000); bossOpen = false; }
   else if (bev === "fled") { startBossFx("fled", state.boss.session); notify(`${bossName(state)} hero'yu yendi, hero kaçtı! Daha güçlü bir hero kiralamak gerek`, 7000); bossOpen = false; }

@@ -16,7 +16,7 @@ function layoutBoss() {
 }
 // Üstte sürekli görünen geri sayım rozeti (oyun alanının sağ üstü); rozete tıklayınca pencere açılır
 function bossChipRect() {
-  if (overlay.open) return null;
+  if (overlay.open || bossOpen) return null; // pencere açıkken rozet gizlenir: kapatma düğmesinin üstüne binip pencereyi yeniden açıyordu
   const b = state.boss, demand = bossDemand(), text = `${bossName(state)} ${bossFmt(b.clock)}`;
   ctx.font = "8px monospace";
   const w = Math.ceil(ctx.measureText(text).width) + 10;
@@ -49,7 +49,8 @@ function drawBoss() {
   }
   if (!demand) {
     ctx.fillStyle = "#cdbfa8"; ctx.fillText(`Denizde bir gölge var. Ortaya çıkmasına ${bossFmt(bs.clock)} kaldı.`, b.x + 8, b.y + 40, b.w - 16);
-    ctx.fillStyle = "#8a7d68"; ctx.fillText("Çıkınca mal isteyecek. Hazır olmazsan çiftliğe saldırır.", b.x + 8, b.y + 56, b.w - 16);
+    ctx.fillStyle = "#d1b3ff"; BOSS.lore[Math.min(BOSS.lore.length, bs.session) - 1].forEach((ln, i) => ctx.fillText(ln, b.x + 8, b.y + 58 + i * 12, b.w - 16));
+    ctx.fillStyle = "#8a7d68"; ctx.fillText("Çıkınca mal isteyecek. Hazır olmazsan çiftliğe saldırır.", b.x + 8, b.y + 100, b.w - 16);
     return;
   }
   const req = bs.req, ids = Object.keys(req.items), short = bossShortfall(state);
@@ -85,7 +86,7 @@ function bossClick(x, y) {
 
 // Savaş sahnesi (Boss 7): denizde yaratık ve kumsalda hero, kod ile çizilen yer tutucu (görseller Boss 8'de Pixellab ile gelir).
 // bossFx yalnızca ekranda yaşar, kayda girmez: { kind, t0, session } ve oturum geçişi şeridi { text, t0 }
-const BOSSFX_MS = { attack: 1600, repelled: 3000, fled: 3000, killed: 3600 }, BOSS_BANNER_MS = 5000;
+const BOSSFX_MS = { attack: 4000, repelled: 8000, fled: 7000, killed: 9000 }, BOSS_BANNER_MS = 11000;
 let bossFx = null, bossBanner = null;
 function startBossFx(kind, session, now = Date.now()) {
   bossFx = { kind, t0: now, session };
@@ -134,10 +135,10 @@ function drawBossScene(now = Date.now()) {
   const wob = now / 1000;
   g.save(); g.beginPath(); g.rect(SEA.x, SEA.y, SEA.w, SEA.h + 56); g.clip(); // dev yaratık kumsalın altına taşar
   if (fx) {
-    const p = (now - fx.t0) / BOSSFX_MS[fx.kind], cs = Math.min(1, fx.kind === "killed" ? fx.session - 1 : ses), hit = [0.25, 0.5, 0.75];
+    const p = (now - fx.t0) / BOSSFX_MS[fx.kind], cs = Math.min(1, fx.kind === "killed" ? fx.session - 1 : ses), hit = [0.12, 0.27, 0.42, 0.57, 0.72, 0.85];
     const shake = fx.kind === "attack" ? 0 : Math.round(Math.sin(now / 40) * 2 * (hit.some((h) => Math.abs(p - h) < 0.06) ? 1 : 0));
     if (fx.kind === "attack") { // yaratık öne atılır, ekran kızarır
-      bossCreature(cs, cx, shore - 4, wob, p > 0.3 && p < 0.6 ? "#ff5252" : null, 0.7, bossPose(cs, p));
+      bossCreature(cs, cx, shore - 4, wob, p > 0.3 && p < 0.7 ? "#ff5252" : null, 0.7, bossPose(cs, p));
       g.fillStyle = `rgba(200,30,30,${0.3 * Math.sin(p * Math.PI)})`; g.fillRect(SEA.x, SEA.y, SEA.w, SEA.h);
       if (p > 0.45 && p < 0.85) { const t = (p - 0.45) / 0.4; g.fillStyle = cs === 0 ? "#cfe8f5" : "#f1d9a0"; for (let i = 0; i < 12; i++) { const a = Math.PI * (0.1 + 0.8 * i / 11), d = 6 + t * 30 * (0.6 + (i % 3) * 0.25); g.fillRect(Math.round(cx + Math.cos(a) * d * 1.6 * (i % 2 ? 1 : -1)), Math.round(shore + 10 - Math.sin(a) * d * 0.8 + t * t * 14), 2, 2); } } // çarpma sıçrantısı
     } else {

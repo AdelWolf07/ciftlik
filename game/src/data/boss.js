@@ -23,5 +23,10 @@ const BOSS = {
   repelScale: 0.5, // hero'nun ilk kesiminde (yaratık kaçarken) ceza ölçeği
   scarPlots: [2, 1 / 6], // yaratık ölünce yok olan tarla: en az 2 ya da tarlaların 1/6'sı
   scarAnimals: 0.2, // savaş izi: hayvanların bu kadarı yenir (en az 1)
+  lore: [ // bekleme penceresinde görünen destansı tanım (satırlar ≤44 karakter); oturuma göre
+    ["Derinlerin efendisi, kadim Kraken.", "Gelgit onunla yükselir, gemiler adını", "fısıldamaya bile korkar. Açlığı bitmez."],
+    ["Kıyıların zırhlı kabusu, Yengeç Kral.", "Kıskaçları kayaları un ufak eder, kabuğu", "hiçbir kılıca teslim olmaz."],
+  ],
+  appearText: ["Denizler yarıldı! Kadim Kraken derinlerden yükseldi", "Kıyı titriyor! Zırhlı Yengeç Kral karaya çıktı"], // ortaya çıkış bildirimi
   names: ["Kraken", "Yengeç"], // oturuma göre; sonrası için son ad kullanılır
 };

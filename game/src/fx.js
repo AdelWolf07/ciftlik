@@ -449,7 +449,7 @@ function fxClick(x, y) {
     return true;
   }
   if (tutorialClick(x, y)) return true;
-  { const qc = !traderOpen && !ordOpen && !achOpen && !awayReport && !welcomeShown() && questChipRect(); if (qc && pickButton([qc], x, y)) { overlay.open = true; overlay.tab = 7; return true; } }
+  { const qc = !traderOpen && !bossOpen && !ordOpen && !achOpen && !awayReport && !welcomeShown() && questChipRect(); if (qc && pickButton([qc], x, y)) { overlay.open = true; overlay.tab = 7; return true; } }
   if (!overlay.open && !hudBtnsHidden() && !ordOpen && !achOpen && !traderOpen && !awayReport && !welcomeShown()) { const bt = pickButton([{ ...gearBtn(), g: true }, { ...soundBtn(), g: false }], x, y); if (bt) { if (bt.g) setOpen = true; else toggleSound(); return true; } }
   { const bc = !overlay.open && !selOpen && !ordOpen && !achOpen && !awayReport && !welcomeShown() && bossChipRect(); if (bc && hit(bc, x, y)) { bossOpen = true; return true; } } // rozet: yalnızca görünür alanı (komşu düğmelerle çakışmasın)
   if (!achOpen && !ordOpen) { const gr = goalRect(); if (gr && gr.chain && pickButton([gr], x, y)) { overlay.open = true; overlay.tab = 7; return true; } if (gr && gr.guide && hit(gr, x, y)) { skipGuide(state); notify("Rehber adımı atlandı", 1200); return true; } } // T107: zincir şeridi Görevler sekmesini açar // pill'e tıklamak adımı atlar
@@ -675,7 +675,7 @@ function toggleSetting(key) {
 }
 // T61: dikeyde dokunma alanı büyük (30x33), görünen düğme 22x22 ortada kalır
 const visBtn = (b) => (LAYOUT.mode === "tall" ? { x: b.x + (b.w - 22) / 2 - 2, y: b.y + (b.h - 22) / 2, w: 22, h: 22 } : b);
-const hudBtnsHidden = () => LAYOUT.mode === "tall" && selOpen; // T112: dikeyde ürün seçici açıkken dişli ve ses düğmesi onun üstüne biniyordu (Melez sekmesinin ucuna dokunmak sesi kapatıyordu)
+const hudBtnsHidden = () => bossOpen || (LAYOUT.mode === "tall" && selOpen); // T112: dikeyde ürün seçici açıkken dişli ve ses düğmesi onun üstüne biniyordu (Melez sekmesinin ucuna dokunmak sesi kapatıyordu)
 function drawGear() {
   if (overlay.open || hudBtnsHidden()) return;
   const b = visBtn(gearBtn());
