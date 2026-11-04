@@ -74,6 +74,9 @@ function fitCanvas() {
   const k = fit >= 1 && LAYOUT.mode === "wide" && !(phoneLandscape && fit < 3) ? Math.floor(fit * dpr + 1e-6) / dpr : fit; // dikey düzende kesirli ölçek (dar ekranda sığsın)
   canvas.style.width = canvas.width * k + "px";
   canvas.style.height = canvas.height * k + "px";
+  const res = LAYOUT.mode === "tall" ? Math.min(4, Math.max(1, Math.ceil(k * dpr - 0.05))) : 1; // dikeyde tuval aygıt pikseline yakın çözünürlükte çizilir (yazı keskin); küçültme yumuşak
+  if (res !== hiS) setCanvasRes(res);
+  canvas.style.imageRendering = res > 1 ? "auto" : "";
   fontFloor = LAYOUT.mode === "tall" || (phoneLandscape && k < 2) ? Math.ceil(11 / k) : 0;
 }
 // T76: tam ekran (F tuşu ve Ayarlar satırı); yeniden boyutlanınca durum bozulmaz, yalnız ölçek değişir

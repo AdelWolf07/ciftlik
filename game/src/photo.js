@@ -6,11 +6,13 @@ const photoDate = () => { const d = new Date(); return `${String(d.getDate()).pa
 
 // Sahneyi arayüzsüz çizip kopyalar; kırpma yüksekliği alt hotbar şeridini dışarıda bırakır
 function photoScene() {
+  const keep = hiS; if (keep !== 1) setCanvasRes(1); // kopya mantıksal çözünürlükte alınır
   photoMode = true;
   try { draw(); } finally { photoMode = false; }
   const tall = LAYOUT.mode === "tall", sw = canvas.width, sh = tall ? Math.min(canvas.height, 340) : 240;
   const c = document.createElement("canvas"); c.width = sw; c.height = sh;
   const g = c.getContext("2d"); g.drawImage(canvas, 0, 0, sw, sh, 0, 0, sw, sh);
+  if (keep !== 1) setCanvasRes(keep);
   return c;
 }
 function photoDrawScaled(g, scene, x, y, k) {
