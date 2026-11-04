@@ -44,6 +44,7 @@ const ACHIEVEMENTS = [
   { id: "wool100", name: "100 yün", reward: 1, cat: "hayvan", goal: [(s) => s.stats.wool, () => 100], check: (s) => (s.stats.wool || 0) >= 100 },
   { id: "hives3", name: "Tam kovan", reward: 2, cat: "hayvan", goal: [(s) => s.hives, () => HIVE.max], check: (s) => s.hives >= HIVE.max },
   { id: "wool1000", name: "1000 yün", reward: 2, cat: "hayvan", goal: [(s) => s.stats.wool, () => 1000], check: (s) => (s.stats.wool || 0) >= 1000 },
+  { id: "wool5000", name: "5000 yün", reward: 3, cat: "hayvan", goal: [(s) => s.stats.wool, () => 5000], check: (s) => (s.stats.wool || 0) >= 5000 },
   { id: "honey500", name: "500 bal", reward: 1, cat: "hayvan", goal: [(s) => s.stats.honey, () => 500], check: (s) => (s.stats.honey || 0) >= 500 },
   { id: "honey5000", name: "5000 bal", reward: 2, cat: "hayvan", goal: [(s) => s.stats.honey, () => 5000], check: (s) => (s.stats.honey || 0) >= 5000 },
   { id: "kraken", name: "Kraken avcısı", reward: 3, hint: "Kraken'i yen", cat: "dogus", check: (s) => s.boss.session > 1 },
