@@ -1392,6 +1392,7 @@ function t63Check() {
         state.hives = 1; state.money = BARN.barnCost; out.ahir = hintsTick(); state.hives = 0; state.money = 0; notice = null;
         state.barn = true; state.cows = BARN.maxCows; state.money = penCost(state); out.koyun = hintsTick(); state.barn = false; state.cows = 0; state.money = 0; notice = null;
         state.village.ore = VILLAGE.toolOre; state.village.wood = VILLAGE.toolWood; out.maden = hintsTick(); state.village.ore = 0; state.village.wood = 0; notice = null;
+        const cr = canRebirth; canRebirth = () => true; out.dogus = hintsTick(); canRebirth = cr; notice = null;
         HINTS.seen = null; out.persist = JSON.parse(localStorage.getItem("ciftlik-ipuclari") || "[]").join(); return out;
       });
       ok(h.first === "tuccar" && h.again === null && h.second === "hava", `${name}: ipuçları tek seferlik ve sırayla (${h.first},${h.again},${h.second})`);
@@ -1399,7 +1400,8 @@ function t63Check() {
       ok(h.melez === "melezlik", `${name}: Melezlik ipucu tesis alınabilir olunca çıkar (${h.melez})`);
       ok(h.ahir === "ahir" && h.koyun === "koyun", `${name}: ahır ve koyun ipuçları çıkar (${h.ahir},${h.koyun})`);
       ok(h.maden === "maden", `${name}: maden ipucu cevher ve odun birikince çıkar (${h.maden})`);
-      ok(h.persist === "tuccar,hava,koordinator,melezlik,ahir,koyun,maden", `${name}: görülen ipuçları kalıcı (${h.persist})`);
+      ok(h.dogus === "dogus", `${name}: doğuş ipucu doğuş hazır olunca çıkar (${h.dogus})`);
+      ok(h.persist === "tuccar,hava,koordinator,melezlik,ahir,koyun,maden,dogus", `${name}: görülen ipuçları kalıcı (${h.persist})`);
       await page.close();
     }
   }
