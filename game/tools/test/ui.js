@@ -85,6 +85,9 @@ function t63Check() {
         ok(r2.money === r.money + 6 && r2.ore === 1 && r2.mode === "leave", `${name}: köylüye dokununca cevher satılır (${r.money} -> ${r2.money})`);
         await page.keyboard.press("Escape"); const st = await page.evaluate(() => ({ p: pazar.open, m: mine.open })); ok(!st.p && st.m, `${name}: Esc pazardan köye döner`);
         await page.keyboard.press("Escape"); ok(await page.evaluate(() => !mine.open), `${name}: Esc köyden çiftliğe döner`);
+        await page.evaluate(() => { Object.assign(state.village, { ore: 2, wood: 1, tool: 0 }); mineOpen(); }); await page.keyboard.press("e");
+        ok(await page.evaluate(() => state.village.tool === 1 && state.village.ore === 0), `${name}: köyde E tuşu alet yapar`);
+        await page.keyboard.press("Escape");
       }
     }
 
