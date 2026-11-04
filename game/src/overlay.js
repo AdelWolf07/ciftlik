@@ -78,7 +78,10 @@ function drawItemIcon(id, x, y, size) {
   const row = ITEM_ROWS.indexOf(id);
   if (hasArt(images.items, row)) ctx.drawImage(images.items, 0, row * ART, ART, ART, x, y, size, size);
   else if (CROP_ORDER.includes(id) && hasArt(images.crops, CROP_ORDER.indexOf(id))) drawHarvest(CROP_ORDER.indexOf(id), x, y, size, size);
-  else { ctx.fillStyle = itemInfo(id).color; ctx.fillRect(x + 2, y + 2, size - 4, size - 4); }
+  else if (EVOLVED[id] && EVOLVED[id].hybrid) { // melez: iki ebeveyn ürünün yarım ikonu (kendi görseli yok)
+    const h = HYBRIDS.find((q) => q.crop === id), half = size / 2;
+    for (const [k, p] of [[0, h.a], [1, h.b]]) { ctx.save(); ctx.beginPath(); ctx.rect(x + k * half, y, half, size); ctx.clip(); drawHarvest(CROP_ORDER.indexOf(p), x, y, size, size); ctx.restore(); }
+  } else { ctx.fillStyle = itemInfo(id).color; ctx.fillRect(x + 2, y + 2, size - 4, size - 4); }
 }
 
 // Keşfedilmemiş ürün: kararmış silüet + ürün renginde soluk ipucu (önbellekli)
