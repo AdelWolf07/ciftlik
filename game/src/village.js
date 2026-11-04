@@ -1,6 +1,7 @@
 // Maden köyü mantığı: state.village = { ore, wood, tool, oreClock, woodClock }. Maden ocağı ve oduncu zamanla üretir, demirci alet yapar.
 function newVillage() { return { ore: 0, wood: 0, tool: 0, oreClock: 0, woodClock: 0, friend: {} }; }
 function tickVillage(state, dt) {
+  if (!CONFIG.mineEnabled) return; // maden kapalıyken cevher ve odun birikmez
   const v = state.village;
   v.oreClock += dt; v.woodClock += dt;
   while (v.oreClock >= VILLAGE.oreEvery) { v.oreClock -= VILLAGE.oreEvery; if (v.ore < VILLAGE.cap) v.ore++; }

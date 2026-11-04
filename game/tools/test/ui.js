@@ -67,6 +67,8 @@ function t63Check() {
     await page.keyboard.press("Escape");
 
     { // Maden: simgeye basınca sahne açılır, çizim hatasız, "Çiftliğe dön" ve Esc ile çiftliğe dönülür
+      ok(await page.evaluate(() => MINE_BTN.w === 0 && !mainTargets().some((t) => t.name === "maden")), `${name}: maden kapalıyken simge yok`);
+      await page.evaluate(() => { CONFIG.mineEnabled = true; applyLayout(LAYOUT.mode); });
       const pt = (q) => page.evaluate((q) => { const r = canvas.getBoundingClientRect(), k = r.width / canvas.width, o = q === "mine" ? MINE_BTN : MINE_BACK; return { x: r.left + (o.x + o.w / 2) * k, y: r.top + (o.y + o.h / 2) * k }; }, q);
       await page.evaluate(() => { welcomeOpen = false; overlay.open = false; });
       let p1 = await pt("mine"); await page.mouse.click(p1.x, p1.y); await page.waitForTimeout(150);
@@ -90,6 +92,7 @@ function t63Check() {
         await page.keyboard.press("Escape");
       }
     }
+    await page.evaluate(() => { CONFIG.mineEnabled = false; applyLayout(LAYOUT.mode); });
 
     // dokunmatik hedef boyutları (mobilde): görünür dikdörtgenler CSS px olarak ölçülür; hit alanı ayrıca 44 CSS px'e genişler
     if (name === "mobil") {
@@ -800,6 +803,7 @@ function t63Check() {
 
     { // T70: başarım ekranı: kategori sekmeleri, rozet ızgarası, ilerleme, gizliler, yeni vurgusu, klavye ve tıklama
       const r = await page.evaluate(() => {
+        CONFIG.mineEnabled = true; // maden başarımları da sayılsın (kapalıyken gizli; smoke.js denetler)
         const o = { bad: [] }, st0 = { ach: { ...state.achievements }, h: state.harvests, tab: achTab, seen: achSeenIds };
         overlay.open = false; welcomeOpen = false; ordOpen = false; setOpen = false; achOpen = false; achSeenIds = null; achNewIds();
         o.total = ACHIEVEMENTS.length;
@@ -835,6 +839,7 @@ function t63Check() {
         state.achievements = st0.ach; state.harvests = st0.h; achTab = st0.tab; achSeenIds = st0.seen; achOpen = false;
         return o;
       });
+      await page.evaluate(() => { CONFIG.mineEnabled = false; });
       ok(r.once && r.hiddenOnly && r.total === 70, `${name}: ${r.total} başarımın her biri tek kategoride, gizliler yalnız "Gizli" sekmesinde`);
       ok(r.bad.length === 0 && r.cells === r.total && r.box, `${name}: tüm başarımlar taşmadan görünür ya da kaydırılır (${r.cells}/${r.total}, ${r.rows} satır)${r.bad.length ? " sorun: " + r.bad.slice(0, 4).join(", ") : ""}`);
       ok(r.prog && r.masked && r.counts && r.n56, `${name}: ilerleme çubuğu ve sayaç doğru, gizliler "???", sol üstte n/56`);
@@ -1394,7 +1399,7 @@ function t63Check() {
         state.soldTotal = Math.max(state.soldTotal, factoryDef("lab").unlock); state.money = factoryCost(state, "lab"); out.melez = hintsTick(); state.money = 0; notice = null;
         state.hives = 1; state.money = BARN.barnCost; out.ahir = hintsTick(); state.hives = 0; state.money = 0; notice = null;
         state.barn = true; state.cows = BARN.maxCows; state.money = penCost(state); out.koyun = hintsTick(); state.barn = false; state.cows = 0; state.money = 0; notice = null;
-        state.village.ore = VILLAGE.toolOre; state.village.wood = VILLAGE.toolWood; out.maden = hintsTick(); state.village.ore = 0; state.village.wood = 0; notice = null;
+        state.village.ore = VILLAGE.toolOre; state.village.wood = VILLAGE.toolWood; out.madenKapali = hintsTick(); CONFIG.mineEnabled = true; out.maden = hintsTick(); CONFIG.mineEnabled = false; state.village.ore = 0; state.village.wood = 0; notice = null;
         const cr = canRebirth; canRebirth = () => true; out.dogus = hintsTick(); canRebirth = cr; notice = null;
         HINTS.seen = null; out.persist = JSON.parse(localStorage.getItem("ciftlik-ipuclari") || "[]").join(); return out;
       });
@@ -1402,7 +1407,7 @@ function t63Check() {
       ok(h.koord === "koordinator", `${name}: Koordinatör ipucu parası yetince çıkar (${h.koord})`);
       ok(h.melez === "melezlik", `${name}: Melezlik ipucu tesis alınabilir olunca çıkar (${h.melez})`);
       ok(h.ahir === "ahir" && h.koyun === "koyun", `${name}: ahır ve koyun ipuçları çıkar (${h.ahir},${h.koyun})`);
-      ok(h.maden === "maden", `${name}: maden ipucu cevher ve odun birikince çıkar (${h.maden})`);
+      ok(h.madenKapali === null && h.maden === "maden", `${name}: maden ipucu yalnız maden açıkken çıkar (${h.madenKapali},${h.maden})`);
       ok(h.dogus === "dogus", `${name}: doğuş ipucu doğuş hazır olunca çıkar (${h.dogus})`);
       ok(h.persist === "tuccar,hava,koordinator,melezlik,ahir,koyun,maden,dogus", `${name}: görülen ipuçları kalıcı (${h.persist})`);
       await page.close();
@@ -2001,14 +2006,14 @@ function t63Check() {
       await page.close();
     }
   }
-  { // T82: dikey düzende tuval ekranı doldurur: boş şerit <= 24 px, ızgara satır kazanır, yeniden boyutlanınca uyum sağlar
+  { // T82: dikey düzende tuval ekranı doldurur: boş şerit <= 24 px (artan yükseklik bildirim geçmişine gider, depo 2 satır kalır), yeniden boyutlanınca uyum sağlar
     for (const [name, vp] of [["390x844", { width: 390, height: 844 }], ["360x740", { width: 360, height: 740 }], ["412x915", { width: 412, height: 915 }]]) {
       const page = await browser.newPage({ viewport: vp });
       page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
       await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
       const m = await page.evaluate(() => { welcomeOpen = false; state.guide = 99; const r = canvas.getBoundingClientRect(); const last = invRects()[INV.cols * INV.rows - 1]; return { top: r.top, bottom: innerHeight - r.bottom, rows: INV.rows, cols: INV.cols, w: canvas.width, h: canvas.height, right: INV.x + INV.cols * (INV.w + INV.gap), lastBottom: last.y + last.h, depo: UI.depo.y, menuEnd: MENU_BTNS[0].y + MENU_BTNS[0].h }; });
       ok(m.top <= 24 && m.bottom <= 24, `${name}: üst ve alt boş şerit <= 24 px (${m.top.toFixed(1)} / ${m.bottom.toFixed(1)})`);
-      ok(m.rows > 2 && m.cols === 8 && m.right <= m.w && m.lastBottom <= m.depo && m.menuEnd < m.h, `${name}: envanter ${m.cols}x${m.rows} satıra büyür, kutular tuvale ve depo satırına sığar (${m.w}x${m.h})`);
+      ok(m.rows === 2 && m.cols === 8 && m.right <= m.w && m.lastBottom <= m.depo && m.menuEnd < m.h, `${name}: envanter ${m.cols}x${m.rows} satırda kalır (mobilde az yer), kutular tuvale ve depo satırına sığar (${m.w}x${m.h})`);
       await page.setViewportSize({ width: vp.width, height: vp.height - 150 }); await page.waitForTimeout(250);
       const m2 = await page.evaluate(() => { const r = canvas.getBoundingClientRect(); return { h: canvas.height, rows: INV.rows, top: r.top, bottom: innerHeight - r.bottom, fits: r.bottom <= innerHeight + 0.5 }; });
       ok(m2.h < m.h && m2.rows <= m.rows && m2.fits && m2.top <= 24 && m2.bottom <= 24, `${name}: ekran kısalınca tuval küçülür (${m.h} -> ${m2.h}) ve şerit <= 24 px`);

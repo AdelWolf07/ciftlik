@@ -1,6 +1,7 @@
 // Denge ve sistem ayarları. Kod değiştirmeden buradan ayarlanır.
 const CONFIG = {
   saveKey: "ciftlik-save",
+  mineEnabled: false, // Maden ve köy pazarı oynanışa kapalı (dosyalar ve kayıt alanı durur); true yapınca simge, ipucu ve üretim geri gelir
   saveVersion: 44,
   autosaveSeconds: 10,
   startMoney: 10,

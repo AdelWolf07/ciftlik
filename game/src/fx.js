@@ -530,9 +530,9 @@ const ACH_BOX = { x: 48, y: 6, w: 288, h: 260 }; // x ve w yerleşimden (core.js
 const ACH_CLOSE = { x: ACH_BOX.x + ACH_BOX.w - 18, y: ACH_BOX.y + 4, w: 14, h: 14 };
 let achOpen = false, achTab = 0, achScroll = 0; // T70: kategori sekmesi ve (satır cinsinden) kaydırma
 let achSeenIds = null, achShown = new Set(); // yeni kazanılanlar: panel açılınca vurgulanır, açılışta görülmüş sayılır
-const achDoneIds = () => ACHIEVEMENTS.filter((a) => state.achievements[a.id]).map((a) => a.id);
+const achDoneIds = () => achActive().filter((a) => state.achievements[a.id]).map((a) => a.id);
 function achNewIds() { const d = achDoneIds(); if (achSeenIds === null) achSeenIds = new Set(d); return d.filter((id) => !achSeenIds.has(id)); }
-const achList = (tab = achTab) => ACHIEVEMENTS.filter((a) => a.cat === ACH_CATS[tab][0]);
+const achList = (tab = achTab) => achActive().filter((a) => a.cat === ACH_CATS[tab][0]);
 // Panel yerleşimi: başlık, kategori sekmeleri ve 3 sütunlu rozet ızgarası; mobilde sekme ve düğmeler >= 44 CSS px
 function achGeo() {
   const tall = LAYOUT.mode === "tall", H = canvas.height, b = { x: ACH_BOX.x, w: ACH_BOX.w, y: 6, h: tall ? H - 12 : 260 };
@@ -563,10 +563,10 @@ function drawAchievements() {
   ctx.fillStyle = "#3b2a1a"; ctx.fillRect(b.x, b.y, b.w, b.h);
   ctx.strokeStyle = "#c9955a"; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
   drawIconSized("trophy", b.x + 6, b.y + (tall ? 8 : 3), 16);
-  ctx.font = tall ? "11px monospace" : "10px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(`${done}/${ACHIEVEMENTS.length}`, b.x + 26, b.y + (tall ? 21 : 13)); // sol üstte n/56
+  ctx.font = tall ? "11px monospace" : "10px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(`${done}/${achActive().length}`, b.x + 26, b.y + (tall ? 21 : 13)); // sol üstte n/56
   ctx.font = tall ? "9px monospace" : "8px monospace"; ctx.fillStyle = "#c9b88a"; ctx.fillText("Başarımlar", b.x + (tall ? 70 : 62), b.y + (tall ? 21 : 13));
   const bx = b.x + (tall ? 138 : 120), bw = g.close.x - bx - 6; // ilerleme çubuğu
-  ctx.fillStyle = "#1f160d"; ctx.fillRect(bx, b.y + (tall ? 13 : 6), bw, 8); ctx.fillStyle = "#ffc107"; ctx.fillRect(bx + 1, b.y + (tall ? 14 : 7), (bw - 2) * done / ACHIEVEMENTS.length, 6);
+  ctx.fillStyle = "#1f160d"; ctx.fillRect(bx, b.y + (tall ? 13 : 6), bw, 8); ctx.fillStyle = "#ffc107"; ctx.fillRect(bx + 1, b.y + (tall ? 14 : 7), (bw - 2) * done / achActive().length, 6);
   ctx.fillStyle = "#a33"; ctx.fillRect(g.close.x, g.close.y, g.close.w, g.close.h);
   ctx.font = "10px monospace"; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("X", g.close.x + g.close.w / 2, g.close.y + g.close.h / 2 + 4); ctx.textAlign = "left";
   // kategori sekmeleri: ad, kazanılan/toplam, yeni varsa altın nokta

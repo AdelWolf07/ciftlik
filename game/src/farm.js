@@ -384,7 +384,7 @@ function clickGolden(state, i, rng = Math.random) {
 // Yeni açılan başarımların adlarını döndürür (puan ödülü verilir)
 function checkAchievements(state) {
   const got = [];
-  for (const a of ACHIEVEMENTS) {
+  for (const a of achActive()) {
     if (state.achievements[a.id] || !a.check(state)) continue;
     state.achievements[a.id] = true;
     addSkillPoints(state, a.reward);

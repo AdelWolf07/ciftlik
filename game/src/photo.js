@@ -41,12 +41,12 @@ function photoCanvas() {
 // "Çiftliğim" kartı: küçük sahne ve sayılar
 function photoCardRows() {
   const best = state.records.bestTour;
-  const done = ACHIEVEMENTS.filter((a) => state.achievements[a.id]).length;
+  const done = achActive().filter((a) => state.achievements[a.id]).length;
   return [
     ["Yeniden doğuş", formatNumber(state.prestige.count)],
     ["Toplam kazanç", formatNumber(state.soldTotal)],
     ["En iyi tur", best ? formatDuration(best) : "-"],
-    ["Başarım", `${done}/${ACHIEVEMENTS.length}`],
+    ["Başarım", `${done}/${achActive().length}`],
   ];
 }
 function cardCanvas() {

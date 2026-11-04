@@ -3,6 +3,7 @@
 const mine = { open: false };
 const MINE_BACK = { x: 4, y: 4, w: 96, h: 18 }, MINE_MARKET = { x: 104, y: 4, w: 76, h: 18 };
 function mineOpen() {
+  if (!CONFIG.mineEnabled) return;
   overlay.open = false; selOpen = false; invSel = null; setOpen = false; traderOpen = false; bossOpen = false; achOpen = false; ordOpen = false; logOpen = false; walkTarget = null; keysDown.clear();
   mine.open = true; pazar.open = false; sfx("click");
 }
