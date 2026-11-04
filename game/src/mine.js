@@ -15,10 +15,11 @@ function mineClick(x, y) {
     else notify(`Usta dövme için ${VILLAGE.masterOre} cevher + ${VILLAGE.masterWood} odun gerek`, 1800);
     return;
   }
-  if (hit(MINE_SMITH, x, y) || hit(villageLayout(canvas.width, canvas.height).demirci, x, y)) {
-    if (smithMake(state)) { sfx("buy"); notify(`Demirci alet yaptı (alet: ${state.village.tool})`, 1500); }
-    else notify(`Alet için ${VILLAGE.toolOre} cevher + ${VILLAGE.toolWood} odun gerek`, 1800);
-  }
+  if (hit(MINE_SMITH, x, y) || hit(villageLayout(canvas.width, canvas.height).demirci, x, y)) mineSmithTap();
+}
+function mineSmithTap() { // demirciye dokunuş ya da köy sahnesinde E / Boşluk
+  if (smithMake(state)) { sfx("buy"); notify(`Demirci alet yaptı (alet: ${state.village.tool})`, 1500); }
+  else notify(`Alet için ${VILLAGE.toolOre} cevher + ${VILLAGE.toolWood} odun gerek`, 1800);
 }
 // sabit tohumlu sahte rastgele: kaya dokusu her karede aynı kalır
 function mineRand(i) { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
