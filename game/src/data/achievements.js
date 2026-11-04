@@ -37,6 +37,7 @@ const ACHIEVEMENTS = [
   { id: "cows4", name: "Tam ahır", reward: 1, cat: "hayvan", goal: [(s) => s.cows, () => BARN.maxCows], check: (s) => s.cows >= BARN.maxCows },
   { id: "milk100", name: "100 süt", reward: 2, cat: "hayvan", goal: [(s) => s.stats.milk, () => 100], check: (s) => s.stats.milk >= 100 },
   { id: "milk1000", name: "1000 süt", reward: 3, cat: "hayvan", goal: [(s) => s.stats.milk, () => 1000], check: (s) => s.stats.milk >= 1000 },
+  { id: "sheepfull", name: "Tam sürü", reward: 1, cat: "hayvan", goal: [(s) => s.sheep, () => PEN.max], check: (s) => s.sheep >= PEN.max },
   { id: "wool100", name: "100 yün", reward: 1, cat: "hayvan", goal: [(s) => s.stats.wool, () => 100], check: (s) => (s.stats.wool || 0) >= 100 },
   { id: "hives3", name: "Tam kovan", reward: 2, cat: "hayvan", goal: [(s) => s.hives, () => HIVE.max], check: (s) => s.hives >= HIVE.max },
   { id: "honey500", name: "500 bal", reward: 1, cat: "hayvan", goal: [(s) => s.stats.honey, () => 500], check: (s) => (s.stats.honey || 0) >= 500 },
