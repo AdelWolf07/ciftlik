@@ -25,13 +25,15 @@ let fontFloor = 0;
     set(v) { fontProp.set.call(ctx, fontFloor ? String(v).replace(/(\d+(?:\.\d+)?)px/, (m, n) => Math.max(+n, fontFloor) + "px") : v); },
   });
 }
-// Dikey düzende (fontFloor > 0) yazıya 1 px koyu gölge: küçük ekranda sprite üstündeki yazı okunaklı kalır
+// Mobil keskin yazı: tuvalin gerçek piksel boyutu mantıksal boyutun hiS katıdır (yalnız dikey düzende >1); okunan width/height hep mantıksal kalır, çizim ctx ölçeğiyle aynı koordinatlarda sürer
+let hiS = 1, logW = 0, logH = 0;
 {
-  const ft = ctx.fillText;
-  ctx.fillText = function (...a) {
-    if (!fontFloor || ctx.shadowColor !== "rgba(0, 0, 0, 0)") return ft.apply(ctx, a);
-    ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 1; ctx.shadowBlur = 0;
-    ft.apply(ctx, a); ctx.shadowColor = "rgba(0, 0, 0, 0)"; ctx.shadowOffsetY = 0;
+  const wp = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "width"), hp = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "height");
+  Object.defineProperty(canvas, "width", { configurable: true, get() { return logW; }, set(v) { logW = v; wp.set.call(canvas, Math.round(v * hiS)); } });
+  Object.defineProperty(canvas, "height", { configurable: true, get() { return logH; }, set(v) { logH = v; hp.set.call(canvas, Math.round(v * hiS)); } });
+  window.setCanvasRes = (s) => { // s: tamsayı çözünürlük katı; tuval içeriği sıfırlanır (bir sonraki karede yeniden çizilir)
+    hiS = s; wp.set.call(canvas, Math.round(logW * s)); hp.set.call(canvas, Math.round(logH * s));
+    ctx.setTransform(s, 0, 0, s, 0, 0); ctx.imageSmoothingEnabled = false;
   };
 }
 let state = loadGame();
