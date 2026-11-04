@@ -124,7 +124,7 @@ function mainTargets() {
   if (LAYOUT.mode === "wide") out.push({ name: "sipariş panosu", rect: BOARD_BOX }, { name: "tezgâh", rect: STALL_BOX });
   { const lot = nextLot(); if (lot) out.push({ name: "arsa", rect: lot }); }
   MENU_BTNS.forEach((mb) => out.push({ name: "menü " + mb.name, rect: mb }));
-  out.push({ name: "maden", rect: MINE_BTN });
+  if (CONFIG.mineEnabled) out.push({ name: "maden", rect: MINE_BTN });
   if (!hudBtnsHidden()) out.push({ name: "ayarlar", rect: gearBtn() });
   { const qc = questChipRect(); if (qc) out.push({ name: "görev rozeti", rect: qc }); }
   out.push({ name: "hepsini sat", rect: SELL_BTN }, { name: "depo", rect: UI.depo }, { name: "çiftçi al", rect: FARMER_BTN }, { name: "tarla al", rect: EXPAND_BTN }, { name: "sipariş", rect: ORDER_BTN }, { name: "ses", rect: soundBtn() });
@@ -280,7 +280,7 @@ canvas.addEventListener("click", (e) => {
   if (wide && logOpen) { logOpen = false; return; } // geçmiş penceresi: dokununca kapanır
   if (wide && noticeActive()) buttons.push({ x: HUD.goal.x, y: HUD.goal.y, w: 232, h: 24, run: () => { logOpen = true; } }); // geniş düzende bildirime dokununca geçmiş açılır
   if (wide) buttons.push({ ...BOARD_BOX, run: toggleOrders }, { ...STALL_BOX, run: () => sellAll(state) });
-  buttons.push({ ...MINE_BTN, run: mineOpen }, ...MENU_BTNS.map((mb) => ({ ...mb, run: () => { overlay.open = true; overlay.tab = mb.tab; } })),
+  if (CONFIG.mineEnabled) buttons.push({ ...MINE_BTN, run: mineOpen }); buttons.push(...MENU_BTNS.map((mb) => ({ ...mb, run: () => { overlay.open = true; overlay.tab = mb.tab; } })),
     { ...SELL_BTN, run: () => sellAll(state) }, ...(invSel ? [] : [{ ...UI.depo, run: () => { overlay.open = true; overlay.tab = 2; } }]), { ...FARMER_BTN, run: () => buyFarmer(state) }, { ...EXPAND_BTN, run: () => buyPlot(state) }, { ...ORDER_BTN, run: toggleOrders });
   const pressed = pickButton(buttons, x, y);
   if (pressed) { pressed.run(); return; }

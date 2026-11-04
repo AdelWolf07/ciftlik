@@ -13,7 +13,7 @@ const HINTS = {
     { id: "koyun", when: () => state.barn && cowCost(state) === Infinity && state.sheep === 0 && state.money >= penCost(state), text: () => `Ahır doldu! Ahıra ${tapWord()}: koyun alabilirsin, kırkım mevsiminde yün verir` },
     { id: "koordinator", when: () => helperCount(state, "coord") === 0 && state.money >= helperCost(state, "coord"), text: "Yardımcı sekmesinde Koordinatör tutabilirsin: sipariş, yem ve teslimleri senin yerine yönetir" },
     { id: "melezlik", when: () => factoryInfo(state, "lab").canBuy, text: "Üretim penceresinden Melezlik'i alabilirsin: iki tohumu karıştırıp yeni ekin keşfedersin" },
-    { id: "maden", when: () => state.village.ore >= VILLAGE.toolOre && state.village.wood >= VILLAGE.toolWood && state.village.tool === 0, text: "Maden köyünde cevher ve odun birikti! Maden simgesine bas: demirci alet yapar, her alet satışına bonus verir" },
+    { id: "maden", when: () => CONFIG.mineEnabled && state.village.ore >= VILLAGE.toolOre && state.village.wood >= VILLAGE.toolWood && state.village.tool === 0, text: "Maden köyünde cevher ve odun birikti! Maden simgesine bas: demirci alet yapar, her alet satışına bonus verir" },
     { id: "dogus", when: () => canRebirth(state), text: "Yeniden doğuşa hazırsın! Çiftlik sekmesinden sıfırdan başla, Altın Tohum kazan" },
     { id: "agac", when: () => state.money >= ORCHARD.trees[0].cost, text: "Bahçe sekmesinde meyve ağacı alabilirsin: yıllarca ürün verir" },
   ],
