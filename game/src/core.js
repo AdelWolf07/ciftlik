@@ -200,15 +200,12 @@ function selectCrop(id) {
 
 // Geniş (masaüstü 384x272) ya da dikey (mobil 272xH) yerleşim; dünya koordinatları aynı kalır, yalnızca HUD ve panel taşınır
 const LAYOUT = { mode: "wide" };
-const TALL_BASE = 462, TALL_MAX_EXTRA = 170; // dikey düzenin en az yüksekliği ve ekranı doldurmak için eklenebilecek en çok mantıksal piksel
-function tallExtra() {
-  const sa = safeArea(), aw = window.innerWidth - sa.l - sa.r, ah = window.innerHeight - sa.t - sa.b;
-  return clamp(Math.floor(ah / (aw / 272)) - TALL_BASE, 0, TALL_MAX_EXTRA);
-}
 function applyLayout(mode) {
   LAYOUT.mode = mode;
   const tall = mode === "tall";
   const entries = selectorEntries();
+  // Mobilde üst sıradaki yapılar 52x52'ye büyür (5 x 52 = 260 <= 272); alt kenar (y94) ve patika aynı kalır
+  [HOUSE, SERA, DEPO, COOP_BOX, BARN_BOX].forEach((b, i) => Object.assign(b, tall ? { x: 2 + i * 52, y: 42, w: 52, h: 52 } : { x: 4 + i * 50, y: 46, w: 48, h: 48 }));
   if (!tall) {
     canvas.width = 384; canvas.height = 272; PANEL_X = 262;
     Object.assign(FARMER_BTN, { y: 229, h: 19 }); Object.assign(EXPAND_BTN, { y: 229, h: 19 }); Object.assign(ORDER_BTN, { x: 180, y: 229, w: 72, h: 19 });
@@ -227,8 +224,7 @@ function applyLayout(mode) {
     Object.assign(HUD.goal, { x: 4, y: 33, w: 242 }); Object.assign(HUD.boost, { x: 100, y: 20, w: 46 }); Object.assign(HUD.season, { x: 150, y: 1 }); // T47/T51: rehber çubuğu çatılara inmesin (y33-44), puan satırı üstte
     Object.assign(MONEY_BOX, { x: 4, y: 2, w: 88, h: 16 });
     Object.assign(UI.list, { x: 4, y: 40, w: 264 }); UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
-    // T82: ekran uzunsa tuval de uzar (ölçek genişliğe göre sabit); artan yükseklik ızgaraya satır olarak eklenir, kalan piksel aralığa dağılır
-    const extra = tallExtra(), addRows = Math.floor(extra / 33.5), rows = 2 + addRows, rem = extra - addRows * 33.5;
+    const extra = 0, rows = 2, rem = 0; // mobilde depo ızgarası 2 satır (16 yuva); fazlası "+N" yuvasıyla Depo penceresinde
     Object.assign(INV, { x: 2, y: 299, w: 32, h: 32, gap: 1.5, vgap: 1.5 + rem / rows, cols: 8, rows }); // dikeyde 8 sütun, hotbar'ın altında
     const yD = 369 + extra, yM = yD + 27; // depo şeridi tek satır, menü 30 px; son satır Hepsini sat (Depo penceresi şeride dokununca açılır)
     Object.assign(UI.depo, { x: 4, y: yD, w: 264, h: 24 });

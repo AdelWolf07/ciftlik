@@ -2001,17 +2001,16 @@ function t63Check() {
       await page.close();
     }
   }
-  { // T82: dikey düzende tuval ekranı doldurur: boş şerit <= 24 px, ızgara satır kazanır, yeniden boyutlanınca uyum sağlar
+  { // T82 (mobil depo küçültme): dikey düzende envanter ızgarası 2 satırda sabit kalır, tuval ekran boyundan bağımsız aynı boyda; kutular tuvale ve depo satırına sığar
     for (const [name, vp] of [["390x844", { width: 390, height: 844 }], ["360x740", { width: 360, height: 740 }], ["412x915", { width: 412, height: 915 }]]) {
       const page = await browser.newPage({ viewport: vp });
       page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
       await page.addInitScript(() => localStorage.removeItem("ciftlik-save")); await page.goto(page_url); await page.waitForTimeout(400);
-      const m = await page.evaluate(() => { welcomeOpen = false; state.guide = 99; const r = canvas.getBoundingClientRect(); const last = invRects()[INV.cols * INV.rows - 1]; return { top: r.top, bottom: innerHeight - r.bottom, rows: INV.rows, cols: INV.cols, w: canvas.width, h: canvas.height, right: INV.x + INV.cols * (INV.w + INV.gap), lastBottom: last.y + last.h, depo: UI.depo.y, menuEnd: MENU_BTNS[0].y + MENU_BTNS[0].h }; });
-      ok(m.top <= 24 && m.bottom <= 24, `${name}: üst ve alt boş şerit <= 24 px (${m.top.toFixed(1)} / ${m.bottom.toFixed(1)})`);
-      ok(m.rows > 2 && m.cols === 8 && m.right <= m.w && m.lastBottom <= m.depo && m.menuEnd < m.h, `${name}: envanter ${m.cols}x${m.rows} satıra büyür, kutular tuvale ve depo satırına sığar (${m.w}x${m.h})`);
+      const m = await page.evaluate(() => { welcomeOpen = false; state.guide = 99; const r = canvas.getBoundingClientRect(); const last = invRects()[INV.cols * INV.rows - 1]; return { fits: r.top >= -0.5 && r.bottom <= innerHeight + 0.5, rows: INV.rows, cols: INV.cols, w: canvas.width, h: canvas.height, right: last.x + last.w, lastBottom: last.y + last.h, depo: UI.depo.y, menuEnd: MENU_BTNS[0].y + MENU_BTNS[0].h }; });
+      ok(m.fits && m.rows === 2 && m.cols === 8 && m.right <= m.w && m.lastBottom <= m.depo && m.menuEnd < m.h, `${name}: envanter ${m.cols}x${m.rows} sabit, kutular tuvale ve depo satırına sığar (${m.w}x${m.h})`);
       await page.setViewportSize({ width: vp.width, height: vp.height - 150 }); await page.waitForTimeout(250);
-      const m2 = await page.evaluate(() => { const r = canvas.getBoundingClientRect(); return { h: canvas.height, rows: INV.rows, top: r.top, bottom: innerHeight - r.bottom, fits: r.bottom <= innerHeight + 0.5 }; });
-      ok(m2.h < m.h && m2.rows <= m.rows && m2.fits && m2.top <= 24 && m2.bottom <= 24, `${name}: ekran kısalınca tuval küçülür (${m.h} -> ${m2.h}) ve şerit <= 24 px`);
+      const m2 = await page.evaluate(() => { const r = canvas.getBoundingClientRect(); return { h: canvas.height, rows: INV.rows, fits: r.top >= -0.5 && r.bottom <= innerHeight + 0.5 }; });
+      ok(m2.h === m.h && m2.rows === 2 && m2.fits, `${name}: ekran kısalınca düzen aynı kalır ve tuval ekrana sığar`);
       await page.close();
     }
   }
