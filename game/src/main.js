@@ -240,6 +240,17 @@ function harvestAllInReach() {
   else notify("Menzilde olgun tarla yok", 1200);
   return n;
 }
+// Shift+Q: karakterin menzilindeki boş tarlalara seçili ürünü eker (para ya da tohum bitince durur)
+function plantAllInReach() {
+  let n = 0, blocked = null;
+  for (let i = 0; i < state.plots.length; i++) {
+    if (state.plots[i] || !inReach(state, { rect: plotRect(state, i) })) continue;
+    if (plantPlot(state, i)) { n++; playerDo("dig"); } else { blocked = plantBlockReason(state, i); break; }
+  }
+  if (n) notify(`${n} tarla ekildi`, 1500);
+  else notify(blocked || "Menzilde boş tarla yok", 1500);
+  return n;
+}
 canvas.addEventListener("mouseleave", () => { mouse.x = mouse.y = -1; });
 canvas.addEventListener("contextmenu", (e) => e.preventDefault()); // sağ tık / uzun basış tarayıcı menüsünü açmasın
 canvas.addEventListener("click", (e) => {
@@ -325,7 +336,7 @@ window.addEventListener("keydown", (e) => {
   else if (k === "b") toggleAchievements();
   else if (k === "j" && LAYOUT.mode === "wide") logOpen = !logOpen; // bildirim geçmişi (geniş düzen)
   else if (k === "o") toggleOrders();
-  else if (k === "q") harvestAllInReach();
+  else if (k === "q") { if (e.shiftKey) plantAllInReach(); else harvestAllInReach(); }
   else if (k === "h") { skipGuide(state); notify("Rehber adımı atlandı", 1200); }
   else if (k === "p" || k === "t" || k === "y") { const key = { p: "plantMode", t: "sellMin", y: "feedFirst" }[k]; cycleHelperSetting(state, key); notify(`${HELPER_SETTINGS[key].label}: ${helperSettingName(state, key)}`, 2000); } // kısayol; düğmeleri Yardımcı sekmesinde
   else if (k === "g") { overlay.open = true; overlay.tab = 5; overlay.farmView = 1; overlay.perkConfirm = false; }

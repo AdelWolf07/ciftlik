@@ -540,6 +540,11 @@ function t63Check() {
     await page.keyboard.press("q"); await page.waitForTimeout(80);
     const q = await page.evaluate(() => ({ carry: carryCount(state), cap: carryCap(state), left: state.plots.filter(Boolean).length }));
     ok(q.carry === Math.min(q.cap, 9 - q.left) && q.carry > 0 && q.carry <= q.cap, `${name}: Q menzildeki olgun tarlaları toplar (${q.carry} toplandı)`);
+    // Shift+Q: menzildeki boş tarlalara seçili ürünü eker
+    await page.evaluate(() => { walkTarget = null; state.carry = {}; state.money = 1000; state.plots = new Array(9).fill(null); const r = plotRect(state, 4); state.player.x = r.x + r.w / 2; state.player.y = r.y + r.h / 2; });
+    await page.keyboard.press("Shift+Q"); await page.waitForTimeout(80);
+    const sq = await page.evaluate(() => state.plots.filter(Boolean).length);
+    ok(sq > 0, `${name}: Shift+Q menzildeki boş tarlaları eker (${sq} ekildi)`);
     // dokunmatik sürükleme
     await page.evaluate(() => { state.plots = new Array(9).fill(null); state.money = 1000; state.carry = {}; walkTarget = null; });
     c = await centers();
