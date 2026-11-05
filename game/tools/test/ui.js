@@ -840,7 +840,7 @@ function t63Check() {
         return o;
       });
       await page.evaluate(() => { CONFIG.mineEnabled = false; });
-      ok(r.once && r.hiddenOnly && r.total === 71, `${name}: ${r.total} başarımın her biri tek kategoride, gizliler yalnız "Gizli" sekmesinde`);
+      ok(r.once && r.hiddenOnly && r.total === 72, `${name}: ${r.total} başarımın her biri tek kategoride, gizliler yalnız "Gizli" sekmesinde`);
       ok(r.bad.length === 0 && r.cells === r.total && r.box, `${name}: tüm başarımlar taşmadan görünür ya da kaydırılır (${r.cells}/${r.total}, ${r.rows} satır)${r.bad.length ? " sorun: " + r.bad.slice(0, 4).join(", ") : ""}`);
       ok(r.prog && r.masked && r.counts && r.n56, `${name}: ilerleme çubuğu ve sayaç doğru, gizliler "???", sol üstte n/56`);
       ok(r.badge && r.freshTab && r.badgeOpen, `${name}: yeni kazanılan başarım rozet ve sekme vurgusu verir`);
