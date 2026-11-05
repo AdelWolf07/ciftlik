@@ -339,6 +339,7 @@ window.addEventListener("keydown", (e) => {
   else if (k === "q") { if (e.shiftKey) plantAllInReach(); else harvestAllInReach(); }
   else if (k === "h") { skipGuide(state); notify("Rehber adımı atlandı", 1200); }
   else if (k === "p" || k === "t" || k === "y") { const key = { p: "plantMode", t: "sellMin", y: "feedFirst" }[k]; cycleHelperSetting(state, key); notify(`${HELPER_SETTINGS[key].label}: ${helperSettingName(state, key)}`, 2000); } // kısayol; düğmeleri Yardımcı sekmesinde
+  else if (k === "g" && e.shiftKey) { if (!nextLot()) notify("Satın alınacak arsa yok", 1500); else if (!buyPlot(state)) notify(`Arsa için ${formatNumber(expansionCost(state))} para gerek`, 1500); } // Shift+G: sıradaki arsayı al
   else if (k === "g") { overlay.open = true; overlay.tab = 5; overlay.farmView = 1; overlay.perkConfirm = false; }
   else if (k === "u") takeOverSave();
   else if (k === "j") restoreBackupUI();
