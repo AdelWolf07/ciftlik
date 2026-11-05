@@ -811,7 +811,7 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
 {
   g.CONFIG.mineEnabled = true; // maden başarımları da kanıtlansın (kapalıyken görünmez: aşağıda ayrıca denetlenir)
   const A = g.ACHIEVEMENTS, many = (n) => 1e12;
-  ok(A.length >= 45, `en az 45 başarım (${A.length})`); eq(new Set(A.map((a) => a.id)).size, A.length, "başarım id'leri tekil"); ok(A.filter((a) => a.hidden).length >= 3, "en az 3 gizli başarım"); ok(A.every((a) => a.reward >= 1 && typeof a.name === "string" && a.name.length <= 20), "ödül >= 1 ve ad <= 20 karakter");
+  ok(A.length >= 60, `en az 60 başarım (${A.length})`); eq(new Set(A.map((a) => a.id)).size, A.length, "başarım id'leri tekil"); ok(A.filter((a) => a.hidden).length >= 3, "en az 3 gizli başarım"); ok(A.every((a) => a.reward >= 1 && typeof a.name === "string" && a.name.length <= 20), "ödül >= 1 ve ad <= 20 karakter");
   const fishAll = () => Object.fromEntries(g.FISHING.fish.map((f) => [f.id, 1]));
   const proof = {
     harvest1: (s) => { s.harvests = 1; }, harvest100: (s) => { s.harvests = 100; }, harvest1000: (s) => { s.harvests = 1000; }, harvest10k: (s) => { s.harvests = 1e4; }, harvest100k: (s) => { s.harvests = 1e5; },
@@ -829,6 +829,8 @@ eq(g.harvestPoints(7), 0, "7 hasat 0 puan"); eq(g.harvestPoints(8), 1, "8 hasat 
     recipes5: (s) => { g.EVOLVED_ORDER.slice(0, 5).forEach((id) => { s.crafted[id] = 1; }); }, recipes10: (s) => { g.EVOLVED_ORDER.slice(0, 10).forEach((id) => { s.crafted[id] = 1; }); }, wine: (s) => { s.crafted.wine = 1; }, recipes: (s) => { g.EVOLVED_ORDER.forEach((id) => { s.crafted[id] = 1; }); },
     rebirth1: (s) => { s.prestige.count = 1; }, rebirth5: (s) => { s.prestige.count = 5; }, rebirth10: (s) => { s.prestige.count = 10; }, greenhouse3: (s) => { s.greenhouse = 3; },
     kraken: (s) => { s.boss.session = 2; }, miser: (s) => { s.money = 1e6; }, seeds500: (s) => { s.prestige.seeds = 500; },
+    // yeni başarımlar
+    trades1: (s) => { s.stats.trades = 1; }, trades10: (s) => { s.stats.trades = 10; }, trades50: (s) => { s.stats.trades = 50; }, daily7: (s) => { s.daily.streak = g.DAILY.rewards.length; }, hybrid1: (s) => { s.hybrids[g.HYBRIDS[0].id] = true; }, hybridall: (s) => { for (const h of g.HYBRIDS) s.hybrids[h.id] = true; }, factory1: (s) => { s.factories.mill = 1; }, factoryall: (s) => { for (const f of g.FACTORIES) s.factories[f.id] = 1; }, factorymax: (s) => { s.factories.mill = g.FACTORY.maxLevel; }, defense1: (s) => { s.defenses.cover = 1; }, defenseall: (s) => { for (const id of g.DEFENSE_ORDER) s.defenses[id] = g.DEFENSES[id].costs.length; }, upgrade10: (s) => { s.upgrades.growth = 10; }, perk1: (s) => { s.perks.plots = 1; }, boss2: (s) => { s.boss.session = 3; }, legend1: (s) => { s.legend.count = 1; },
   };
   const missing = A.filter((a) => !proof[a.id]).map((a) => a.id); eq(missing.join(","), "", "her başarımın kanıtı var"); eq(Object.keys(proof).filter((id) => !A.some((a) => a.id === id)).join(","), "", "kanıtı olup başarımı olmayan yok");
   for (const a of A) {
