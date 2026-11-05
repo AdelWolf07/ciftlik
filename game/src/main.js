@@ -348,6 +348,7 @@ window.addEventListener("keydown", (e) => {
   else if (k === "e" || k === " ") { const t = nearestTarget(state); if (t) actOn(t); e.preventDefault(); }
   else if (k === "[" || k === "]") cycleCrop(k === "]" ? 1 : -1); // T54: ürün listesinde gez
   else if (k === "n") toggleSound(); // S zaten aşağı yürür
+  else if (k === "f" && e.shiftKey) { const id = HELPER_ORDER.reduce((a, b) => (helperCost(state, b) < helperCost(state, a) ? b : a)); if (buyHelper(state, id)) notify(`${HELPERS[id].name} alındı`, 1200); else notify(`${HELPERS[id].name} için ${formatNumber(helperCost(state, id))} para gerek`, 1500); } // Shift+F: en ucuz yardımcıyı al
   else if (k === "f") buyFarmer(state);
   else if (k === "h") { overlay.open = true; overlay.tab = 4; }
   else if (k === "c") { overlay.open = true; overlay.tab = 5; }

@@ -551,6 +551,11 @@ function t63Check() {
     await page.keyboard.press("Shift+G"); await page.waitForTimeout(80);
     const pl1 = await page.evaluate(() => state.plots.length);
     ok(pl1 === pl0 + 1, `${name}: Shift+G sıradaki arsayı alır (${pl0} → ${pl1})`);
+    // Shift+F: en ucuz yardımcıyı satın alır
+    const hc0 = await page.evaluate(() => HELPER_ORDER.reduce((n, id) => n + helperCount(state, id), 0));
+    await page.keyboard.press("Shift+F"); await page.waitForTimeout(80);
+    const hc1 = await page.evaluate(() => HELPER_ORDER.reduce((n, id) => n + helperCount(state, id), 0));
+    ok(hc1 === hc0 + 1, `${name}: Shift+F en ucuz yardımcıyı alır (${hc0} → ${hc1})`);
     // dokunmatik sürükleme
     await page.evaluate(() => { state.plots = new Array(9).fill(null); state.money = 1000; state.carry = {}; walkTarget = null; });
     c = await centers();
