@@ -357,7 +357,7 @@ function tutorialTarget(s) {
 }
 // Kart, ok ve düğmelerin yerleşimi (T69): kart yalnız kenar şeritlerinde durur (geniş: üst bant, mobil: bina şeridi ya da envanter şeridi) ve
 // hedefi ve tarlaları hiçbir adımda örtmez; metin en çok 2 satır, ok hedefe bakar, "Atla" kartta her zaman var.
-function tutorialSlots() { return LAYOUT.mode === "tall" ? [{ x: 4, y: 48 }, { x: 4, y: 300 }] : [{ x: 4, y: 18 }, { x: 4, y: 104 }]; }
+function tutorialSlots() { return LAYOUT.mode === "tall" ? [{ x: 4, y: 48 }, { x: 4, y: 300 + TALL_SHIFT }] : [{ x: 4, y: 18 }, { x: 4, y: 104 }]; }
 const rectsHit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 function tutorialLayout() {
   if (!tutorialShowing()) return null;
