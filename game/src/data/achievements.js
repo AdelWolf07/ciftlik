@@ -43,6 +43,7 @@ const ACHIEVEMENTS = [
   { id: "friend5", name: "Köy dostu", reward: 1, hint: "Bir köyle 5. dostluk seviyesine ulaş", cat: "siparis", goal: [(s) => Math.max(0, ...PAZAR.villages.map(([n]) => friendLevel(s, n))), () => PAZAR.friendMax], check: (s) => PAZAR.villages.some(([n]) => friendLevel(s, n) >= PAZAR.friendMax) },
   { id: "cheese10", name: "Peynirci", reward: 2, cat: "hayvan", goal: [(s) => s.crafted.cheese, () => 10], check: (s) => s.crafted.cheese >= 10 },
   { id: "fruit1000", name: "1000 meyve", reward: 3, cat: "hasat", goal: [(s) => s.stats.fruit, () => 1000], check: (s) => s.stats.fruit >= 1000 },
+  { id: "fruit5000", name: "5000 meyve", reward: 4, cat: "hasat", goal: [(s) => s.stats.fruit, () => 5000], check: (s) => s.stats.fruit >= 5000 },
   { id: "orchard4", name: "Tam bahçe", reward: 3, hint: "4 ağaç dik", cat: "hasat", check: (s) => s.orchard.every((t) => t) },
   { id: "fish100", name: "100 balık", reward: 2, cat: "balik", goal: [(s) => s.stats.fish, () => 100], check: (s) => s.stats.fish >= 100 },
   { id: "fish1000", name: "1000 balık", reward: 3, cat: "balik", goal: [(s) => s.stats.fish, () => 1000], check: (s) => s.stats.fish >= 1000 },

@@ -55,7 +55,7 @@ const METIN_SATIRLARI = [
   ["basarim.farmers6", "6 çiftçi", "6 farmers"], ["basarim.plots12", "12 tarla", "12 plots"], ["basarim.plots24", "24 tarla", "24 plots"],
   ["basarim.egg1000", "1000 yumurta", "1000 eggs"], ["basarim.hens6", "Tam kümes", "Full coop"], ["basarim.barn", "Ahır sahibi", "Barn owner"],
   ["basarim.milk100", "100 süt", "100 milk"], ["basarim.milk1000", "1000 süt", "1000 milk"], ["basarim.wool100", "100 yün", "100 wool"], ["basarim.honey500", "500 bal", "500 honey"], ["basarim.tools20", "Alet ustası", "Tool master"], ["basarim.orefull", "Dolu ocak", "Full mine"], ["basarim.friend5", "Köy dostu", "Village friend"], ["basarim.cheese10", "Peynirci", "Cheesemaker"],
-  ["basarim.fruit1000", "1000 meyve", "1000 fruit"], ["basarim.orchard4", "Tam bahçe", "Full orchard"], ["basarim.fish100", "100 balık", "100 fish"],
+  ["basarim.fruit1000", "1000 meyve", "1000 fruit"], ["basarim.fruit5000", "5000 meyve", "5000 fruit"], ["basarim.orchard4", "Tam bahçe", "Full orchard"], ["basarim.fish100", "100 balık", "100 fish"],
   ["basarim.fish1000", "1000 balık", "1000 fish"], ["basarim.orders100", "100 sipariş", "100 orders"], ["basarim.orders1000", "1000 sipariş", "1000 orders"],
   ["basarim.quests10", "10 görev", "10 quests"], ["basarim.quests100", "100 görev", "100 quests"], ["basarim.festival1", "İlk festival", "First festival"],
   ["basarim.festival10", "10 festival", "10 festivals"], ["basarim.golden10", "10 Altın Başak", "10 Golden Ears"], ["basarim.golden100", "100 Altın Başak", "100 Golden Ears"],
