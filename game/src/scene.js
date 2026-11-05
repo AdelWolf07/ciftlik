@@ -94,6 +94,11 @@ function buildBackground(seasonCol, seasonId) {
   shade(106, 78, 6, 2, 0.15); worldSprite(g, "lamp", 98, 62);
   [["tall_grass", 50, 98], ["flower", 70, 100], ["tuft", 230, 98], ["flower", 96, 100], ["flower", 124, 99], ["tall_grass", 164, 98], ["tuft", 190, 100], ["flower", 208, 99], ["tuft", 2, 214], ["tall_grass", 124, 118], ["flower", 240, 214]]
     .forEach(([n, x, y]) => { if (seasonId !== "winter" || n === "tuft" || n === "tall_grass") worldSprite(g, n, x, y); });
+  // Dekor: korkuluk (kod ile çizilir; bina sırası ile patika arasındaki ince çim şeridinde, gölgesiyle)
+  shade(62, 106, 5, 1.5, 0.15);
+  g.fillStyle = "#6b4a2b"; g.fillRect(61, 98, 2, 8); g.fillRect(56, 100, 12, 2); // direk ve kollar
+  g.fillStyle = "#d9b45a"; g.fillRect(55, 102, 3, 2); g.fillRect(66, 102, 3, 2); // saman
+  g.fillStyle = "#e8c98c"; g.fillRect(60, 95, 4, 4); g.fillStyle = "#a8472b"; g.fillRect(59, 94, 6, 1); // baş ve şapka
   // T58: ağaç dipleri (sağ şerit): ilkbahar çiçek, yaz kaya, sonbahar yaprak yığını, kış kar yığını
   const baseDeco = { spring: "flower_bed", summer: "rocks", autumn: "leaf_pile", winter: "snow_mound" }[seasonId];
   [[236, 134], [236, 162]].forEach(([x, y]) => { shade(x + 8, y + 14, 7, 2, 0.12); worldSprite(g, baseDeco, x, y); });
