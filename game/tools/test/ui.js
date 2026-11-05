@@ -545,6 +545,12 @@ function t63Check() {
     await page.keyboard.press("Shift+Q"); await page.waitForTimeout(80);
     const sq = await page.evaluate(() => state.plots.filter(Boolean).length);
     ok(sq > 0, `${name}: Shift+Q menzildeki boş tarlaları eker (${sq} ekildi)`);
+    // Shift+G: sıradaki arsayı satın alır
+    await page.evaluate(() => { state.money = 1e12; });
+    const pl0 = await page.evaluate(() => state.plots.length);
+    await page.keyboard.press("Shift+G"); await page.waitForTimeout(80);
+    const pl1 = await page.evaluate(() => state.plots.length);
+    ok(pl1 === pl0 + 1, `${name}: Shift+G sıradaki arsayı alır (${pl0} → ${pl1})`);
     // dokunmatik sürükleme
     await page.evaluate(() => { state.plots = new Array(9).fill(null); state.money = 1000; state.carry = {}; walkTarget = null; });
     c = await centers();
