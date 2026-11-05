@@ -76,6 +76,15 @@ function drawNightLights() {
     for (const [s, a] of [[24, 0.06], [16, 0.1], [8, 0.2]]) { ctx.fillStyle = `rgba(${warm},${(a * n).toFixed(3)})`; ctx.fillRect(lx - s / 2, ly - s / 2, s, s); }
     ctx.fillStyle = `rgba(${pale},${(0.9 * n).toFixed(3)})`; ctx.fillRect(lx - 1, ly - 1, 3, 3);
   }
+  if (!motionOff() && currentSeason(state).id !== "winter") { // ateş böcekleri: gece çimenlerde süzülüp yanıp söner (zamandan hesaplanır, kışın yok)
+    const t = Date.now() / 1000;
+    for (let k = 0; k < 7; k++) {
+      const x = 12 + ((Math.sin(t * 0.25 + k * 2.3) + 1) / 2) * (W - 24), y = PLAY.y + 40 + ((Math.sin(t * 0.33 + k * 1.9) + 1) / 2) * (PLAY.h - 50), glow = Math.max(0, Math.sin(t * 2 + k * 1.3));
+      if (glow < 0.2) continue;
+      ctx.fillStyle = `rgba(${warm},${(0.2 * n * glow).toFixed(3)})`; ctx.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 5);
+      ctx.fillStyle = `rgba(${pale},${(0.95 * n * glow).toFixed(3)})`; ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+    }
+  }
   ctx.restore();
 }
 

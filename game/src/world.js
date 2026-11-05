@@ -18,7 +18,18 @@ const hit = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 // Parsel A: ilk 9 tarla (3x3); parsel B: 10-16. tarlalar (3 sütun, son sırada yalnız ilki; son sıra boş). Hepsi 32 px
+// Dikey (mobil) düzende tarlalar biraz büyük (38 px) ve 5 satır: parsel A 2 sütun x 5 satır (ilk 10 tarla), parsel B 2 sütun x 3 satır (kalan 6); sıra ve kayıt değişmez, yalnız konum
+const TALL_FIELD = { size: 38, gap: 2, ax: 24, bx: 140, rowsA: 5, rowsB: 3, cols: 2 };
+const isTall = () => typeof LAYOUT !== "undefined" && LAYOUT.mode === "tall";
+function parcels() { // zemin ve çit çizimi için parseller: { x, y, w, h }
+  if (isTall()) { const T = TALL_FIELD, st = T.size + T.gap; return [{ x: T.ax - 4, y: PLOT.y - 4, w: T.cols * st + 4, h: T.rowsA * st + 4 }, { x: T.bx - 4, y: PLOT.y - 4, w: T.cols * st + 4, h: T.rowsB * st + 4 }]; }
+  const st = PLOT.size + PLOT.gap; return [{ x: PLOT.x - 4, y: PLOT.y - 4, w: 3 * st + 4, h: 3 * st + 4 }, { x: PLOT.bx - 4, y: PLOT.y - 4, w: 3 * st + 4, h: 3 * st + 4 }];
+}
 function plotRect(state, i) {
+  if (isTall()) {
+    const T = TALL_FIELD, st = T.size + T.gap, a = i < T.cols * T.rowsA, j = a ? i : i - T.cols * T.rowsA;
+    return { x: (a ? T.ax : T.bx) + (j % T.cols) * st, y: PLOT.y + Math.floor(j / T.cols) * st, w: T.size, h: T.size };
+  }
   const j = i < 9 ? i : i - 9, c = j % 3, r = Math.floor(j / 3), step = PLOT.size + PLOT.gap;
   return { x: (i < 9 ? PLOT.x : PLOT.bx) + c * step, y: PLOT.y + r * step, w: PLOT.size, h: PLOT.size };
 }

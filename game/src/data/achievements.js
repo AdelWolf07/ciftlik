@@ -1,4 +1,5 @@
 // Başarımlar: koşul sağlanınca bir kez yetenek puanı verir. stats alanları farm.js'te sayılır. hint: sayısal hedefi olmayanlarda kısa "nasıl açılır" ipucu (başarım ekranında gösterilir). hidden: true olanlar kazanılana kadar "???" görünür (K58).
+// mine: true olanlar CONFIG.mineEnabled kapalıyken görünmez ve kazanılmaz (kayıttaki hâlleri korunur)
 const ACHIEVEMENTS = [
   { id: "harvest1", name: "İlk hasat", reward: 1, cat: "hasat", goal: [(s) => s.harvests, () => 1], check: (s) => s.harvests >= 1 },
   { id: "harvest100", name: "100 hasat", reward: 2, cat: "hasat", goal: [(s) => s.harvests, () => 100], check: (s) => s.harvests >= 100 },
@@ -32,16 +33,27 @@ const ACHIEVEMENTS = [
   { id: "plots12", name: "12 tarla", reward: 1, cat: "hasat", goal: [(s) => s.plots.length, () => 12], check: (s) => s.plots.length >= 12 },
   { id: "plots24", name: "24 tarla", reward: 2, cat: "hasat", goal: [(s) => s.plots.length, () => 24], check: (s) => s.plots.length >= 24 },
   { id: "egg1000", name: "1000 yumurta", reward: 3, cat: "hayvan", goal: [(s) => s.stats.eggs, () => 1000], check: (s) => s.stats.eggs >= 1000 },
+  { id: "egg5000", name: "5000 yumurta", reward: 2, cat: "hayvan", goal: [(s) => s.stats.eggs, () => 5000], check: (s) => s.stats.eggs >= 5000 },
   { id: "hens6", name: "Tam kümes", reward: 2, cat: "hayvan", goal: [(s) => s.hens, () => COOP.maxHens], check: (s) => s.hens >= COOP.maxHens },
   { id: "barn", name: "Ahır sahibi", reward: 2, hint: "Ahır kur", cat: "hayvan", check: (s) => s.barn },
+  { id: "cows4", name: "Tam ahır", reward: 1, cat: "hayvan", goal: [(s) => s.cows, () => BARN.maxCows], check: (s) => s.cows >= BARN.maxCows },
   { id: "milk100", name: "100 süt", reward: 2, cat: "hayvan", goal: [(s) => s.stats.milk, () => 100], check: (s) => s.stats.milk >= 100 },
   { id: "milk1000", name: "1000 süt", reward: 3, cat: "hayvan", goal: [(s) => s.stats.milk, () => 1000], check: (s) => s.stats.milk >= 1000 },
+  { id: "milk5000", name: "5000 süt", reward: 2, cat: "hayvan", goal: [(s) => s.stats.milk, () => 5000], check: (s) => s.stats.milk >= 5000 },
+  { id: "sheepfull", name: "Tam sürü", reward: 1, cat: "hayvan", goal: [(s) => s.sheep, () => PEN.max], check: (s) => s.sheep >= PEN.max },
   { id: "wool100", name: "100 yün", reward: 1, cat: "hayvan", goal: [(s) => s.stats.wool, () => 100], check: (s) => (s.stats.wool || 0) >= 100 },
+  { id: "hives3", name: "Tam kovan", reward: 2, cat: "hayvan", goal: [(s) => s.hives, () => HIVE.max], check: (s) => s.hives >= HIVE.max },
+  { id: "wool1000", name: "1000 yün", reward: 2, cat: "hayvan", goal: [(s) => s.stats.wool, () => 1000], check: (s) => (s.stats.wool || 0) >= 1000 },
+  { id: "wool5000", name: "5000 yün", reward: 3, cat: "hayvan", goal: [(s) => s.stats.wool, () => 5000], check: (s) => (s.stats.wool || 0) >= 5000 },
   { id: "honey500", name: "500 bal", reward: 1, cat: "hayvan", goal: [(s) => s.stats.honey, () => 500], check: (s) => (s.stats.honey || 0) >= 500 },
-  { id: "tools20", name: "Alet ustası", reward: 1, hint: "Depoda 20 alet biriktir", cat: "hasat", goal: [(s) => s.village.tool, () => 20], check: (s) => s.village.tool >= 20 },
-  { id: "orefull", name: "Dolu ocak", reward: 1, hint: "Maden ocağında cevher deposunu doldur", cat: "hasat", goal: [(s) => s.village.ore, () => VILLAGE.cap], check: (s) => s.village.ore >= VILLAGE.cap },
+  { id: "honey5000", name: "5000 bal", reward: 2, cat: "hayvan", goal: [(s) => s.stats.honey, () => 5000], check: (s) => (s.stats.honey || 0) >= 5000 },
+  { id: "kraken", name: "Kraken avcısı", reward: 3, hint: "Kraken'i yen", cat: "dogus", check: (s) => s.boss.session > 1 },
+  { mine: true, id: "tools20", name: "Alet ustası", reward: 1, hint: "Depoda 20 alet biriktir", cat: "hasat", goal: [(s) => s.village.tool, () => 20], check: (s) => s.village.tool >= 20 },
+  { mine: true, id: "orefull", name: "Dolu ocak", reward: 1, hint: "Maden ocağında cevher deposunu doldur", cat: "hasat", goal: [(s) => s.village.ore, () => VILLAGE.cap], check: (s) => s.village.ore >= VILLAGE.cap },
   { id: "friend5", name: "Köy dostu", reward: 1, hint: "Bir köyle 5. dostluk seviyesine ulaş", cat: "siparis", goal: [(s) => Math.max(0, ...PAZAR.villages.map(([n]) => friendLevel(s, n))), () => PAZAR.friendMax], check: (s) => PAZAR.villages.some(([n]) => friendLevel(s, n) >= PAZAR.friendMax) },
   { id: "cheese10", name: "Peynirci", reward: 2, cat: "hayvan", goal: [(s) => s.crafted.cheese, () => 10], check: (s) => s.crafted.cheese >= 10 },
+  { id: "cheese100", name: "Peynir ustası", reward: 2, cat: "hayvan", goal: [(s) => s.crafted.cheese, () => 100], check: (s) => s.crafted.cheese >= 100 },
+  { id: "cheese1000", name: "Peynir baronu", reward: 3, cat: "hayvan", goal: [(s) => s.crafted.cheese, () => 1000], check: (s) => s.crafted.cheese >= 1000 },
   { id: "fruit1000", name: "1000 meyve", reward: 3, cat: "hasat", goal: [(s) => s.stats.fruit, () => 1000], check: (s) => s.stats.fruit >= 1000 },
   { id: "fruit5000", name: "5000 meyve", reward: 4, cat: "hasat", goal: [(s) => s.stats.fruit, () => 5000], check: (s) => s.stats.fruit >= 5000 },
   { id: "orchard4", name: "Tam bahçe", reward: 3, hint: "4 ağaç dik", cat: "hasat", check: (s) => s.orchard.every((t) => t) },
@@ -75,3 +87,5 @@ function achProgress(s, a) {
   const target = a.goal[1](), cur = Math.max(0, Math.min(target, Number(a.goal[0](s)) || 0));
   return { cur: got ? target : cur, target, pct: got ? 1 : target > 0 ? cur / target : 0, got };
 }
+
+const achActive = () => ACHIEVEMENTS.filter((a) => !a.mine || CONFIG.mineEnabled); // oyunda görünen ve kazanılabilen başarımlar

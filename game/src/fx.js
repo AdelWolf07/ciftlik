@@ -357,7 +357,7 @@ function tutorialTarget(s) {
 }
 // Kart, ok ve düğmelerin yerleşimi (T69): kart yalnız kenar şeritlerinde durur (geniş: üst bant, mobil: bina şeridi ya da envanter şeridi) ve
 // hedefi ve tarlaları hiçbir adımda örtmez; metin en çok 2 satır, ok hedefe bakar, "Atla" kartta her zaman var.
-function tutorialSlots() { return LAYOUT.mode === "tall" ? [{ x: 4, y: 48 }, { x: 4, y: 300 }] : [{ x: 4, y: 18 }, { x: 4, y: 104 }]; }
+function tutorialSlots() { return LAYOUT.mode === "tall" ? [{ x: 4, y: 48 }, { x: 4, y: 300 + TALL_SHIFT }] : [{ x: 4, y: 18 }, { x: 4, y: 104 }]; }
 const rectsHit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 function tutorialLayout() {
   if (!tutorialShowing()) return null;
@@ -449,15 +449,16 @@ function fxClick(x, y) {
     return true;
   }
   if (tutorialClick(x, y)) return true;
-  { const qc = !traderOpen && !ordOpen && !achOpen && !awayReport && !welcomeShown() && questChipRect(); if (qc && pickButton([qc], x, y)) { overlay.open = true; overlay.tab = 7; return true; } }
+  { const qc = !traderOpen && !bossOpen && !ordOpen && !achOpen && !awayReport && !welcomeShown() && questChipRect(); if (qc && pickButton([qc], x, y)) { overlay.open = true; overlay.tab = 7; return true; } }
   if (!overlay.open && !hudBtnsHidden() && !ordOpen && !achOpen && !traderOpen && !awayReport && !welcomeShown()) { const bt = pickButton([{ ...gearBtn(), g: true }, { ...soundBtn(), g: false }], x, y); if (bt) { if (bt.g) setOpen = true; else toggleSound(); return true; } }
   { const bc = !overlay.open && !selOpen && !ordOpen && !achOpen && !awayReport && !welcomeShown() && bossChipRect(); if (bc && hit(bc, x, y)) { bossOpen = true; return true; } } // rozet: yalnızca görünür alanı (komşu düğmelerle çakışmasın)
   if (!achOpen && !ordOpen) { const gr = goalRect(); if (gr && gr.chain && pickButton([gr], x, y)) { overlay.open = true; overlay.tab = 7; return true; } if (gr && gr.guide && hit(gr, x, y)) { skipGuide(state); notify("Rehber adımı atlandı", 1200); return true; } } // T107: zincir şeridi Görevler sekmesini açar // pill'e tıklamak adımı atlar
   if (!awayReport && welcomeShown()) { // T99: Başla kapatır; Nasıl oynanır Rehber sekmesini açar
     const wb = welcomeBox(), pb = pickButton([{ ...wb.btn, how: false }, { ...wb.how, how: true }], x, y);
-    if (pb) { welcomeOpen = false; if (pb.how) { overlay.open = true; overlay.tab = 10; } return true; }
+    if (pb) { welcomeOpen = false; if (pb.how) { overlay.open = true; overlay.tab = 10; } } else welcomeOpen = false; // kartın dışına basınca da kapanır
+    return true; // pencere açıkken arkadaki nesnelere tıklama geçmez
   }
-  if (awayReport && pickButton([AWAY_CLOSE], x, y)) { awayReport = null; return true; } // T106: dokunmatik vuruş alanı
+  if (awayReport) { if (pickButton([AWAY_CLOSE], x, y)) awayReport = null; return true; } // T106: dokunmatik vuruş alanı
   if (achOpen) return achClick(x, y);
   if (traderOpen) return traderClick(x, y); // T55
   if (bossOpen) return bossClick(x, y);
@@ -530,9 +531,9 @@ const ACH_BOX = { x: 48, y: 6, w: 288, h: 260 }; // x ve w yerleşimden (core.js
 const ACH_CLOSE = { x: ACH_BOX.x + ACH_BOX.w - 18, y: ACH_BOX.y + 4, w: 14, h: 14 };
 let achOpen = false, achTab = 0, achScroll = 0; // T70: kategori sekmesi ve (satır cinsinden) kaydırma
 let achSeenIds = null, achShown = new Set(); // yeni kazanılanlar: panel açılınca vurgulanır, açılışta görülmüş sayılır
-const achDoneIds = () => ACHIEVEMENTS.filter((a) => state.achievements[a.id]).map((a) => a.id);
+const achDoneIds = () => achActive().filter((a) => state.achievements[a.id]).map((a) => a.id);
 function achNewIds() { const d = achDoneIds(); if (achSeenIds === null) achSeenIds = new Set(d); return d.filter((id) => !achSeenIds.has(id)); }
-const achList = (tab = achTab) => ACHIEVEMENTS.filter((a) => a.cat === ACH_CATS[tab][0]);
+const achList = (tab = achTab) => achActive().filter((a) => a.cat === ACH_CATS[tab][0]);
 // Panel yerleşimi: başlık, kategori sekmeleri ve 3 sütunlu rozet ızgarası; mobilde sekme ve düğmeler >= 44 CSS px
 function achGeo() {
   const tall = LAYOUT.mode === "tall", H = canvas.height, b = { x: ACH_BOX.x, w: ACH_BOX.w, y: 6, h: tall ? H - 12 : 260 };
@@ -563,10 +564,10 @@ function drawAchievements() {
   ctx.fillStyle = "#3b2a1a"; ctx.fillRect(b.x, b.y, b.w, b.h);
   ctx.strokeStyle = "#c9955a"; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
   drawIconSized("trophy", b.x + 6, b.y + (tall ? 8 : 3), 16);
-  ctx.font = tall ? "11px monospace" : "10px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(`${done}/${ACHIEVEMENTS.length}`, b.x + 26, b.y + (tall ? 21 : 13)); // sol üstte n/56
+  ctx.font = tall ? "11px monospace" : "10px monospace"; ctx.fillStyle = "#fff"; ctx.fillText(`${done}/${achActive().length}`, b.x + 26, b.y + (tall ? 21 : 13)); // sol üstte n/56
   ctx.font = tall ? "9px monospace" : "8px monospace"; ctx.fillStyle = "#c9b88a"; ctx.fillText("Başarımlar", b.x + (tall ? 70 : 62), b.y + (tall ? 21 : 13));
   const bx = b.x + (tall ? 138 : 120), bw = g.close.x - bx - 6; // ilerleme çubuğu
-  ctx.fillStyle = "#1f160d"; ctx.fillRect(bx, b.y + (tall ? 13 : 6), bw, 8); ctx.fillStyle = "#ffc107"; ctx.fillRect(bx + 1, b.y + (tall ? 14 : 7), (bw - 2) * done / ACHIEVEMENTS.length, 6);
+  ctx.fillStyle = "#1f160d"; ctx.fillRect(bx, b.y + (tall ? 13 : 6), bw, 8); ctx.fillStyle = "#ffc107"; ctx.fillRect(bx + 1, b.y + (tall ? 14 : 7), (bw - 2) * done / achActive().length, 6);
   ctx.fillStyle = "#a33"; ctx.fillRect(g.close.x, g.close.y, g.close.w, g.close.h);
   ctx.font = "10px monospace"; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("X", g.close.x + g.close.w / 2, g.close.y + g.close.h / 2 + 4); ctx.textAlign = "left";
   // kategori sekmeleri: ad, kazanılan/toplam, yeni varsa altın nokta
@@ -674,7 +675,7 @@ function toggleSetting(key) {
 }
 // T61: dikeyde dokunma alanı büyük (30x33), görünen düğme 22x22 ortada kalır
 const visBtn = (b) => (LAYOUT.mode === "tall" ? { x: b.x + (b.w - 22) / 2 - 2, y: b.y + (b.h - 22) / 2, w: 22, h: 22 } : b);
-const hudBtnsHidden = () => LAYOUT.mode === "tall" && selOpen; // T112: dikeyde ürün seçici açıkken dişli ve ses düğmesi onun üstüne biniyordu (Melez sekmesinin ucuna dokunmak sesi kapatıyordu)
+const hudBtnsHidden = () => bossOpen || (LAYOUT.mode === "tall" && selOpen); // T112: dikeyde ürün seçici açıkken dişli ve ses düğmesi onun üstüne biniyordu (Melez sekmesinin ucuna dokunmak sesi kapatıyordu)
 function drawGear() {
   if (overlay.open || hudBtnsHidden()) return;
   const b = visBtn(gearBtn());

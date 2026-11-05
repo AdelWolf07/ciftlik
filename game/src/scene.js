@@ -38,8 +38,8 @@ function buildBackground(seasonCol, seasonId) {
   const c = document.createElement("canvas"); c.width = canvas.width; c.height = canvas.height;
   const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
   for (let y = 0; y < c.height; y += ART) for (let x = 0; x < c.width; x += ART) g.drawImage(images.seasons, seasonCol * ART, grassRow(x / ART, y / ART) * ART, ART, ART, x, y, ART, ART);
-  const step = PLOT.size + PLOT.gap, parcelA = { x: PLOT.x - 4, y: PLOT.y - 4, w: 3 * step + 4, h: 3 * step + 4 }, parcelB = { x: PLOT.bx - 4, y: PLOT.y - 4, w: 3 * step + 4, h: 3 * step + 4 };
-  const reserved = [parcelA, parcelB, { x: 0, y: 40, w: 252, h: 78 }, { x: PANEL_X - 4, y: 0, w: 130, h: 272 }, { x: 0, y: 0, w: 384, h: 40 }, { x: 0, y: 228, w: 384, h: 44 }];
+  const [parcelA, parcelB] = parcels(), tallMode = LAYOUT.mode === "tall", fieldEnd = PLAY.y + PLAY.h;
+  const reserved = [parcelA, parcelB, { x: 0, y: 40, w: 252, h: 78 }, { x: PANEL_X - 4, y: 0, w: 130, h: 272 }, { x: 0, y: 0, w: 384, h: 40 }, { x: 0, y: fieldEnd + 2, w: 384, h: c.height - fieldEnd - 2 }];
   const free = (x, y) => !reserved.some((r) => x + ART > r.x && x < r.x + r.w && y + ART > r.y && y < r.y + r.h);
   const tile = (name, sx, sy, sw, sh, dx, dy) => g.drawImage(images.world, WORLD_ICONS.indexOf(name) * ART + sx, sy, sw, sh, dx, dy, sw, sh);
   // parsel zeminleri (sıralı toprak); tarla karoları bunların üstüne çizilir
@@ -84,7 +84,8 @@ function buildBackground(seasonCol, seasonId) {
   }
   // çit: parsellerin alt ve dış kenarı
   for (const r of [parcelA, parcelB]) for (let x = r.x; x < r.x + r.w - 4; x += ART) worldSprite(g, "fence", x, r.y + r.h - 12);
-  for (let y = PLOT.y - 4; y < PLOT.y + 3 * step - 8; y += ART) { worldSprite(g, "fence_v", -4, y); worldSprite(g, "fence_v", PLOT.bx + 3 * step - 4, y); }
+  for (let y = PLOT.y - 4; y < parcelA.y + parcelA.h - 8; y += ART) worldSprite(g, "fence_v", parcelA.x - 8, y);
+  for (let y = PLOT.y - 4; y < parcelB.y + parcelB.h - 8; y += ART) worldSprite(g, "fence_v", parcelB.x + parcelB.w - 4, y);
   // T44: ağaçlar, çalı kümeleri ve gölgeleri (mevsime göre yaprak rengi). Gölge: zemine yatık yarı saydam oval, sprite'tan önce çizilir
   const tree = seasonId === "autumn" ? "tree_autumn" : seasonId === "winter" ? "tree_winter" : "tree";
   const shade = (cx, cy, rx, ry, a = 0.2) => { g.fillStyle = `rgba(0,0,0,${a})`; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
@@ -97,11 +98,14 @@ function buildBackground(seasonCol, seasonId) {
   // T58: ağaç dipleri (sağ şerit): ilkbahar çiçek, yaz kaya, sonbahar yaprak yığını, kış kar yığını
   const baseDeco = { spring: "flower_bed", summer: "rocks", autumn: "leaf_pile", winter: "snow_mound" }[seasonId];
   [[236, 134], [236, 162]].forEach(([x, y]) => { shade(x + 8, y + 14, 7, 2, 0.12); worldSprite(g, baseDeco, x, y); });
+  if (tallMode) { // dikey düzende parsel B kısa: altındaki boşluk ağaç, çalı ve çiçekle dolar
+    [[150, 250, tree], [196, 262, tree], [166, 288, "bush"], [214, 284, "bush"], [178, 268, baseDeco], [124, 282, "flower"], [226, 248, baseDeco]].forEach(([x, y, n]) => { shade(x + 8, y + 14, n === tree ? 9 : 7, n === tree ? 3 : 2, 0.15); worldSprite(g, n, x, y); });
+  }
   buildSea(g, seasonId);
   // sabit rastgele serpiştirme (aynı yerde, her açılışta aynı)
   let seed = 7; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
   for (let n = 0; n < 50; n++) {
-    const x = Math.floor(rnd() * 24) * ART, y = Math.floor(rnd() * 17) * ART, k = rnd();
+    const x = Math.floor(rnd() * 24) * ART, y = Math.floor(rnd() * (tallMode ? 26 : 17)) * ART, k = rnd();
     if (!free(x, y)) continue;
     const name = k < 0.55 ? "tuft" : k < 0.8 && seasonId !== "winter" ? "flower" : "stone";
     g.globalAlpha = seasonId === "winter" && name === "tuft" ? 0.4 : 1;
@@ -112,7 +116,7 @@ function buildBackground(seasonCol, seasonId) {
   { const cols = { spring: ["#f7b6d2", "#ffffff", "#fff2a8"], summer: ["#ffd84a", "#ff8a5c"], autumn: ["#d9822b", "#b5481f", "#e8b04a"], winter: ["#ffffff", "#dfeaf5"] }[seasonId];
     let k = 29; const r = () => (k = (k * 1664525 + 1013904223) >>> 0) / 4294967296;
     for (let n = 0; n < 90; n++) {
-      const x = Math.floor(r() * (PLAY.w + 128)), y = Math.floor(r() * 250), col = cols[Math.floor(r() * cols.length)];
+      const x = Math.floor(r() * (PLAY.w + 128)), y = Math.floor(r() * (tallMode ? 330 : 250)), col = cols[Math.floor(r() * cols.length)];
       if (!free(x - 4, y - 4)) continue;
       g.fillStyle = col; if (seasonId === "winter") g.fillRect(x, y, 3, 1); else if (seasonId === "autumn") { g.fillRect(x, y, 2, 2); g.fillRect(x + 2, y + 1, 1, 1); } else g.fillRect(x, y, 1, 1);
     } }
@@ -464,10 +468,10 @@ const MINI_FILL = { sq: [[0, 2, 5, 7, 8, 10], [0, 2, 3, 4, 5, 7, 8, 9, 10], [0, 
 function drawCropField(frame, row, r, id, plotIdx) {
   const sx = frame * ART, sy = row * ART, big = r.w > 40, kind = CROP_KIND[id];
   if (big || !kind || !ready(images.cropmini)) { drawCropBig(frame, row, r); return; } // büyük (eski/özel) tarla boyutu ve yayılan ürünler
-  const tall = kind === "tall", w = 8, h = tall ? 16 : 8, cols = 4, sheetX = (tall ? 32 : 0) + frame * 8, sheetY = row * 16, half = h >> 1, t = Date.now() / 1000;
+  const ox = Math.round((r.w - 32) / 2), oy = Math.round((r.h - 32) / 2), tall = kind === "tall", w = 8, h = tall ? 16 : 8, cols = 4, sheetX = (tall ? 32 : 0) + frame * 8, sheetY = row * 16, half = h >> 1, t = Date.now() / 1000;
   for (const k of MINI_FILL[kind][frame]) {
     const c = k % cols, rr = Math.floor(k / cols), hash = (plotIdx * 7 + k * 5) % 4;
-    const x = r.x + c * 8, y = r.y + (tall ? rr * 11 : 1 + rr * 8 + (hash === 0 ? 1 : 0));
+    const x = r.x + ox + c * 8, y = r.y + oy + (tall ? rr * 11 : 1 + rr * 8 + (hash === 0 ? 1 : 0));
     const sway = frame > 0 && !REDUCE_MOTION && Math.sin(t * 1.7 + c * 0.9 + rr * 0.55 + plotIdx * 1.3) > 0.5 ? 1 : 0;
     ctx.drawImage(images.cropmini, sheetX, sheetY, w, half, x + sway, y, w, half);          // üst yarı: sallanır
     ctx.drawImage(images.cropmini, sheetX, sheetY + half, w, h - half, x, y + half, w, h - half);
@@ -476,7 +480,8 @@ function drawCropField(frame, row, r, id, plotIdx) {
 function drawCropBig(frame, row, r) {
   const sx = frame * ART, sy = row * ART;
   if (r.w > 40) { ctx.drawImage(images.crops, sx, sy, ART, ART, r.x, r.y, r.w, r.h); return; }
-  CROP_FIELD[frame].forEach(([dx, dy]) => ctx.drawImage(images.crops, sx, sy, ART, ART, r.x + dx, r.y + dy, ART, ART));
+  const ox = Math.round((r.w - 32) / 2), oy = Math.round((r.h - 32) / 2); // 38 px tarlada ortalanır
+  CROP_FIELD[frame].forEach(([dx, dy]) => ctx.drawImage(images.crops, sx, sy, ART, ART, r.x + ox + dx, r.y + oy + dy, ART, ART));
 }
 const CROP_FIELD = [[[8, 3], [8, 14]], [[1, 1], [15, 1], [8, 13]], [[0, 0], [16, 0], [0, 12], [16, 12]], [[0, 0], [16, 0], [0, 12], [16, 12]]]; // yayılan ürünler: kare başına bitki konumları (filiz az, olgun dolu)
 // T41: Hasat Festivali görselleri (K46): bayrak dizisi, konfeti, sıcak ton, HUD rozeti, tezgâh/pano etiketleri ve açılış başlığı

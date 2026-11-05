@@ -25,6 +25,17 @@ let fontFloor = 0;
     set(v) { fontProp.set.call(ctx, fontFloor ? String(v).replace(/(\d+(?:\.\d+)?)px/, (m, n) => Math.max(+n, fontFloor) + "px") : v); },
   });
 }
+// Mobil keskin yazı: tuvalin gerçek piksel boyutu mantıksal boyutun hiS katıdır (yalnız dikey düzende >1); okunan width/height hep mantıksal kalır, çizim ctx ölçeğiyle aynı koordinatlarda sürer
+let hiS = 1, logW = 0, logH = 0;
+{
+  const wp = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "width"), hp = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "height");
+  Object.defineProperty(canvas, "width", { configurable: true, get() { return logW; }, set(v) { logW = v; wp.set.call(canvas, Math.round(v * hiS)); } });
+  Object.defineProperty(canvas, "height", { configurable: true, get() { return logH; }, set(v) { logH = v; hp.set.call(canvas, Math.round(v * hiS)); } });
+  window.setCanvasRes = (s) => { // s: tamsayı çözünürlük katı; tuval içeriği sıfırlanır (bir sonraki karede yeniden çizilir)
+    hiS = s; wp.set.call(canvas, Math.round(logW * s)); hp.set.call(canvas, Math.round(logH * s));
+    ctx.setTransform(s, 0, 0, s, 0, 0); ctx.imageSmoothingEnabled = false;
+  };
+}
 let state = loadGame();
 let last = performance.now();
 let sinceSave = 0;
@@ -200,7 +211,8 @@ function selectCrop(id) {
 
 // Geniş (masaüstü 384x272) ya da dikey (mobil 272xH) yerleşim; dünya koordinatları aynı kalır, yalnızca HUD ve panel taşınır
 const LAYOUT = { mode: "wide" };
-const TALL_BASE = 462, TALL_MAX_EXTRA = 170; // dikey düzenin en az yüksekliği ve ekranı doldurmak için eklenebilecek en çok mantıksal piksel
+const TALL_SHIFT = 92; // 5 satırlık tarla alanı (3 satıra göre +92 mantıksal piksel; 360x740 ekranda ölçek düşmesin diye sınırlı): altındaki her şey bu kadar aşağı iner
+const TALL_BASE = 462 + TALL_SHIFT, TALL_MAX_EXTRA = 170; // dikey düzenin en az yüksekliği ve ekranı doldurmak için eklenebilecek en çok mantıksal piksel
 function tallExtra() {
   const sa = safeArea(), aw = window.innerWidth - sa.l - sa.r, ah = window.innerHeight - sa.t - sa.b;
   return clamp(Math.floor(ah / (aw / 272)) - TALL_BASE, 0, TALL_MAX_EXTRA);
@@ -208,6 +220,9 @@ function tallExtra() {
 function applyLayout(mode) {
   LAYOUT.mode = mode;
   const tall = mode === "tall";
+  // Dikey düzende üstteki yapılar biraz büyük çizilir (52x52, 52 px adım; geniş düzende 48x48)
+  [HOUSE, SERA, DEPO, COOP_BOX, BARN_BOX].forEach((b, i) => Object.assign(b, tall ? (i ? { x: 64 + (i - 1) * 52, y: 46, w: 52, h: 52 } : { x: 2, y: 38, w: 60, h: 60 }) : { x: [4, 54, 104, 152, 200][i], y: 46, w: 48, h: 48 })); // dikeyde ev 60x60 (diğerleri 52x52), hepsi alttan hizalı
+  Object.assign(PLAY, { h: tall ? 186 + TALL_SHIFT : 186 });
   const entries = selectorEntries();
   if (!tall) {
     canvas.width = 384; canvas.height = 272; PANEL_X = 262;
@@ -216,27 +231,27 @@ function applyLayout(mode) {
     Object.assign(MONEY_BOX, { x: 262, y: 37, w: 118, h: 16 });
     Object.assign(UI.list, { x: 8, y: 132, w: 236 }); UI.rowsVisible = 4; UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
     Object.assign(UI.depo, { x: 258, y: 192, w: 124, h: 31 });
-    MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 262 + i * 30, y: 251, w: 28, h: 20 })); Object.assign(MINE_BTN, { x: 262 + MENU_BTNS.length * 30, y: 251, w: 28, h: 20 });
+    MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 262 + i * 30, y: 251, w: 28, h: 20 })); Object.assign(MINE_BTN, CONFIG.mineEnabled ? { x: 262 + MENU_BTNS.length * 30, y: 251, w: 28, h: 20 } : { x: 0, y: 0, w: 0, h: 0 });
     Object.assign(SELL_BTN, { x: 262, y: 229, w: 118, h: 19 }); Object.assign(LOG_BOX, { x: 0, y: 0, w: 0, h: 0 });
     UI.panelBack = null; UI.hint = "";
     Object.assign(INV, { x: 260, y: 126, w: 28, h: 20, gap: 2, vgap: 2, cols: 4, rows: 3 }); // T54: görev rozeti kendi satırında (y112-124); ızgara onun altında
   } else {
     // T61: dikey düzende her dokunma hedefi en dar ekranda (360 px => ölçek 1,32) en az 44 CSS px = 33,3 mantıksal px
-    Object.assign(FARMER_BTN, { y: 229, h: 32 }); Object.assign(EXPAND_BTN, { y: 229, h: 32 }); Object.assign(ORDER_BTN, { x: 178, y: 229, w: 90, h: 32 });
+    Object.assign(FARMER_BTN, { y: 229 + TALL_SHIFT, h: 32 }); Object.assign(EXPAND_BTN, { y: 229 + TALL_SHIFT, h: 32 }); Object.assign(ORDER_BTN, { x: 178, y: 229 + TALL_SHIFT, w: 90, h: 32 });
     PANEL_X = 10000; // dünya arka planı panel için yer ayırmasın
     Object.assign(HUD.goal, { x: 4, y: 33, w: 242 }); Object.assign(HUD.boost, { x: 100, y: 20, w: 46 }); Object.assign(HUD.season, { x: 150, y: 1 }); // T47/T51: rehber çubuğu çatılara inmesin (y33-44), puan satırı üstte
     Object.assign(MONEY_BOX, { x: 4, y: 2, w: 88, h: 16 });
     Object.assign(UI.list, { x: 4, y: 40, w: 264 }); UI.rowFont = "9px monospace"; UI.menuFont = "8px monospace";
-    // T82: ekran uzunsa tuval de uzar (ölçek genişliğe göre sabit); artan yükseklik ızgaraya satır olarak eklenir, kalan piksel aralığa dağılır
-    const extra = tallExtra(), addRows = Math.floor(extra / 33.5), rows = 2 + addRows, rem = extra - addRows * 33.5;
-    Object.assign(INV, { x: 2, y: 299, w: 32, h: 32, gap: 1.5, vgap: 1.5 + rem / rows, cols: 8, rows }); // dikeyde 8 sütun, hotbar'ın altında
-    const yD = 369 + extra, yM = yD + 27; // depo şeridi tek satır, menü 30 px; son satır Hepsini sat (Depo penceresi şeride dokununca açılır)
+    // T82: ekran uzunsa tuval de uzar (ölçek genişliğe göre sabit); artan yükseklik alttaki bildirim geçmişine eklenir (depo ızgarası 2 satır kalır)
+    const extra = tallExtra(), rows = 2; // depo ızgarası hep 2 satır (mobilde az yer kaplasın); ekran uzunsa artan yükseklik alttaki bildirim geçmişine gider
+    Object.assign(INV, { x: 2, y: 299 + TALL_SHIFT, w: 32, h: 32, gap: 1.5, vgap: 1.5, cols: 8, rows }); // dikeyde 8 sütun, hotbar'ın altında
+    const yD = 369 + TALL_SHIFT, yM = yD + 27; // depo şeridi tek satır, menü 30 px; son satır Hepsini sat (Depo penceresi şeride dokununca açılır)
     Object.assign(UI.depo, { x: 4, y: yD, w: 264, h: 24 });
     MENU_BTNS.forEach((mb, i) => Object.assign(mb, { x: 4 + i * 67, y: yM, w: 64, h: 30 }));
     Object.assign(SELL_BTN, { x: 4 + MENU_BTNS.length * 67, y: yM, w: 64, h: 30 });
-    Object.assign(LOG_BOX, { x: 4, y: yM + 32, w: 224, h: 34 }); Object.assign(MINE_BTN, { x: 232, y: yM + 32, w: 36, h: 34 });
-    canvas.width = 272; canvas.height = yM + 32 + 34;
-    UI.panelBack = { y: 228 }; UI.hint = "Dokun: tarla, düğme ve menüler";
+    Object.assign(LOG_BOX, { x: 4, y: yM + 32, w: CONFIG.mineEnabled ? 224 : 264, h: 34 + extra }); Object.assign(MINE_BTN, CONFIG.mineEnabled ? { x: 232, y: yM + 32, w: 36, h: 34 } : { x: 0, y: 0, w: 0, h: 0 });
+    canvas.width = 272; canvas.height = yM + 32 + 34 + extra;
+    UI.panelBack = { y: 228 + TALL_SHIFT }; UI.hint = "Dokun: tarla, düğme ve menüler";
   }
   ctx.imageSmoothingEnabled = false;
   for (const k in bgCache) delete bgCache[k];
@@ -323,7 +338,7 @@ function update(dt) {
   else if (tr === "leave") { notify("Gezgin tüccar ayrıldı", 2500); sfx("leave"); }
   const bev = tickBoss(state, dt);
   if (bev === "warn") { notify("Denizde garip bir gölge görüldü...", 4000); sfx("season"); }
-  else if (bev === "appear") { notify(`${bossName(state)} ortaya çıktı! ${BOSS.demandSeconds / 60} dk içinde istediği malları teslim et`, 5000); sfx("merchant"); if (!overlay.open && !traderOpen && !ordOpen && !achOpen && !setOpen) bossOpen = true; }
+  else if (bev === "appear") { notify(`${BOSS.appearText[Math.min(BOSS.appearText.length, state.boss.session) - 1]}! ${BOSS.demandSeconds / 60} dk içinde istediği malları teslim et`, 6000); sfx("merchant"); if (!overlay.open && !traderOpen && !ordOpen && !achOpen && !setOpen) bossOpen = true; }
   else if (bev === "satisfied") { notify(`${bossName(state)} memnun, denize döndü`, 3000); bossOpen = false; }
   else if (bev === "repelled") { startBossFx("repelled", state.boss.session); notify(`Hero birkaç darbe vurdu, ${bossName(state)} kaçtı! Çiftlik zarar gördü: ${bossLast.scattered + bossLast.lost} tarla, ${bossLast.eaten} hayvan`, 7000); bossOpen = false; }
   else if (bev === "fled") { startBossFx("fled", state.boss.session); notify(`${bossName(state)} hero'yu yendi, hero kaçtı! Daha güçlü bir hero kiralamak gerek`, 7000); bossOpen = false; }
