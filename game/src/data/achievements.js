@@ -55,6 +55,7 @@ const ACHIEVEMENTS = [
   { id: "cheese100", name: "Peynir ustası", reward: 2, cat: "hayvan", goal: [(s) => s.crafted.cheese, () => 100], check: (s) => s.crafted.cheese >= 100 },
   { id: "cheese1000", name: "Peynir baronu", reward: 3, cat: "hayvan", goal: [(s) => s.crafted.cheese, () => 1000], check: (s) => s.crafted.cheese >= 1000 },
   { id: "fruit1000", name: "1000 meyve", reward: 3, cat: "hasat", goal: [(s) => s.stats.fruit, () => 1000], check: (s) => s.stats.fruit >= 1000 },
+  { id: "fruit5000", name: "5000 meyve", reward: 4, cat: "hasat", goal: [(s) => s.stats.fruit, () => 5000], check: (s) => s.stats.fruit >= 5000 },
   { id: "orchard4", name: "Tam bahçe", reward: 3, hint: "4 ağaç dik", cat: "hasat", check: (s) => s.orchard.every((t) => t) },
   { id: "fish100", name: "100 balık", reward: 2, cat: "balik", goal: [(s) => s.stats.fish, () => 100], check: (s) => s.stats.fish >= 100 },
   { id: "fish1000", name: "1000 balık", reward: 3, cat: "balik", goal: [(s) => s.stats.fish, () => 1000], check: (s) => s.stats.fish >= 1000 },
