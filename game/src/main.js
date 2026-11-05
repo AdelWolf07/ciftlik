@@ -350,6 +350,7 @@ window.addEventListener("keydown", (e) => {
   else if (k === "n") toggleSound(); // S zaten aşağı yürür
   else if (k === "f" && e.shiftKey) { const id = HELPER_ORDER.reduce((a, b) => (helperCost(state, b) < helperCost(state, a) ? b : a)); if (buyHelper(state, id)) notify(`${HELPERS[id].name} alındı`, 1200); else notify(`${HELPERS[id].name} için ${formatNumber(helperCost(state, id))} para gerek`, 1500); } // Shift+F: en ucuz yardımcıyı al
   else if (k === "f") buyFarmer(state);
+  else if (k === "h" && e.shiftKey) { if (henCost(state) === Infinity) notify("Kümes dolu: yeni tavuk alınamaz", 1500); else if (buyHen(state)) notify("Tavuk alındı! Depodaki havuçla beslenir", 1500); else notify(`Tavuk için ${formatNumber(henCost(state))} para gerek`, 1500); } // Shift+H: kümese gitmeden tavuk al
   else if (k === "h") { overlay.open = true; overlay.tab = 4; }
   else if (k === "c") { overlay.open = true; overlay.tab = 5; }
   else if (k === "g") buyPlot(state);
