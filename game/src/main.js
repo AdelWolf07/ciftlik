@@ -317,6 +317,7 @@ window.addEventListener("keydown", (e) => {
   if (k === "v" && !e.ctrlKey && !e.metaKey && !e.altKey) { toggleFullscreen(); return; } // T76 (F çiftçi almaya ayrılmıştır; tam ekran V)
   if (k.startsWith("arrow")) e.preventDefault(); // sayfa kaymasın
   if (e.shiftKey && (k === "arrowleft" || k === "arrowright") && !overlay.open) { cycleCrop(k === "arrowright" ? 1 : -1); return; } // T54: Shift+ok ürün değiştirir, yürütmez
+  if (k === "a" && e.shiftKey && !overlay.open && !e.ctrlKey && !e.metaKey) { if (state.barn) notify("Ahır zaten var", 1500); else if (state.hens < 1) notify("Ahır için önce tavuk gerek", 1500); else if (buyBarn(state)) notify("Ahır alındı! İnekler depodaki mısırla beslenir", 2500); else notify(`Ahır için ${formatNumber(BARN.barnCost)} para gerek`, 1500); return; } // Shift+A: ahırı binaya gitmeden kur (yürümeyi tetiklemez)
   if (achOpen && (k === "arrowup" || k === "arrowdown")) { scrollAch(k === "arrowdown" ? 1 : -1); return; }
   if (achOpen && (k === "arrowleft" || k === "arrowright")) { achSetTab(achTab + (k === "arrowright" ? 1 : -1)); return; } // T70: kategori sekmesi
   if (!overlay.open) keysDown.add(k);
