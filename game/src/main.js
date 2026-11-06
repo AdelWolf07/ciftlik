@@ -337,6 +337,7 @@ window.addEventListener("keydown", (e) => {
   else if (k === "j" && LAYOUT.mode === "wide") logOpen = !logOpen; // bildirim geçmişi (geniş düzen)
   else if (k === "o") toggleOrders();
   else if (k === "q") { if (e.shiftKey) plantAllInReach(); else harvestAllInReach(); }
+  else if (k === "h" && e.shiftKey) { if (henCost(state) === Infinity) notify("Kümes dolu: yeni tavuk alınamaz", 1500); else if (buyHen(state)) notify("Tavuk alındı! Depodaki havuçla beslenir", 1500); else notify(`Tavuk için ${formatNumber(henCost(state))} para gerek`, 1500); } // Shift+H: kümese gitmeden tavuk al
   else if (k === "h") { skipGuide(state); notify("Rehber adımı atlandı", 1200); }
   else if (k === "p" || k === "t" || k === "y") { const key = { p: "plantMode", t: "sellMin", y: "feedFirst" }[k]; cycleHelperSetting(state, key); notify(`${HELPER_SETTINGS[key].label}: ${helperSettingName(state, key)}`, 2000); } // kısayol; düğmeleri Yardımcı sekmesinde
   else if (k === "g" && e.shiftKey) { if (!nextLot()) notify("Satın alınacak arsa yok", 1500); else if (!buyPlot(state)) notify(`Arsa için ${formatNumber(expansionCost(state))} para gerek`, 1500); } // Shift+G: sıradaki arsayı al
