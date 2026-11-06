@@ -354,7 +354,7 @@ window.addEventListener("keydown", (e) => {
   else if (k === "f" && e.shiftKey) { const id = HELPER_ORDER.reduce((a, b) => (helperCost(state, b) < helperCost(state, a) ? b : a)); if (buyHelper(state, id)) notify(`${HELPERS[id].name} alındı`, 1200); else notify(`${HELPERS[id].name} için ${formatNumber(helperCost(state, id))} para gerek`, 1500); } // Shift+F: en ucuz yardımcıyı al
   else if (k === "f") buyFarmer(state);
   else if (k === "h") { overlay.open = true; overlay.tab = 4; }
-  else if (k === "c" && e.shiftKey) { if (!state.barn) notify("Önce ahır gerek", 1500); else if (cowCost(state) === Infinity) notify("Ahır dolu: yeni inek alınamaz", 1500); else if (buyCow(state)) notify("İnek alındı! Depodaki mısırla beslenir", 1500); else notify(`İnek için ${formatNumber(cowCost(state))} para gerek`, 1500); } // Shift+C: ahıra gitmeden inek al
+  else if (k === "c" && e.shiftKey) { if (!state.barn) { if (buyBarn(state)) notify("Ahır alındı! İnekler depodaki mısırla beslenir", 2500); else notify(`Ahır için ${formatNumber(BARN.barnCost)} para gerek`, 1500); } else if (cowCost(state) === Infinity) notify("Ahır dolu: yeni inek alınamaz", 1500); else if (buyCow(state)) notify("İnek alındı! Depodaki mısırla beslenir", 1500); else notify(`İnek için ${formatNumber(cowCost(state))} para gerek`, 1500); } // Shift+C: ahıra gitmeden ahır (yoksa) ve inek al
   else if (k === "c") { overlay.open = true; overlay.tab = 5; }
   else if (k === "g") buyPlot(state);
   else if (SELECT_KEYS.includes(k) && k.length === 1 && SELECTABLE_CROPS[SELECT_KEYS.indexOf(k)]) selectCrop(SELECTABLE_CROPS[SELECT_KEYS.indexOf(k)]);
