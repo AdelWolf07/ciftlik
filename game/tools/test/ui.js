@@ -566,6 +566,11 @@ function t63Check() {
     await page.keyboard.press("Shift+C"); await page.waitForTimeout(80);
     const cw1 = await page.evaluate(() => state.cows);
     ok(cw1 === 1, `${name}: Shift+C inek alır (0 → ${cw1})`);
+    // Shift+B / Shift+O: kümes ve ahır doluyken kovan ve koyun satın alır
+    await page.evaluate(() => { state.money = 1e12; state.hens = COOP.maxHens; state.cows = BARN.maxCows; state.hives = 0; state.sheep = 0; });
+    await page.keyboard.press("Shift+B"); await page.keyboard.press("Shift+O"); await page.waitForTimeout(80);
+    const hvs = await page.evaluate(() => [state.hives, state.sheep]);
+    ok(hvs[0] === 1 && hvs[1] === 1, `${name}: Shift+B kovan, Shift+O koyun alır (0,0 → ${hvs})`);
     // dokunmatik sürükleme
     await page.evaluate(() => { state.plots = new Array(9).fill(null); state.money = 1000; state.carry = {}; walkTarget = null; });
     c = await centers();

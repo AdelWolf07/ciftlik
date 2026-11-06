@@ -333,8 +333,10 @@ window.addEventListener("keydown", (e) => {
     else { resetArmedUntil = Date.now() + 3000; notify("Sıfırlamak için R'ye tekrar bas"); }
   }
   else if (k === "x") sellAll(state);
+  else if (k === "b" && e.shiftKey) { if (hiveCost(state) === Infinity) notify("Kovan sayısı dolu", 1500); else if (state.hens < COOP.maxHens) notify("Kovan için önce kümes dolmalı", 1500); else if (buyHive(state)) notify("Kovan alındı!", 1500); else notify(`Kovan için ${formatNumber(hiveCost(state))} para gerek`, 1500); } // Shift+B: kovan al
   else if (k === "b") toggleAchievements();
   else if (k === "j" && LAYOUT.mode === "wide") logOpen = !logOpen; // bildirim geçmişi (geniş düzen)
+  else if (k === "o" && e.shiftKey) { if (penCost(state) === Infinity) notify("Ağıl dolu: yeni koyun alınamaz", 1500); else if (!state.barn || state.cows < BARN.maxCows) notify("Koyun için önce ahır dolmalı", 1500); else if (buyPen(state)) notify("Koyun alındı!", 1500); else notify(`Koyun için ${formatNumber(penCost(state))} para gerek`, 1500); } // Shift+O: koyun al
   else if (k === "o") toggleOrders();
   else if (k === "q") { if (e.shiftKey) plantAllInReach(); else harvestAllInReach(); }
   else if (k === "h" && e.shiftKey) { if (henCost(state) === Infinity) notify("Kümes dolu: yeni tavuk alınamaz", 1500); else if (buyHen(state)) notify("Tavuk alındı! Depodaki havuçla beslenir", 1500); else notify(`Tavuk için ${formatNumber(henCost(state))} para gerek`, 1500); } // Shift+H: kümese gitmeden tavuk al
