@@ -333,6 +333,7 @@ window.addEventListener("keydown", (e) => {
     else { resetArmedUntil = Date.now() + 3000; notify("Sıfırlamak için R'ye tekrar bas"); }
   }
   else if (k === "x") sellAll(state);
+  else if (k === "b" && e.shiftKey) { if (hiveCost(state) === Infinity) notify("Kovan sayısı dolu", 1500); else if (state.hens < COOP.maxHens) notify("Önce kümes dolmalı", 1500); else if (buyHive(state)) notify("Kovan alındı!", 1500); else notify(`Kovan için ${formatNumber(hiveCost(state))} para gerek`, 1500); } // Shift+B: kovan al
   else if (k === "b") toggleAchievements();
   else if (k === "j" && LAYOUT.mode === "wide") logOpen = !logOpen; // bildirim geçmişi (geniş düzen)
   else if (k === "o") toggleOrders();
@@ -344,6 +345,7 @@ window.addEventListener("keydown", (e) => {
   else if (k === "g") { overlay.open = true; overlay.tab = 5; overlay.farmView = 1; overlay.perkConfirm = false; }
   else if (k === "u") takeOverSave();
   else if (k === "j") restoreBackupUI();
+  else if (k === "k" && e.shiftKey) { if (penCost(state) === Infinity) notify("Ağıl dolu: yeni koyun alınamaz", 1500); else if (!state.barn || state.cows < BARN.maxCows) notify("Önce ahır dolmalı", 1500); else if (buyPen(state)) notify("Koyun alındı! Depodaki kelemle beslenir", 1500); else notify(`Koyun için ${formatNumber(penCost(state))} para gerek`, 1500); } // Shift+K: koyun al
   else if (k === "k") exportSaveUI();
   else if (k === "l") importSaveUI();
   else if (k === "e" || k === " ") { const t = nearestTarget(state); if (t) actOn(t); e.preventDefault(); }
