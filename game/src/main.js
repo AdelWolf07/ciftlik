@@ -240,6 +240,17 @@ function harvestAllInReach() {
   else notify("Menzilde olgun tarla yok", 1200);
   return n;
 }
+// Shift+Q: karakterin menzilindeki boş tarlalara seçili ürünü eker (para ya da tohum bitince durur)
+function plantAllInReach() {
+  let n = 0, blocked = null;
+  for (let i = 0; i < state.plots.length; i++) {
+    if (state.plots[i] || !inReach(state, { rect: plotRect(state, i) })) continue;
+    if (plantPlot(state, i)) { n++; playerDo("dig"); } else { blocked = plantBlockReason(state, i); break; }
+  }
+  if (n) notify(`${n} tarla ekildi`, 1500);
+  else notify(blocked || "Menzilde boş tarla yok", 1500);
+  return n;
+}
 canvas.addEventListener("mouseleave", () => { mouse.x = mouse.y = -1; });
 canvas.addEventListener("contextmenu", (e) => e.preventDefault()); // sağ tık / uzun basış tarayıcı menüsünü açmasın
 canvas.addEventListener("click", (e) => {
@@ -306,6 +317,7 @@ window.addEventListener("keydown", (e) => {
   if (k === "v" && !e.ctrlKey && !e.metaKey && !e.altKey) { toggleFullscreen(); return; } // T76 (F çiftçi almaya ayrılmıştır; tam ekran V)
   if (k.startsWith("arrow")) e.preventDefault(); // sayfa kaymasın
   if (e.shiftKey && (k === "arrowleft" || k === "arrowright") && !overlay.open) { cycleCrop(k === "arrowright" ? 1 : -1); return; } // T54: Shift+ok ürün değiştirir, yürütmez
+  if (k === "a" && e.shiftKey && !overlay.open && !e.ctrlKey && !e.metaKey) { if (state.barn) notify("Ahır zaten var", 1500); else if (state.hens < 1) notify("Ahır için önce tavuk gerek", 1500); else if (buyBarn(state)) notify("Ahır alındı! İnekler depodaki mısırla beslenir", 2500); else notify(`Ahır için ${formatNumber(BARN.barnCost)} para gerek`, 1500); return; } // Shift+A: ahırı binaya gitmeden kur (yürümeyi tetiklemez)
   if (achOpen && (k === "arrowup" || k === "arrowdown")) { scrollAch(k === "arrowdown" ? 1 : -1); return; }
   if (achOpen && (k === "arrowleft" || k === "arrowright")) { achSetTab(achTab + (k === "arrowright" ? 1 : -1)); return; } // T70: kategori sekmesi
   if (!overlay.open) keysDown.add(k);
@@ -322,12 +334,16 @@ window.addEventListener("keydown", (e) => {
     else { resetArmedUntil = Date.now() + 3000; notify("Sıfırlamak için R'ye tekrar bas"); }
   }
   else if (k === "x") sellAll(state);
+  else if (k === "b" && e.shiftKey) { if (hiveCost(state) === Infinity) notify("Kovan sayısı dolu", 1500); else if (state.hens < COOP.maxHens) notify("Kovan için önce kümes dolmalı", 1500); else if (buyHive(state)) notify("Kovan alındı!", 1500); else notify(`Kovan için ${formatNumber(hiveCost(state))} para gerek`, 1500); } // Shift+B: kovan al
   else if (k === "b") toggleAchievements();
   else if (k === "j" && LAYOUT.mode === "wide") logOpen = !logOpen; // bildirim geçmişi (geniş düzen)
+  else if (k === "o" && e.shiftKey) { if (penCost(state) === Infinity) notify("Ağıl dolu: yeni koyun alınamaz", 1500); else if (!state.barn || state.cows < BARN.maxCows) notify("Koyun için önce ahır dolmalı", 1500); else if (buyPen(state)) notify("Koyun alındı!", 1500); else notify(`Koyun için ${formatNumber(penCost(state))} para gerek`, 1500); } // Shift+O: koyun al
   else if (k === "o") toggleOrders();
-  else if (k === "q") harvestAllInReach();
+  else if (k === "q") { if (e.shiftKey) plantAllInReach(); else harvestAllInReach(); }
+  else if (k === "h" && e.shiftKey) { if (henCost(state) === Infinity) notify("Kümes dolu: yeni tavuk alınamaz", 1500); else if (buyHen(state)) notify("Tavuk alındı! Depodaki havuçla beslenir", 1500); else notify(`Tavuk için ${formatNumber(henCost(state))} para gerek`, 1500); } // Shift+H: kümese gitmeden tavuk al
   else if (k === "h") { skipGuide(state); notify("Rehber adımı atlandı", 1200); }
   else if (k === "p" || k === "t" || k === "y") { const key = { p: "plantMode", t: "sellMin", y: "feedFirst" }[k]; cycleHelperSetting(state, key); notify(`${HELPER_SETTINGS[key].label}: ${helperSettingName(state, key)}`, 2000); } // kısayol; düğmeleri Yardımcı sekmesinde
+  else if (k === "g" && e.shiftKey) { if (!nextLot()) notify("Satın alınacak arsa yok", 1500); else if (!buyPlot(state)) notify(`Arsa için ${formatNumber(expansionCost(state))} para gerek`, 1500); } // Shift+G: sıradaki arsayı al
   else if (k === "g") { overlay.open = true; overlay.tab = 5; overlay.farmView = 1; overlay.perkConfirm = false; }
   else if (k === "u") takeOverSave();
   else if (k === "j") restoreBackupUI();
@@ -336,8 +352,10 @@ window.addEventListener("keydown", (e) => {
   else if (k === "e" || k === " ") { const t = nearestTarget(state); if (t) actOn(t); e.preventDefault(); }
   else if (k === "[" || k === "]") cycleCrop(k === "]" ? 1 : -1); // T54: ürün listesinde gez
   else if (k === "n") toggleSound(); // S zaten aşağı yürür
+  else if (k === "f" && e.shiftKey) { const id = HELPER_ORDER.reduce((a, b) => (helperCost(state, b) < helperCost(state, a) ? b : a)); if (buyHelper(state, id)) notify(`${HELPERS[id].name} alındı`, 1200); else notify(`${HELPERS[id].name} için ${formatNumber(helperCost(state, id))} para gerek`, 1500); } // Shift+F: en ucuz yardımcıyı al
   else if (k === "f") buyFarmer(state);
   else if (k === "h") { overlay.open = true; overlay.tab = 4; }
+  else if (k === "c" && e.shiftKey) { if (!state.barn) notify("Önce ahır gerek", 1500); else if (cowCost(state) === Infinity) notify("Ahır dolu: yeni inek alınamaz", 1500); else if (buyCow(state)) notify("İnek alındı! Depodaki mısırla beslenir", 1500); else notify(`İnek için ${formatNumber(cowCost(state))} para gerek`, 1500); } // Shift+C: ahıra gitmeden inek al
   else if (k === "c") { overlay.open = true; overlay.tab = 5; }
   else if (k === "g") buyPlot(state);
   else if (SELECT_KEYS.includes(k) && k.length === 1 && SELECTABLE_CROPS[SELECT_KEYS.indexOf(k)]) selectCrop(SELECTABLE_CROPS[SELECT_KEYS.indexOf(k)]);

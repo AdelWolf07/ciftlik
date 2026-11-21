@@ -540,6 +540,41 @@ function t63Check() {
     await page.keyboard.press("q"); await page.waitForTimeout(80);
     const q = await page.evaluate(() => ({ carry: carryCount(state), cap: carryCap(state), left: state.plots.filter(Boolean).length }));
     ok(q.carry === Math.min(q.cap, 9 - q.left) && q.carry > 0 && q.carry <= q.cap, `${name}: Q menzildeki olgun tarlaları toplar (${q.carry} toplandı)`);
+    // Shift+Q: menzildeki boş tarlalara seçili ürünü eker
+    await page.evaluate(() => { walkTarget = null; state.carry = {}; state.money = 1000; state.plots = new Array(9).fill(null); const r = plotRect(state, 4); state.player.x = r.x + r.w / 2; state.player.y = r.y + r.h / 2; });
+    await page.keyboard.press("Shift+Q"); await page.waitForTimeout(80);
+    const sq = await page.evaluate(() => state.plots.filter(Boolean).length);
+    ok(sq > 0, `${name}: Shift+Q menzildeki boş tarlaları eker (${sq} ekildi)`);
+    // Shift+G: sıradaki arsayı satın alır
+    await page.evaluate(() => { state.money = 1e12; });
+    const pl0 = await page.evaluate(() => state.plots.length);
+    await page.keyboard.press("Shift+G"); await page.waitForTimeout(80);
+    const pl1 = await page.evaluate(() => state.plots.length);
+    ok(pl1 === pl0 + 1, `${name}: Shift+G sıradaki arsayı alır (${pl0} → ${pl1})`);
+    // Shift+F: en ucuz yardımcıyı satın alır
+    const hc0 = await page.evaluate(() => HELPER_ORDER.reduce((n, id) => n + helperCount(state, id), 0));
+    await page.keyboard.press("Shift+F"); await page.waitForTimeout(80);
+    const hc1 = await page.evaluate(() => HELPER_ORDER.reduce((n, id) => n + helperCount(state, id), 0));
+    ok(hc1 === hc0 + 1, `${name}: Shift+F en ucuz yardımcıyı alır (${hc0} → ${hc1})`);
+    // Shift+H: kümese gitmeden tavuk satın alır
+    await page.evaluate(() => { state.money = 1e12; state.hens = 0; });
+    await page.keyboard.press("Shift+H"); await page.waitForTimeout(80);
+    const hn1 = await page.evaluate(() => state.hens);
+    ok(hn1 === 1, `${name}: Shift+H tavuk alır (0 → ${hn1})`);
+    // Shift+C: ahıra gitmeden inek satın alır
+    await page.evaluate(() => { state.money = 1e12; state.barn = true; state.cows = 0; });
+    await page.keyboard.press("Shift+C"); await page.waitForTimeout(80);
+    const cw1 = await page.evaluate(() => state.cows);
+    ok(cw1 === 1, `${name}: Shift+C inek alır (0 → ${cw1})`);
+    // Shift+B / Shift+O: kümes ve ahır doluyken kovan ve koyun satın alır
+    await page.evaluate(() => { state.money = 1e12; state.hens = COOP.maxHens; state.cows = BARN.maxCows; state.hives = 0; state.sheep = 0; });
+    await page.keyboard.press("Shift+B"); await page.keyboard.press("Shift+O"); await page.waitForTimeout(80);
+    const hvs = await page.evaluate(() => [state.hives, state.sheep]);
+    ok(hvs[0] === 1 && hvs[1] === 1, `${name}: Shift+B kovan, Shift+O koyun alır (0,0 → ${hvs})`);
+    // Shift+A: tavuk varken ahırı kurar
+    await page.evaluate(() => { state.money = 1e12; state.hens = 1; state.barn = false; });
+    await page.keyboard.press("Shift+A"); await page.waitForTimeout(80);
+    ok(await page.evaluate(() => state.barn === true), `${name}: Shift+A ahır kurar`);
     // dokunmatik sürükleme
     await page.evaluate(() => { state.plots = new Array(9).fill(null); state.money = 1000; state.carry = {}; walkTarget = null; });
     c = await centers();
@@ -840,7 +875,7 @@ function t63Check() {
         return o;
       });
       await page.evaluate(() => { CONFIG.mineEnabled = false; });
-      ok(r.once && r.hiddenOnly && r.total === 72, `${name}: ${r.total} başarımın her biri tek kategoride, gizliler yalnız "Gizli" sekmesinde`);
+      ok(r.once && r.hiddenOnly && r.total === 73, `${name}: ${r.total} başarımın her biri tek kategoride, gizliler yalnız "Gizli" sekmesinde`);
       ok(r.bad.length === 0 && r.cells === r.total && r.box, `${name}: tüm başarımlar taşmadan görünür ya da kaydırılır (${r.cells}/${r.total}, ${r.rows} satır)${r.bad.length ? " sorun: " + r.bad.slice(0, 4).join(", ") : ""}`);
       ok(r.prog && r.masked && r.counts && r.n56, `${name}: ilerleme çubuğu ve sayaç doğru, gizliler "???", sol üstte n/56`);
       ok(r.badge && r.freshTab && r.badgeOpen, `${name}: yeni kazanılan başarım rozet ve sekme vurgusu verir`);

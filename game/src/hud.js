@@ -496,7 +496,7 @@ function stallLabel() {
 // T61: dikeyde 7 ekin + "…" yuvası: her yuva 33,5 mantıksal px (en dar 360 px ekranda 44 CSS px), geniş düzende 8 ekin + "…"
 const hbCount = () => (LAYOUT.mode === "tall" ? 7 : 8);
 function hotbarRects() {
-  const tall = LAYOUT.mode === "tall", w = tall ? 32 : 24, h = tall ? 34 : 22, pitch = tall ? 33.5 : 25, x0 = tall ? 2 : 8, y = tall ? 263 : 250;
+  const tall = LAYOUT.mode === "tall", w = tall ? 32 : 24, h = tall ? 34 : 22, pitch = tall ? 33.5 : 25, x0 = tall ? 2 : 8, y = tall ? 263 + TALL_SHIFT : 250;
   return Array.from({ length: hbCount() + 1 }, (_, i) => ({ x: x0 + i * pitch, y, w, h }));
 }
 const hbMoreRect = () => hotbarRects()[hbCount()];
