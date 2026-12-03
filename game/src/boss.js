@@ -22,7 +22,7 @@ function bossChipRect() {
   const b = state.boss, demand = bossDemand(), text = `${bossName(state)} ${bossFmt(b.clock)}`;
   ctx.font = "8px monospace";
   const w = Math.ceil(ctx.measureText(text).width) + 10;
-  if (LAYOUT.mode === "tall") return { x: PLAY.w - w - 4, y: PATH_Y, w, h: 12, text, demand, low: b.clock < 60 }; // dikeyde taş patikanın sağ kenarında: çatıları ve düğmeleri örtmez
+  if (LAYOUT.mode === "tall") return { x: soundBtn().x - w - 2, y: HUD.goal.y + 13, w, h: 12, text, demand, low: b.clock < 60 }; // dikeyde ses düğmesinin sol yanında, tüccar kampından uzak
   return { x: PLAY.x + PLAY.w - w - 2, y: PLAY.y + 2, w, h: 12, text, demand, low: b.clock < 60 };
 }
 function drawBossChip() {

@@ -357,7 +357,7 @@ function t63Check() {
     {
       const r = await page.evaluate(async () => {
         const out = {};
-        out.dims = [images.chars.naturalWidth === CHAR_COLS.length * CHAR_ART && images.chars.naturalHeight === CHAR_ROWS.length * CHAR_ART, images.animals.naturalWidth === 4 * ART && images.animals.naturalHeight === 3 * ART];
+        out.dims = [images.chars.naturalWidth === CHAR_COLS.length * CHAR_ART && images.chars.naturalHeight === CHAR_ROWS.length * CHAR_ART, images.animals.naturalWidth === 4 * ART && images.animals.naturalHeight === 5 * ART];
         // hız-kare: her STRIDE_PX yolda tam bir kare ilerler; durunca yürüme dizisi ilerlemez
         delete motion.test; trackMotion("test", 0, 0); const seq = [];
         for (let k = 0; k < 9; k++) { const m = trackMotion("test", (k + 1) * STRIDE_PX, 0); seq.push(walkFrame(m)); }
@@ -423,7 +423,7 @@ function t63Check() {
         // çizim: hangi world.png kareleri ve hayvan görselleri çizildi, hangi yazılar çıktı
         const spyDraw = (fn) => {
           const od = ctx.drawImage, of = ctx.fillText, ofr = ctx.fillRect, d = { world: [], animals: 0, text: [], smoke: 0 };
-          ctx.drawImage = function (im, sx) { if (im === images.world && arguments.length === 9) d.world.push(WORLD_ICONS[Math.round(sx / ART)]); if (im === images.farm && arguments.length === 9) d.world.push((arguments[2] ? "snow_" : "") + FARM_ICONS[Math.round(sx / 48)]); if (im === images.animals) d.animals++; return od.apply(ctx, arguments); };
+          ctx.drawImage = function (im, sx, sy) { if (im === images.world && arguments.length === 9) d.world.push(WORLD_ICONS[Math.round(sx / ART)]); if (im === images.farm && arguments.length === 9) d.world.push((sy ? "snow_" : "") + FARM_ICONS[Math.round(sx / 48)]); if (im === images.animals && sy < 3 * ART) d.animals++; return od.apply(ctx, arguments); };
           ctx.fillText = function (t) { d.text.push(String(t)); return of.apply(ctx, arguments); };
           ctx.fillRect = function () { if (/^rgba\(243,\s*234,\s*210/.test(String(ctx.fillStyle))) d.smoke++; return ofr.apply(ctx, arguments); };
           try { fn(); } finally { ctx.drawImage = od; ctx.fillText = of; ctx.fillRect = ofr; }
@@ -875,7 +875,7 @@ function t63Check() {
         return o;
       });
       await page.evaluate(() => { CONFIG.mineEnabled = false; });
-      ok(r.once && r.hiddenOnly && r.total === 73, `${name}: ${r.total} başarımın her biri tek kategoride, gizliler yalnız "Gizli" sekmesinde`);
+      ok(r.once && r.hiddenOnly && r.total === 72, `${name}: ${r.total} başarımın her biri tek kategoride, gizliler yalnız "Gizli" sekmesinde`);
       ok(r.bad.length === 0 && r.cells === r.total && r.box, `${name}: tüm başarımlar taşmadan görünür ya da kaydırılır (${r.cells}/${r.total}, ${r.rows} satır)${r.bad.length ? " sorun: " + r.bad.slice(0, 4).join(", ") : ""}`);
       ok(r.prog && r.masked && r.counts && r.n56, `${name}: ilerleme çubuğu ve sayaç doğru, gizliler "???", sol üstte n/56`);
       ok(r.badge && r.freshTab && r.badgeOpen, `${name}: yeni kazanılan başarım rozet ve sekme vurgusu verir`);
@@ -1994,7 +1994,7 @@ function t63Check() {
           return { texts, imgs, out, minFont: Math.min(...fonts.filter((f) => f > 0)), cols: guideCols(sec), top: guideTop(), tabBottom: guideTabRect(0).y + guideTabRect(0).h };
         }, sec);
         const all = [];
-        for (let sec = 0; sec < 5; sec++) all.push(await scan(sec));
+        for (let sec = 0; sec < 6; sec++) all.push(await scan(sec));
         ok(all.every((r) => r.texts.length > 5 && r.out === 0), `${name}: her Rehber alt sekmesi açılır ve pencere dışına taşmaz (${all.map((r) => r.texts.length + "/" + r.out).join(" ")})`);
         ok(all[0].imgs >= 12 && all[0].texts.includes("Havuç") && all[0].texts.includes("1,5"), `${name}: ürün satırında simge ve mevsim çipleri çizilir (${all[0].imgs} resim)`);
         ok(all[3].texts.includes("satış / pazar kapasitesi") && all[3].texts.includes("x0,4"), `${name}: Pazar bölümünde doygunluk eğrisi ve taban etiketi var`);
@@ -2002,8 +2002,8 @@ function t63Check() {
         ok(name === "masaustu" ? all[1].cols === 2 && all[3].cols === 1 : all[1].cols === 1, `${name}: sütun düzeni (${all.map((r) => r.cols).join("")})`);
         ok(name === "masaustu" || all.every((r) => r.minFont >= 11), `${name}: yazılar >= 11 CSS px (${all.map((r) => r.minFont.toFixed(1)).join(" ")})`);
         await page.evaluate(() => guideSetSec(0));
-        await page.evaluate(() => { state.boss.session = 1; guideSetSec(4); });
-        ok(await page.evaluate(() => overlay.guideSec === 3 && !kbTargets().some((x) => x.name === "rehber Doğuş")), `${name}: Kraken yenilmeden Doğuş bölümü gizli`);
+        await page.evaluate(() => { state.boss.session = 1; guideSetSec(5); });
+        ok(await page.evaluate(() => overlay.guideSec === 4 && !kbTargets().some((x) => x.name === "rehber Doğuş")), `${name}: Kraken yenilmeden Doğuş bölümü gizli`);
         await page.evaluate(() => { state.boss.session = 2; });
       }
       await page.keyboard.press("?"); await page.waitForTimeout(50);
