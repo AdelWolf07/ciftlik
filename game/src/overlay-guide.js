@@ -71,6 +71,7 @@ function guideSource(sec) {
     head("Hızlı Alımlar");
     line("F: çiftçi al · Shift+F: en ucuz yardımcıyı al · Shift+G: sıradaki arsayı al");
     line("Shift+H: tavuk · Shift+B: kovan · Shift+A: ahır · Shift+C: inek · Shift+O: koyun");
+    line("Shift+Tık (menüde): yardımcı, yatırım ve birleştirmede x5 toplu işlem");
     head("Pencereler ve Sistem");
     line("X: hepsini sat · M: menü · O: siparişler · B: başarımlar · C: çiftlik · G: Altın Tohum · Z/?: rehber");
     line("P / T / Y: yardımcı ayarlarını değiştir · N: ses · V: tam ekran");

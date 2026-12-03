@@ -713,17 +713,6 @@ function drawSoundIcon() {
   drawIconSized(on ? "sound_on" : "sound_off", b.x + (b.w - 16) / 2 - 1, b.y + (b.h - 16) / 2 - 2, 16);
 }
 
-// Hava olayı rozeti: ad + kalan süre (yağmur mavi, kuraklık sarı, don açık mavi). Görsel katmanlar T14'te.
-const WEATHER_COLORS = { rain: "#64b5f6", drought: "#d8b24a", frost: "#b3e5fc" };
-function drawWeatherBadge() {
-  const w = state.weather;
-  if (!w || overlay.open) return;
-  const x = LAYOUT.mode === "tall" ? 150 : 124, y = 34, wd = 66;
-  ctx.font = "9px monospace"; ctx.fillStyle = "rgba(20,12,6,0.75)"; ctx.fillRect(x, y, wd, 13);
-  ctx.fillStyle = WEATHER_COLORS[w.type]; ctx.fillRect(x + 2, y + 2, 4, 9);
-  ctx.fillStyle = "#fff"; ctx.fillText(`${WEATHER.types[w.type].name} ${Math.ceil(w.left)}s`, x + 9, y + 10);
-}
-
 // Sipariş panosu (O tuşu ya da ana ekrandaki "Sipariş" düğmesi): 3 satır; istenen ürün simgeleri (elde/gereken), ödül, kalan süre çubuğu, Teslim et
 const ORD_BOX = { x: 48, y: 28, w: 288, h: 182 };
 const ORD_CLOSE = { x: ORD_BOX.x + ORD_BOX.w - 20, y: ORD_BOX.y + 3, w: 16, h: 16 };

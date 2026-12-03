@@ -1,6 +1,6 @@
 // Pencere 4/4 (K49): overlayClick ve overlayTargets (tıklama yönlendirme).
 // Pencere açıkken tıklamayı o işler; true döner
-function overlayClick(x, y) {
+function overlayClick(x, y, bulk = false) {
   ovFixTab(); ovFit();
   // dokunmatik için tıklama alanı en az 44 CSS px; komşular arasında en yakını seçilir (pickButton, main.js)
   const top = pickButton(OV_GROUPS.map((_, g) => ({ ...ovGroupRect(g), g })).concat(ovVisibleTabs().map((t) => ({ ...ovTabRect(t), t })), [{ ...OV_CLOSE, close: true }]), x, y);
@@ -10,12 +10,13 @@ function overlayClick(x, y) {
     else if (top.t !== overlay.tab) ovSetTab(top.t);
     return true;
   }
-  return ovShifted(() => overlayClickBody(x, y));
+  return ovShifted(() => overlayClickBody(x, y, bulk));
 }
-function overlayClickBody(x, y) {
+function overlayClickBody(x, y, bulk = false) {
+  const times = bulk ? 5 : 1;
   if (overlay.tab === 0) {
     const list = mergeList(), b = pickButton(list.map((rec, i) => (rec.lockedRow ? { ...ovRecipeRow(i), rec, vis: mergeVisible(i) } : { ...ovCraftBtn(i), rec, vis: mergeVisible(i) })).filter((r) => r.vis).concat([{ ...ovMergeFilter(), filter: true }]), x, y);
-    if (b && b.filter) { overlay.mergeOnly = !overlay.mergeOnly; overlay.mergeScroll = 0; } else if (b && b.rec.lockedRow) overlay.mergeLockedOpen = !overlay.mergeLockedOpen; else if (b) { const first = !recipeFound(b.rec); if (craft(state, b.rec)) { if (first) { notify(`Yeni tarif keşfedildi: ${EVOLVED[b.rec.output].name}!`, 3000); sfx("quest"); } else sfx("defense", performance.now()); } }
+    if (b && b.filter) { overlay.mergeOnly = !overlay.mergeOnly; overlay.mergeScroll = 0; } else if (b && b.rec.lockedRow) overlay.mergeLockedOpen = !overlay.mergeLockedOpen; else if (b) { const first = !recipeFound(b.rec); let n = 0; for (let k = 0; k < times && craft(state, b.rec); k++) n++; if (n) { if (first) { notify(`Yeni tarif keşfedildi: ${EVOLVED[b.rec.output].name}!`, 3000); sfx("quest"); } else sfx("defense", performance.now()); } }
   }
   else if (overlay.tab === 1) {
     if (pickButton([ovBaitBtn()], x, y)) { if (buyBait(state)) { sfx("achievement", performance.now()); notify(`Yem: ${FISHING.bait[state.bait].name}`, 1800); } else if (baitCost(state) !== null) notify(`Yem için ${formatNumber(baitCost(state))} para gerek`, 1500); }
@@ -37,7 +38,7 @@ function overlayClickBody(x, y) {
     const plan = helperCount(state, "coord") > 0 && pickButton([ovPlanBtn()], x, y);
     if (plan) { overlay.helperView = 1; return true; }
     const b = pickButton(HELPER_ORDER.map((id, i) => ({ ...ovHelperBtn(i), id })).concat(HELPER_SET_KEYS.map((key, i) => ({ ...ovHelperSetting(i), key }))), x, y);
-    if (b && b.key) cycleHelperSetting(state, b.key); else if (b) buyHelper(state, b.id);
+    if (b && b.key) cycleHelperSetting(state, b.key); else if (b) { for (let k = 0; k < times && buyHelper(state, b.id); k++); }
   }
   else if (overlay.tab === 5) {
     if (overlay.farmView === 1) {
@@ -57,7 +58,7 @@ function overlayClickBody(x, y) {
       return true;
     }
     const b = pickButton(UPGRADE_ORDER.map((id, i) => ({ ...ovUpgradeBtn(i), up: id })).concat([{ ...ovFarmGHBtn(), gh: true }, { ...ovRebirthBtn(), rb: true }, { ...ovPerkOpenBtn(), perks: true }]), x, y);
-    if (b && b.up) { if (buyUpgrade(state, b.up)) sfx("buy", performance.now()); } else if (b && b.gh) { if (buyGreenhouse(state)) sfx("buy", performance.now()); } else if (b && b.rb) overlay.farmView = 2; else if (b && b.perks) { overlay.farmView = 1; overlay.perkConfirm = false; }
+    if (b && b.up) { let n = 0; for (let k = 0; k < times && buyUpgrade(state, b.up); k++) n++; if (n) sfx("buy", performance.now()); } else if (b && b.gh) { if (buyGreenhouse(state)) sfx("buy", performance.now()); } else if (b && b.rb) overlay.farmView = 2; else if (b && b.perks) { overlay.farmView = 1; overlay.perkConfirm = false; }
   }
   else if (overlay.tab === DEFTER_TAB) defterClick(x, y);
   else if (overlay.tab === TESIS_TAB) tesisClick(x, y);

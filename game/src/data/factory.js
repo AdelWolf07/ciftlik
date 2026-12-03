@@ -11,6 +11,7 @@ const FACTORIES = [
   { id: "lab", name: "Melezlik", en: "Hybrid Lab", desc: "İki tohumu melezler, yeni ekin keşfeder", unlock: 2.5e5, baseCost: 5e5, maxLevel: 1, lab: true, recipes: [] }, // tek seferlik bina: işleme yapmaz, alınca Üretim penceresinde Melezlik sekmesi açılır (hybrid.js)
   { id: "jam", name: "Reçelhane", en: "Jam Kitchen", desc: "Çilek ve elmadan reçel kaynatır", unlock: 3.5e5, baseCost: 7e5, recipes: [{ output: "jam", inputs: { strawberry: 3, apple: 1 } }] },
 ];
+for (const f of FACTORIES) { METIN.tr["tesis." + f.id] = f.name; METIN.en["tesis." + f.id] = f.en; yerel(f, "tesis." + f.id, { name: "" }); }
 // [id, ad, ingilizce ad, renk, ölçekli mi (hayvan ürününden mi), markup]
 for (const [id, name, en, color, scaled, markup] of [
   ["flour", "Un", "Flour", "#efe6cf", false, 1.25], ["bread", "Ekmek", "Bread", "#c98a3f", false, 1.15], ["pasta", "Makarna", "Pasta", "#e8c96b", false, 1.15],

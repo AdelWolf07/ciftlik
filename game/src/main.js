@@ -262,7 +262,7 @@ canvas.addEventListener("click", (e) => {
   if (mine.open) { if (pazar.open) { pazarClick(x, y); return; } sfx("click"); mineClick(x, y); return; }
   if (!hit(PLAY, x, y) || overlay.open || setOpen) sfx("click"); // düğme ve pencere dokunuşları: kısa tık
   if (fxClick(x, y)) return;
-  if (overlay.open) { overlayClick(x, y); return; }
+  if (overlay.open) { overlayClick(x, y, e.shiftKey); return; }
   const wide = LAYOUT.mode === "wide";
   const buttons = [];
   if (selOpen) { // seçici penceresi açıkken önce onun sekmeleri ve ürünleri
