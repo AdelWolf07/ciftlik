@@ -1,5 +1,5 @@
 // Rehber sekmesi (T84): ürünler, tarifler, yardımcılar, pazar (doygunluk) ve yeniden doğuş; metinler src/data'dan üretilir, bölüm sekmeleri + kaydırma.
-const GUIDE_SECTIONS = ["Ürünler", "Tarifler", "Yardımcı", "Pazar", "Doğuş"];
+const GUIDE_SECTIONS = ["Ürünler", "Tarifler", "Yardımcı", "Pazar", "Tuşlar", "Doğuş"];
 const guideSecCount = () => (state.boss.session >= 2 ? GUIDE_SECTIONS.length : GUIDE_SECTIONS.length - 1); // Doğuş bölümü Kraken yenilince açılır (oturum 2)
 Object.assign(overlay, { guideSec: 0, guideScroll: 0 });
 const guideTall = () => LAYOUT.mode === "tall";
@@ -10,7 +10,7 @@ const guideTabRect = (i) => {
 const guideTop = () => { const r = guideTabRect(0); return r.y + r.h + 4; }; // sekmelerin hemen altı, boş şerit yok
 const guideLinePitch = () => (guideTall() ? 14 : 12);
 const guideRows = () => Math.max(6, Math.floor((OV.y + OV.h - 6 - guideTop()) / guideLinePitch()));
-const guideCols = (sec = overlay.guideSec) => (!guideTall() && (sec === 1 || sec === 2 || sec === 4) ? 2 : 1); // masaüstünde uzun düz metin bölümleri iki sütun
+const guideCols = (sec = overlay.guideSec) => (!guideTall() && (sec === 1 || sec === 2 || sec === 4 || sec === 5) ? 2 : 1); // masaüstünde uzun düz metin bölümleri iki sütun
 const guideColW = (sec = overlay.guideSec) => (guideCols(sec) === 2 ? Math.floor((OV.w - 30) / 2) : OV.w - 26);
 const guideUnits = (it) => (it.graph ? (guideTall() ? 7 : 6) : it.crop ? (guideTall() ? 2 : 1) : 1); // satır birimi cinsinden yükseklik
 const GUIDE_PCT = (v) => `%${Math.round(v * 100)}`;
@@ -62,6 +62,19 @@ function guideSource(sec) {
     line(`Hasat Festivali: satış x${GUIDE_NUM(FESTIVAL.sellMult)}, Altın Başak x${FESTIVAL.goldenRate}, sipariş ödülü x${FESTIVAL.orderMult}.`);
     head("Çevrimdışı");
     line(`Kapalıyken ${GUIDE_PCT(CONFIG.offlineRate)} verimle çalışır; depo en çok ${Math.round(CONFIG.maxOfflineCap / 60)} dk dolar.`);
+  } else if (sec === 4) {
+    head("Hareket ve Tarla");
+    line("WASD / Oklar: yürü · E / Boşluk: etkileş (ek, topla, olta at)");
+    line("Sürükle (fare/parmak): üzerinden geçilen tarlaları toplu ek veya hasat et");
+    line("Q: menzildeki olgunları topla · Shift+Q: menzildeki boş tarlalara ek");
+    line("1-9, 0, [ ]: ürün seç · I: ürün seçici penceresi");
+    head("Hızlı Alımlar");
+    line("F: çiftçi al · Shift+F: en ucuz yardımcıyı al · Shift+G: sıradaki arsayı al");
+    line("Shift+H: tavuk · Shift+B: kovan · Shift+A: ahır · Shift+C: inek · Shift+O: koyun");
+    head("Pencereler ve Sistem");
+    line("X: hepsini sat · M: menü · O: siparişler · B: başarımlar · C: çiftlik · G: Altın Tohum · Z/?: rehber");
+    line("P / T / Y: yardımcı ayarlarını değiştir · N: ses · V: tam ekran");
+    line("K / L: kaydı dışa/içe aktar · J: bildirim geçmişi · Shift+J: yedekten dön · R (2x): sıfırla");
   } else {
     head("Yeniden doğuş");
     line(`İlk doğuş için ${formatNumber(PRESTIGE.minSold)} para satış gerekir; her tur eşik büyür.`);

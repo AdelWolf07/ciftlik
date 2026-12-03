@@ -16,7 +16,7 @@ function applyOverlayLayout(tall, canvasH) {
     const th = 14, strip = 2 * (th + OV_TAB.gap) + 2;
     Object.assign(OV, { x: 24, y: strip, w: 336, h: 236 });
     Object.assign(OV_TAB, { font: 8, h: th, tall: false, strip }); OV_WIDE.cell = 62; OV_WIDE.btn = 76;
-    SK_PITCH = 22; SK_LW = 58; SK_HEAD = 30; SK_NAMEY = 42; SK_CHIPH = 20; SK_NODE = 18; // T110: Puan ve seçili ad ayrı satırlarda (üst üste biniyordu) DEPO_PITCH = 22; DEPO_BTN = { h: 14, dy: 3 }; UP_PITCH = 30; UP_Y = 62; PERK_PITCH = 25; PERK_TOP = 26;
+    SK_PITCH = 22; SK_LW = 58; SK_HEAD = 30; SK_NAMEY = 42; SK_CHIPH = 20; SK_NODE = 18; DEPO_PITCH = 22; DEPO_BTN = { h: 14, dy: 3 }; UP_PITCH = 30; UP_Y = 62; PERK_PITCH = 25; PERK_TOP = 26; // T110: Puan ve seçili ad ayrı satırlarda (üst üste biniyordu)
   }
   Object.assign(OV_CLOSE, tall ? { x: OV.x + OV.w - 32, y: OV.y - OV_TAB.strip + 2, w: 30, h: OV_TAB.h } : { x: OV.x + OV.w - 20, y: OV.y - OV_TAB.strip + 2, w: 18, h: OV_TAB.h });
   OV.hMax = OV.h; OV.fitTall = tall;

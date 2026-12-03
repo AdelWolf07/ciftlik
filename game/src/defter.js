@@ -57,7 +57,7 @@ function drawDefterTab() {
 }
 function defterClick(x, y) {
   const g = defterGeo(), d = defterDaily();
-  if (d && d.claimable && pickButton([{ ...g.btn }], x, y)) { const r = claimDaily(state); if (r) { sfx("order"); notify(r.recipeNew ? `Günlük ödül alındı. Yeni tarif: ${r.recipe === "smith" ? "Usta dövme (Maden köyü demircisi)" : EVOLVED[r.recipe].name}` : "Günlük ödül alındı", r.recipeNew ? 3500 : 1800); } }
+  if (d && d.claimable && pickButton([{ ...g.btn }], x, y)) { const r = claimDaily(state); if (r) { sfx("order"); const recOk = r.recipeNew && (r.recipe !== "smith" || CONFIG.mineEnabled); notify(recOk ? `Günlük ödül alındı. Yeni tarif: ${r.recipe === "smith" ? "Usta dövme (Maden köyü demircisi)" : EVOLVED[r.recipe].name}` : "Günlük ödül alındı", recOk ? 3500 : 1800); } }
 }
 const defterTargets = () => [{ name: "günlük ödül", rect: defterGeo().btn, min: 16 }];
 // Açılışta (oyun başına bir kez, karşılama/öğretici/çevrimdışı rapor kapandıktan sonra) ödül varsa Defter açılır; otomasyon (webdriver) altında açılmaz

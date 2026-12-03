@@ -4,9 +4,16 @@ const ctx = canvas.getContext("2d");
 // T42: erişilebilirlik: büyük yazı ve yüksek kontrast, tüm çizim koduna dokunmadan ctx.font / ctx.fillStyle atamalarında uygulanır (ayar her karede draw() başında okunur)
 const A11Y = { big: false, contrast: false };
 const MUTED_TEXT = { "#cdbb9a": "#fff4dc", "#a89878": "#e8dcc0", "#8a7d68": "#d8ccb4", "#e8e0c8": "#fff", "#e6d9bd": "#fff", "#9a9a9a": "#e0e0e0", "#888": "#ddd", "#999": "#ddd", "#b8a98a": "#f0e6cc" };
+// Dikey (mobil) düzende yazı ekranda en az 11 CSS px olsun: ctx.font atamasında boyut taban değerin altına inmez (fontFloor, fitCanvas ayarlar)
+let fontFloor = 0;
 {
   const fd = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "font"), sd = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "fillStyle");
-  Object.defineProperty(ctx, "font", { configurable: true, get() { return fd.get.call(ctx); }, set(v) { fd.set.call(ctx, A11Y.big ? String(v).replace(/(\d+(?:\.\d+)?)px/, (m, n) => Math.round(n * 1.2 * 10) / 10 + "px") : v); } });
+  Object.defineProperty(ctx, "font", { configurable: true, get() { return fd.get.call(ctx); }, set(v) {
+    let s = String(v);
+    if (A11Y.big) s = s.replace(/(\d+(?:\.\d+)?)px/, (m, n) => Math.round(n * 1.2 * 10) / 10 + "px");
+    if (fontFloor) s = s.replace(/(\d+(?:\.\d+)?)px/, (m, n) => Math.max(+n, fontFloor) + "px");
+    fd.set.call(ctx, s);
+  } });
   Object.defineProperty(ctx, "fillStyle", { configurable: true, get() { return sd.get.call(ctx); }, set(v) {
     if (A11Y.contrast && typeof v === "string") {
       const m = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(v);
@@ -15,15 +22,6 @@ const MUTED_TEXT = { "#cdbb9a": "#fff4dc", "#a89878": "#e8dcc0", "#8a7d68": "#d8
     }
     sd.set.call(ctx, v);
   } });
-}
-// Dikey (mobil) düzende yazı ekranda en az 11 CSS px olsun: ctx.font atamasında boyut taban değerin altına inmez (fontFloor, fitCanvas ayarlar)
-let fontFloor = 0;
-{
-  const fontProp = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "font");
-  Object.defineProperty(ctx, "font", {
-    get() { return fontProp.get.call(ctx); },
-    set(v) { fontProp.set.call(ctx, fontFloor ? String(v).replace(/(\d+(?:\.\d+)?)px/, (m, n) => Math.max(+n, fontFloor) + "px") : v); },
-  });
 }
 // Mobil keskin yazı: tuvalin gerçek piksel boyutu mantıksal boyutun hiS katıdır (yalnız dikey düzende >1); okunan width/height hep mantıksal kalır, çizim ctx ölçeğiyle aynı koordinatlarda sürer
 let hiS = 1, logW = 0, logH = 0;
@@ -118,17 +116,19 @@ images.yengec.src = "assets/yengec.png";
 images.hero1.src = "assets/hero1.png"; // Boss 8: Pixellab hero, 1. ve 2. seviye (48x48)
 images.hero2.src = "assets/hero2.png";
 images.sea.src = "assets/sea.png"; // Boss 8: Pixellab deniz karoları: su, kıyı, kum (3x 16x16)
-images.village.src = "assets/village.png"; // pixelapi (FLUX) ile üretilen köy objeleri: maden ocağı, oduncu, demirci (64x56), tezgâh (48x48); tools/art/pixelapi
-images.damarlar.src = "assets/damarlar.png"; // pixelapi (FLUX): demir, kömür, gümüş, altın cevher damarı (40x40 kareler)
+if (CONFIG.mineEnabled) {
+  images.village.src = "assets/village.png"; // pixelapi (FLUX) ile üretilen köy objeleri: maden ocağı, oduncu, demirci (64x56), tezgâh (48x48); tools/art/pixelapi
+  images.damarlar.src = "assets/damarlar.png"; // pixelapi (FLUX): demir, kömür, gümüş, altın cevher damarı (40x40 kareler)
+  images.mine.src = "assets/mine.png"; // SpriteCook: maden cevheri ve köy süsleri (40x40 kareler)
+}
 images.farm.src = "assets/farm.png"; // pixelapi (FLUX): çiftlik binaları (48x48 kareler, sıra FARM_ICONS)
-images.mine.src = "assets/mine.png"; // SpriteCook: maden cevheri ve köy süsleri (40x40 kareler)
 images.chars.src = "assets/chars.png"; // T56: yürüme ve eylem kareleri
 images.animals.src = "assets/animals.png";
 images.skills.src = "assets/skills.png";
 images.orchard.src = "assets/orchard.png";
 const WORLD_ICONS = ["depo", "coop", "pond", "tree", "tree_autumn", "tree_winter", "bush", "fence", "tuft", "flower", "stone", "path", "hen", "cobble", "brick", "furrow", "fence_v", "fence_post", "fountain", "lamp", "pot_flower", "hedge", "house", "greenhouse", "barn", "cow", "board", "stall", "tall_grass", "reed", "lily", "rocks", "flower_bed", "leaf_pile", "snow_mound", "dirt", "step", "house2", "house3", "greenhouse2", "greenhouse3", "coop2", "coop3", "barn2", "barn3", "depo_fill1", "depo_fill2", "depo_fill3", "snow_house", "snow_house2", "snow_house3", "snow_greenhouse", "snow_greenhouse2", "snow_greenhouse3", "snow_depo", "snow_coop", "snow_coop2", "snow_coop3", "snow_barn", "snow_barn2", "snow_barn3", "trader_cart", "hive"]; // world.png sütun sırası
 const FARM_ICONS = ["depo", "house", "greenhouse", "coop", "barn", "house2", "house3", "greenhouse2", "greenhouse3", "coop2", "coop3", "barn2", "barn3"]; // farm.png sütun sırası (alt satır: kış, çatıda kar)
-const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training", "orders", "coord", "festival", "gear", "merchant", "mine"]; // ui.png sütun sırası
+const UI_ICONS = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training", "orders", "coord", "festival", "gear", "merchant", "mine", "storm", "hail", "cover", "scarecrow", "well"]; // ui.png sütun sırası
 function drawIcon(name, x, y) {
   if (ready(images.ui)) ctx.drawImage(images.ui, UI_ICONS.indexOf(name) * ART, 0, ART, ART, x, y, ART, ART);
 }
@@ -222,7 +222,8 @@ function applyLayout(mode) {
   const tall = mode === "tall";
   // Dikey düzende üstteki yapılar biraz büyük çizilir (52x52, 52 px adım; geniş düzende 48x48)
   [HOUSE, SERA, DEPO, COOP_BOX, BARN_BOX].forEach((b, i) => Object.assign(b, tall ? (i ? { x: 64 + (i - 1) * 52, y: 46, w: 52, h: 52 } : { x: 2, y: 38, w: 60, h: 60 }) : { x: [4, 54, 104, 152, 200][i], y: 46, w: 48, h: 48 })); // dikeyde ev 60x60 (diğerleri 52x52), hepsi alttan hizalı
-  Object.assign(PLAY, { h: tall ? 186 + TALL_SHIFT : 186 });
+  Object.assign(PLAY, { w: tall ? 272 : 252, h: tall ? 186 + TALL_SHIFT : 186 });
+  if (typeof SEA !== "undefined") Object.assign(SEA, { w: tall ? 272 : 254 });
   const entries = selectorEntries();
   if (!tall) {
     canvas.width = 384; canvas.height = 272; PANEL_X = 262;
@@ -338,12 +339,12 @@ function update(dt) {
   else if (tr === "leave") { notify("Gezgin tüccar ayrıldı", 2500); sfx("leave"); }
   const bev = tickBoss(state, dt);
   if (bev === "warn") { notify("Denizde garip bir gölge görüldü...", 4000); sfx("season"); }
-  else if (bev === "appear") { notify(`${BOSS.appearText[Math.min(BOSS.appearText.length, state.boss.session) - 1]}! ${BOSS.demandSeconds / 60} dk içinde istediği malları teslim et`, 6000); sfx("merchant"); if (!overlay.open && !traderOpen && !ordOpen && !achOpen && !setOpen) bossOpen = true; }
+  else if (bev === "appear") { notify(`${BOSS.appearText[Math.min(BOSS.appearText.length, state.boss.session) - 1]}! ${BOSS.demandSeconds / 60} dk içinde istediği malları teslim et`, 6000); sfx("boss"); if (!overlay.open && !traderOpen && !ordOpen && !achOpen && !setOpen) bossOpen = true; }
   else if (bev === "satisfied") { notify(`${bossName(state)} memnun, denize döndü`, 3000); bossOpen = false; }
-  else if (bev === "repelled") { startBossFx("repelled", state.boss.session); notify(`Hero birkaç darbe vurdu, ${bossName(state)} kaçtı! Çiftlik zarar gördü: ${bossLast.scattered + bossLast.lost} tarla, ${bossLast.eaten} hayvan`, 7000); bossOpen = false; }
-  else if (bev === "fled") { startBossFx("fled", state.boss.session); notify(`${bossName(state)} hero'yu yendi, hero kaçtı! Daha güçlü bir hero kiralamak gerek`, 7000); bossOpen = false; }
-  else if (bev === "killed") { startBossFx("killed", state.boss.session - 1); notify(`Hero ${["Kraken", "Yengeç"][Math.min(1, state.boss.session - 2)]} yaratığını öldürdü! Oturum ${state.boss.session - 1} tamamlandı. Savaş izleri: ${bossLast.lost} tarla yok oldu, ${bossLast.structures} yapı yıkıldı, ${bossLast.eaten} hayvan yenildi`, 9000); bossOpen = false; sfx("achievement"); }
-  else if (bev === "attack") { startBossFx("attack", state.boss.session); notify(`${bossName(state)} saldırdı! ${bossLast.scattered} tarla dağıldı, ${bossLast.lost} tarla yok oldu, ${bossLast.eaten} hayvan yendi`, 6000); bossOpen = false; }
+  else if (bev === "repelled") { startBossFx("repelled", state.boss.session); notify(`Hero birkaç darbe vurdu, ${bossName(state)} kaçtı! Çiftlik zarar gördü: ${bossLast.scattered + bossLast.lost} tarla, ${bossLast.eaten} hayvan`, 7000); bossOpen = false; sfx("boss"); }
+  else if (bev === "fled") { startBossFx("fled", state.boss.session); notify(`${bossName(state)} hero'yu yendi, hero kaçtı! Daha güçlü bir hero kiralamak gerek`, 7000); bossOpen = false; sfx("boss"); }
+  else if (bev === "killed") { startBossFx("killed", state.boss.session - 1); const kname = BOSS.names[Math.min(BOSS.names.length - 1, Math.max(0, state.boss.session - 2))]; notify(`Hero ${kname} yaratığını öldürdü! Oturum ${state.boss.session - 1} tamamlandı. Savaş izleri: ${bossLast.lost} tarla yok oldu, ${bossLast.structures} yapı yıkıldı, ${bossLast.eaten} hayvan yenildi`, 9000); bossOpen = false; sfx("achievement"); }
+  else if (bev === "attack") { startBossFx("attack", state.boss.session); notify(`${bossName(state)} saldırdı! ${bossLast.scattered} tarla dağıldı, ${bossLast.lost} tarla yok oldu, ${bossLast.eaten} hayvan yendi`, 6000); bossOpen = false; sfx("boss"); }
   if (tickHero(state, dt) === "hero") { notify("Gezgin tüccar geldi: \"Yaratığa karşı bir hero kiralayabilirsin!\"", 6000); sfx("merchant"); }
   const wnew = tickWeather(state, dt);
   if (wnew) { notify(`${WEATHER.types[wnew].name} başladı`, 2500); defLogPush(state, wnew); }

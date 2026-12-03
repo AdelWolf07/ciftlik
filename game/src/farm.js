@@ -786,7 +786,7 @@ function coordPick(state) {
   const feed = (m) => feedCrop(state, m);
   const bc = coordCrop(state, coordPlan(state).bossGrow); // yaratık istiyorsa her şeyden önce onun ürünü ekilir
   if (bc) return { crop: bc, why: "boss" };
-  const order = f === "animals" ? [[crit, "feed"], [feed(3), "feed"], [o, "order"]] : f === "balanced" ? [[crit, "feed"], [o, "order"], [feed(2), "feed"]] : [[crit, "feed"], [o, "order"], [feed(2), "feed"]];
+  const order = f === "animals" ? [[crit, "feed"], [feed(3), "feed"], [o, "order"]] : f === "balanced" ? [[crit, "feed"], [feed(2), "feed"], [o, "order"]] : [[crit, "feed"], [o, "order"], [feed(1.5), "feed"]];
   for (const [c, why] of order) if (c) return { crop: c, why };
   const hy = coordHybridCrop(state);
   if (hy) return { crop: hy, why: "hybrid" };
@@ -1368,6 +1368,7 @@ function cropPremium(state) {
 function itemPrice(state, id) {
   const base = itemInfo(id).sellPrice * marketMult(state, id);
   if (CROPS[id]) return base * cropPremium(state) * seedPremium(state, id) * (1 + perkValue(state, "cropSell"));
+  if (EVOLVED[id] && (EVOLVED[id].factory || EVOLVED[id].hybrid) && !EVOLVED[id].scaled) return base * cropPremium(state);
   if (!PRODUCE[id] && !FRUITS[id] && !RARE_FISH[id] && !(EVOLVED[id] && EVOLVED[id].scaled)) return base;
   return base * Math.max(1, Math.sqrt(state.soldTotal) / PRODUCE_SCALE.divisor) * (PRODUCE[id] || RARE_FISH[id] ? 1 + perkValue(state, "animalSell") + skillSum(state, "animalSell") : 1) * (FRUITS[id] ? 1 + skillSum(state, "fruitSell") : 1);
 }
@@ -1562,6 +1563,16 @@ function repairPlot(state, i) {
   state.money -= cost;
   if (b.t === 1) delete state.boss.broken[i]; else { b.t = 3; b.left = BOSS.rebuildSeconds; }
   return true;
+}
+function brokenRepairSummary(state) { // onarılabilir (dağılmış/yok olmuş) tarla sayısı ve toplam maliyeti
+  const ids = Object.keys(state.boss.broken).map(Number).filter((i) => { const b = state.boss.broken[i]; return b && (b.t === 1 || b.t === 2); });
+  ids.sort((a, b) => state.boss.broken[a].t - state.boss.broken[b].t); // önce ucuz dağılmışlar
+  return { ids, count: ids.length, total: ids.reduce((s, i) => s + plotRepairCost(state, i), 0) };
+}
+function repairAllPlots(state) { // eldeki parayla onarılabilen tüm hasarlı tarlaları onarır / yeniden kurar
+  let done = 0;
+  for (const i of brokenRepairSummary(state).ids) if (repairPlot(state, i)) done++;
+  return done;
 }
 // Hero kiralama: ilk çıkıştan 2-3 dk sonra (tickHero) tüccar gelir ve hero'dan bahseder (teklif satırı); kira para ile, her kesimde ayrıca ödenir
 const heroWanted = (state) => state.boss.hero.on && !state.boss.hero.hired;

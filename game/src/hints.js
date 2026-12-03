@@ -4,6 +4,7 @@
 const HINTS = {
   key: "ciftlik-ipuclari", force: false, seen: null,
   list: [
+    { id: "surukle", when: () => state.harvests >= 5, text: () => (LAYOUT.mode === "tall" ? "İpucu: Parmağını tarlaların üzerinde sürükleyerek toplu ekim ve hasat yapabilirsin" : "İpucu: Fareyi basılı tutup tarlalarda sürükleyerek (veya Q / Shift+Q ile) toplu hasat/ekim yapabilirsin") },
     { id: "tuccar", when: () => traderPresent(), text: () => `Gezgin tüccar geldi! Kampına ${tapWord()}: ürün sat, tohum al` },
     { id: "hava", when: () => !!state.weather, text: "Hava olayı! Önlem sekmesinden ürünlerini koruyabilirsin" },
     { id: "doygunluk", when: () => depoIds().some((id) => (state.inventory[id] || 0) > 0 && satTier(id) >= 2), text: "Bir ürün doydu: fiyatı düşer. Depoda beklet ya da başka ürün sat" },
@@ -27,7 +28,7 @@ function hintsSave() { try { localStorage.setItem(HINTS.key, JSON.stringify([...
 function hintsTick() {
   if (!HINTS.force && typeof navigator !== "undefined" && navigator.webdriver) return null;
   if (overlay.open || setOpen || achOpen || ordOpen || awayReport || tutorialActive(state) || noticeActive() || (typeof welcomeShown === "function" && welcomeShown())) return null;
-  if (state.guide < GUIDE.length) return null; // metin rehberi sürerken yeni ipucu çıkmaz
+  if (state.guide < 4) return null; // ilk 4 rehber adımı (ek, hasat, depo, çiftçi) bitince sistem ipuçları açılır
   const seen = hintsLoad();
   for (const h of HINTS.list) {
     if (seen.has(h.id) || !h.when()) continue;

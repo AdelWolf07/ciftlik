@@ -70,9 +70,12 @@ function draw() {
     if (!plot) { drawPlotHint(r, plantBlockReason(state, i) ? 0.35 : 0.8); return; }
     const p = plotProgress(plot);
     if (isHybridCrop(plot.crop)) drawHybridGlow(r); // T108: melez ekin ışıltısı
-    if (ready(images.crops) && spriteRow(plot.crop) < images.crops.naturalHeight / ART) { // görseli olmayan (yeni) ürün renkli kareyle çizilir
-      const frame = p >= 1 ? 3 : Math.min(Math.floor(p * 3), 2);
+    const frame = p >= 1 ? 3 : Math.min(Math.floor(p * 3), 2);
+    if (ready(images.crops) && spriteRow(plot.crop) < images.crops.naturalHeight / ART) {
       drawCropField(frame, spriteRow(plot.crop), r, plot.crop, i);
+    } else if (isHybridCrop(plot.crop) && ready(images.crops)) { // melez: tarlada sol yarı ebeveyn A, sağ yarı ebeveyn B
+      const h = HYBRIDS.find((q) => q.crop === plot.crop), hw = r.w / 2;
+      if (h) for (const [k, pid] of [[0, h.a], [1, h.b]]) { ctx.save(); ctx.beginPath(); ctx.rect(r.x + k * hw, r.y, hw, r.h); ctx.clip(); drawCropField(frame, spriteRow(pid), r, pid, i); ctx.restore(); }
     } else {
       ctx.fillStyle = cropInfo(plot.crop).color;
       const s = p >= 1 ? 32 : 6 + p * 20;
@@ -100,6 +103,7 @@ function draw() {
   drawDog();
   drawCat();
   drawHives();
+  drawDefenseProps();
   drawSheepGauge();
   drawTraderCamp(); // T55: gezgin tüccar
   drawHelpers();
@@ -235,12 +239,13 @@ function drawWeatherPlot(r, type) { // tarla başına küçük katman (toprak so
 const WX_BUDGET = 80;
 const wxCount = (n) => Math.max(0, Math.min(perfLite() ? Math.ceil(n / 3) : n, WX_BUDGET - parts.length));
 const WX_PUDDLES = [[22, 128], [86, 110], [150, 150], [60, 170], [200, 128], [120, 196]];
+const WX_PUDDLES_TALL = [[36, 242], [116, 266], [198, 250], [72, 294]];
 function drawWeatherOverlay(type) { // oyun alanı üstü: yağmur ve su birikintisi, kuraklık sıcağı, don kristali, fırtına şimşeği, dolu
-  const t = Date.now() / 1000, W = PLAY.w, H = PLAY.h, rm = reducedMotion();
+  const t = Date.now() / 1000, W = PLAY.w, H = PLAY.h, rm = reducedMotion(), tall = LAYOUT.mode === "tall";
   if (type === "rain" || type === "storm") {
     const storm = type === "storm";
     ctx.fillStyle = `rgba(30, 60, 110, ${storm ? 0.26 : 0.14})`; ctx.fillRect(PLAY.x, PLAY.y, W, H);
-    for (const [px, py] of WX_PUDDLES) { // su birikintisi: açık mavi leke, halkalar yağmurla genişler
+    for (const [px, py] of tall ? WX_PUDDLES.concat(WX_PUDDLES_TALL) : WX_PUDDLES) { // su birikintisi: açık mavi leke, halkalar yağmurla genişler
       ctx.fillStyle = "rgba(143, 193, 227, 0.35)"; ctx.fillRect(px, py, 14, 4); ctx.fillRect(px + 2, py - 1, 10, 6);
       if (!rm) { const ph = (t * 1.3 + px * 0.13) % 1; ctx.strokeStyle = `rgba(242, 247, 250, ${(0.6 * (1 - ph)).toFixed(2)})`; ctx.lineWidth = 1; ctx.strokeRect(px + 7 - ph * 6 + 0.5, py + 2 - ph * 2 + 0.5, ph * 12, ph * 4); }
     }
@@ -258,7 +263,9 @@ function drawWeatherOverlay(type) { // oyun alanı üstü: yağmur ve su birikin
   } else if (type === "drought") {
     ctx.fillStyle = `rgba(255, 190, 60, ${rm ? 0.1 : 0.08 + 0.04 * Math.sin(t * 2)})`; ctx.fillRect(PLAY.x, PLAY.y, W, H);
     ctx.fillStyle = "rgba(107, 66, 32, 0.55)"; // çatlak toprak: yol ve çayır kenarlarında kısa kırık çizgiler
-    for (const [x, y, n] of [[20, 112, 6], [96, 124, 5], [180, 150, 7], [40, 176, 5], [150, 205, 6], [212, 118, 4]]) for (let q = 0; q < n; q++) ctx.fillRect(x + q * 2, y + (q % 3) * 2, 2, 1);
+    const cracks = [[20, 112, 6], [96, 124, 5], [180, 150, 7], [40, 176, 5], [150, 205, 6], [212, 118, 4]];
+    if (tall) cracks.push([44, 244, 6], [126, 270, 5], [202, 260, 6], [84, 298, 5]);
+    for (const [x, y, n] of cracks) for (let q = 0; q < n; q++) ctx.fillRect(x + q * 2, y + (q % 3) * 2, 2, 1);
     if (!rm) { ctx.fillStyle = "rgba(251, 232, 138, 0.45)"; for (let k = 0; k < wxCount(8); k++) { const ph = (t * 0.2 + k / 8) % 1; ctx.fillRect(Math.round(10 + (k * 41) % (W - 20) + Math.sin(t + k) * 4), PLAY.y + Math.round(H - ph * H * 0.5), 1, 1 + (k % 2)); } } // sıcak havada yükselen toz
   } else if (type === "frost") {
     ctx.fillStyle = "rgba(140, 190, 235, 0.14)"; ctx.fillRect(PLAY.x, PLAY.y, W, H);
@@ -357,7 +364,8 @@ function drawTooltip() {
   const card = a.card && itemCard(state, a.card);
   if (card) { drawItemCard(a, card); return; }
   ctx.font = "8px monospace";
-  const tw = Math.ceil(ctx.measureText(a.text).width) + 8, x = clamp(a.x + a.w / 2 - tw / 2, 2, canvas.width - tw - 2), y = a.y + a.h + 3;
+  const tw = Math.ceil(ctx.measureText(a.text).width) + 8, x = clamp(a.x + a.w / 2 - tw / 2, 2, canvas.width - tw - 2);
+  const below = a.y + a.h + 3, y = below + 13 <= canvas.height - 2 ? below : Math.max(2, a.y - 16);
   ctx.fillStyle = "rgba(10,6,2,0.92)"; ctx.fillRect(x, y, tw, 13);
   ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, tw - 1, 12);
   ctx.fillStyle = "#fff"; ctx.fillText(a.text, x + 4, y + 9);
@@ -518,8 +526,8 @@ function drawHotbar() {
     ctx.strokeStyle = sel ? "#fff" : "#1d1d1d"; ctx.lineWidth = 1; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
     ctx.globalAlpha = ok ? 1 : 0.4;
     const row = spriteRow(id);
-    if (ready(images.crops) && row < images.crops.naturalHeight / ART) drawHarvest(row, r.x + (r.w - sz) / 2, r.y + 1, sz, sz);
-    else { ctx.fillStyle = c.color; ctx.fillRect(r.x + 5, r.y + 3, r.w - 10, sz - 4); }
+    if (ready(images.crops) && row >= 0 && row < images.crops.naturalHeight / ART) drawHarvest(row, r.x + (r.w - sz) / 2, r.y + 1, sz, sz);
+    else drawItemIcon(id, r.x + (r.w - sz) / 2, r.y + 1, sz);
     ctx.font = tall ? "9px monospace" : "7px monospace"; ctx.textAlign = "center";
     const label = c.evolved ? "x" + formatNumber(state.inventory[id] || 0) : formatNumber(c.seedCost), ty = r.y + r.h - 2;
     ctx.fillStyle = "#2b1d14"; ctx.fillText(label, r.x + r.w / 2 + 1, ty + 1, r.w - 2);
@@ -633,8 +641,8 @@ function drawSelector() {
     ctx.globalAlpha = ok ? 1 : 0.4;
     const ty = b.y + b.h / 2 + 3, ix = b.x + (tall ? 2 : 7), mult = c.evolved ? 1 : c.seasonMult[season];
     if (!tall) { ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.font = "7px monospace"; ctx.fillText(key, b.x + 2, b.y + 8); } // kısayol rozeti
-    if (ready(images.crops) && row < images.crops.naturalHeight / ART) drawHarvest(row, ix, b.y + (b.h - (tall ? 16 : 14)) / 2, tall ? 16 : 14, tall ? 16 : 14);
-    else { ctx.fillStyle = c.color; ctx.fillRect(ix + 2, b.y + 4, 9, b.h - 8); }
+    if (ready(images.crops) && row >= 0 && row < images.crops.naturalHeight / ART) drawHarvest(row, ix, b.y + (b.h - (tall ? 16 : 14)) / 2, tall ? 16 : 14, tall ? 16 : 14);
+    else drawItemIcon(id, ix, b.y + (b.h - (tall ? 16 : 14)) / 2, tall ? 16 : 14);
     ctx.fillStyle = "#fff"; ctx.font = tall ? "9px monospace" : "8px monospace";
     const lx = ix + (tall ? 18 : 15), room = b.x + b.w - lx - (tall ? 3 : 1);
     if (tall) {

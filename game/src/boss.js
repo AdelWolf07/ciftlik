@@ -3,6 +3,7 @@ const BOSS_BOX = { x: 48, y: 28, w: 288, h: 150 };
 const BOSS_CLOSE = { x: BOSS_BOX.x + BOSS_BOX.w - 20, y: BOSS_BOX.y + 3, w: 16, h: 16 };
 const BOSS_DELIVER = { x: 0, y: 0, w: 96, h: 26 };
 const BOSS_HIRE = { x: 0, y: 0, w: 100, h: 26 };
+const BOSS_REPAIR = { x: 0, y: 0, w: 112, h: 26 };
 let bossOpen = false;
 const bossFmt = (t) => `${Math.floor(Math.max(0, t) / 60)}:${String(Math.floor(Math.max(0, t) % 60)).padStart(2, "0")}`;
 const bossDemand = () => state.boss.phase === "demand" && !!state.boss.req;
@@ -12,6 +13,7 @@ function layoutBoss() {
   Object.assign(BOSS_BOX, { x: tall ? 2 : 48, w: tall ? 268 : 288, y: tall ? 62 : 28, h: tall ? 214 : 200 });
   Object.assign(BOSS_CLOSE, tall ? { x: BOSS_BOX.x + BOSS_BOX.w - 32, y: BOSS_BOX.y + 1, w: 30, h: 22 } : { x: BOSS_BOX.x + BOSS_BOX.w - 20, y: BOSS_BOX.y + 3, w: 16, h: 16 });
   Object.assign(BOSS_HIRE, { x: BOSS_BOX.x + 8, y: BOSS_BOX.y + BOSS_BOX.h - (tall ? 84 : 70), w: 100, h: tall ? 34 : 26 });
+  Object.assign(BOSS_REPAIR, { x: BOSS_BOX.x + BOSS_BOX.w - 120, y: BOSS_BOX.y + BOSS_BOX.h - (tall ? 84 : 70), w: 112, h: tall ? 34 : 26 });
   Object.assign(BOSS_DELIVER, { x: BOSS_BOX.x + BOSS_BOX.w - 108, y: BOSS_BOX.y + BOSS_BOX.h - (tall ? 42 : 34), w: 100, h: tall ? 34 : 26 });
 }
 // Üstte sürekli görünen geri sayım rozeti (oyun alanının sağ üstü); rozete tıklayınca pencere açılır
@@ -20,7 +22,7 @@ function bossChipRect() {
   const b = state.boss, demand = bossDemand(), text = `${bossName(state)} ${bossFmt(b.clock)}`;
   ctx.font = "8px monospace";
   const w = Math.ceil(ctx.measureText(text).width) + 10;
-  if (LAYOUT.mode === "tall") return { x: soundBtn().x - w - 2, y: HUD.goal.y + 13, w, h: 12, text, demand, low: b.clock < 60 }; // dikeyde ses ve dişli düğmelerinin sol yanında, rehber çubuğunun altında
+  if (LAYOUT.mode === "tall") return { x: PLAY.w - w - 4, y: PATH_Y, w, h: 12, text, demand, low: b.clock < 60 }; // dikeyde taş patikanın sağ kenarında: çatıları ve düğmeleri örtmez
   return { x: PLAY.x + PLAY.w - w - 2, y: PLAY.y + 2, w, h: 12, text, demand, low: b.clock < 60 };
 }
 function drawBossChip() {
@@ -47,6 +49,12 @@ function drawBoss() {
     if (hr.hired) { ctx.fillStyle = "#8bc34a"; ctx.fillText("Hero hazır: saldırınca vuracak", t.x, t.y + t.h / 2 + 3); }
     else { ctx.fillStyle = can ? "#2e7d32" : "#4a4033"; ctx.fillRect(t.x, t.y, t.w, t.h); ctx.fillStyle = can ? "#fff" : "#8a7d68"; ctx.textAlign = "center"; ctx.fillText(`Hero ${formatNumber(heroFee(state))}`, t.x + t.w / 2, t.y + t.h / 2 + 3, t.w - 4); ctx.textAlign = "left"; }
   }
+  const rep = brokenRepairSummary(state);
+  if (rep.count > 0) { // hasarlı tarla varsa tek tıkla toplu onarım düğmesi
+    const t = BOSS_REPAIR, can = state.money >= plotRepairCost(state, rep.ids[0]);
+    ctx.fillStyle = can ? "#3a6ea5" : "#4a4033"; ctx.fillRect(t.x, t.y, t.w, t.h);
+    ctx.fillStyle = can ? "#fff" : "#8a7d68"; ctx.textAlign = "center"; ctx.fillText(`Onar (${rep.count}) ${formatNumber(rep.total)}`, t.x + t.w / 2, t.y + t.h / 2 + 3, t.w - 4); ctx.textAlign = "left";
+  }
   if (!demand) {
     ctx.fillStyle = "#cdbfa8"; ctx.fillText(`Denizde bir gölge var. Ortaya çıkmasına ${bossFmt(bs.clock)} kaldı.`, b.x + 8, b.y + 40, b.w - 16);
     ctx.fillStyle = "#d1b3ff"; BOSS.lore[Math.min(BOSS.lore.length, bs.session) - 1].forEach((ln, i) => ctx.fillText(ln, b.x + 8, b.y + 58 + i * 12, b.w - 16));
@@ -71,9 +79,14 @@ function drawBoss() {
 }
 function bossClick(x, y) {
   layoutBoss();
-  const bt = pickButton([{ ...BOSS_CLOSE, close: true }, { ...BOSS_DELIVER, deliver: true }, { ...BOSS_HIRE, hire: true }], x, y);
+  const list = [{ ...BOSS_CLOSE, close: true }, { ...BOSS_DELIVER, deliver: true }, { ...BOSS_HIRE, hire: true }];
+  if (brokenRepairSummary(state).count > 0) list.push({ ...BOSS_REPAIR, repair: true });
+  const bt = pickButton(list, x, y);
   if (bt && bt.close) bossOpen = false;
-  else if (bt && bt.hire) {
+  else if (bt && bt.repair) {
+    const n = repairAllPlots(state);
+    if (n) { sfx("defense"); notify(`${n} tarla onarıldı / yeniden kuruluyor`, 2200); saveGame(state); } else notify("Tarla onarımı için para yetmiyor", 1500);
+  } else if (bt && bt.hire) {
     if (!heroWanted(state)) return true;
     if (hireHero(state)) { sfx("order"); notify("Hero kiralandı: yaratık saldırınca vuracak", 3000); saveGame(state); } else notify(`Hero için ${formatNumber(heroFee(state))} para gerek`, 1500);
   } else if (bt && bt.deliver) {

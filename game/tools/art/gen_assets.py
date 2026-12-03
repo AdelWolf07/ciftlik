@@ -777,6 +777,58 @@ def icon_frost():
     return outline(i)
 
 
+def icon_storm():
+    """Fırtına: koyu bulut ve sarı şimşek."""
+    i = blank(); d = ImageDraw.Draw(i)
+    d.ellipse([2, 2, 9, 8], fill=RGB["silverDark"]); d.ellipse([6, 1, 13, 7], fill=RGB["silverDark"]); rect(i, 3, 5, 12, 8, "silverDark")
+    rect(i, 4, 3, 11, 5, "silver")
+    poly(i, [(8, 7), (5, 11), (8, 11), (6, 15), (11, 10), (8, 10)], "cornLight")
+    i.load()[7, 11] = RGB["gold"]; i.load()[8, 9] = RGB["gold"]
+    return outline(i)
+
+
+def icon_hail():
+    """Dolu: soğuk bulut ve düşen iri buz taneleri."""
+    i = blank(); d = ImageDraw.Draw(i)
+    d.ellipse([2, 2, 9, 8], fill=RGB["silver"]); d.ellipse([6, 1, 13, 7], fill=RGB["silver"]); rect(i, 3, 5, 12, 8, "silver")
+    rect(i, 3, 7, 12, 8, "silverDark")
+    for x, y in ((3, 10), (8, 10), (11, 11), (5, 13), (10, 14)):
+        rect(i, x, y, x + 1, y + 1, "ice"); i.load()[x, y] = RGB["snow"]
+    return outline(i)
+
+
+def icon_cover():
+    """Örtü önlemi: tarla üzerinde kavisli koruma brandası."""
+    i = blank(); d = ImageDraw.Draw(i)
+    rect(i, 1, 12, 14, 14, "soil"); rect(i, 2, 12, 13, 12, "soilLight")
+    d.pieslice([1, 4, 14, 18], 180, 360, fill=RGB["snow"])
+    d.arc([1, 4, 14, 18], 180, 360, fill=RGB["ice"])
+    rect(i, 4, 8, 11, 11, "ice"); rect(i, 5, 9, 10, 11, "snow")
+    rect(i, 2, 10, 2, 13, "woodDark"); rect(i, 13, 10, 13, 13, "woodDark")
+    return outline(i)
+
+
+def icon_scarecrow():
+    """Korkuluk önlemi: hasır şapkalı, açık kollu korkuluk."""
+    i = blank()
+    rect(i, 7, 6, 8, 14, "woodDark")
+    rect(i, 2, 7, 13, 8, "wood"); rect(i, 4, 7, 11, 11, "red"); rect(i, 5, 8, 10, 10, "carrot")
+    rect(i, 6, 4, 9, 6, "cornLight")
+    rect(i, 4, 3, 11, 3, "cornDark"); rect(i, 5, 1, 10, 2, "corn")
+    return outline(i)
+
+
+def icon_well():
+    """Sulama kuyusu önlemi: taş gövde, mavi su ve ahşap çatı."""
+    i = blank()
+    poly(i, [(2, 6), (8, 1), (13, 6)], "wood"); rect(i, 3, 5, 12, 5, "woodDark")
+    rect(i, 3, 6, 4, 9, "woodDark"); rect(i, 11, 6, 12, 9, "woodDark")
+    rect(i, 7, 5, 8, 9, "silverDark")
+    rect(i, 3, 9, 12, 14, "silver"); rect(i, 3, 13, 12, 14, "silverDark")
+    rect(i, 5, 9, 10, 10, "waterLight"); rect(i, 6, 10, 9, 10, "ice")
+    return outline(i)
+
+
 def icon_greenhouse():
     """Sera: cam çatılı küçük ev, içinde yeşil fide."""
     i = blank(); d = ImageDraw.Draw(i)
@@ -1425,11 +1477,52 @@ def world_hive():
     return outline(i)
 
 
+def dog_frame(pose="stand"):
+    """Köpek: sağa bakar; sıcak kahverengi tüy, kırmızı tasma, sallanan kuyruk."""
+    i = blank(); px = i.load()
+    rect(i, 3, 7, 10, 11, "wood"); rect(i, 4, 7, 9, 8, "woodLight"); rect(i, 4, 11, 9, 11, "woodDark")
+    # kafa ve sarkık kulak
+    hy = 1 if pose.startswith("act") else 0
+    rect(i, 9, 4 + hy, 13, 8 + hy, "wood"); rect(i, 10, 4 + hy, 12, 5 + hy, "woodLight")
+    rect(i, 13, 6 + hy, 14, 7 + hy, "woodLight"); px[14, 6 + hy] = RGB["outline"]  # burun
+    rect(i, 9, 5 + hy, 10, 8 + hy, "woodDark")  # kulak
+    px[12, 5 + hy] = RGB["outline"]  # göz
+    rect(i, 9, 8, 11, 9, "red")  # kırmızı tasma
+    # kuyruk
+    ty = 5 if pose in ("walk", "act1") else 6
+    rect(i, 2, ty, 3, ty + 1, "woodLight"); px[1, ty] = RGB["wood"]
+    legs = (4, 6, 8, 10) if pose != "walk" else (3, 6, 9, 11)
+    for k, x in enumerate(legs):
+        up = 1 if pose == "walk" and k in (0, 3) else 0
+        rect(i, x, 12, x, 14 - up, "woodDark")
+    return outline(i)
+
+
+def cat_frame(pose="stand"):
+    """Kedi: sağa bakar; tarçın turuncu tüy, sivri kulaklar, dik kuyruk."""
+    i = blank(); px = i.load()
+    rect(i, 4, 8, 10, 11, "carrot"); rect(i, 5, 8, 9, 9, "carrotLight"); rect(i, 5, 11, 9, 11, "carrotDark")
+    hy = 1 if pose.startswith("act") else 0
+    rect(i, 9, 5 + hy, 13, 8 + hy, "carrot"); rect(i, 10, 5 + hy, 12, 6 + hy, "carrotLight")
+    px[9, 4 + hy] = px[12, 4 + hy] = RGB["carrotDark"]  # sivri kulaklar
+    px[12, 6 + hy] = RGB["outline"]; px[13, 7 + hy] = RGB["pink"]  # göz ve burun
+    # dik kıvrık kuyruk
+    tx = 2 if pose in ("walk", "act1") else 3
+    rect(i, 3, 5, 3, 8, "carrotDark"); px[tx, 4] = RGB["carrotLight"]
+    legs = (4, 6, 8, 10) if pose != "walk" else (5, 7, 9, 10)
+    for k, x in enumerate(legs):
+        up = 1 if pose == "walk" and k in (1, 2) else 0
+        rect(i, x, 12, x, 14 - up, "carrotDark")
+    return outline(i)
+
+
 def animals_sheet():
-    sheet = Image.new("RGBA", (S * 4, S * 3), (0, 0, 0, 0))
+    sheet = Image.new("RGBA", (S * 4, S * 5), (0, 0, 0, 0))
     for c, pose in enumerate(["stand", "walk", "peck0", "peck1"]): sheet.paste(hen_frame(pose), (c * S, 0))
     for c, pose in enumerate(["stand", "walk", "graze0", "graze1"]): sheet.paste(cow_frame(pose), (c * S, S))
     for c, pose in enumerate(["stand", "walk", "graze0", "graze1"]): sheet.paste(sheep_frame(pose), (c * S, 2 * S))
+    for c, pose in enumerate(["stand", "walk", "act0", "act1"]): sheet.paste(dog_frame(pose), (c * S, 3 * S))
+    for c, pose in enumerate(["stand", "walk", "act0", "act1"]): sheet.paste(cat_frame(pose), (c * S, 4 * S))
     return sheet
 
 
@@ -1872,8 +1965,8 @@ def main():
         for k in range(4):
             orch.paste(orchard_tree(kd, k), (k * S, r * S))
     orch.save(os.path.join(ASSETS, "orchard.png"))
-    ui_names = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training", "orders", "coord", "festival", "gear", "merchant", "mine"]
-    ui_makers = [icon_coin, icon_star, icon_bag, icon_merge, icon_spring, icon_summer, icon_autumn, icon_winter, icon_farmer, icon_seller, icon_planter, icon_lock, icon_fisher, icon_trophy, icon_rain, icon_drought, icon_frost, icon_greenhouse, icon_seed, lambda: icon_sound(True), lambda: icon_sound(False), icon_fertilizer, icon_stall, icon_training, icon_orders, icon_coord, icon_festival, icon_gear, icon_merchant, icon_mine]
+    ui_names = ["coin", "star", "bag", "merge", "spring", "summer", "autumn", "winter", "farmer", "seller", "planter", "lock", "fisher", "trophy", "rain", "drought", "frost", "greenhouse", "seed", "sound_on", "sound_off", "fertilizer", "stall", "training", "orders", "coord", "festival", "gear", "merchant", "mine", "storm", "hail", "cover", "scarecrow", "well"]
+    ui_makers = [icon_coin, icon_star, icon_bag, icon_merge, icon_spring, icon_summer, icon_autumn, icon_winter, icon_farmer, icon_seller, icon_planter, icon_lock, icon_fisher, icon_trophy, icon_rain, icon_drought, icon_frost, icon_greenhouse, icon_seed, lambda: icon_sound(True), lambda: icon_sound(False), icon_fertilizer, icon_stall, icon_training, icon_orders, icon_coord, icon_festival, icon_gear, icon_merchant, icon_mine, icon_storm, icon_hail, icon_cover, icon_scarecrow, icon_well]
     ui = Image.new("RGBA", (S * len(ui_names), S), (0, 0, 0, 0))
     for k, mk in enumerate(ui_makers):
         ui.paste(mk(), (k * S, 0))
@@ -1923,14 +2016,16 @@ def main():
                    "description": "Karakter, sağa bakar: kare 0 duruş, kare 1 adım (sola bakarken oyun çevirir)"},
         "chars": {"file": "chars.png", "frameSize": 32, "frames": len(CHAR_FRAMES), "rows": list(CHAR_ROLES), "columns": CHAR_FRAMES,
                   "description": "T56/T118: 32 px Pixellab karakterleri (tools/art/build_chars32.py); satır = rol (rows), sütun = kare (columns): down/up/side 0-3 yürüme (0,2 adım, 1,3 geçiş), dig kazma, pull çekme, give uzatma, fish olta; sağa bakar"},
-        "animals": {"file": "animals.png", "frameSize": S, "frames": 4, "rows": ["hen", "cow"], "columns": ["stand", "walk", "act0", "act1"],
-                    "description": "T56: satır = hayvan (tavuk, inek); sütun: duruş, adım, 2 kare yemleme/otlama (inekte kuyruk savrulur); sağa bakar"},
+        "animals": {"file": "animals.png", "frameSize": S, "frames": 4, "rows": ["hen", "cow", "sheep", "dog", "cat"], "columns": ["stand", "walk", "act0", "act1"],
+                    "description": "T56: satır = hayvan (tavuk, inek, koyun, köpek, kedi); sütun: duruş, adım, 2 kare yemleme/otlama; sağa bakar"},
         "world": {"file": "world.png", "frameSize": S, "frames": len(world_names), "columns": world_names,
                   "description": "Dünya nesneleri: sütun sırası columns"},
         "seasons": {"file": "seasons.png", "frameSize": S, "frames": 4, "columns": SEASON_IDS,
                     "description": "Satır 0 mevsimlik zemin, satır 1 mevsimlik tarla toprağı, satır 2-4 çim varyasyonları (T58); sütun = mevsim (columns sırası)"},
         "tiles": {"file": "tiles.png", "frameSize": S, "frames": 3,
                   "description": "Kare 0 toprak, 1 çimen, 2 sürülmüş toprak"},
+        "mine": {"file": "mine.png", "frameSize": 40, "frames": 5, "columns": ["copper_vein", "crate", "barrel", "lantern", "fence"],
+                 "description": "SpriteCook ile üretilen maden sahnesi nesneleri (40x40, alta hizalı); kaynaklar tools/art/spritecook, derleme tools/art/build_mine.py"},
     }
     with open(os.path.join(ASSETS, "manifest.json"), "w") as f:
         json.dump(manifest, f, indent=2, ensure_ascii=False); f.write("\n")

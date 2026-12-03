@@ -33,6 +33,7 @@ const SFX = {
   clear: { notes: [[523, 0.12], [659, 0.18]], type: "sine", vol: 0.04, gap: 1500 }, // hava olayı bitti
   photo: { notes: [[1500, 0.03], [900, 0.05]], type: "square", vol: 0.04, gap: 400, noise: { dur: 0.06, freq: 3500, vol: 0.05 } }, // deklanşör
   ask: { notes: [[440, 0.08], [660, 0.12]], type: "sine", vol: 0.05, gap: 300 }, // yeniden doğuş onay penceresi
+  boss: { notes: [[130, 0.22, 98], [98, 0.34, 73]], type: "sawtooth", vol: 0.06, gap: 800, noise: { dur: 0.3, freq: 350, vol: 0.06 } }, // yaratık çıkışı / saldırısı
 };
 const SFX_MAX_VOICES = 6; // aynı anda çalan efekt sınırı (çok çiftçi + festival + hava olayı yığılmasın)
 

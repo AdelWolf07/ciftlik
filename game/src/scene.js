@@ -39,7 +39,7 @@ function buildBackground(seasonCol, seasonId) {
   const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
   for (let y = 0; y < c.height; y += ART) for (let x = 0; x < c.width; x += ART) g.drawImage(images.seasons, seasonCol * ART, grassRow(x / ART, y / ART) * ART, ART, ART, x, y, ART, ART);
   const [parcelA, parcelB] = parcels(), tallMode = LAYOUT.mode === "tall", fieldEnd = PLAY.y + PLAY.h;
-  const reserved = [parcelA, parcelB, { x: 0, y: 40, w: 252, h: 78 }, { x: PANEL_X - 4, y: 0, w: 130, h: 272 }, { x: 0, y: 0, w: 384, h: 40 }, { x: 0, y: fieldEnd + 2, w: 384, h: c.height - fieldEnd - 2 }];
+  const reserved = [parcelA, parcelB, { x: 0, y: 40, w: PLAY.w, h: 78 }, { x: PANEL_X - 4, y: 0, w: 130, h: 272 }, { x: 0, y: 0, w: 384, h: 40 }, { x: 0, y: fieldEnd + 2, w: 384, h: c.height - fieldEnd - 2 }];
   const free = (x, y) => !reserved.some((r) => x + ART > r.x && x < r.x + r.w && y + ART > r.y && y < r.y + r.h);
   const tile = (name, sx, sy, sw, sh, dx, dy) => g.drawImage(images.world, WORLD_ICONS.indexOf(name) * ART + sx, sy, sw, sh, dx, dy, sw, sh);
   // parsel zeminleri (sıralı toprak); tarla karoları bunların üstüne çizilir
@@ -72,10 +72,11 @@ function buildBackground(seasonCol, seasonId) {
   const farmHouse = farmArt(g, hn, HOUSE); if (!farmHouse) worldSprite(g, hn, HOUSE.x, HOUSE.y, HOUSE.w, HOUSE.h);
   if (seasonId === "winter" && !farmHouse) worldSprite(g, "snow_" + hn, HOUSE.x, HOUSE.y, HOUSE.w, HOUSE.h);
   // T58: ev önü: kapıdan taş patikaya toprak yol, basamak, iki yanda çiçek öbeği ve kaya (bina altı boş kalmasın); mevsime göre çiçek yerine yaprak/kar
-  for (let y = HOUSE.y + HOUSE.h - 2; y < PATH_Y; y += 8) tile("dirt", 0, 0, ART, Math.min(8, PATH_Y - y), HOUSE.x + 20, y);
-  worldSprite(g, "step", HOUSE.x + 20, HOUSE.y + HOUSE.h - 8);
+  const hs = HOUSE.w / 48, doorX = HOUSE.x + Math.round(20 * hs);
+  for (let y = HOUSE.y + HOUSE.h - 2; y < PATH_Y; y += 8) tile("dirt", 0, 0, ART, Math.min(8, PATH_Y - y), doorX, y);
+  worldSprite(g, "step", doorX, HOUSE.y + HOUSE.h - 8);
   const yard = seasonId === "winter" ? "snow_mound" : seasonId === "autumn" ? "leaf_pile" : "flower_bed";
-  worldSprite(g, yard, HOUSE.x + 2, HOUSE.y + HOUSE.h - 6); worldSprite(g, seasonId === "summer" ? "flower_bed" : yard, HOUSE.x + 34, HOUSE.y + HOUSE.h - 6);
+  worldSprite(g, yard, HOUSE.x + 2, HOUSE.y + HOUSE.h - 6); worldSprite(g, seasonId === "summer" ? "flower_bed" : yard, HOUSE.x + Math.round(34 * hs), HOUSE.y + HOUSE.h - 6);
   if (penOn()) { // hayvan ağılı: zemin, dört kenar çit, köşe direkleri
     g.fillStyle = "rgba(150,110,60,0.35)"; g.fillRect(ANIMAL_PEN.x, ANIMAL_PEN.y, ANIMAL_PEN.w - 2, ANIMAL_PEN.h - 4);
     g.fillStyle = "rgba(230,200,120,0.5)"; [[10, 8], [30, 14], [56, 6], [74, 15], [92, 10], [48, 12]].forEach(([dx, dy]) => g.fillRect(ANIMAL_PEN.x + dx, ANIMAL_PEN.y + dy, 2, 1)); // saman
@@ -89,15 +90,16 @@ function buildBackground(seasonCol, seasonId) {
   // T44: ağaçlar, çalı kümeleri ve gölgeleri (mevsime göre yaprak rengi). Gölge: zemine yatık yarı saydam oval, sprite'tan önce çizilir
   const tree = seasonId === "autumn" ? "tree_autumn" : seasonId === "winter" ? "tree_winter" : "tree";
   const shade = (cx, cy, rx, ry, a = 0.2) => { g.fillStyle = `rgba(0,0,0,${a})`; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
-  [[238, 122], [238, 150]].forEach(([x, y]) => { shade(x + 9, y + 15, 9, 3); worldSprite(g, tree, x, y); }); // sağ şerit ağaçları (çit dışında)
-  for (let y = 176; y < PLAY.y + PLAY.h - 2; y += 14) { shade(246, y + 13, 6, 2, 0.15); worldSprite(g, "hedge", 238, y, 14, 14); } // sağ kenarda çalı çiti: dünya ile meydan arasında net sınır
+  const rxEdge = tallMode ? 256 : 238;
+  [[rxEdge, 122], [rxEdge, 150]].forEach(([x, y]) => { shade(x + 9, y + 15, 9, 3); worldSprite(g, tree, x, y); }); // sağ şerit ağaçları (çit dışında)
+  for (let y = 176; y < PLAY.y + PLAY.h - 2; y += 14) { shade(rxEdge + 8, y + 13, 6, 2, 0.15); worldSprite(g, "hedge", rxEdge, y, 14, 14); } // sağ kenarda çalı çiti: dünya ile meydan arasında net sınır
   [[2, 98, "bush"], [84, 98, "bush"], [226, 98, "bush"]].forEach(([x, y, n]) => { shade(x + 8, y + 14, 7, 2); worldSprite(g, n, x, y); });
   shade(106, 78, 6, 2, 0.15); worldSprite(g, "lamp", 98, 62);
   [["tall_grass", 50, 98], ["flower", 70, 100], ["tuft", 230, 98], ["flower", 96, 100], ["flower", 124, 99], ["tall_grass", 164, 98], ["tuft", 190, 100], ["flower", 208, 99], ["tuft", 2, 214], ["tall_grass", 124, 118], ["flower", 240, 214]]
     .forEach(([n, x, y]) => { if (seasonId !== "winter" || n === "tuft" || n === "tall_grass") worldSprite(g, n, x, y); });
   // T58: ağaç dipleri (sağ şerit): ilkbahar çiçek, yaz kaya, sonbahar yaprak yığını, kış kar yığını
   const baseDeco = { spring: "flower_bed", summer: "rocks", autumn: "leaf_pile", winter: "snow_mound" }[seasonId];
-  [[236, 134], [236, 162]].forEach(([x, y]) => { shade(x + 8, y + 14, 7, 2, 0.12); worldSprite(g, baseDeco, x, y); });
+  [[rxEdge - 2, 134], [rxEdge - 2, 162]].forEach(([x, y]) => { shade(x + 8, y + 14, 7, 2, 0.12); worldSprite(g, baseDeco, x, y); });
   if (tallMode) { // dikey düzende parsel B kısa: altındaki boşluk ağaç, çalı ve çiçekle dolar
     [[150, 250, tree], [196, 262, tree], [166, 288, "bush"], [214, 284, "bush"], [178, 268, baseDeco], [124, 282, "flower"], [226, 248, baseDeco]].forEach(([x, y, n]) => { shade(x + 8, y + 14, n === tree ? 9 : 7, n === tree ? 3 : 2, 0.15); worldSprite(g, n, x, y); });
   }
@@ -216,34 +218,38 @@ function drawRoamers(sprite, n, x0, x1, y0, y1, speed) {
 }
 function drawHens() { if (ready(images.animals)) drawRoamers("hen", Math.min(state.hens, 4), ROAMERS.hen.x0, ROAMERS.hen.x1, ROAMERS.hen.y0, ROAMERS.hen.y1, 0.35); }
 function drawSheep() { if (ready(images.animals) && state.sheep > 0) { const r = ROAMERS.sheep; drawRoamers("sheep", r.count(), r.x0, r.x1, r.y0, r.y1, r.speed); } }
-// Köpek: kodla çizilen kozmetik gezgin (kayıt yok); durunca kuyruk sallar, yürürken bacaklar değişir
-function drawDog() {
-  const now = Date.now() / 1000, r = ROAMERS.dog, p = roamerXY("dog", 0, now), x = Math.round(p.x), y = Math.round(p.y) - animalHop("dog", 0, now);
-  const m = trackMotion("dog0", p.x, p.y), step = m.moving ? Math.floor(m.dist / 2) % 2 : 0, wag = !reducedMotion() && Math.floor(now * 6) % 2;
+// Köpek ve kedi: animals.png satır 3 (dog) ve satır 4 (cat); yürürken adım, dururken kuyruk/kafa hareketi
+function drawPet(kind, row) {
+  const now = Date.now() / 1000, p = roamerXY(kind, 0, now), x = Math.round(p.x), y = Math.round(p.y) - animalHop(kind, 0, now);
+  const m = trackMotion(kind + "0", p.x, p.y), idle = !reducedMotion() && ((now * 0.25 + row * 0.3) % 1) < 0.35;
+  const col = m.moving ? Math.floor(m.dist / 3) % 2 : idle ? 2 + Math.floor(now * (kind === "dog" ? 4 : 2.5)) % 2 : 0;
   ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(x + 3, y + 14, 10, 2);
-  ctx.save(); if (m.face < 0) { ctx.translate(x * 2 + 16, 0); ctx.scale(-1, 1); }
-  ctx.fillStyle = "#8a5a2b"; ctx.fillRect(x + 4, y + 7, 7, 4); ctx.fillRect(x + 10, y + 5, 4, 4); // gövde, baş
-  ctx.fillStyle = "#5a3a1a"; ctx.fillRect(x + 13, y + 5, 1, 3); ctx.fillRect(x + 10, y + 5, 2, 1); // kulak
-  ctx.fillRect(x + 4 + step, y + 11, 1, 3); ctx.fillRect(x + 9 - step, y + 11, 1, 3); // bacaklar
-  ctx.fillStyle = "#8a5a2b"; ctx.fillRect(x + 3, y + (wag ? 5 : 6), 1, 2); // kuyruk
-  ctx.fillStyle = "#111"; ctx.fillRect(x + 13, y + 6, 1, 1); ctx.fillRect(x + 14, y + 7, 1, 1); // göz, burun
-  ctx.restore();
+  if (ready(images.animals) && images.animals.naturalHeight >= (row + 1) * ART) {
+    ctx.save();
+    if (m.face < 0) { ctx.translate(x + ART, 0); ctx.scale(-1, 1); ctx.drawImage(images.animals, col * ART, row * ART, ART, ART, 0, y, ART, ART); }
+    else ctx.drawImage(images.animals, col * ART, row * ART, ART, ART, x, y, ART, ART);
+    ctx.restore();
+  }
 }
-// Kedi: köpek gibi kodla çizilen kozmetik gezgin (kayıt yok); durunca kuyruk kıvrılır, yürürken bacaklar değişir
-function drawCat() {
-  const now = Date.now() / 1000, p = roamerXY("cat", 0, now), x = Math.round(p.x), y = Math.round(p.y) - animalHop("cat", 0, now);
-  const m = trackMotion("cat0", p.x, p.y), step = m.moving ? Math.floor(m.dist / 2) % 2 : 0, wag = !reducedMotion() && Math.floor(now * 3) % 2;
-  ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(x + 3, y + 14, 9, 2);
-  ctx.save(); if (m.face < 0) { ctx.translate(x * 2 + 16, 0); ctx.scale(-1, 1); }
-  ctx.fillStyle = "#c98a3d"; ctx.fillRect(x + 4, y + 8, 6, 4); ctx.fillRect(x + 9, y + 6, 4, 4); // gövde, baş
-  ctx.fillRect(x + 9, y + 5, 1, 1); ctx.fillRect(x + 12, y + 5, 1, 1); // kulaklar
-  ctx.fillRect(x + 4 + step, y + 12, 1, 2); ctx.fillRect(x + 8 - step, y + 12, 1, 2); // bacaklar
-  ctx.fillRect(x + 3, y + 5, 1, 4); ctx.fillRect(x + 2 + (wag ? 1 : 0), y + 5, 1, 1); // dik kuyruk
-  ctx.fillStyle = "#111"; ctx.fillRect(x + 12, y + 7, 1, 1); // göz
-  ctx.restore();
+function drawDog() { drawPet("dog", 3); }
+function drawCat() { drawPet("cat", 4); }
+// Satın alınan Korkuluk ve Sulama Kuyusu önlemlerinin sahnedeki görsel yansıması
+function drawDefenseProps() {
+  if (!ready(images.ui) || !state.defenses) return;
+  const [parcelA] = parcels();
+  if (state.defenses.scarecrow > 0) {
+    const sx = parcelA.x + parcelA.w - 4, sy = PLOT.y - 10;
+    ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(sx + 3, sy + 14, 10, 2);
+    drawIconSized("scarecrow", sx, sy, 16);
+  }
+  if (state.defenses.well > 0) {
+    const wx = 114, wy = PATH_Y - 12;
+    ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(wx + 2, wy + 14, 12, 2);
+    drawIconSized("well", wx, wy, 16);
+  }
 }
 // T98: kovanlar (evin önünde, patikanın üstünde) ve çevresinde dönen arılar; hareketi azalt/düşük güçte arı yok, kışın kovan sessiz
-const hiveXY = (k) => ({ x: 6 + k * 15, y: 88 });
+const hiveXY = (k) => ({ x: 6 + k * 15, y: HOUSE.y + HOUSE.h - 6 });
 function drawHives() {
   const n = Math.min(state.hives || 0, 3); if (!n || !ready(images.world)) return;
   const now = Date.now() / 1000, bees = !reducedMotion() && !perfLite() && (HIVE.rate[currentSeason(state).id] || 0) > 0;
@@ -276,10 +282,10 @@ function doorAnimals(row, n, x0, y0, gap) {
 }
 // Evin bacasından duman: her baca için üç yumuşak tütün, rüzgârla sağa kayar; kışın daha yoğun. Konum zamandan hesaplanır, durum saklanmaz.
 function drawChimneySmoke() {
-  const now = Date.now() / 1000, winter = isWinter(), stack = houseStage(state) >= 2 ? [[34, 0], [11, 0]] : [[35, 0]];
+  const now = Date.now() / 1000, winter = isWinter(), hs = HOUSE.w / 48, stack = houseStage(state) >= 2 ? [[34, 0], [11, 0]] : [[35, 0]];
   stack.forEach(([dx, dy], c) => {
     for (let k = 0; k < 3; k++) {
-      const t = (now * 0.35 + k / 3 + c * 0.2) % 1, sz = 2 + Math.round(t * 3), x = HOUSE.x + dx + Math.round(t * 7 + Math.sin(now + k * 2 + c) * 1.5), y = HOUSE.y + dy - 2 - Math.round(t * 16);
+      const t = (now * 0.35 + k / 3 + c * 0.2) % 1, sz = 2 + Math.round(t * 3), x = HOUSE.x + Math.round(dx * hs) + Math.round(t * 7 + Math.sin(now + k * 2 + c) * 1.5), y = HOUSE.y + Math.round(dy * hs) - 2 - Math.round(t * 16);
       ctx.fillStyle = `rgba(243,234,210,${((winter ? 0.75 : 0.5) * (1 - t)).toFixed(3)})`; ctx.fillRect(x, y, sz, sz);
     }
   });

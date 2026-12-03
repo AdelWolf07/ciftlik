@@ -102,14 +102,7 @@
       "wool_basket",
       "wool_cloak",
       "honey",
-      "wool",
-      "village_soup",
-      "corn_bread",
-      "flour",
-      "bread",
-      "pasta",
-      "butter",
-      "jam"
+      "wool"
     ],
     "description": "Satır = evrimleşmiş ürün (rows sırası), tek kare"
   },
@@ -128,7 +121,7 @@
   "ui": {
     "file": "ui.png",
     "frameSize": 16,
-    "frames": 30,
+    "frames": 35,
     "columns": [
       "coin",
       "star",
@@ -159,7 +152,12 @@
       "festival",
       "gear",
       "merchant",
-      "mine"
+      "mine",
+      "storm",
+      "hail",
+      "cover",
+      "scarecrow",
+      "well"
     ],
     "description": "Tek satır simge: sütun sırası columns"
   },
@@ -197,7 +195,7 @@
   },
   "chars": {
     "file": "chars.png",
-    "frameSize": 16,
+    "frameSize": 32,
     "frames": 20,
     "rows": [
       "farmer",
@@ -205,8 +203,7 @@
       "seller",
       "fisher",
       "coord",
-      "trader",
-      "miner"
+      "trader"
     ],
     "columns": [
       "down0",
@@ -230,7 +227,7 @@
       "fish0",
       "fish1"
     ],
-    "description": "T56: satır = rol (rows), sütun = kare (columns): down/up/side 0-3 yürüme (0,2 adım, 1,3 geçiş), dig kazma, pull çekme, give uzatma, fish olta; sağa bakar"
+    "description": "T56/T118: 32 px Pixellab karakterleri (tools/art/build_chars32.py); satır = rol (rows), sütun = kare (columns): down/up/side 0-3 yürüme (0,2 adım, 1,3 geçiş), dig kazma, pull çekme, give uzatma, fish olta; sağa bakar"
   },
   "animals": {
     "file": "animals.png",
@@ -238,7 +235,10 @@
     "frames": 4,
     "rows": [
       "hen",
-      "cow"
+      "cow",
+      "sheep",
+      "dog",
+      "cat"
     ],
     "columns": [
       "stand",
@@ -246,7 +246,7 @@
       "act0",
       "act1"
     ],
-    "description": "T56: satır = hayvan (tavuk, inek); sütun: duruş, adım, 2 kare yemleme/otlama (inekte kuyruk savrulur); sağa bakar"
+    "description": "T56: satır = hayvan (tavuk, inek, koyun, köpek, kedi); sütun: duruş, adım, 2 kare yemleme/otlama; sağa bakar"
   },
   "world": {
     "file": "world.png",

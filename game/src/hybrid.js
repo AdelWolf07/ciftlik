@@ -40,7 +40,7 @@ function hybridGo() {
   const info = hybridInfo();
   if (info.kind === "empty") { meMsg = "İki tohum seç"; }
   else if (info.kind === "none") { meMsg = "Bu çiftin tarifi yok"; }
-  else if (!hybridCan()) { meMsg = "Tohum ya da para yetmiyor"; }
+  else if (!hybridCan()) { meMsg = "Para yetmiyor"; }
   else { const was = info.kind === "known"; hybridize(state, meSel[0], meSel[1]); sfx("order"); meMsg = was ? `${info.l1} elde edildi` : "Yeni melez keşfedildi!"; meSel[0] = meSel[1] = null; }
   meMsgAt = performance.now(); notify(meMsg, 1600);
 }
@@ -58,14 +58,16 @@ function drawHybridGlow(r) { // sahnede melez ekinin çevresi: yumuşak mor ış
   ctx.save(); ctx.globalAlpha = 0.18 + 0.14 * t; ctx.fillStyle = "#c58bff"; ctx.beginPath(); ctx.arc(r.x + r.w / 2, r.y + r.h / 2, r.w * 0.42, 0, Math.PI * 2); ctx.fill(); ctx.restore();
 }
 function hybridCropIcon(id, x, y, s) {
-  const row = spriteRow(id), c = cropInfo(id);
-  if (ready(images.crops) && row < images.crops.naturalHeight / ART) drawHarvest(row, x, y, s, s);
-  else { ctx.fillStyle = c.color; ctx.fillRect(x + s * 0.2, y + s * 0.2, s * 0.6, s * 0.6); }
+  const row = spriteRow(id);
+  if (ready(images.crops) && row >= 0 && row < images.crops.naturalHeight / ART) drawHarvest(row, x, y, s, s);
+  else drawItemIcon(id, x, y, s);
 }
 function drawHybridPanel() {
-  const R = hybridRects(), tall = LAYOUT.mode === "tall", info = hybridInfo(), can = hybridCan();
+  const R = hybridRects(), L = hybridBox(), tall = LAYOUT.mode === "tall", info = hybridInfo(), can = hybridCan();
   const box = (r, fill, line) => { ctx.fillStyle = fill; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1); };
   const fs = tall ? "9px monospace" : "8px monospace";
+  const found = Object.keys(state.hybrids || {}).length;
+  ctx.font = fs; ctx.fillStyle = "#c9a8ee"; ctx.fillText(`Keşfedilen melez: ${found}/${HYBRIDS.length}`, L.x + 4, L.y + (tall ? 14 : 10), L.w - 8);
   [R.a, R.b].forEach((r, i) => {
     box(r, "#3b3b3b", meSel[i] ? "#ffd54f" : "#1d1d1d");
     if (meSel[i]) { hybridCropIcon(meSel[i], r.x + (r.w - R.sw * 0.7) / 2, r.y + 2, R.sw * 0.7); ctx.font = tall ? "8px monospace" : "7px monospace"; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(cropInfo(meSel[i]).name, r.x + r.w / 2, r.y + r.h - 2, r.w - 2); ctx.textAlign = "left"; }
@@ -90,6 +92,10 @@ function drawHybridPanel() {
     hybridCropIcon(r.id, r.x + (r.w - 14) / 2, r.y + 1, 14);
     ctx.font = tall ? "8px monospace" : "7px monospace"; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(cropInfo(r.id).name, r.x + r.w / 2, r.y + r.h - 2, r.w - 2); ctx.textAlign = "left";
     if (isHybridCrop(r.id)) drawHybridBadge(r.x + r.w - 8, r.y + 1, 7);
+    else if (meSel[0] && meSel[0] !== r.id) { // A yuvası seçiliyken uyumlu eşleri işaretle: mor = keşfedilmemiş, yeşil = keşfedilmiş
+      const hr = hybridRecipe(meSel[0], r.id);
+      if (hr) { ctx.fillStyle = hybridKnown(hr) ? "#8bc34a" : "#c58bff"; ctx.fillRect(r.x + r.w - 5, r.y + 2, 3, 3); }
+    }
   });
 }
 

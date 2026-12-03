@@ -300,12 +300,12 @@ canvas.addEventListener("click", (e) => {
   if (pressed) { pressed.run(); return; }
   if (hit(PLAY, x, y) && traderCampHit(x, y)) { toggleTrader(); return; } // T55: tüccara tıkla (K86: gezen hayvandan önce)
   { const an = animalAt(x, y); if (an) { animalPoke(an); return; } } // T72: hayvana tıkla (T95: ağıl oyun alanının üstünde)
-  if (hit(PLAY, x, y)) {
-    if (buildingClick(x, y)) return; // T72: ev ve sera Çiftlik sekmesini açar
+  if (hit(PLAY, x, y) || hit(PIER, x, y)) {
+    if (hit(PLAY, x, y) && buildingClick(x, y)) return; // T72: ev ve sera Çiftlik sekmesini açar
     // oyun alanına tıklayınca karakter oraya yürür; nesneye tıklandıysa yaklaşınca etkileşir
     const t = targetAt(state, x, y);
     if (t && inReach(state, t)) { actOn(t); return; }
-    walkTarget = t ? { x: clamp(t.rect.x + t.rect.w / 2, 16, PLAY.w - 16), y: clamp(t.rect.y + t.rect.h + 10, PLAY.y + 16, PLAY.y + PLAY.h - 16), act: t } : { x, y, act: null };
+    walkTarget = t ? { x: clamp(t.rect.x + t.rect.w / 2, PLAYER_SIZE / 2, PLAY.w - PLAYER_SIZE / 2), y: clamp(t.rect.y + t.rect.h + 10, PLAY.y + PLAYER_SIZE / 2, PLAY.y + PLAY.h - PLAYER_SIZE / 2), act: t } : { x, y, act: null };
   }
 });
 window.addEventListener("keyup", (e) => keysDown.delete(e.key.toLowerCase()));
@@ -330,12 +330,13 @@ window.addEventListener("keydown", (e) => {
   else if (k === "i") { if (!overlay.open) selOpen = !selOpen; } // T78: Tab artık odak gezintisi; ürün seçici I tuşunda
   else if (overlay.open) return;
   else if (k === "r") {
-    if (Date.now() < resetArmedUntil) { state = resetGame(); resetArmedUntil = 0; notify("Oyun sıfırlandı"); }
+    if (Date.now() < resetArmedUntil) { state = resetGame(); if (typeof syncHybridCrops === "function") syncHybridCrops(state); resetArmedUntil = 0; notify("Oyun sıfırlandı"); }
     else { resetArmedUntil = Date.now() + 3000; notify("Sıfırlamak için R'ye tekrar bas"); }
   }
   else if (k === "x") sellAll(state);
   else if (k === "b" && e.shiftKey) { if (hiveCost(state) === Infinity) notify("Kovan sayısı dolu", 1500); else if (state.hens < COOP.maxHens) notify("Kovan için önce kümes dolmalı", 1500); else if (buyHive(state)) notify("Kovan alındı!", 1500); else notify(`Kovan için ${formatNumber(hiveCost(state))} para gerek`, 1500); } // Shift+B: kovan al
   else if (k === "b") toggleAchievements();
+  else if (k === "j" && e.shiftKey) restoreBackupUI();
   else if (k === "j" && LAYOUT.mode === "wide") logOpen = !logOpen; // bildirim geçmişi (geniş düzen)
   else if (k === "o" && e.shiftKey) { if (penCost(state) === Infinity) notify("Ağıl dolu: yeni koyun alınamaz", 1500); else if (!state.barn || state.cows < BARN.maxCows) notify("Koyun için önce ahır dolmalı", 1500); else if (buyPen(state)) notify("Koyun alındı!", 1500); else notify(`Koyun için ${formatNumber(penCost(state))} para gerek`, 1500); } // Shift+O: koyun al
   else if (k === "o") toggleOrders();
@@ -354,10 +355,8 @@ window.addEventListener("keydown", (e) => {
   else if (k === "n") toggleSound(); // S zaten aşağı yürür
   else if (k === "f" && e.shiftKey) { const id = HELPER_ORDER.reduce((a, b) => (helperCost(state, b) < helperCost(state, a) ? b : a)); if (buyHelper(state, id)) notify(`${HELPERS[id].name} alındı`, 1200); else notify(`${HELPERS[id].name} için ${formatNumber(helperCost(state, id))} para gerek`, 1500); } // Shift+F: en ucuz yardımcıyı al
   else if (k === "f") buyFarmer(state);
-  else if (k === "h") { overlay.open = true; overlay.tab = 4; }
   else if (k === "c" && e.shiftKey) { if (!state.barn) notify("Önce ahır gerek", 1500); else if (cowCost(state) === Infinity) notify("Ahır dolu: yeni inek alınamaz", 1500); else if (buyCow(state)) notify("İnek alındı! Depodaki mısırla beslenir", 1500); else notify(`İnek için ${formatNumber(cowCost(state))} para gerek`, 1500); } // Shift+C: ahıra gitmeden inek al
   else if (k === "c") { overlay.open = true; overlay.tab = 5; }
-  else if (k === "g") buyPlot(state);
   else if (SELECT_KEYS.includes(k) && k.length === 1 && SELECTABLE_CROPS[SELECT_KEYS.indexOf(k)]) selectCrop(SELECTABLE_CROPS[SELECT_KEYS.indexOf(k)]);
 });
 // Tarayıcılar sesi ilk kullanıcı girdisinden sonra açar

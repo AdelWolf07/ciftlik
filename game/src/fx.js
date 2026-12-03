@@ -148,8 +148,8 @@ function drawParts() {
     else if (p.kind === "fly") { // yay çizerek uçan ürün: başta hızlı yükselir, sonda küçülür
       const e = k * k * (3 - 2 * k), fx = p.x + (p.tx - p.x) * e, fy = p.y + (p.ty - p.y) * e - Math.sin(k * Math.PI) * 14, sz = Math.round(8 - k * 3);
       ctx.globalAlpha = k > 0.85 ? (1 - k) / 0.15 : 1;
-      if (!cropInfo(p.id)) drawItemIcon(p.id, Math.round(fx - sz / 2), Math.round(fy - sz / 2), sz); // yumurta, süt (T65)
-      else if (ready(images.crops) && spriteRow(p.id) < images.crops.naturalHeight / ART) drawHarvest(spriteRow(p.id), Math.round(fx - sz / 2), Math.round(fy - sz / 2), sz, sz);
+      if (cropInfo(p.id) && ready(images.crops) && spriteRow(p.id) < images.crops.naturalHeight / ART) drawHarvest(spriteRow(p.id), Math.round(fx - sz / 2), Math.round(fy - sz / 2), sz, sz);
+      else drawItemIcon(p.id, Math.round(fx - sz / 2), Math.round(fy - sz / 2), sz); // yumurta, süt, melez, evrimleşmiş (T65)
     }
   }
   ctx.restore();
@@ -663,7 +663,7 @@ const setPitch = () => (LAYOUT.mode === "tall" ? 34 : 17);
 const setBox = () => { const w = Math.min(250, canvas.width - 16), h = 34 + SET_ROWS.length * setPitch() + 8; return { x: Math.round((canvas.width - w) / 2), y: LAYOUT.mode === "tall" ? Math.min(60, canvas.height - 14 - h) : 8, w, h }; };
 const setRowRect = (i) => { const b = setBox(), p = setPitch(); return { x: b.x + 8, y: b.y + 32 + i * p, w: b.w - 16, h: p - 3 }; };
 const setStepRects = (i) => { const r = setRowRect(i), w = LAYOUT.mode === "tall" ? 31 : 22, span = LAYOUT.mode === "tall" ? 84 : 66, x = r.x + r.w - span - 3; return { minus: { x, y: r.y + 1, w, h: r.h - 2 }, plus: { x: x + span - w, y: r.y + 1, w, h: r.h - 2 } }; }; // ses seviyesi: [−] değer [+]
-const SET_CLOSE = () => { const b = setBox(), t = LAYOUT.mode === "tall"; return t ? { x: b.x + b.w - 40, y: b.y - 2, w: 40, h: 37 } : { x: b.x + b.w - 24, y: b.y + 5, w: 18, h: 18 }; };
+const SET_CLOSE = () => { const b = setBox(), t = LAYOUT.mode === "tall"; return t ? { x: b.x + b.w - 40, y: Math.max(2, b.y), w: 40, h: 35 } : { x: b.x + b.w - 24, y: b.y + 5, w: 18, h: 18 }; };
 function toggleSetting(key) {
   if (key === "tutorial") { tutorialRestart(state); setOpen = false; saveGame(state); return; } // T66: öğreticiyi baştan, elle kipte başlat
   if (key === "fullscreen") { toggleFullscreen(); return; } // T76

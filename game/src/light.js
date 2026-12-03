@@ -64,11 +64,12 @@ function drawNightLights() {
   if (n <= 0.02) return;
   const warm = hexRgb(LIGHT_PAL.corn), pale = hexRgb(LIGHT_PAL.cornLight), W = lightWorldRect().w;
   ctx.save();
-  for (const wx of [HOUSE.x + 6, HOUSE.x + 33]) { // pencere: parlak çekirdek + iki halka + zemine düşen ışık
-    ctx.fillStyle = `rgba(${warm},${(0.12 * n).toFixed(3)})`; ctx.fillRect(wx - 4, HOUSE.y + 26, 17, 17);
-    ctx.fillStyle = `rgba(${warm},${(0.18 * n).toFixed(3)})`; ctx.fillRect(wx - 2, HOUSE.y + 28, 13, 13);
-    ctx.fillStyle = `rgba(${pale},${(0.95 * n).toFixed(3)})`; ctx.fillRect(wx, HOUSE.y + 30, 9, 9);
-    ctx.fillStyle = `rgba(${warm},${(0.08 * n).toFixed(3)})`; ctx.fillRect(wx - 3, HOUSE.y + HOUSE.h, 15, 7);
+  const hs = HOUSE.w / 48, ww = Math.round(9 * hs), wy = HOUSE.y + Math.round(30 * hs);
+  for (const wx of [HOUSE.x + Math.round(6 * hs), HOUSE.x + Math.round(33 * hs)]) { // pencere: parlak çekirdek + iki halka + zemine düşen ışık
+    ctx.fillStyle = `rgba(${warm},${(0.12 * n).toFixed(3)})`; ctx.fillRect(wx - 4, wy - 4, ww + 8, ww + 8);
+    ctx.fillStyle = `rgba(${warm},${(0.18 * n).toFixed(3)})`; ctx.fillRect(wx - 2, wy - 2, ww + 4, ww + 4);
+    ctx.fillStyle = `rgba(${pale},${(0.95 * n).toFixed(3)})`; ctx.fillRect(wx, wy, ww, ww);
+    ctx.fillStyle = `rgba(${warm},${(0.08 * n).toFixed(3)})`; ctx.fillRect(wx - 3, HOUSE.y + HOUSE.h, ww + 6, 7);
   }
   const lamps = [[106, 66]]; if (LAYOUT.mode === "wide") lamps.push([304, 64], [336, 64]);
   for (const [lx, ly] of lamps) { // fener: sığ, sıcak, kare halkalar

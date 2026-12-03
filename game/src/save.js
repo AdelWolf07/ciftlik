@@ -199,12 +199,12 @@ function sanitize(s) {
     return { wait: q && typeof q === "object" ? num(q.wait, 0, 0, QUESTS.refillSeconds) : 0 };
   });
   { const seenTypes = new Set(); s.quests = s.quests.map((q) => (q.type && seenTypes.has(q.type) ? { wait: 0 } : (q.type && seenTypes.add(q.type), q))); } // aynı tür iki kez olmaz
-  const evoIds = Object.keys(ORDERS.evolved), cropIds = Object.keys(ORDERS.crops);
+  const evoIds = Object.keys(ORDERS.evolved), cropIds = Object.keys(ORDERS.crops), fishIds = Object.keys(ORDERS.fish || {});
   s.orders = (Array.isArray(s.orders) ? s.orders : []).slice(0, ORDERS.slots).map((o) => {
     if (!o || typeof o !== "object") return { wait: 0 };
     if (o.items && typeof o.items === "object" && !Array.isArray(o.items)) {
       const items = {};
-      for (const id of cropIds.concat(evoIds)) if (o.items[id] !== undefined) { const n = Math.floor(num(o.items[id], 0, 0, 1000)); if (n > 0) items[id] = n; }
+      for (const id of cropIds.concat(evoIds, fishIds)) if (o.items[id] !== undefined) { const n = Math.floor(num(o.items[id], 0, 0, 1000)); if (n > 0) items[id] = n; }
       if (Object.keys(items).length) return { items, points: Math.floor(num(o.points, 0, 0, 5)), mult: num(o.mult, ORDERS.rewardMin, ORDERS.rewardMin, ORDERS.rewardMax), left: num(o.left, ORDERS.minSeconds, 1, ORDERS.maxSeconds) };
     }
     return { wait: num(o.wait, 0, 0, ORDERS.refillSeconds) };

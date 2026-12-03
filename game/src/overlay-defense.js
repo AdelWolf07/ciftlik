@@ -7,7 +7,7 @@ function defLogPush(st, type) {
   defLog.unshift({ type, raw: t.mult, eff: weatherMult(st), defended: !!t.defense && t.mult < 1 });
   defLog.length = Math.min(defLog.length, 3);
 }
-const DEF_ICON = { cover: "frost", scarecrow: "farmer", well: "drought" };
+const DEF_ICON = { cover: "cover", scarecrow: "scarecrow", well: "well" };
 const DEF_PITCH = () => (LAYOUT.mode === "tall" ? 52 : 40);
 const ovDefenseRow = (i) => ({ x: OV.x + 8, y: OV.y + 50 + i * DEF_PITCH(), w: OV.w - 16, h: DEF_PITCH() - 3 });
 const ovDefenseBtn = (i) => { const r = ovDefenseRow(i), tall = LAYOUT.mode === "tall", h = tall ? 34 : 24; return { x: r.x + r.w - OV_WIDE.btn - 4, y: r.y + Math.round((r.h - h) / 2), w: OV_WIDE.btn, h }; };
